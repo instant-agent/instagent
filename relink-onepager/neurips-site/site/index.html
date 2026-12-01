@@ -1087,11 +1087,14 @@ a.copy{display:inline-block;text-decoration:none}
     return add(md(t), 'msg in');
   };
   var NOAV = {};
+  var PUBLIC_AGENT_ICON = { 'neurips-agenda': '/icons/a-network-48.png', 'neurips-papers': '/icons/a-network-48.png' };
   window.nrAvErr = function(im){ NOAV[im.dataset.h] = 1; im.remove(); };
   // their avatar and name; a tap makes them who the next message goes to, only when they have a bot (a handle)
   function speaker(h, name){
     name = String(name || '').trim();
-    var av = '<span class="av">' + esc((name || h || '?').charAt(0)) + (h && !NOAV[h] ? '<img src="' + esc(PICB + API + '/avatar/' + encodeURIComponent(h) + '.jpg') + '" alt="" data-h="' + esc(h) + '" loading="lazy" onerror="nrAvErr(this)">' : '') + '</span>';
+    var presetIcon = Object.hasOwn(PUBLIC_AGENT_ICON, h) ? PUBLIC_AGENT_ICON[h] : '';
+    var avatar = presetIcon || (h ? PICB + API + '/avatar/' + encodeURIComponent(h) + '.jpg' : '');
+    var av = '<span class="av">' + esc((name || h || '?').charAt(0)) + (avatar && !NOAV[h] ? '<img src="' + esc(avatar) + '" alt="" data-h="' + esc(h) + '" loading="lazy" onerror="nrAvErr(this)">' : '') + '</span>';
     var who = '<span>' + esc(name || (/^hf\./.test(h) ? '' : '@' + h)) + (name && h && !/^hf\./.test(h) ? ' <small>@' + esc(h) + '</small>' : '') + '</span>';
     return h ? '<button type="button" class="spk" data-to="p:' + esc(h) + '" title="' + esc(L('发给 @' + h, 'Message @' + h)) + '">' + av + who + '</button>'
       : '<span class="spk off">' + av + who + '</span>';
@@ -1181,39 +1184,53 @@ a.copy{display:inline-block;text-decoration:none}
   // a repaint swaps everything around the search box but never the box itself while it is being typed in, so the
   // keyboard, the caret and an IME composition stay where they are
   // the ask box at the foot of a page is kept across repaints, so what is being typed there stays
-  function swapCard(card, html, id){ var aq = card.querySelector(':scope > .aq'); swapCard0(card, html, id); if (aq) card.appendChild(aq); }
-  function swapCard0(card, html, id){
-    var a = document.activeElement, keep = a && a.id === id && card.contains(a) ? a.closest('.find') : null;
-    if (!keep) { card.innerHTML = html; return; }
-    var t = document.createElement('div'); t.innerHTML = html;
-    var kids = [].slice.call(t.children), nf = t.querySelector('.find'), at = kids.indexOf(nf);
-    if (at < 0) { card.innerHTML = html; return; }
-    [].slice.call(card.children).forEach(function(c){ if (c !== keep) c.remove(); });
-    kids.slice(0, at).forEach(function(k){ card.insertBefore(k, keep); });
-    kids.slice(at + 1).forEach(function(k){ card.appendChild(k); });
+  function swapCard(card, html, id){
+    var active = document.activeElement, hadFocus = card.contains(active);
+    var control = hadFocus && active.getAttributeNames().find(function(name){ return name.startsWith('data-') || name === 'href'; });
+    var selector = control && active.localName + '[' + control + '="' + CSS.escape(active.getAttribute(control)) + '"]';
+    var keep = hadFocus && active.id === id ? active.closest('.find') : null;
+    var rendered = document.createElement('div'); rendered.innerHTML = html;
+    Array.from(card.children).forEach(function(child){
+      if (child === keep || child.matches('.lth,.aq')) return;
+      stopDetailLoads(child); child.remove();
+    });
+    var before = card.querySelector(':scope > .lth, :scope > .aq');
+    Array.from(rendered.children).reverse().forEach(function(child){
+      if (keep && child.classList.contains('find')) before = keep;
+      else { card.insertBefore(child, before); before = child; }
+    });
+    if (hadFocus && card.classList.contains('full') && !card.contains(document.activeElement)) {
+      var replacement = active.isConnected ? active : selector && card.querySelector(selector);
+      if (!replacement || replacement.disabled || !visibleControl(replacement)) replacement = card.querySelector('[data-unfull]');
+      replacement?.focus({ preventScroll: true });
+    }
   }
   function paintAgenda(card, keepScroll){
     var sl = card.querySelector('.slots'), y = keepScroll && sl ? sl.scrollTop : 0;
     swapCard(card, agendaHtml(), 'agq');
     var ns = card.querySelector('.slots'); if (ns) ns.scrollTop = y;
   }
-  function showAgenda(){
+  function showAgenda(trigger){
+    trigger = trigger || document.activeElement;
+    var request = ++fullRequest;
     var d = add('<i></i><i></i><i></i>', 'msg in typing');
     pcLoad().then(function(){
+      if (request !== fullRequest || !d.isConnected) { d.remove(); return; }
       if (!ag.venue) ag.venue = pickVenue();
-      d.className = 'msg in agenda'; paintAgenda(d); asPage(d, 'agenda');
+      d.className = 'msg in agenda'; paintAgenda(d); asPage(d, 'agenda', trigger);
       var live = d.querySelector('.slot.now'); if (live) d.querySelector('.slots').scrollTop = Math.max(0, live.offsetTop - 44);
-    }, function(){ d.remove(); flash(L('日程暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the agenda. Try again shortly, or just ask me'), 'bad'); });
+    }, function(){ d.remove(); if (request === fullRequest) flash(L('日程暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the agenda. Try again shortly, or just ask me'), 'bad'); });
   }
   var sessCache = {};
   function openSlot(b){
-    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { nx.remove(); return; }
+    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { stopDetailLoads(nx); nx.remove(); return; }
     var s = PC && PC.sessions.filter(function(x){ return x.id === b.dataset.slot; })[0]; if (!s) return;
     opened('session', s.id);
     var box = document.createElement('div'); box.className = 'open'; b.after(box);
-    var stop = flashWait(L('正在读取这一场…', 'Loading the session…'));
+    var stop = flashWait(L('正在读取这一场…', 'Loading the session…'), box);
     (sessCache[s.id] || (sessCache[s.id] = fetch('/pc/session/' + encodeURIComponent(s.id)).then(function(r){ return r.json(); }))).then(function(o){
       stop();
+      if (!box.isConnected) return;
       var x = o && o.session; if (!x) throw new Error('none');
       var ab = String(x.abstract || ''), short = ab.length > 700 ? ab.slice(0, 700).replace(/\s+\S*$/, '') + '…' : ab;
       var items = (o.items || []).map(function(it){ var t = it.start_utc ? loc(it.start_utc, s.venue).hm : ''; var u = it.link || it.url;
@@ -1223,12 +1240,14 @@ a.copy{display:inline-block;text-decoration:none}
       var sp = String(x.people || '').split(/\s*⋅\s*|,\s*/).filter(Boolean), tz = TZ[s.venue] ? TZ[s.venue][1] : '';
       var when = [dayName(s.day), (s.hm || '') + (s.hm2 ? '–' + s.hm2 : '') + (tz ? ' ' + tz : '')].filter(Boolean).join(' ');
       var facts = '<p class="sf"><span class="k">' + esc(x.kind || s.kind || '') + '</span>' + esc([when, x.room || s.room].filter(Boolean).join(' · ')) + '</p>'
-        + (sp.length ? '<div class="aus spk">' + sp.slice(0, 16).map(function(n){ return '<button type="button" data-spk="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '');
+        + (sp.length ? '<div class="aus spk">' + sp.slice(0, 16).map(function(n){
+          return globalThis.NR_PERSONAL_SITE ? '<span>' + esc(n) + '</span>' : '<button type="button" data-spk="' + esc(n) + '">' + esc(n) + '</button>';
+        }).join('') + '</div>' : '');
       box.innerHTML = facts
         + (ab ? '<div class="ab">' + short.split(/\n{2,}/).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '<p class="ab">' + esc(L('官方还没发布介绍。', 'No description published yet.')) + '</p>')
         + (items.length ? '<ul class="its">' + items.slice(0, 60).join('') + (items.length > 60 ? '<li><i>' + esc(L('另有 ' + (items.length - 60) + ' 项，见官方页面', (items.length - 60) + ' more on the official page')) + '</i></li>' : '') + '</ul>' : '')
         + '<div class="acts">' + (x.url ? '<a class="copy" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(L('官方页', 'Official page')) + ' ↗</a>' : '') + '<button type="button" class="copy" data-askslot="' + esc(s.id) + '">' + esc(L('问问这场', 'Ask about this')) + '</button></div>';
-    }).catch(function(){ stop(); delete sessCache[s.id]; box.remove(); flash(L('这一场没读到，稍后再点一次', 'Couldn\u2019t load this session. Tap again shortly'), 'bad'); });
+    }).catch(function(){ stop(); delete sessCache[s.id]; if (!box.isConnected) return; box.remove(); flash(L('这一场没读到，稍后再点一次', 'Couldn\u2019t load this session. Tap again shortly'), 'bad'); });
   }
 
   /* ---------- papers and posters: topics, search, following ---------- */
@@ -1246,7 +1265,7 @@ a.copy{display:inline-block;text-decoration:none}
   try { var f0 = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (f0 && Array.isArray(f0.topics)) fol = { topics: f0.topics, qs: f0.qs || [], ids: f0.ids || [] }; } catch (e) { /* none */ }
   var folSave = function(){ try { localStorage.setItem(FKEY, JSON.stringify(fol)); } catch (e) { /* this visit only */ } };
   var folN = function(){ return fol.topics.length + fol.qs.length + fol.ids.length; };
-  var pp = { view: 'all', venue: '', area: '', topic: '', kind: '', q: '', list: [], total: 0, seq: 0 };
+  var pp = { view: 'all', venue: '', area: '', topic: '', kind: '', q: '', list: [], total: 0, seq: 0, status: '' };
   var ppCache = {};
   function ppQuery(offset){
     var u = new URLSearchParams();
@@ -1257,14 +1276,33 @@ a.copy{display:inline-block;text-decoration:none}
     if (offset) u.set('offset', offset);
     return '/pc/papers?' + u.toString();
   }
-  function ppFetch(card, more){
-    var seq = ++pp.seq, url = ppQuery(more ? pp.list.length : 0);
-    fetch(url).then(function(r){ return r.json(); }).then(function(o){
-      if (seq !== pp.seq) return;
-      if (!o || !o.papers) throw new Error('pc');
-      pp.list = more ? pp.list.concat(o.papers) : o.papers; pp.total = o.total;
-      paintPapers(card, more);
-    }).catch(function(){ if (seq === pp.seq) { pp.list = []; pp.total = -1; paintPapers(card); flash(L('论文没读到，稍后再试', 'Couldn\u2019t load the papers. Try again shortly'), 'bad'); } });
+  function ppFetch(card, more, delay){
+    clearTimeout(ppT);
+    var seq = ++pp.seq;
+    if (!more) { pp.list = []; pp.total = 0; }
+    if (pp.view === 'follow' && !folN()) { pp.status = ''; paintPapers(card); return; }
+    pp.status = more ? 'more' : 'loading';
+    var url = ppQuery(more ? pp.list.length : 0);
+    paintPapers(card, more);
+    function load(){
+      return fetch(url).then(function(r){
+        if (!r.ok) throw new Error('http ' + r.status);
+        return r.json();
+      }).then(function(o){
+        if (seq !== pp.seq || !card.isConnected) return;
+        if (!Array.isArray(o?.papers)) throw new Error('pc');
+        pp.status = '';
+        pp.list = more ? pp.list.concat(o.papers) : o.papers; pp.total = o.total;
+        paintPapers(card, more);
+      }).catch(function(){
+        if (seq !== pp.seq || !card.isConnected) return;
+        pp.status = more ? '' : 'error';
+        paintPapers(card, more);
+        if (more) flash(L('论文没读到，稍后再试', 'Couldn\u2019t load the papers. Try again shortly'), 'bad');
+      });
+    }
+    if (delay) { ppT = setTimeout(load, delay); return; }
+    return load();
   }
   var curFollow = function(){ // what the follow button would follow right now
     if (pp.view !== 'all') return null;
@@ -1314,9 +1352,13 @@ a.copy{display:inline-block;text-decoration:none}
       body += chips.length ? '<div class="bar2">' + chips.join('') + '</div><p class="sub">' + esc(L('关注存在这个浏览器里。绑定 iMessage 或 WhatsApp 后，新的相关海报会在开场前提醒你（即将上线）。', 'Kept in this browser. Once you link iMessage or WhatsApp, new matching posters will be sent before they start (coming soon).')) + '</p>'
         : '<p class="sub">' + esc(L('还没关注什么。', 'Nothing followed yet.')) + '</p>';
     }
-    var rows = pp.total < 0 ? '<div class="slot empty"></div>'
-      : pp.list.map(paperRow).join('') || '<div class="slot empty">' + esc(pp.view === 'follow' && !folN() ? '' : L('没有符合的论文，换个方向或关键词。', 'No papers match; try another topic or word.')) + '</div>';
-    var moreBtn = pp.total > pp.list.length ? '<button type="button" class="more" data-pmore="1">' + esc(L('再看 ' + Math.min(30, pp.total - pp.list.length) + ' 篇（共 ' + pp.total + '）', 'Show ' + Math.min(30, pp.total - pp.list.length) + ' more (' + pp.total + ' in all)')) + '</button>' : '';
+    var rows = pp.list.map(paperRow).join('');
+    if (pp.status === 'loading') rows = '<div class="slot empty" role="status">' + esc(L('正在读取论文…', 'Loading papers…')) + '</div>';
+    else if (pp.status === 'error') rows = '<div class="slot empty" role="status">' + esc(L('论文没读到。', 'Couldn\u2019t load the papers.')) + '</div><button type="button" class="more" data-pretry>' + esc(L('重试', 'Try again')) + '</button>';
+    else if (!rows && (pp.view !== 'follow' || folN())) rows = '<div class="slot empty">' + esc(L('没有符合的论文，换个方向或关键词。', 'No papers match; try another topic or word.')) + '</div>';
+    var moreBtn = '';
+    if (pp.status === 'more') moreBtn = '<div class="slot empty" role="status">' + esc(L('正在读取更多论文…', 'Loading more papers…')) + '</div>';
+    else if (pp.total > pp.list.length) moreBtn = '<button type="button" class="more" data-pmore="1">' + esc(L('再看 ' + Math.min(30, pp.total - pp.list.length) + ' 篇（共 ' + pp.total + '）', 'Show ' + Math.min(30, pp.total - pp.list.length) + ' more (' + pp.total + ' in all)')) + '</button>';
     return head + views + venues + kinds + body + '<div class="slots">' + rows + moreBtn + '</div>'
       ;
   }
@@ -1327,15 +1369,69 @@ a.copy{display:inline-block;text-decoration:none}
   }
   // the card as a full-screen sheet on a phone (see .agenda.full)
   var PHONE = function(){ return document.documentElement.classList.contains('hr'); };
-  function toFull(card, page){ if (!card || card.classList.contains('full') || (!PHONE() && !page)) return; card.classList.add('full'); document.documentElement.classList.add('sheet'); }
-  function unFull(card){ if (!card || !card.classList.contains('full')) return; var a = document.activeElement; if (a && card.contains(a)) a.blur(); card.classList.remove('full'); document.documentElement.classList.remove('sheet'); if (card.classList.contains('page')) { opened('sheet', ''); card.remove(); return; } feed.scrollTop = Math.max(0, card.offsetTop - 12); }
-  var unFullAll = function(via){ [].forEach.call(document.querySelectorAll('.agenda.full'), function(card){ if (via === 'esc') window.nrUi?.(card.classList.contains('papers') ? 'papers.close' : 'agenda.close', { via: 'esc' }); unFull(card); }); };
+  var fullSheet = null, fullRequest = 0;
+  function isolateModal(layer){
+    var inert = [];
+    for (var node = layer; node !== document.body; node = node.parentElement) {
+      Array.from(node.parentElement.children).forEach(function(sibling){
+        if (sibling !== node && !sibling.inert && !sibling.classList.contains('flash')) { sibling.inert = true; inert.push(sibling); }
+      });
+    }
+    return inert;
+  }
+  function wrapModalTab(e, layer){
+    var controls = Array.from(layer.querySelectorAll('button,a[href],input,select,textarea,[tabindex],summary')).filter(function(el){
+      return el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && visibleControl(el);
+    });
+    var active = document.activeElement, first = controls[0], last = controls[controls.length - 1];
+    if (!controls.includes(active) || (e.shiftKey ? active === first : active === last)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first)?.focus();
+    }
+  }
+  function toFull(card, page, trigger){
+    if (!card || card.classList.contains('full') || (!PHONE() && !page)) return;
+    if (fullSheet) unFull(fullSheet.card, false);
+    card.classList.add('full');
+    document.documentElement.classList.add('sheet');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'true');
+    card.setAttribute('aria-label', card.classList.contains('papers') ? L('论文和海报', 'Papers & posters') : L('日程', 'Agenda'));
+    fullSheet = { card: card, trigger: trigger || document.activeElement, inert: isolateModal(card) };
+    if (page) card.querySelector('[data-unfull]').focus({ preventScroll: true });
+  }
+  function unFull(card, restore){
+    if (!fullSheet || fullSheet.card !== card) return;
+    var sheet = fullSheet; fullSheet = null;
+    if (card.classList.contains('papers')) { clearTimeout(ppT); pp.seq++; }
+    stopDetailLoads(card);
+    card.classList.remove('full', 'fold');
+    card.removeAttribute('role');
+    card.removeAttribute('aria-modal');
+    card.removeAttribute('aria-label');
+    document.documentElement.classList.remove('sheet');
+    if (card.classList.contains('page')) { opened('sheet', ''); card.remove(); }
+    else feed.scrollTop = Math.max(0, card.offsetTop - 12);
+    sheet.inert.forEach(function(el){ el.inert = false; });
+    if (restore !== false) {
+      var target = visibleControl(sheet.trigger) && sheet.trigger.tabIndex >= 0 ? sheet.trigger : document.getElementById('kit');
+      if (visibleControl(target)) target.focus({ preventScroll: true });
+    }
+  }
+  function unFullAll(){ if (fullSheet) unFull(fullSheet.card); }
   // before the focus, so the field is already where it will stay when the keyboard comes up
   document.addEventListener('pointerdown', function(e){ var i = e.target.closest && e.target.closest('#agq,#ppq'); if (i) toFull(i.closest('.agenda')); }, true);
   document.addEventListener('focusin', function(e){ if (e.target.id === 'agq' || e.target.id === 'ppq') toFull(e.target.closest('.agenda')); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.querySelector('.agenda.full')) unFullAll('esc'); });
+  document.addEventListener('keydown', function(e){
+    if (!fullSheet || e.isComposing) return;
+    if (e.key === 'Tab') { wrapModalTab(e, fullSheet.card); return; }
+    if (e.key !== 'Escape') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    window.nrUi?.(fullSheet.card.classList.contains('papers') ? 'papers.close' : 'agenda.close', { via: 'esc' });
+    unFullAll();
+  }, true);
   // a page: the card covers the window, with the ask box at its foot; what is asked there goes to the chat, the page closes
-  function asPage(card, kind){
+  function asPage(card, kind, trigger){
     // a phone's box is one line: the long hint was cut mid-example (11-30, O16: 'Ask the schedule, e.g. "agent …'), so a
     // narrow screen gets the example alone, short enough to show whole
     var nar = matchMedia('(max-width:639px)').matches;
@@ -1347,7 +1443,7 @@ a.copy{display:inline-block;text-decoration:none}
     var f = document.createElement('form'); f.className = 'aq'; f.setAttribute('autocomplete', 'off');
     var oct = document.querySelector('#kit > svg');
     f.innerHTML = '<div class="field">' + (oct ? '<span class="kit" aria-hidden="true">' + oct.outerHTML + '</span>' : '') + '<textarea name="q" rows="1" enterkeyhint="send" placeholder="' + esc(ph) + '" aria-label="' + esc(L('问 agent', 'Ask the agent')) + '"></textarea><button type="submit" disabled aria-label="' + esc(L('发送', 'Send')) + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M3.5 7.5 8 3l4.5 4.5"/></svg></button></div>';
-    card.appendChild(f); card.classList.add('page'); toFull(card, true); if (typeof opened === 'function') opened('sheet', kind === 'poster' ? 'posters' : kind);
+    card.appendChild(f); card.classList.add('page'); toFull(card, true, trigger); opened('sheet', kind === 'poster' ? 'posters' : kind);
   }
   document.addEventListener('input', function(e){ if (!e.target.matches || !e.target.matches('.aq textarea')) return; var ta = e.target; ta.closest('.aq').querySelector('button[type=submit]').disabled = !ta.value.trim(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
   document.addEventListener('keydown', function(e){ var t = e.target; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && t.matches && t.matches('.aq textarea')) { e.preventDefault(); var f = t.closest('.aq'); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } });
@@ -1368,11 +1464,15 @@ a.copy{display:inline-block;text-decoration:none}
     if (y > y0 + 6 && y > 40) card.classList.add('fold'); else if (y < y0 - 6 || y <= 40) card.classList.remove('fold');
     clearTimeout(foldT); foldT = setTimeout(function(){ card.classList.remove('fold'); }, 1400);
   }, true);
-  function showPapers(){
+  function showPapers(trigger){
+    trigger = trigger || document.activeElement;
+    var request = ++fullRequest;
     var d = add('<i></i><i></i><i></i>', 'msg in typing');
     topLoad().then(function(){
-      d.className = 'msg in agenda papers'; pp.list = []; pp.total = 0; paintPapers(d); ppFetch(d); asPage(d, pp.kind === 'poster' ? 'poster' : 'papers');
-    }, function(){ d.remove(); flash(L('论文库暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the papers. Try again shortly, or just ask me'), 'bad'); });
+      if (request !== fullRequest || !d.isConnected) { d.remove(); return; }
+      if (fullSheet) unFull(fullSheet.card, false);
+      d.className = 'msg in agenda papers'; ppFetch(d); asPage(d, pp.kind === 'poster' ? 'poster' : 'papers', trigger);
+    }, function(){ d.remove(); if (request === fullRequest) flash(L('论文库暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the paper library. Try again shortly, or just ask me'), 'bad'); });
   }
   var paperCache = {}, personCache = {};
   // an answer that is not ok is not kept either: a 500's {} stayed in the cache and every later tap failed at once (12-01)
@@ -1387,25 +1487,31 @@ a.copy{display:inline-block;text-decoration:none}
     session().then(function(s){ if (s.bridge) return null; return fetch(API + '/opened', { method: 'POST', credentials: 'same-origin', headers: connH(s), body: JSON.stringify({ kind: kind, id: String(id) }) }); }).catch(function(){ /* not kept this time */ });
   }
   function openPaper(b){
-    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { nx.remove(); b.removeAttribute('aria-expanded'); return; }
+    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { stopDetailLoads(nx); nx.remove(); b.removeAttribute('aria-expanded'); return; }
     b.setAttribute('aria-expanded', 'true');
     opened(b.dataset.pk === 'poster' ? 'poster' : 'paper', b.dataset.paper);
     var id = b.dataset.paper, box = document.createElement('div'); box.className = 'open'; b.after(box);
-    var stop = flashWait(L('正在读取这篇…', 'Loading the paper…'));
+    var stop = flashWait(L('正在读取这篇…', 'Loading the paper…'), box);
     getJ(paperCache, '/pc/paper/' + id).then(function(o){
       stop();
+      if (!box.isConnected) return;
       var p = o && o.paper; if (!p) throw new Error('none');
       var a = loc(p.start_utc, p.venue), ab = String(p.abstract || ''), short = ab.length > 900 ? ab.slice(0, 900).replace(/\s+\S*$/, '') + '…' : ab;
       var where = [a ? dayName(a.day) + ' ' + a.hm + ' ' + (TZ[p.venue] ? TZ[p.venue][1] : '') : '', p.venue ? L(TZ[p.venue] ? TZ[p.venue][2] : p.venue, p.venue) : '', p.room, p.poster_position ? L('展位 ', 'board ') + String(p.poster_position).replace(/^#*/, '#') : '', p.session].filter(Boolean).join(' · ');
       var links = [[p.fulltext_url, L('全文 PDF', 'Full text PDF')], [p.code_url, L('代码', 'Code')], [p.openreview_url, 'OpenReview'], [p.neurips_url, 'neurips.cc']].filter(function(x){ return x[0]; });
       var starred = fol.ids.indexOf(String(p.id)) >= 0;
       box.innerHTML = '<p class="tp">' + esc(where) + '</p>' + (p.topic ? '<p class="tp">' + esc(areaName(p.topic_area) + (p.topic !== p.topic_area ? ' › ' + p.topic : '')) + '</p>' : '')
-        + '<div class="aus">' + (o.authors || []).map(function(x){ return '<button type="button" data-person="' + esc(x.id) + '" aria-pressed="false">' + esc(x.name) + (x.institution ? ' <small>' + esc(x.institution) + '</small>' : '') + '</button>'; }).join('') + '</div>'
+        + '<div class="aus">' + (o.authors || []).map(function(x){
+          var credit = esc(x.name) + (x.institution ? ' <small>' + esc(x.institution) + '</small>' : '');
+          return globalThis.NR_PERSONAL_SITE ? '<span>' + credit + '</span>' : '<button type="button" data-person="' + esc(x.id) + '" aria-pressed="false">' + credit + '</button>';
+        }).join('') + '</div>'
         + (ab ? '<div class="ab"><p>' + esc(short) + '</p></div>' + (p.abstract_src ? '<p class="tp">' + esc(L('摘要来源：', 'Abstract via ') + ({ neurips: 'neurips.cc', openalex: 'OpenAlex', arxiv: 'arXiv' }[p.abstract_src] || p.abstract_src)) + '</p>' : '') : '<p class="ab">' + esc(L('摘要还没收录，见全文或 OpenReview。', 'Abstract not in the library yet; see the full text or OpenReview.')) + '</p>')
-        + '<div class="acts"><button type="button" class="copy" data-askpaper="' + esc(p.id) + '">' + esc(L('问问这篇', 'Ask about this')) + '</button><button type="button" class="copy" data-meet="' + esc(p.id) + '">' + esc(L('认识作者', 'Meet the authors')) + '</button><button type="button" class="copy fol" data-star="' + esc(p.id) + '" aria-pressed="' + starred + '">' + folMark(starred) + '</button>'
+        + '<div class="acts"><button type="button" class="copy" data-askpaper="' + esc(p.id) + '">' + esc(L('问问这篇', 'Ask about this')) + '</button>'
+        + (globalThis.NR_PERSONAL_SITE ? '' : '<button type="button" class="copy" data-meet="' + esc(p.id) + '">' + esc(L('认识作者', 'Meet the authors')) + '</button>')
+        + '<button type="button" class="copy fol" data-star="' + esc(p.id) + '" aria-pressed="' + starred + '">' + folMark(starred) + '</button>'
         + links.map(function(x){ return '<a class="copy" href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(x[1]) + ' ↗</a>'; }).join('') + '</div>';
       box.dataset.title = p.title;
-    }).catch(function(){ stop(); box.remove(); b.removeAttribute('aria-expanded'); flash(L('这篇没读到，稍后再点一次', 'Couldn\u2019t load this paper. Tap again shortly'), 'bad'); });
+    }).catch(function(){ stop(); if (!box.isConnected) return; box.remove(); b.removeAttribute('aria-expanded'); flash(L('这篇没读到，稍后再点一次', 'Couldn\u2019t load this paper. Tap again shortly'), 'bad'); });
   }
   function openPerson(b){
     var box = b.closest('.open'), old = box.querySelector('.pers'), was = b.getAttribute('aria-pressed') === 'true';
@@ -4187,13 +4293,13 @@ a.copy{display:inline-block;text-decoration:none}
   // the save asked for inside Review & Curate: the card of the welcome it belongs to
   window.addEventListener('message', function(e){ if (e.origin !== location.origin || !e.data || e.data.nr !== 'save') return; var cs = document.querySelectorAll('.msg .ncard'), m = cs.length && cs[cs.length - 1].closest('.msg'); if (m) saveCard(m); });
   function kit(open){ var m = document.getElementById('kitmenu'), k = document.getElementById('kit'); if (open) m.innerHTML = kitHtml(); m.hidden = !open; k.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  function quickAnswer(k, label){
+  function quickAnswer(k, label, trigger){
     if (ME.personal && /^(program|papers|posters)$/.test(k) && document.documentElement.dataset.program !== 'on') {
       return flash(L('本机尚未配置公开议程和论文库', 'The local programme and paper library is not configured'), 'bad');
     }
-    if (k === 'program') return showAgenda();
-    if (k === 'papers') { pp.kind = ''; return showPapers(); }
-    if (k === 'posters') { pp.kind = 'poster'; return showPapers(); }
+    if (k === 'program') return showAgenda(trigger);
+    if (k === 'papers') { pp.kind = ''; return showPapers(trigger); }
+    if (k === 'posters') { pp.kind = 'poster'; return showPapers(trigger); }
     add(esc(label), 'msg out');
     if (k === 'papers') { bot(L('告诉我一个题目、方向或作者的全名，我在官方日程里找那篇论文或海报：哪天、几点、哪个海报区、编号多少。比如「diffusion language models 的海报」或者「Yoshua Bengio 的海报在哪」。', 'Give me a topic, a title or an author\'s full name and I\'ll find the paper or poster in the official agenda: day, time, hall and board number. E.g. "posters on diffusion language models" or "where is Yoshua Bengio\'s poster".')); q.focus(); return; }
     // today's welcome offers the apps and "here": for an uninvited visitor on a gated site each of them asks for the invitation in place
@@ -4201,6 +4307,7 @@ a.copy{display:inline-block;text-decoration:none}
     if (k === 'start') { bot(L('选你最顺手的地方，在别处的我和其他人也都联系得到。', 'Pick where you\'d like to talk. You can still reach me and others everywhere else.')); add(apps().map(row).join(''), 'msg in opts'); }
   }
   function welcome(){
+    if (fullSheet) unFull(fullSheet.card, false);
     feed.innerHTML = '';
     if (globalThis.NR_PERSONAL_SITE) {
       seg.hidden = true;
@@ -4421,22 +4528,40 @@ a.copy{display:inline-block;text-decoration:none}
   /* what a tap did (copied, not copied, Not now tells no one) as one message at the top of the page that fades by itself,
      not a word swapped inside the button (12-01, the user: "复制成功的提示并不突出，修改为message的方式提示"). kind: ok, bad
      or none (a plain line). A new message takes the place of the one showing */
-  var FLASH = null, FLASHN = 0;
+  var FLASH = null, FLASHN = 0, detailLoads = new WeakMap();
+  function flashHide(id){
+    if (!FLASH || FLASH._id !== id) return;
+    clearTimeout(FLASH._t);
+    FLASH.classList.remove('on');
+    FLASH.setAttribute('aria-hidden', 'true');
+  }
   function flash(text, kind){
     if (!FLASH) { FLASH = document.createElement('div'); FLASH.setAttribute('role', 'status'); document.body.appendChild(FLASH); }
     clearTimeout(FLASH._t); FLASH._id = ++FLASHN;
     FLASH.className = 'flash ' + (kind || 'plain');
     FLASH.innerHTML = '<i aria-hidden="true">' + (kind === 'wait' ? '<span class="action-spinner"></span>' : kind === 'bad' ? '!' : '✓') + '</i><span>' + esc(text) + '</span>';
+    FLASH.removeAttribute('aria-hidden');
     void FLASH.offsetWidth; FLASH.classList.add('on');
     // loading stays until its read ends (20 s at most, should an end never come); the rest fade by themselves
-    FLASH._t = setTimeout(function(){ FLASH.classList.remove('on'); }, kind === 'wait' ? 20000 : kind === 'bad' ? 3600 : 2400);
-    return FLASH._id;
+    var id = FLASH._id;
+    FLASH._t = setTimeout(function(){ flashHide(id); }, kind === 'wait' ? 20000 : kind === 'bad' ? 3600 : 2400);
+    return id;
   }
   // "Loading…" at the top while something is read, shown only past 300 ms (a cached read says nothing); the returned stop takes
   // it away, unless another message has taken its place since (12-01, the user: "第 5 项读取中的提示也改了吧")
-  function flashWait(text){
-    var id = 0, t = setTimeout(function(){ id = flash(text, 'wait'); }, 300);
-    return function(){ clearTimeout(t); if (id && FLASH && FLASH._id === id) { clearTimeout(FLASH._t); FLASH.classList.remove('on'); } };
+  function flashWait(text, detail){
+    var id = 0, t = setTimeout(function(){ if (!detail || detail.isConnected) id = flash(text, 'wait'); }, 300);
+    function stop(){
+      clearTimeout(t);
+      if (id) flashHide(id);
+      if (detail) detailLoads.delete(detail);
+    }
+    if (detail) detailLoads.set(detail, stop);
+    return stop;
+  }
+  function stopDetailLoads(area){
+    detailLoads.get(area)?.();
+    area.querySelectorAll('.open').forEach(function(detail){ detailLoads.get(detail)?.(); });
   }
   // every copy button says how it went; writeText refuses with a promise (no permission, not focused), so a try alone missed it
   function copyText(text, said){
@@ -4618,7 +4743,7 @@ a.copy{display:inline-block;text-decoration:none}
   function gPost0(line){ var wf = todo.querySelector('[data-hsheet] [data-tform]'), wh = wf && wf.dataset.where || ''; var sr = todo.querySelector('[data-gszr]'), szn = sr ? GSTOPS[+sr.value] || 0 : 0, inv = GSEL.slice(); return gCreate({ line: line, size: szn && szn < 20 ? szn : undefined, invite: inv, mutuals_first: true, where: wh || undefined }); }
   var agT = null, ppT = null;
   document.addEventListener('input', function(e){
-    if (e.target.id === 'ppq') { var pc = e.target.closest('.papers'); pp.q = e.target.value; clearTimeout(ppT); ppT = setTimeout(function(){ ppFetch(pc); }, 250); return; }
+    if (e.target.id === 'ppq') { pp.q = e.target.value; ppFetch(e.target.closest('.papers'), false, 250); return; }
     if (e.target.id !== 'agq') return;
     var card = e.target.closest('.agenda'); ag.q = e.target.value; ag.limit = 40;
     clearTimeout(agT); agT = setTimeout(function(){ paintAgenda(card); }, 160);
@@ -4775,7 +4900,7 @@ a.copy{display:inline-block;text-decoration:none}
     if (b.dataset.skip) { if (CLOG && b.dataset.h) connAct({ handle: b.dataset.h, act: 'skip' }, true); var sk = skips(); if (sk.indexOf(b.dataset.skip) < 0) sk.push(b.dataset.skip); try { localStorage.setItem('nr-skip', JSON.stringify(sk)); } catch (x) { /* not kept */ } var gone = b.closest('.pc'); if (gone) gone.remove(); return paintTodo(); }
     if (b.dataset.nid) { if (CLOG && b.dataset.h) connAct({ handle: b.dataset.h, act: 'want' }, true); var ws = wants(); if (ws.indexOf(b.dataset.nid) < 0) ws.push(b.dataset.nid); try { localStorage.setItem('nr-want', JSON.stringify(ws)); } catch (x) { /* not kept */ } paintTodo(); }
     if (b.hasAttribute('data-vswap')) return vibeSwap(b);
-    if (b.hasAttribute('data-fullagenda')) return showAgenda();
+    if (b.hasAttribute('data-fullagenda')) return showAgenda(b);
     if ((b.dataset.ev && confirmed()) || b.dataset.fol) {
       var fk = b.dataset.fol || 'e:' + b.dataset.ev, fl = lsGet('nr-fol', []), on1 = fl.indexOf(fk) < 0;
       lsSet('nr-fol', on1 ? fl.concat([fk]) : fl.filter(function(x){ return x !== fk; }));
@@ -4816,7 +4941,7 @@ a.copy{display:inline-block;text-decoration:none}
         .catch(function(){ flash(L('没存上，稍后再试', 'Couldn\u2019t save that. Try again shortly'), 'bad'); }); }
     if (b.dataset.jump) { var g = document.getElementById(b.dataset.jump); if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (b.hasAttribute('data-lfilm')) return lfStart(true);
-    if (b.dataset.quick) return quickAnswer(b.dataset.quick, (b.querySelector('b') || b).textContent);
+    if (b.dataset.quick) return quickAnswer(b.dataset.quick, (b.querySelector('b') || b).textContent, b.closest('#kitmenu') || !b.isConnected ? document.getElementById('kit') : b);
     // the row's title alone: its tag (Desktop, iPhone) sits in the same <b> and ran into it (11-30, B10: "BYO AgentsDesktop")
     // BYO Agents: the tap copies the connector address with the line that says what to do with it, and the row says so; nothing
     // is put in the chat (11-30, the user: "这个点击直接显示已复制那个 MCP 地址和 instruction 就好了，不要再在里面弹消息了")
@@ -4837,9 +4962,10 @@ a.copy{display:inline-block;text-decoration:none}
       else if (b.hasAttribute('data-pkind')) pp.kind = b.dataset.pkind;
       else if (b.hasAttribute('data-parea')) { pp.area = b.dataset.parea; pp.topic = ''; }
       else pp.topic = b.dataset.ptopic;
-      paintPapers(pcard); return ppFetch(pcard);
+      return ppFetch(pcard);
     }
     if (b.dataset.pmore) return ppFetch(pcard, true);
+    if (b.hasAttribute('data-pretry')) return ppFetch(pcard);
     if (b.dataset.follow) {
       var c = curFollow(); if (!c) return;
       if (isFollowed(c)) { if (c.k === 'q') fol.qs = fol.qs.filter(function(x){ return x !== c.v; }); else fol.topics = fol.topics.filter(function(t){ return !(t.area === c.v.area && (t.topic || '') === (c.v.topic || '')); }); }
@@ -4849,12 +4975,14 @@ a.copy{display:inline-block;text-decoration:none}
     if (b.dataset.unf) {
       var u = b.dataset.unf;
       if (u === 'ids') fol.ids = []; else if (u[0] === 't') fol.topics.splice(+u.slice(1), 1); else fol.qs.splice(+u.slice(1), 1);
-      folSave(); paintPapers(pcard); return ppFetch(pcard);
+      folSave(); return ppFetch(pcard);
     }
     if (b.dataset.star) {
       var sid = String(b.dataset.star), at = fol.ids.indexOf(sid);
       if (at >= 0) fol.ids.splice(at, 1); else fol.ids.push(sid);
-      folSave(); b.setAttribute('aria-pressed', String(at < 0)); b.innerHTML = folMark(at < 0); return;
+      folSave();
+      if (pcard?.classList.contains('page') && pp.view === 'follow') return ppFetch(pcard);
+      b.setAttribute('aria-pressed', String(at < 0)); b.innerHTML = folMark(at < 0); return;
     }
     if (b.dataset.askpaper) { var t1 = b.closest('.open').dataset.title || ''; return ask(L('介绍一下这篇论文「' + t1 + '」：讲什么、什么时候在哪里、作者是谁？', 'Tell me about the paper "' + t1 + '": what it does, when and where it is presented, and who the authors are.')); }
     if (b.dataset.meet) { var t2 = b.closest('.open').dataset.title || ''; return ask(L('我想认识论文「' + t2 + '」的作者，帮我看看怎么联系、谁会在会场。', 'I would like to meet the authors of "' + t2 + '". Who will be there, and how can I reach them?')); }

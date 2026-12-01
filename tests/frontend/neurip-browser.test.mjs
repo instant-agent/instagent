@@ -22,11 +22,12 @@ const agendaSession = { id: 'fixture-session', venue: 'Sydney', kind: 'Oral Sess
 const paper = { id: 'fixture-paper', venue: 'Sydney', eventtype: 'Oral', title: 'Fixture paper', authors: [person] };
 const keys = { Enter: ['Enter', 13, '\r'], ' ': ['Space', 32, ' '], Tab: ['Tab', 9, ''], Escape: ['Escape', 27, ''] };
 
-async function fixture(t, { analytics = false, uiOff = false } = {}) {
+async function fixture(t, { analytics = false, uiOff = false, standalone = false, paperControl = false } = {}) {
   const state = { profile: { ...settings }, nextWrite: 200, writes: [], unread: { count: 1, latest: 1, read: 0 }, knock: 0, cursor: 1, delta: [], failConn: false, failThread: true, polls: 0, threads: 0 };
   state.uiBatches = [];
   state.messages = [];
   state.connections = ['gmail', 'google'];
+  state.paperRequests = [];
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     const json = (data, status = 200) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(data));
@@ -36,8 +37,12 @@ async function fixture(t, { analytics = false, uiOff = false } = {}) {
         case '/pc/sessions': return json({ sessions: [agendaSession] });
         case '/pc/session/fixture-session': return json({ session: agendaSession, items: [] });
         case '/pc/topics': return json({ topics: [], total: 1 });
-        case '/pc/papers': return json({ papers: [paper], total: 1 });
-        case '/pc/paper/fixture-paper': return json({ paper, authors: [person] });
+        case '/pc/papers':
+          if (paperControl) { state.paperRequests.push({ url, reply: json }); return; }
+          return json({ papers: [paper], total: 1 });
+        case '/pc/paper/fixture-paper':
+          if (paperControl) { state.paperRequests.push({ url, reply: json }); return; }
+          return json({ paper, authors: [person] });
         case '/api/identity/session': return json({ ok: true, principal: { id: person.id, handle: person.handle } });
         case '/api/ui': {
           if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -98,7 +103,8 @@ async function fixture(t, { analytics = false, uiOff = false } = {}) {
       const file = resolve(site, '.' + pathname);
       if (file.startsWith(site + sep)) {
         const contents = await readFile(file);
-        const page = pathname === '/index.html' ? contents.toString().replace('<head>', `<head><script>
+        const html = standalone && pathname === '/index.html' ? contents.toString().replace('<html', '<html data-network="off" data-program="on"') : contents;
+        const page = pathname === '/index.html' ? html.toString().replace('<head>', `<head><script>
           (${observeKeyboard.toString()})(); (${observeConnectionPolls.toString()})();
           ${analytics ? `(${observeUiRequests.toString()})();` : ''}
         </script>`) : contents;
@@ -258,6 +264,17 @@ async function browser(t, base, width, mobile) {
   }
   return {
     page, evaluate,
+    async mouse(selector) {
+      const point = await evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el || !el.getClientRects().length) throw new Error('Missing mouse target');
+        el.scrollIntoView({ block: 'center' });
+        const rect = el.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      })()`);
+      await page('Input.dispatchMouseEvent', { ...point, type: 'mousePressed', button: 'left', clickCount: 1 });
+      await page('Input.dispatchMouseEvent', { ...point, type: 'mouseReleased', button: 'left', clickCount: 1 });
+    },
     async goto(path) {
       const result = await page('Page.navigate', { url: base + path });
       assert.equal(result.errorText, undefined);
@@ -458,6 +475,106 @@ for (const width of [1200, 375]) {
     `);
   });
 }
+
+test('paper list keeps loading, empty and retry states distinct and ignores stale results', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
+  const { state, base } = await fixture(t, { paperControl: true, standalone: true });
+  const { evaluate, goto, mouse, key, page } = await browser(t, base, 1200, false);
+  const wait = (label, expression) => waitFor(label, () => evaluate(expression));
+  const request = async index => {
+    await waitFor('paper request ' + index, () => state.paperRequests[index]);
+    return state.paperRequests[index];
+  };
+  const row = '[data-paper="fixture-paper"]';
+  const papers = '.papers.full';
+  const response = { papers: [paper], total: 1 };
+
+  await goto('/');
+  await wait('personal home', "!!document.querySelector('[data-personal-nav]')");
+  await mouse('#kit');
+  await mouse('#kitmenu [data-quick=papers]');
+  const first = await request(0);
+  await wait('initial list loading', "document.querySelector('.papers .slots [role=status]')?.textContent === 'Loading papers…'");
+  assert.equal(await evaluate("document.querySelector('.papers .slots').textContent.includes('No papers match')"), false);
+
+  await mouse(`${papers} [data-pv=follow]`);
+  await wait('empty Following', "document.querySelector('.papers .sub')?.textContent === 'Nothing followed yet.'");
+  first.reply(response);
+  await mouse(`${papers} [data-pv=all]`);
+  const second = await request(1);
+  second.reply({ error: 'offline' }, 503);
+  await wait('retry button', "!!document.querySelector('[data-pretry]')");
+  assert.equal(await evaluate(`!!document.querySelector('${row}')`), false);
+  await mouse('[data-pretry]');
+  const retry = await request(2);
+  await mouse('.papers .aq textarea');
+  await page('Input.insertText', { text: 'Unsent paper question' });
+  retry.reply(response);
+  await wait('fresh result', `!!document.querySelector('${row}')`);
+  assert.equal(await evaluate("document.activeElement === document.querySelector('.papers .aq textarea')"), true);
+  assert.equal(await evaluate("document.activeElement.value"), 'Unsent paper question');
+
+  await mouse(row);
+  const detail = await request(3);
+  await wait('details loading', "document.querySelector('.flash.on')?.textContent.includes('Loading the paper…')");
+  const status = async () => (await page('Accessibility.getFullAXTree')).nodes.some(node =>
+    !node.ignored && (node.name?.value === 'Loading the paper…' || node.value?.value === 'Loading the paper…'));
+  assert.equal(await status(), true);
+  detail.reply({ paper, authors: [person] });
+  await wait('paper details read', "!!document.querySelector('[data-askpaper]')");
+  assert.equal(await status(), false);
+  assert.equal(await evaluate("!!document.querySelector('.papers .open [data-meet],.papers .open [data-person]')"), false);
+  assert.match(await evaluate("document.querySelector('.papers .open .aus').innerText"), /Fixture Owner/);
+
+  await mouse(`${papers} [data-pvenue=Paris]`);
+  const paris = await request(4);
+  assert.equal(paris.url.searchParams.get('venue'), 'Paris');
+  assert.equal(await evaluate(`!!document.querySelector('${row}')`), false);
+  assert.equal(await evaluate("document.activeElement.dataset.pvenue"), 'Paris');
+  await mouse(`${papers} [data-pv=follow]`);
+  await wait('empty Following again', "document.querySelector('.papers .sub')?.textContent === 'Nothing followed yet.'");
+  paris.reply(response);
+  await sleep(100);
+  assert.equal(await evaluate(`!!document.querySelector('${row}')`), false);
+  assert.equal(state.paperRequests.length, 5, 'empty Following does not query the catalogue');
+  await key('Escape');
+  await wait('focus returns to tools', "document.activeElement.id === 'kit'");
+});
+
+test('public Agenda and Papers keep mouse and keyboard focus inside and restore it on exit', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
+  const { base } = await fixture(t, { standalone: true });
+  const { evaluate, goto, mouse, key } = await browser(t, base, 1200, false);
+  const wait = (label, expression) => waitFor(label, () => evaluate(expression));
+  await goto('/');
+  await wait('personal home', "!!document.querySelector('[data-personal-nav]')");
+  for (const [panel, label] of [['program', 'Agenda'], ['papers', 'Papers & posters']]) {
+    const opener = `#kitmenu [data-quick=${panel}]`;
+    if (panel === 'program') {
+      await mouse('#kit');
+      await mouse(opener);
+    } else {
+      await key('Enter');
+      await evaluate(`document.querySelector('${opener}').focus()`);
+      await key('Enter');
+    }
+    await wait('dialog opens with close focused', `
+      document.querySelector('.agenda.full[aria-modal=true]')?.getAttribute('aria-label') === ${JSON.stringify(label)}
+      && document.activeElement.hasAttribute('data-unfull')
+    `);
+    assert.equal(await evaluate("!!document.querySelector('[data-personal-nav]').closest('[inert]')"), true);
+    for (const shift of [false, true, true, true, false]) {
+      await key('Tab', shift);
+      assert.equal(await evaluate("document.activeElement.closest('[aria-modal=true]')?.classList.contains('agenda')"), true);
+    }
+    if (panel === 'program') {
+      await mouse('.agenda.full [data-slot=fixture-session]');
+      await wait('public speaker credit', "document.querySelector('.agenda.full .open .aus')?.innerText.includes('Fixture Owner')");
+      assert.equal(await evaluate("!!document.querySelector('.agenda.full .open [data-spk]')"), false);
+      await mouse('.agenda.full [data-unfull]');
+    } else await key('Escape');
+    await wait('dialog closes and returns to Tools', "!document.querySelector('.agenda.full') && document.activeElement.id === 'kit'");
+    assert.equal(await evaluate("!!document.querySelector('[data-personal-nav]').closest('[inert]')"), false);
+  }
+});
 
 test('neu.rip reports rendered controls and strips private values', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
   const { state, base } = await fixture(t, { analytics: true });

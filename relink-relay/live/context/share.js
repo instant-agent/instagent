@@ -25,6 +25,7 @@ export function defaultMode(src) {
 export function heldFor(index, modes, oks, asker) {
   const held = new Set();
   for (const s of index || []) {
+    if (s.removed) { held.add(String(s.id)); continue; }
     const k = shareKeyOf(s);
     if ((modes.get(k) || defaultMode(s)) !== "ask") continue;
     if (asker && (oks.get(k) || new Set()).has(asker)) continue;

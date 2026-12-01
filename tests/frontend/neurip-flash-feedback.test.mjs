@@ -19,7 +19,7 @@ const tick = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(re
 function page({ reply = () => Response.json({}), clipboard = { writeText: async () => {} } } = {}) {
   const flashes = [], said = [];
   const flashEl = {
-    className: '', innerHTML: '', setAttribute() {},
+    className: '', innerHTML: '', setAttribute() {}, removeAttribute() {},
     classList: { add(c) { if (c === 'on') flashes.push({ kind: flashEl.className.split(' ')[1], text: flashEl.innerHTML.replace(/<[^>]+>/g, '').slice(1) }); }, remove() {} },
   };
   const context = vm.createContext({
@@ -83,9 +83,9 @@ function loader() {
   let id = 0;
   const element = () => {
     const el = {
-      className: '', innerHTML: '', dataset: {}, removed: false, attrs: {},
+      className: '', innerHTML: '', dataset: {}, removed: false, isConnected: true, attrs: {},
       setAttribute(k, v) { el.attrs[k] = v; }, removeAttribute(k) { delete el.attrs[k]; },
-      remove() { el.removed = true; },
+      remove() { el.removed = true; el.isConnected = false; },
       classList: {
         add(c) { if (c === 'on' && el.className.startsWith('flash')) { el.on = true; flashes.push({ kind: el.className.split(' ')[1], text: el.innerHTML.replace(/<i[^>]*>[\s\S]*?<\/i>|<[^>]+>/g, '') }); } },
         remove(c) { if (c === 'on') el.on = false; },
@@ -115,8 +115,10 @@ test('loading shows at the top only past 300 ms and goes when the read ends', ()
   p.fire(300);
   assert.deepEqual(p.flash, { kind: 'wait', text: 'Loading the paper…' });
   assert.equal(p.context.shown.on, true);
+  assert.equal(p.context.shown.attrs['aria-hidden'], undefined);
   stop();
   assert.equal(p.context.shown.on, false);
+  assert.equal(p.context.shown.attrs['aria-hidden'], 'true');
 });
 
 test('ending a read does not take away a message that came after it', () => {
@@ -127,6 +129,21 @@ test('ending a read does not take away a message that came after it', () => {
   stop();
   assert.equal(p.context.shown.on, true);
   assert.equal(p.flash.text, 'Copied');
+  assert.equal(p.context.shown.attrs['aria-hidden'], undefined);
+  p.fire(2400);
+  assert.equal(p.context.shown.attrs['aria-hidden'], 'true');
+});
+
+test('closing a pending detail silences its loading announcement immediately', () => {
+  const p = loader();
+  const detail = p.element();
+  detail.querySelectorAll = () => [];
+  p.context.flashWait('Loading the paper…', detail);
+  p.fire(300);
+  assert.equal(p.context.shown.attrs['aria-hidden'], undefined);
+  p.context.stopDetailLoads(detail);
+  detail.remove();
+  assert.equal(p.context.shown.attrs['aria-hidden'], 'true');
 });
 
 test('a paper that could not be read closes its place and says so at the top', async () => {

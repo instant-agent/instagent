@@ -6,7 +6,8 @@ import vm from 'node:vm';
 const html = await readFile(new URL('../../relink-onepager/neurips-site/site/context.html', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const me = { invited: true, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' } };
+const me = { invited: true, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' },
+  facets: { interest: [{ name: 'Browser testing', quote: 'Retain an expanded source quote.' }] } };
 const defaults = { reach: 'quiet', mode: 'like', notify: 'now', when: ['count', 'breaks'], hide_co: false, take_direct: false,
   name: 'Casey Fixture', institution: 'Example Lab', venue: 'Paris', role: 'Researcher', scene_page: true };
 
@@ -40,9 +41,10 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
     focus() { doc.activeElement = this; }, matches: () => false,
     querySelector: selector => selector === 'button' ? app.querySelector('[data-scenepage]') : null,
   });
-  let nodes = [], timerId = 0;
+  let nodes = [], timerId = 0, appMarkup = '';
   const app = {
     set innerHTML(markup) {
+      appMarkup = markup;
       nodes = [...markup.matchAll(/<(input|button|span|div) ([^>]*(?:data-settings-status|data-settings-retry|data-next|data-pref=|data-setting-input=|data-venue=|data-hideco|data-scene-setting|data-scenepage|data-when)[^>]*)>([^<]*)/g)]
         .map(([, , attrs, content]) => node(Object.fromEntries([...attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map(([, key, value]) => [key, value || ''])), content));
     },
@@ -70,9 +72,14 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
   const click = (attrs, target = node(attrs)) => fire('click', { closest: selector => selector === 'button' ? target : null, hasAttribute: () => false });
   return {
     storage, navigations, posted,
+    onStep: () => appMarkup.match(/data-step="(\d+)" aria-current="step"/)?.[1],
     step: n => click({ 'data-step': String(n) }),
     pick: (key, value) => click({ 'data-pref': key, 'data-v': value }),
     confirm: () => click({}, app.querySelector('[data-next]')),
+    back: () => click({ 'data-prev': '' }),
+    quote: id => click({ 'data-q': id }),
+    markup: () => appMarkup,
+    scroll: y => { if (y !== undefined) app.scrollTop = y; return app.scrollTop; },
     blocked: () => app.querySelector('[data-next]').disabled,
     retry: () => click({}, app.querySelector('[data-settings-retry]')),
     retryHidden: () => app.querySelector('[data-settings-retry]').hidden,
@@ -84,6 +91,40 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
     timeout() { const [id, timer] = [...timers].find(([, value]) => value.delay === 10000); timers.delete(id); timer.fn(); },
   };
 }
+
+test('a blank preferred name blocks Confirm and clicking a later step until corrected', async () => {
+  const api = server();
+  const view = await page(api, { storage: new Map([['nr-terms', '1']]) });
+  view.type('c-name', '   ');
+  view.blur('c-name');
+  assert.equal(view.blocked(), true);
+  assert.match(view.status(), /Enter a preferred name/);
+  view.confirm();
+  view.step(1);
+  assert.equal(view.onStep(), '0');
+  view.type('c-name', 'Casey Corrected');
+  view.blur('c-name');
+  await settle();
+  assert.equal(view.blocked(), false);
+  view.confirm();
+  assert.equal(view.onStep(), '1');
+  assert.equal(api.saved.name, 'Casey Corrected');
+});
+
+test('returning from Mode keeps the LoRA quote and scroll position', async () => {
+  const view = await page(server());
+  view.step(2);
+  view.quote('interest:0');
+  assert.match(view.markup(), /class="tag named on"/);
+  view.scroll(160);
+  view.confirm();
+  assert.equal(view.onStep(), '3');
+  assert.equal(view.scroll(), 0);
+  view.back();
+  assert.equal(view.onStep(), '2');
+  assert.equal(view.scroll(), 160);
+  assert.match(view.markup(), /class="tag named on"/);
+});
 
 for (const embedded of [false, true]) test(`Mode waits for confirmed retry and reloads it (${embedded ? 'iframe' : 'standalone'})`, async () => {
   const api = server(), view = await page(api, { embedded });

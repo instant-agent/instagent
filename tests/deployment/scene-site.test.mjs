@@ -421,12 +421,6 @@ test('the floating + never covers the last row of the panel', () => {
   assert.match(i, /\.todo:has\(\.mfabs\)\{padding-bottom:calc\(96px \+ env\(safe-area-inset-bottom,0px\)\)\}/);
 });
 
-test('context: every source the agent holds is a row with its Agent decides / I approve switch, from the relay\'s own list, keyed as the relay keys it', () => {
-  const c = fs.readFileSync(new URL('../../relink-onepager/neurips-site/site/context.html', import.meta.url), 'utf8');
-  assert.match(c, /\(\(SHARE && SHARE\.items\) \|\| \[\]\)\.forEach\(function\(it\)\{ if \(!it \|\| it\.kind === 'contact' \|\| !it\.key\) return;/);
-  assert.match(c, /function shareKey\(x\)\{ return x\.share \|\| \(x\.u \? x\.u : 'from:' \+ x\.from\); \}/);
-});
-
 test('/hf/near reaches an invited person before their claim: the site vouches whose they are, the relay takes it', () => {
   const w = fs.readFileSync(new URL('../../relink-onepager/neurips-site/worker.js', import.meta.url), 'utf8');
   const r = fs.readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
@@ -472,9 +466,8 @@ test('Set instagent accepts the full site vouch and requires the actual session 
   await assert.rejects(resolve(local, 'session', {}, async () => { throw new Error('unavailable'); }, rejectVouch), /unavailable/);
 });
 
-test('context: a pending file (no address) never breaks the Context step; a step that fails to draw never freezes Confirm', () => {
+test('context: a step that fails to draw never freezes Confirm', () => {
   const c = fs.readFileSync(new URL('../../relink-onepager/neurips-site/site/context.html', import.meta.url), 'utf8');
-  assert.match(c, /var pend = pendL\(\)\.filter\(function\(x\)\{ return !x\.u \|\| !srcs\.some\(/);
   assert.match(c, /KEYS\.map\(function\(k\)\{ try \{ return FN\[k\]\(\); \} catch \(err\)/);
 });
 
@@ -520,18 +513,6 @@ test('neu.rip people get no "Done reading … Check how I introduce you" link: t
   const w = fs.readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
   assert.match(w, /String\(this\.env\.NO_REVIEW_NOTICE \|\| ""\)\.split\(","\)[^\n]*includes\(String\(meta\.node \|\| ""\)\)\) \{ await this\.imNoticed\(done\); return; \}/);
   for (const f of ['wrangler.toml', 'wrangler.staging.toml']) assert.match(fs.readFileSync(new URL('../../andbot-join/' + f, import.meta.url), 'utf8'), /NO_REVIEW_NOTICE = "neurips-2026"/);
-});
-
-test('context: one row per source however its address is written; one switch sets every relay source it stands for', () => {
-  const c = fs.readFileSync(new URL('../../relink-onepager/neurips-site/site/context.html', import.meta.url), 'utf8');
-  assert.match(c, /var skey = function\(u, label\)\{ var a = String\(u \|\| ''\)\.trim\(\)\.toLowerCase\(\)\.replace\(\/\^https\?:/);
-  assert.match(c, /seen\[key\]\.share = seen\[key\]\.share \? seen\[key\]\.share \+ '\\n' \+ it\.key : it\.key;/);
-  assert.match(c, /var o = \{\}; its\.forEach\(function\(x\)\{ o\[x\.key\] = sv; \}\);/);
-  // shareItem reads the first of the joined keys
-  const src = c.slice(c.indexOf('  function shareItem(key){'), c.indexOf('\n', c.indexOf('  function shareItem(key){')));
-  const SHARE = { items: [{ key: 'S1', mode: 'ask' }, { key: 'S2', mode: 'ask' }] };
-  const shareItem = new Function('SHARE', src + '; return shareItem;')(SHARE);
-  assert.equal(shareItem('S1\nS2').key, 'S1');
 });
 
 test('the project page: Geist, a large title, chips shown not linked, a question box on Search (three questions, then the invitation)', () => {

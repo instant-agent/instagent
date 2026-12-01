@@ -93,16 +93,51 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   var VER = /[?&]v=b\b/.test(location.search) ? 'b' : 'a';
   var KEYS = ['who', 'context', 'knock', 'mode'];   // four steps, Context second (11-27, the user: "不是 context 是第二个吗？")
   var cur = function(){ return KEYS[step]; };
+  var stepScroll = [];
+  function changeStep(next){
+    stepScroll[step] = app.scrollTop;
+    step = next;
+    paint();
+    app.scrollTop = stepScroll[step] || 0;
+  }
   function srcOff(){ try { return JSON.parse(localStorage.getItem('nr-srcdrop') || '[]') || []; } catch (x) { return []; } }
   function itemsOf(key){ var ids = []; KINDS.forEach(function(k){ ((ME.facets || {})[k] || []).forEach(function(t, i){ if ((t.u || t.from) === key) ids.push(k + ':' + i); }); }); return ids; }
   var SRCST = {};   // a source's removal on the relay: busy, or fail (kept here, said on the row)
   function dropSrc(key, back){
-    if (SRV && /^https?:\/\//i.test(key)) {
-      SRCST[key] = 'busy';
-      var body = {}; body[back ? 'source_back' : 'source_drop'] = key; body.lang = zh ? 'zh' : 'en';
-      selfCall(body).then(function(){ delete SRCST[key]; repaintKeep(); }, function(){ SRCST[key] = 'fail'; dropLocal(key, !back); repaintKeep(); });
+    var item = ((SHARE && SHARE.items) || []).find(function(it){
+      return it.kind !== 'contact' && (it.source_id ? 'source:' + it.source_id : it.url) === key;
+    });
+    if (!item) {
+      if (!key.startsWith('source:')) dropLocal(key, back);
+      return;
     }
-    dropLocal(key, back);
+    if (SRCST[key] === 'busy') return;
+    var url = item.url;
+    SRCST[key] = 'busy';
+    var body = { lang: zh ? 'zh' : 'en' };
+    body[back ? 'source_back' : 'source_drop'] = back ? url : key;
+    selfCall(body).then(function(d){
+      if (back && d.source && d.source.status === 'waiting' && d.source.id) {
+        var pending = pendL().filter(function(x){ return x.u !== url; });
+        pending.push({ u: url, at: Date.now(), restore: key });
+        pendPut(pending); pendResult(url, d.source);
+        delete SRCST[key];
+        return;
+      }
+      if (!d.source || (back ? d.source.status !== 'done' : d.source.removed !== true)) throw new Error('Unconfirmed source change');
+      if (!item.source_id) dropLocal(key, back);
+      var saved = ((SHARE && SHARE.items) || []).find(function(it){ return item.source_id ? it.source_id === item.source_id : it.url === item.url; });
+      if (saved) saved.removed = !back;
+      if (!back && saved) {
+        if (SHARE.grants) SHARE.grants = SHARE.grants.filter(function(g){ return g.source_id !== saved.source_id; });
+        if (SHARE.requests) SHARE.requests = SHARE.requests.filter(function(r){ return r.key !== saved.key; });
+      }
+      delete SRCST[key];
+    }).catch(function(){ SRCST[key] = 'fail'; }).then(repaintKeep);
+  }
+  function sourceStatus(key){
+    return SRCST[key] === 'busy' ? '<span role="status">' + esc(L('保存中…', 'Saving…')) + '</span>'
+      : SRCST[key] === 'fail' ? '<span role="status">' + esc(L('没能保存，请再试一次。', 'Could not save. Try again.')) + '</span>' : '';
   }
   function dropLocal(key, back){
     var off = srcOff(), i = off.indexOf(key); if (back) { if (i >= 0) off.splice(i, 1); } else if (i < 0) off.push(key);
@@ -458,19 +493,33 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     KINDS.forEach(function(k){ (f[k] || []).forEach(function(t){ if (!t.from) return; var key = skey(t.u, t.from); if (!seen[key]) { seen[key] = { from: t.from, u: t.u }; srcs.push(seen[key]); } }); });
     // every source their agent holds, with its switch, wherever it came from (11-30, the user: "这个是核心功能，不管来源在哪里，都要有
     // 这个开关"): the relay's own list (share_list) adds what the card's lines do not name, keyed as the relay keys it
-    ((SHARE && SHARE.items) || []).forEach(function(it){ if (!it || it.kind === 'contact' || !it.key) return; var key = skey(it.url, it.title || it.from || it.key); if (seen[key]) { seen[key].share = seen[key].share ? seen[key].share + '\n' + it.key : it.key; return; } seen[key] = { from: it.title || it.from || '', u: it.url || '', share: it.key }; srcs.push(seen[key]); });
+    var relayRows = new Set();
+    ((SHARE && SHARE.items) || []).forEach(function(it){
+      if (!it || it.kind === 'contact' || !it.key) return;
+      var identity = skey(it.url, it.from || it.title || it.key), row = seen[identity];
+      if (!row || it.source_id && relayRows.has(row)) {
+        row = { from: it.title || it.from || '', u: it.url || '' };
+        if (!seen[identity]) seen[identity] = row;
+        srcs.push(row);
+      }
+      relayRows.add(row);
+      row.share = row.share ? row.share + '\n' + it.key : it.key;
+      if (it.source_id || it.url) row.server = it;
+    });
     // an added source can be taken out again (11-20, the user: "已经被加进去的文章应该是可以删掉的"); what it gave is set aside
     // with it, and it can come back
-    var offS = srcOff(), gone = srcs.filter(function(x){ return offS.indexOf(x.u || x.from) >= 0; });
-    srcs = srcs.filter(function(x){ return offS.indexOf(x.u || x.from) < 0; });
+    var offS = srcOff(), sourceControl = function(x){ return x.server && x.server.source_id ? 'source:' + x.server.source_id : x.u || x.from; };
+    var hidden = function(x){ return typeof x.server?.removed === 'boolean' ? x.server.removed : offS.indexOf(sourceControl(x)) >= 0; };
+    var gone = srcs.filter(hidden), allSources = srcs;
+    srcs = srcs.filter(function(x){ return !hidden(x); });
     var rowOf = function(x, sub){
-      var meta = x.u && T[x.u], tagN = x.u ? 'a' : 'div', p = siteOf(x.u);
+      var linked = /^https?:\/\//i.test(x.u || ''), meta = x.u && T[x.u], tagN = linked ? 'a' : 'div', p = siteOf(x.u);
       // a source the relay holds without an address keeps its own title (12-01: four alike rows read the same)
       var title = meta ? meta.title : x.u ? x.from : x.share && x.from ? x.from : L('邀请你的人写的', 'What whoever invited you said');
       var src = meta ? meta.site : x.u ? hostOf(x.u) : '';
-      var key = x.u || x.from, sk = shareKey(x);
-      return '<div class="docrow' + (sub ? ' kid' : '') + '"' + (p ? ' data-site="' + p.k + '"' : '') + '><' + tagN + ' class="doc"' + (x.u ? ' href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer"' : '') + '><span class="dic">' + (x.u ? srcIcon(x) : glyph('people')) + '</span><span class="dl" title="' + esc(title) + '"><span class="dt">' + esc(title) + '</span>' + (src ? '<small class="by">' + esc(src) + '</small>' : '') + '</span></' + tagN + '>'
-        + shareSw(sk, x.u ? 'agent' : 'ask') + '<button type="button" class="doc-x" data-srcx="' + esc(key) + '" aria-label="' + esc(L('删掉这份', 'Remove this one')) + '" title="' + esc(L('删掉', 'Remove')) + '">' + icon('close') + '</button></div>' + shareReqs(sk);
+      var key = sourceControl(x), sk = shareKey(x);
+      return '<div class="docrow' + (sub ? ' kid' : '') + '"' + (p ? ' data-site="' + p.k + '"' : '') + '><' + tagN + ' class="doc"' + (linked ? ' href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer"' : '') + '><span class="dic">' + (x.u ? srcIcon(x) : glyph('people')) + '</span><span class="dl" title="' + esc(title) + '"><span class="dt">' + esc(title) + '</span>' + (src ? '<small class="by">' + esc(src) + '</small>' : '') + '</span></' + tagN + '>'
+        + shareSw(sk, x.u ? 'agent' : 'ask') + '<button type="button" class="doc-x" data-srcx="' + esc(key) + '"' + (SRCST[key] === 'busy' ? ' disabled' : '') + ' aria-label="' + esc(L('删掉这份', 'Remove this one')) + '" title="' + esc(L('删掉', 'Remove')) + '">' + icon('close') + '</button></div>' + sourceStatus(key) + shareReqs(sk);
     };
     /* several sources on one site are one row (12-01, the user: "一起都修了"): the site, its ID, how many; one Agent | Me for
        all of them (neither side lit while they differ); opened, each with its own. Opened by itself while someone's request
@@ -487,7 +536,16 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
       return '<div class="docrow grp' + (open ? ' open' : '') + '" data-site="' + p.k + '"><button type="button" class="doc" data-grp="' + p.k + '" aria-expanded="' + !!open + '"><span class="dic">' + srcIcon(g[0]) + '</span><span class="dl"><span class="dt">' + esc(p.n + (ids.length ? ' · ' + ids.join(', ') : '')) + '</span><small class="by">' + esc(L(g.length + ' 条', g.length + ' items')) + '</small></span><span class="chev">' + icon('back') + '</span></button>'
         + shareSw(keys.join('\n'), 'agent', mixed) + '<span></span></div>' + (open ? g.map(function(y){ return rowOf(y, true); }).join('') : '');
     }).join('')
-      + (gone.length ? '<div class="gone">' + gone.map(function(x){ var meta = x.u && T[x.u]; return '<span>' + esc(L('已删：', 'Removed: ') + (meta ? meta.title : x.u ? hostOf(x.u) : L('邀请你的人写的', 'What whoever invited you said')) + (SRCST[x.u || x.from] === 'busy' ? L('（保存中）', ' (saving)') : '')) + ' <button type="button" class="linkish" data-srcback="' + esc(x.u || x.from) + '">' + esc(L('撤销', 'Undo')) + '</button></span>'; }).join('') + '</div>' : '');
+      + (gone.length ? '<div class="gone">' + gone.map(function(x){
+        var meta = x.u && T[x.u], key = sourceControl(x);
+        var undo = !x.server || /^https?:\/\//i.test(x.u);
+        var pending = pendL().find(function(item){ return item.restore === key || x.u && item.u === x.u; });
+        var waiting = pending && pending.st === 'adding';
+        return '<span>' + esc(L('已删：', 'Removed: ') + (meta ? meta.title : x.from || hostOf(x.u))) + ' ' + (undo
+          ? '<button type="button" class="linkish" data-srcback="' + esc(key) + '"' + (SRCST[key] === 'busy' || waiting ? ' disabled' : '') + '>' + esc(L('撤销', 'Undo')) + '</button>'
+          : esc(L('重新添加资料即可恢复。', 'Add the material again to restore it.'))) + sourceStatus(key)
+          + (pending && pending.st !== 'ok' ? '<span role="status">' + esc(pendLine(pending)) + '</span>' : '') + '</span>';
+      }).join('') + '</div>' : '');
     // the international sites first for everyone, the Chinese ones after (11-29, the user: "右边的 icon 不太对，海外的网站都没放，全是国内的")
     var order = SITES.filter(function(p){ return !p.cn; }).concat(SITES.filter(function(p){ return p.cn; }));
     /* Context (11-27, the user: "我不想让他填这些。如果他简历里面有，你就去解析这个字段，但不需要让他手动填…把 add link 和 MCP 两块做好：
@@ -495,7 +553,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
        再确认"): no phone / WhatsApp / email fields; what is read; Links and MCP, each a block that opens and scrolls; a link added here
        goes to their bot at once when it is live and says what came of it (11-30); before the bot, it waits here for the chat */
     // a pending file has no address: kept, never compared (12-01, the user: Confirm stayed on Node on PC and phone; x.u.replace threw)
-    var pend = pendL().filter(function(x){ return !x.u || !srcs.some(function(y){ return y.u && hostOf(y.u) + y.u.replace(/^https?:\/\/[^/]+/, '') === hostOf(x.u) + x.u.replace(/^https?:\/\/[^/]+/, ''); }); });
+    var pend = pendL().filter(function(x){ return !x.u || !allSources.some(function(y){ return y.u && skey(y.u) === skey(x.u); }); });
     var pendH = pend.map(function(x){ var ps = !x.file && siteOf(x.u); return '<div class="docrow"' + (ps ? ' data-site="' + ps.k + '"' : '') + '><div class="doc"><span class="dic">' + icon(x.file ? 'upload' : 'link') + '</span><span class="dl"><span class="dt">' + esc(x.file || hostOf(x.u) + x.u.replace(/^https?:\/\/[^/]+/, '').slice(0, 40)) + '</span><small class="by pendt' + (x.st === 'error' || x.st === 'failed' ? ' bad' : '') + '">' + esc(pendLine(x)) + '</small></span></div>' + (x.u && !x.file ? shareSw(x.u, 'agent') : '') + '<button type="button" class="linkish" data-pendx="' + esc(x.u) + '" aria-label="' + esc(L('去掉', 'Remove')) + '">×</button></div>'; }).join('');
     /* a site they already gave stays in Add links as bound, with the ID it was given, in step with the list above (12-01, the
        user: "添加后还是会在来源列表中显示，但是需要在模块中也同步，表示已经绑定过了"): Linked once it is among their sources or was
@@ -569,7 +627,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   var grantForm = { source: '', handle: '', busy: false, note: '' };
   function materialGrantsHtml(){
     if (!SHARE) return '';
-    var sources = (SHARE.items || []).filter(function(s){ return s.source_id; });
+    var sources = (SHARE.items || []).filter(function(s){ return s.source_id && !s.removed; });
     if (!sources.length) return '';
     function title(id){ var s = sources.find(function(x){ return x.source_id === id; }); return s ? s.title || s.source_id : id; }
     var options = sources.map(function(s){ return '<option value="' + esc(s.source_id) + '"' + (grantForm.source === s.source_id ? ' selected' : '') + '>' + esc(title(s.source_id)) + '</option>'; }).join('');
@@ -602,7 +660,9 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   app.addEventListener('change', function(e){ if (e.target.hasAttribute?.('data-grant-source')) grantForm.source = e.target.value; });
   // a choice made on a row before the relay held it goes to the relay once it does (12-01)
   function shareCarry(){ var m = shareMap(), o = {}, n = 0; ((SHARE && SHARE.items) || []).forEach(function(it){ if (it.key && m[it.key] && m[it.key] !== it.mode) { o[it.key] = m[it.key]; n++; } }); if (n) selfCall({ share: o }).then(function(d){ if (d && d.share) { SHARE = d.share; repaintKeep(); } }, function(){ /* kept here, sent next time */ }); }
-  function shareLoad(){ if (SHLOAD) return; SHLOAD = true; selfCall({ share_list: true }).then(function(d){ if (d && d.share) { SHARE = d.share; shareCarry(); repaintKeep(); } }, function(){ /* the browser's copy stays */ }); }
+  function shareLoad(){ if (SHLOAD) return; SHLOAD = true; selfCall({ share_list: true }).then(function(d){
+    if (d && d.share && JSON.stringify(d.share) !== JSON.stringify(SHARE)) { SHARE = d.share; shareCarry(); pendPaint(); }
+  }, function(){ /* the browser's copy stays */ }); }
   // a row may stand for several of the relay's sources with one address or label (keys joined by a line break): the first answers
   function shareItem(key){ var k0 = String(key || '').split('\n')[0]; return SHARE && (SHARE.items || []).filter(function(x){ return x.key === k0; })[0]; }
   function shareOf(key, d){ var it = shareItem(key); if (it) return it.mode; var m = shareMap(); return m[key] || d; }
@@ -718,7 +778,11 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
         else if (r.status === 'error') { x.st = 'failed'; x.note = r.note || ''; changed = true; }
         else if (r.status === 'skipped') { x.st = 'skipped'; x.note = r.note || ''; changed = true; }
         return x; });
-      if (changed) { pendPut(l.filter(function(x){ return gone.indexOf(x.u) < 0; })); pendPaint(); }
+      if (changed) {
+        pendPut(l.filter(function(x){ return gone.indexOf(x.u) < 0; }));
+        if (SHARE && l.some(function(x){ return x.st === 'ok' && got[x.id] && got[x.id].status === 'done'; })) { SHLOAD = false; shareLoad(); }
+        pendPaint();
+      }
       if (pendL().some(pendAsk)) pendCheckSoon();
     }, function(e){ var st = Number(e && e.message); if (st >= 400 && st < 500 && st !== 429) PSTOP = true; else pendCheckSoon(); });
   }
@@ -727,17 +791,28 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     selfCall({ links_add: us, lang: zh ? 'zh' : 'en' }).then(function(d){
       var got = (d && d.links) || [];
       us.forEach(function(u, i){ pendResult(u, got[i] || {}); });
+      if (SHARE && got.some(function(r){ return r.status === 'done'; })) { SHLOAD = false; shareLoad(); }
       repaintKeep();
     }, function(){ us.forEach(function(u){ pendSet(u, 'error', L('没有送达，稍后再试', 'Not delivered; try again later')); }); repaintKeep(); });
   }
   function fileSend(f){
+    if (f.size === 0) {
+      var empty = 'file:' + f.name, rows = pendL();
+      if (!rows.some(function(x){ return x.u === empty; })) rows.push({ u: empty, file: f.name, at: Date.now() });
+      pendPut(rows); pendSet(empty, 'error', L('文件为空，请选择有内容的文件。', 'This file is empty. Choose a file with content.'));
+      repaintKeep();
+      return;
+    }
     var u = 'file:' + f.name, l = pendL(); if (!l.some(function(x){ return x.u === u; })) l.push({ u: u, file: f.name, at: Date.now() }); pendPut(l); pendSet(u, 'reading'); repaintKeep();
     fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){
       return fetch('/api/self/file?name=' + encodeURIComponent(f.name) + '&lang=' + (zh ? 'zh' : 'en'), { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1', 'content-type': f.type || 'application/octet-stream' }, body: f });
     }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { ok: r.ok, d: d }; }); }).then(function(x){
       var r = (x.d && x.d.files && x.d.files[0]) || {};
       if (!x.ok) pendSet(u, 'error', x.d && x.d.error === 'file_too_large' ? L('文件太大（最多 25 MB）', 'Too large (25 MB at most)') : L('没有送达，稍后再试', 'Not delivered; try again later'));
-      else pendResult(u, r);
+      else {
+        pendResult(u, r);
+        if (SHARE && r.status === 'done') { SHLOAD = false; shareLoad(); }
+      }
       repaintKeep();
     }, function(){ pendSet(u, 'error', L('没有送达，稍后再试', 'Not delivered; try again later')); repaintKeep(); });
   }
@@ -939,6 +1014,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     }
     var confirm = app.querySelector('[data-next]');
     if (confirm && cur() === 'mode') confirm.disabled = settingsBlocked();
+    if (confirm && cur() === 'who') confirm.disabled = !termsOk() || invalidName;
     Object.keys(settingInputs).forEach(function(k){
       var input = document.getElementById(settingInputs[k]);
       if (!input) return;
@@ -1095,7 +1171,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     // (11-27, the user: "我不是说每一页都要能 chat 呀…knock 那一页它确实适合 chat…context 那一页确实它就不适合了呀，它下面肯定显然就是
     // 输入 context 按钮呀，以及下面我觉得可以把 MCP 放在下面一个按钮")
     var back = step ? '<button class="btn back-btn" type="button" data-prev aria-label="' + esc(L('上一步', 'Back')) + '">' + icon('back') + '</button>' : '';
-    var goBtn = '<button class="btn primary go" type="button" data-next data-golabel="' + esc(goLabel) + '"' + (cur() === 'who' && !termsOk() || cur() === 'mode' && settingsBlocked() ? ' disabled' : '') + '>' + esc(goLabel) + '</button>';
+    var goBtn = '<button class="btn primary go" type="button" data-next data-golabel="' + esc(goLabel) + '"' + (cur() === 'who' && (!termsOk() || invalidName) || cur() === 'mode' && settingsBlocked() ? ' disabled' : '') + '>' + esc(goLabel) + '</button>';
     h += '<div class="dock">' + settingsStatusHtml() + '<div class="dock-in">' + back
       // Knock: what was drawn out can be wiped (×) and more added; Add opens a sheet with the chat box and suggestions, as Mutual's + does
       // (11-27, the user: "抽取出来的东西是可以擦掉的，然后也可以加…不要设输入框了吧，就是一个添加，点开后展开一个对话框…再放一些建议添加的内容…就像 Mutual 的那个页面一样")
@@ -1139,8 +1215,8 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-grant-material') || b.hasAttribute('data-revoke-material')) return changeGrant(b);
     var y = app.scrollTop, again = function(){ paint(); (app.scrollTop = y); };
-    if (b.dataset.step) { saveActiveSetting(); step = +b.dataset.step; quoteAt = ''; paint(); return (app.scrollTop = 0); }
-    if (b.hasAttribute('data-prev')) { saveActiveSetting(); step = Math.max(0, step - 1); paint(); return (app.scrollTop = 0); }
+    if (b.dataset.step) { saveActiveSetting(); if (cur() === 'who' && invalidName) return; return changeStep(+b.dataset.step); }
+    if (b.hasAttribute('data-prev')) { saveActiveSetting(); return changeStep(Math.max(0, step - 1)); }
     if (b.hasAttribute('data-mic')) return sbMic(b);
     if (b.hasAttribute('data-crop')) { var cs0 = null; try { cs0 = localStorage.getItem('nr-photo-src'); } catch (x) { /* none */ } if (cs0) return cropOpen(cs0, cropState()); return cropOpen(myPhoto(), null); }
     if (b.hasAttribute('data-kadd')) { KADD = true; again(); var kq = document.getElementById('sbq'); if (kq) kq.focus(); return; }
@@ -1156,10 +1232,11 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     if (b.dataset.mcpgo) return mcpGo(b.dataset.mcpgo);
     if (b.hasAttribute('data-settings-retry')) return settingsFailures().forEach(function(k){ settingSave(k, settingsPending[k].value); });
     if (b.hasAttribute('data-next')) saveActiveSetting();
+    if (b.hasAttribute('data-next') && cur() === 'who' && (invalidName || !termsOk())) return;
     if (b.hasAttribute('data-next') && cur() === 'mode' && settingsBlocked()) return;
     if (b.hasAttribute('data-next') && cur() === 'who') inviteeAccept();
     if (b.hasAttribute('data-next') && sbSend()) return;
-    if (b.hasAttribute('data-next')) { if (step === KEYS.length - 1) { var pl = [kSay(), pendSay()].filter(Boolean).join('\n'); if (pl) { try { sessionStorage.setItem('nr-say', pl); } catch (x) { /* not kept */ } goHome(); return; } var cs = conns().map(function(k){ return CONNS.filter(function(c){ return c.k === k; })[0].n; }); if (cs.length) { try { sessionStorage.setItem('nr-say', L('帮我连接：', 'Connect my ') + cs.join(L('、', ', '))); } catch (x) { /* not kept */ } } goHome(); return; } step++; quoteAt = ''; paint(); return (app.scrollTop = 0); }
+    if (b.hasAttribute('data-next')) { if (step === KEYS.length - 1) { var pl = [kSay(), pendSay()].filter(Boolean).join('\n'); if (pl) { try { sessionStorage.setItem('nr-say', pl); } catch (x) { /* not kept */ } goHome(); return; } var cs = conns().map(function(k){ return CONNS.filter(function(c){ return c.k === k; })[0].n; }); if (cs.length) { try { sessionStorage.setItem('nr-say', L('帮我连接：', 'Connect my ') + cs.join(L('、', ', '))); } catch (x) { /* not kept */ } } goHome(); return; } return changeStep(step + 1); }
     if (b.dataset.q) { quoteAt = quoteAt === b.dataset.q ? '' : b.dataset.q; return again(); }
     if (b.dataset.id) { var off = drops(), i = off.indexOf(b.dataset.id); if (i >= 0) off.splice(i, 1); else off.push(b.dataset.id); try { sessionStorage.setItem('nr-drop', JSON.stringify(off)); } catch (x) { /* not kept */ } return again(); }
     if (b.dataset.say) return say(b.dataset.say);
@@ -1229,9 +1306,9 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   app.addEventListener('focusout', function(e){ if (e.target.dataset && e.target.dataset.cadd) cAdd(e.target); });
   app.addEventListener('keydown', function(e){ if (e.key === 'Escape' && linkOpen) { window.nrUi?.('context.link_sheet_cancel', { via: 'esc' }); linkOpen = false; paint(); return; } if (e.key !== 'Enter' || e.isComposing) return; if (e.target.id === 'c-link') { if (e.metaKey || e.ctrlKey) { e.preventDefault(); say('c-link'); } return; } if (e.target.id === 'c-role' || e.target.id === 'c-name' || e.target.id === 'c-inst') { e.preventDefault(); e.target.blur(); return; } if (e.target.id === 'c-say') say(e.target.id); else if (e.target.id === 'c-other') { e.preventDefault(); var ob = app.querySelector('[data-otheradd]'); if (ob) ob.click(); } else if (e.target.dataset.site) siteSay(e.target); });
   app.addEventListener('input', function(e){ var rk = e.target.dataset && e.target.dataset.reach; if (!rk) return; var rm = reachMap(); rm[rk] = e.target.value.trim().slice(0, 120); try { localStorage.setItem('nr-reach', JSON.stringify(rm)); } catch (x) { /* this visit */ } });
-  app.addEventListener('change', function(e){ if (e.target.id === 'c-photo' && e.target.files.length) return setPhoto(e.target.files[0]); if (e.target.id !== 'c-file' || !e.target.files.length) return; if (SRV) { fileSend(e.target.files[0]); e.target.value = ''; return; } var n = e.target.files[0].name; try { sessionStorage.setItem('nr-say', L('我想加一份文件：', 'I want to add a file: ') + n); } catch (x) { /* not kept */ } goHome(); });
+  app.addEventListener('change', function(e){ if (e.target.id === 'c-photo' && e.target.files.length) return setPhoto(e.target.files[0]); if (e.target.id !== 'c-file' || !e.target.files.length) return; if (SRV || e.target.files[0].size === 0) { fileSend(e.target.files[0]); e.target.value = ''; return; } var n = e.target.files[0].name; try { sessionStorage.setItem('nr-say', L('我想加一份文件：', 'I want to add a file: ') + n); } catch (x) { /* not kept */ } goHome(); });
   app.addEventListener('focusout', function(e){ var k = e.target.dataset && e.target.dataset.settingInput; if (k) settingInputSave(e.target, k); else if (e.target.dataset && e.target.dataset.site && e.target.value.trim()) { var si = e.target; setTimeout(function(){ siteSay(si); }, 0); } });
-  app.addEventListener('change', function(e){ if (e.target.id === 'c-terms') { try { localStorage.setItem('nr-terms', e.target.checked ? '1' : ''); } catch (x) { /* this visit */ } var g = app.querySelector('.dock .go'); if (g && cur() === 'who') g.disabled = !e.target.checked; } });
+  app.addEventListener('change', function(e){ if (e.target.id === 'c-terms') { try { localStorage.setItem('nr-terms', e.target.checked ? '1' : ''); } catch (x) { /* this visit */ } settingsUpdate(); } });
   app.addEventListener('input', function(e){
     var k = e.target.dataset && e.target.dataset.settingInput;
     if (!k) return;

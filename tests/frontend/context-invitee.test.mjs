@@ -76,7 +76,7 @@ test('the contacts found for them stay masked until they tap, and their answer g
 });
 
 test('Confirm on the first step accepts the invitation once; the seeded contacts then come from their agent', async () => {
-  const p = await page();
+  const p = await page({ local: { 'nr-terms': '1' } });
   await p.click(p.button({ has: { 'data-next': 1 } }));
   await p.click(p.button({ dataset: { step: '0' } }));
   await p.click(p.button({ has: { 'data-next': 1 } }));

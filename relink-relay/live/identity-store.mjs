@@ -12,6 +12,7 @@ const LINK_TTL = 3 * DAY;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PROVIDERS = new Set(["web", "feishu", "wecom", "wxkf", "dingtalk", "imessage", "whatsapp"]);
 const HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
+export const MAX_IDENTITY_CONTACT_LENGTH = 80;
 const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const randomHex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -293,7 +294,7 @@ export class IdentityStore {
   }
 
   async ownerByContact({ contact }) {
-    if (typeof contact !== "string" || contact.length > 80) return fail("invalid_identity");
+    if (typeof contact !== "string" || contact.length > MAX_IDENTITY_CONTACT_LENGTH) return fail("invalid_identity");
     return this.storage.transaction(async (tx) => {
       const id = await tx.get(`contact:${contact.toLowerCase()}`);
       if (!id) return { ok: true, known: false, handle: null };

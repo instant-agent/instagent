@@ -20,7 +20,7 @@ const ME = { invited: true, sources: {}, person: { id: 'h:ada-example', handle: 
 
 // status: what the relay answers a POST /self items_status with (ids => items); rows: what this browser kept before;
 // a minute's timer (the page asking again) is held in timers, run by tick()
-async function page({ bot, result, zh = false, status, rows }) {
+async function page({ bot, result, zh = false, status, rows, materials = [], materialChange }) {
   const listeners = {}, posts = [], navigations = [], timers = [];
   let typing = false;
   const app = { innerHTML: '', addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); }, removeAttribute() {}, querySelector: () => null, querySelectorAll: () => [] };
@@ -37,6 +37,8 @@ async function page({ bot, result, zh = false, status, rows }) {
     if (u === '/api/self') {
       posts.push(body);
       if (!bot) return { ok: false, status: 403, json: async () => ({ error: 'no_bot' }) };
+      if (body?.share_list) return { ok: true, status: 200, json: async () => ({ share: { items: structuredClone(materials), requests: [] } }) };
+      if (body?.source_drop || body?.source_back) return materialChange(body);
       // status answering undefined: an older relay, which answers items_status with its settings
       const items = body?.items_status ? (status ? status(body.items_status) : null) : undefined;
       if (body?.items_status && items !== undefined) return Array.isArray(items) ? { ok: true, status: 200, json: async () => ({ items }) } : { ok: false, status: items?.code || 503, json: async () => ({ error: 'unavailable' }) };
@@ -63,7 +65,12 @@ async function page({ bot, result, zh = false, status, rows }) {
   return {
     app, posts, localStorage, sessionStorage,
     enterId: async (site, value) => { fire('keydown', { key: 'Enter', isComposing: false, metaKey: false, ctrlKey: false, target: { id: 'site-' + site, value, dataset: { site } }, preventDefault() {} }); await settle(); },
-    upload: async () => { fire('change', { target: { id: 'c-file', value: '', files: [{ name: 'example.txt', type: 'text/plain' }] } }); await settle(); },
+    upload: async (size) => { fire('change', { target: { id: 'c-file', value: '', files: [{ name: 'example.txt', type: 'text/plain', size }] } }); await settle(); },
+    clickMaterial: async (dataset) => {
+      const button = { dataset, hasAttribute: () => false };
+      fire('click', { target: { hasAttribute: () => false, closest: (s) => s === 'button' ? button : null } });
+      await settle();
+    },
     pending: () => JSON.parse(localStorage.getItem('nr-pendl') || '[]'),
     timers,
     type: (on) => { typing = on; },
@@ -147,6 +154,62 @@ test('a successfully read file still shows success', async () => {
   await p.upload();
   assert.equal(p.pending()[0].st, 'ok');
   assert.match(p.app.innerHTML, /Read and given to your agent/);
+});
+
+test('an empty file is stopped before upload even for a person without a bot', async () => {
+  for (const bot of [true, false]) {
+    const p = await page({ bot });
+    await p.upload(0);
+    assert.equal(p.pending()[0].st, 'error');
+    assert.match(p.app.innerHTML, /This file is empty/);
+  }
+});
+
+test('files and addressless materials use exact server IDs and a failed deletion leaves the source visible', async () => {
+  const saved = [
+    { key: 'file:example.txt', source_id: 'S1', url: 'file:example.txt', title: 'Uploaded file', removed: false },
+    { key: 'label:Owner note', source_id: 'S2', url: '', title: 'Owner note', removed: false },
+  ];
+  let reject = true;
+  const p = await page({ bot: true, materials: saved, materialChange(body) {
+    assert.equal(body.source_drop, 'source:S1');
+    if (reject) return { ok: false, status: 503 };
+    saved[0].removed = true;
+    return { ok: true, status: 200, json: async () => ({ source: { id: 'S1', removed: true } }) };
+  } });
+  assert.doesNotMatch(p.app.innerHTML, /href="file:/);
+  assert.match(p.app.innerHTML, /data-srcx="source:S2"/);
+  assert.match(p.app.innerHTML, /data-share="file:example\.txt"/);
+  assert.match(p.app.innerHTML, /data-share="label:Owner note"/);
+  await p.clickMaterial({ srcx: 'source:S1' });
+  assert.match(p.app.innerHTML, /Could not save. Try again/);
+  assert.match(p.app.innerHTML, /data-srcx="source:S1"/);
+  reject = false;
+  await p.clickMaterial({ srcx: 'source:S1' });
+  for (const view of [p, await page({ bot: true, materials: saved })]) {
+    assert.doesNotMatch(view.app.innerHTML, /data-srcx="source:S1"/);
+    assert.match(view.app.innerHTML, /Removed: Uploaded file/);
+    assert.match(view.app.innerHTML, /Add the material again to restore it/);
+    assert.match(view.app.innerHTML, /data-srcx="source:S2"/);
+  }
+});
+
+test('undo of a removed web source requires a successful read, not a successful HTTP response alone', async () => {
+  const url = 'https://example.test/profile';
+  const materials = [{ key: url, source_id: 'S9', url, title: 'Example profile', removed: true }];
+  let result = 'skipped';
+  const p = await page({ bot: true, materials, materialChange(body) {
+    assert.equal(body.source_back, url);
+    return { ok: true, status: 200, json: async () => ({ source: { status: result } }) };
+  } });
+  const undo = { srcback: 'source:S9' };
+  await p.clickMaterial(undo);
+  assert.match(p.app.innerHTML, /Removed: Example profile/);
+  assert.match(p.app.innerHTML, /Could not save/);
+  result = 'done';
+  await p.clickMaterial(undo);
+  assert.match(p.app.innerHTML, /data-srcx="source:S9"/);
+  assert.doesNotMatch(p.app.innerHTML, /Removed: Example profile/);
 });
 
 // a row being given to the agent learns what came of it (11-30): Join retries for about an hour, then says done, or gives

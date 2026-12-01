@@ -25,6 +25,11 @@ test('GET /admin/owner answers who owns a contact, by ownerOf, behind the admin 
   const denied = await call('/admin/owner?contact=web-fixture0b1a', () => 'presetbot', { admin: false });
   assert.equal(denied.status, 401); assert.equal(denied.asked, 0);
   assert.equal((await call('/admin/owner', () => null)).status, 400);
+  assert.equal((await call('/admin/owner?contact=' + 'a'.repeat(80), () => null)).status, 200);
+  const tooLong = await call('/admin/owner?contact=' + 'a'.repeat(81), () => null);
+  assert.deepEqual([tooLong.status, tooLong.body, tooLong.asked], [400, { error: 'bad_contact' }, 0]);
+  const expandsOnLowercase = await call('/admin/owner?contact=' + encodeURIComponent('İ'.repeat(41)), () => null);
+  assert.deepEqual([expandsOnLowercase.status, expandsOnLowercase.asked], [400, 0]);
   // a registry that cannot be read is 503, never "nobody"
   const down = await call('/admin/owner?contact=web-fixture0b1a', () => { throw new Error('identity lookup unavailable'); });
   assert.deepEqual([down.status, down.body], [503, { error: 'identity_unavailable' }]);

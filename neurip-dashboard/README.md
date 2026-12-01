@@ -42,23 +42,6 @@ https://instagent.network/dashboard#t=<token>
 - **邀请漏斗**：来自邮件服务（mail.neu.rip），每个人走到哪一步就记在哪一步。
 - **哪些算 neu.rip**：在 neu.rip 页面上说话的人、进了 neurips-2026 节点的人，以及他们之后在 IM 里的消息。AIE 的人和 i.and.bot 的访客不算。
 
-## 接口监控
-
-在 Livehouse 页选择「接口监控」，或打开 `/dashboard/ops`。这个页面需要值班人员的单独只读 token，可用 `/dashboard/ops#t=<token>` 打开。页面与 Livehouse 在浏览器里分别保存凭证。发布人员在现有 `neurip-dashboard` Worker 上配置 `OPS_MONITOR_TOKEN` secret，值为 32 个随机字节的无填充 base64url 编码。数据查询使用同账号的 `ANALYTICS_SQL` 绑定。该 Worker 独立手动部署，构建和发布时使用 Wrangler 4.145.0 或更新版本。
-
-| 指标 | 口径 |
-| --- | --- |
-| Relay / Join 请求与 5xx | 按 Worker 统计 `worker.fetch.started` 和对应的 `relay.http.5xx` / `join.http.5xx`。5xx 比例是这两种计数相除。错误接口使用日志里已有的 `http_route`，最多显示 20 条。 |
-| p50 / p95 / p99 | Cloudflare Worker HTTP 调用中约 50% / 95% / 99% 在对应时间内完成。使用采样权重计算整个窗口的分位值。 |
-| 边缘请求、5xx 和 522 | Cloudflare HTTP 事件按域名统计。`api.and.bot` 仅包含 `/relay`、`/relay/*` 和 `/join/api/*`。522 已计入边缘 5xx。边缘流量和 Worker 日志属于不同统计层，两者不相加。 |
-| 边缘状态码 | 使用相同域名和路径范围，按域名和状态码列出请求量最高的 20 组 4xx / 5xx。 |
-| Relay 慢排队与异常回执 | 排队等待大于 5,000 毫秒的 `queue.process.started`，以及结果为 `rejected`、`unknown`、`deferred` 的 `channel.receipt`。 |
-| Relay 渠道回执 | 按 Worker、渠道和结果聚合 `channel.receipt`，异常回执总数从同一批数据计算。 |
-| Join 建造步骤 | 按 Worker、步骤和结果聚合 `build.step_result`。一次建造可能产生多条步骤记录。 |
-| Bio / Bedrock | 统计 Bio 的普通、流式调用事件与重试。各事件独立采样，开始和完成的数量可能不同。 |
-
-对照原 Cloudflare 看板时，使用新页显示的北京时间范围和同一 Worker，范围包含起点时刻，不包含结束时刻。部分 Cloudflare 数据使用采样估算。已授权的查询也可以通过 `/dashboard/ops/api?window=24h&end=<Unix 毫秒>` 固定时间范围。
-
 ## MCP
 
 同样的数据可以给 agent 用，地址：

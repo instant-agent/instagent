@@ -53,7 +53,7 @@ function page({ cached = {}, clipboard = {}, popup = null, respond } = {}) {
   const timers = new Map(), listeners = {}, requests = [], agents = [];
   const statuses = { byo: { textContent: '' } }, flashes = [];
   const flashEl = {
-    className: '', innerHTML: '', setAttribute() {},
+    className: '', innerHTML: '', setAttribute() {}, removeAttribute() {},
     classList: { add(c) { if (c === 'on') flashes.push({ kind: flashEl.className.split(' ')[1], text: flashEl.innerHTML.replace(/<[^>]+>/g, '').slice(1) }); }, remove() {} },
   };
   let drawer, panel, timerId = 0, opened = 0;

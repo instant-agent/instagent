@@ -2,6 +2,18 @@
 // Older profiles only have chunks. Their review copy is reconstructed and explicitly marked as stitched.
 
 const ROLE_TAG = { self: "own words", lead: "first-author / own work", contrib: "co-authored" };
+export const REMOVED_SOURCE_TEXT = { en: "(They removed this document.)", zh: "（本人删掉了这份资料。）" };
+
+export function removedSourceIds(sql) {
+  return new Set(sql.exec("SELECT source_id FROM srctext WHERE text IN (?, ?)", REMOVED_SOURCE_TEXT.en, REMOVED_SOURCE_TEXT.zh)
+    .toArray().map((r) => r.source_id));
+}
+
+export function isRemovedSource(sql, source) {
+  return !!source?.removed || Boolean(source && sql.exec(
+    "SELECT 1 FROM srctext WHERE source_id = ? AND text IN (?, ?)", source.id, REMOVED_SOURCE_TEXT.en, REMOVED_SOURCE_TEXT.zh
+  ).toArray().length);
+}
 
 export function chunkSource(s, who, size = 1200, overlap = 150) {
   const sections = [];

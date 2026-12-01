@@ -1,6 +1,7 @@
 import { resolveRoute } from './http-routing.js';
 import { foldBot } from './network/fold.js';
 import { requireProfile } from './context/profile-read.js';
+import { MAX_IDENTITY_CONTACT_LENGTH } from './identity-store.mjs';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
   {
@@ -448,8 +449,9 @@ export const routes = [
     match: (url) => (url.pathname === "/admin/owner") ? {} : null,
     handle: async ({ url, dependencies: { env, json, ownerOf } }) => {
       const c = String(url.searchParams.get("contact") || "").trim();
-      if (!c || c.length > 120) return json({ error: "bad_contact" }, 400);
-      try { return json({ contact: c.toLowerCase(), handle: await ownerOf(env, c) || null }); }
+      const normalizedContact = c.toLowerCase();
+      if (!c || normalizedContact.length > MAX_IDENTITY_CONTACT_LENGTH) return json({ error: "bad_contact" }, 400);
+      try { return json({ contact: normalizedContact, handle: await ownerOf(env, c) || null }); }
       catch (e) { return json({ error: "identity_unavailable" }, 503); }
     }
   },

@@ -22,7 +22,7 @@ test('O18: an invited page and a visitor keep their turns under different keys, 
 function draw(ME, kept) {
   const drawn = [], feed = { innerHTML: 'old', scrollTop: 9 };
   const src = fn('welcome') + fn('replay') + '; welcome(); return { feed, restoring };';
-  const out = new Function('ME', 'kept', 'feed', 'seg', 'add', 'bot', 'esc', 'welcomeCard', 'gateHere', 'down', 'shownFix', 'visitorWelcome', 'paintTodo', 'tab', 'TAB', 'setTimeout', 'confirmed', 'stepOne', 'handoff', 'meKey', 'localStorage', 'var restoring = false, OK = "";' + src)(
+  const out = new Function('ME', 'kept', 'feed', 'seg', 'add', 'bot', 'esc', 'welcomeCard', 'gateHere', 'down', 'shownFix', 'visitorWelcome', 'paintTodo', 'tab', 'TAB', 'setTimeout', 'confirmed', 'stepOne', 'handoff', 'meKey', 'localStorage', 'var restoring = false, OK = "", fullSheet = null;' + src)(
     ME, kept, feed, { hidden: false }, (h, c) => { drawn.push([c, h]); return {}; }, (t) => { drawn.push(['bot', t]); return {}; }, esc,
     () => 'WELCOME', (bad) => { drawn.push(['gate', !!bad]); }, () => drawn.push(['down']), () => {}, () => drawn.push(['visitor']), () => {}, () => {}, 'chat', () => {}, () => false, () => 'STEP',
     () => {}, () => 'g', { setItem() {} });
@@ -70,8 +70,8 @@ test('B10: a row with a tag is echoed with its title alone', () => {
 function hint(kind, lang, narrow) {
   let html = '';
   const document = { createElement: () => ({ setAttribute() {}, set innerHTML(v) { html = v; }, get innerHTML() { return html; } }), querySelector: () => null };
-  new Function('L', 'esc', 'document', 'matchMedia', 'toFull', fn('asPage') + '; asPage({ appendChild() {}, classList: { add() {} } }, kind);'.replace('kind', JSON.stringify(kind)))(
-    L(lang), esc, document, () => ({ matches: narrow }), () => {});
+  new Function('L', 'esc', 'document', 'matchMedia', 'toFull', 'opened', fn('asPage') + '; asPage({ appendChild() {}, classList: { add() {} } }, kind);'.replace('kind', JSON.stringify(kind)))(
+    L(lang), esc, document, () => ({ matches: narrow }), () => {}, () => {});
   return html.match(/placeholder="([^"]*)"/)[1].replace(/&quot;/g, '"');
 }
 // columns as a phone draws them: a CJK character is two

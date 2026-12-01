@@ -238,6 +238,26 @@ const identity = (name) => ({
   contact: `web-f${name}`, label: `飞书 ${name}`,
 });
 
+test('Relay owner lookup preserves an unreadable binding and succeeds when retried after recovery', async t => {
+  const f = await fixture(t);
+  const contact = 'web-owner-lookup';
+  const key = 'owner:' + contact;
+  const lookup = (value) => f.http('/__test/relay/admin/owner?contact=' + value, {
+    headers: { 'x-relay-key': 'runtime-operations-key' },
+  });
+  await f.putKV(key, 'invalid_handle');
+  const unavailable = await lookup(contact);
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), { error: 'identity_unavailable' });
+  assert.equal(await f.getKV(key), 'invalid_handle');
+
+  await f.putKV(key, 'owner-bot');
+  const recovered = await lookup(contact);
+  assert.equal(recovered.status, 200);
+  assert.deepEqual(await recovered.json(), { contact, handle: 'owner-bot' });
+  assert.equal((await lookup('a'.repeat(81))).status, 400);
+});
+
 test('the held HTTP feed pages connection cards and leaves gathering invitations to their own flow', async t => {
   const f = await fixture(t, { bindings: { CONN_SYNC: 'on' } });
   const session = await f.http('/identity/session', { method: 'POST', body: {} });

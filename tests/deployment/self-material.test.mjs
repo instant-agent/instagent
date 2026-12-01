@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { live } from './support/live-modules.mjs';
+import { agent } from './support/person-agent-harness.mjs';
 
 const { selfMaterial, selfMaterialAsked, selfFile, SELF_LINKS_MAX, SELF_STATUS_MAX } = await live('context/self-material.js');
 
@@ -71,6 +72,69 @@ test('a source taken out goes to their agent; brought back, its address is read 
   assert.equal(calls.at(-1).q.own, '1');
   const { env: e2 } = envOf({ drop: () => { throw new Error('no such source'); } });
   assert.equal((await selfMaterial(e2, 'ada-example', { source_drop: 'https://elsewhere.example' })).status, 404);
+});
+
+test('an owner deletes the exact saved file or note and revokes issued download access', async t => {
+  const { a, kv } = await agent(t, { env: { INTERCONTEXT_NETWORK: 'off' } });
+  const h = 'ada-example', file = 'file:paper.pdf', k = '0000000000000001:file1';
+  await a.ingest({ handle: h, name: 'Ada Example', sources: [
+    { id: 'S1', label: 'Same title', url: file, source_key: k, text: 'The upload contains a distinctive quokka observation.' },
+    { id: 'S2', label: 'Same title', url: '', text: 'The note contains a distinctive wombat observation.' },
+    { id: 'S3', label: 'Same title', url: '', text: 'The other note contains a distinctive dragonfly observation.' },
+  ] });
+  const env = { JOIN: {}, JOIN_CLAIM_KEY: 'claim', PERSON: { idFromName: () => h, get: () => a } };
+  const grant = { level: 'some', items: [] };
+  assert.equal(a.setPersonalMaterialGrant('S1', 'reader', true).ok, true);
+  assert.equal((await a.fileAllowed(k, h)).ok, true);
+  assert.equal((await a.fileAllowed(k, 'reader', grant)).ok, true);
+  const r = await selfMaterial(env, h, { source_drop: 'source:S1', lang: 'en' });
+  assert.deepEqual(r.body.source, { url: 'source:S1', id: 'S1', removed: true });
+  await selfMaterial(env, h, { source_drop: 'source:S2', lang: 'en' });
+  assert.deepEqual((await a.shareList()).items.map(s => [s.source_id, s.removed]), [['S1', true], ['S2', true], ['S3', false]]);
+  assert.deepEqual((await a.sourcesWhole({ others: true })).map(s => s.id), ['S3']);
+  assert.equal((await a.fileAllowed(k, h)).ok, false);
+  assert.equal((await a.fileAllowed(k, 'reader', grant)).ok, false);
+  assert.deepEqual((await a.shareList()).grants, []);
+  assert.equal((await a.textSearch('quokka')).length, 0);
+  assert.equal((await a.textSearch('wombat')).length, 0);
+  assert.equal((await a.textSearch('dragonfly')).length, 1);
+  const replacement = { source_key: '0000000000000001:file2', label: 'Same title', url: file, text: 'An explicitly re-uploaded file about penguins.' };
+  await a.addSources([replacement]);
+  assert.equal((await a.shareList()).items[0].removed, true, 'an unrelated ingest does not resurrect a source');
+  const removedAt = kv.get('profile').sourceIndex[0].removed_at;
+  assert.equal((await a.addSources([{ ...replacement, restore_removed_at: removedAt - 1 }])).superseded, 1);
+  assert.equal((await a.shareList()).items[0].removed, true, 'a delayed submission cannot restore a newer deletion');
+  await a.addSources([{ ...replacement, restore_removed_at: removedAt + 1 }]);
+  assert.equal((await a.shareList()).items[0].removed, false);
+  assert.equal((await a.fileAllowed(k, h)).ok, false, 'links issued for the old upload stay revoked');
+  assert.equal((await a.fileAllowed(replacement.source_key, h)).ok, true);
+  assert.equal((await a.fileAllowed(replacement.source_key, 'reader', grant)).ok, false);
+  assert.equal((await a.textSearch('penguins')).length, 1);
+});
+
+test('a refresh that was embedding when a source was deleted cannot restore its content', async t => {
+  const { a } = await agent(t);
+  const original = { id: 'S1', label: 'Observation', url: 'https://example.test/notes', text: 'A distinctive quokka observation.' };
+  await a.ingest({ handle: 'ada-example', name: 'Ada Example', sources: [original] });
+  const embed = a.env.embed;
+  const { promise: embedding, resolve: started } = Promise.withResolvers();
+  const { promise: paused, resolve: resume } = Promise.withResolvers();
+  a.env.embed = async texts => {
+    if (texts.some(text => text.includes('wombat'))) { started(); await paused; }
+    return embed(texts);
+  };
+  const refreshed = a.replaceSource({ ...original, text: 'A new wombat observation.' });
+  const rejected = assert.rejects(refreshed, /sources changed during embedding/);
+  await embedding;
+  try {
+    await assert.rejects(a.sourceDrop({ id: 'S1' }), /source reference required/);
+    assert.equal((await a.sourceDrop('source:S1')).removed, true);
+  } finally {
+    resume();
+  }
+  await rejected;
+  assert.equal((await a.shareList()).items[0].removed, true);
+  assert.equal((await a.textSearch('quokka wombat')).length, 0);
 });
 
 test('a file goes to Join with its name, type and bytes, under the size limit', async () => {

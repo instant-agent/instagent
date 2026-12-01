@@ -211,6 +211,7 @@ test('the owner adding on their own settings page: read and given to the bot at 
   const sent = sources.slice(before).flatMap(x => x.sources);
   assert.equal(sent.length, 1);
   assert.equal(sent[0].text, 'My own note on what I build');
+  assert.ok(Number.isSafeInteger(sent[0].restore_removed_at) && sent[0].restore_removed_at > 0);
   const item = (await d.ctx.storage.get('items')).find(x => x.iid === b.added[0].id);
   assert.equal(item.via, 'settings'); assert.equal(item.held, undefined);
   // without own=1 the same call is still their agent's, held

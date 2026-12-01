@@ -138,6 +138,7 @@ export const RULES = [
   { sel: ".papers [data-follow]", ev: "papers.follow_toggle" },
   { sel: ".papers [data-unf]", ev: "papers.unfollow_chip" },
   { sel: ".papers [data-pmore]", ev: "papers.more_click" },
+  { sel: ".papers [data-pretry]", ev: "papers.retry_click" },
   { sel: "button.slot[data-paper][data-pk]", ev: "papers.row_click", tgt: ["data-paper", ID], keep: { pk: "data-pk" } },
   { sel: ".aus [data-person]", ev: "paper.author_click", tgt: ["data-person", PERSON_ID] },
   { sel: "[data-askpaper]", ev: "paper.ask_click" },

@@ -6,7 +6,7 @@ import { httpError } from "../worker-runtime.js";
 import { shareLine } from "../network/scope.js";
 import { withLife } from "../dir-store.js";
 import { shape } from "../llm-json.js";
-import { chunkSource, fillSourceText, keepSourceText, sourcePieces, wholeSources } from "./sources.js";
+import { chunkSource, fillSourceText, isRemovedSource, keepSourceText, removedSourceIds, REMOVED_SOURCE_TEXT, sourcePieces, wholeSources } from "./sources.js";
 import { cosine, embedDocs } from "../embedding.js";
 import { materialEvidence, materialGrantKeys, retrieveMaterial } from "./retrieval.js";
 import { fileName, fileRef, fileUrl, filesLine, filesOffered, isFileSource } from "./file-share.js";
@@ -219,22 +219,59 @@ export const createPersonAgent = ({
     const p = await this.profile();
     const idx = p.sourceIndex || [];
     const have = new Set(idx.map((x) => x.url).filter(Boolean)), keys = new Set(idx.map((x) => x.source_key).filter(Boolean));
-    const held = (x) => (x.source_key && keys.has(x.source_key)) || (x.url && have.has(x.url));
     const valid = (sources || []).filter((x) => x && (x.url || x.source_key) && x.text);
-    const fresh = valid.filter((x) => !held(x)), matched = valid.length - fresh.length;
-    if (!fresh.length) return { added: 0, chunks: 0, ...matched ? { matched } : {} };
+    const oldRemoved = removedSourceIds(this.ctx.storage.sql);
+    const removedByUrl = new Map(idx.filter((s) => s.url && (s.removed || oldRemoved.has(s.id))).map((s) => [s.url, s]));
+    const restoring = new Map();
     let n = Math.max(0, ...idx.filter((x) => x.origin !== "prebuilt").map((x) => +String(x.id).replace(/\D/g, "") || 0));
-    const docs = fresh.map((x) => ({ ...x, id: `S${++n}` }));
+    let superseded = 0;
+    const docs = [];
+    for (const source of valid) {
+      const removed = removedByUrl.get(source.url);
+      const submitted = source.restore_removed_at;
+      if (removed && Number.isSafeInteger(submitted) && submitted <= (removed.removed_at || 0)) {
+        superseded++;
+        continue;
+      }
+      if (source.source_key && keys.has(source.source_key)) continue;
+      const old = source.source_key && Number.isSafeInteger(submitted) && submitted > 0 && removed;
+      if (!old && source.url && have.has(source.url)) continue;
+      if (old) { restoring.set(old.id, old); removedByUrl.delete(source.url); }
+      docs.push({ ...source, id: old?.id || `S${++n}` });
+      if (source.url) have.add(source.url);
+      if (source.source_key) keys.add(source.source_key);
+    }
+    const matched = valid.length - docs.length - superseded;
+    if (!docs.length) return { added: 0, chunks: 0, ...matched ? { matched } : {}, ...superseded ? { superseded } : {} };
     const pieces = docs.flatMap((x) => chunkSource(x, p.name));
     written(await commitMaterial(this, pieces, (kv) => {
-      for (const x of docs) this.keepText(x.id, x.text);
       // a source still waiting on its owner's answer ("is this LinkedIn yours?") keeps the question (11-26, PRs #69/#70)
       const current = kv.get("profile"), index = current?.sourceIndex || [];
-      if (index.some((x) => docs.some((doc) => x.id === doc.id || (doc.url && x.url === doc.url) || (doc.source_key && x.source_key === doc.source_key)))) throw httpError("sources changed during embedding", 409);
-      kv.delete("contacts:v1"); kv.put("profile", { ...current, sourceIndex: [...index, ...docs.map(({ id, label, url, source_key, check }) => ({ id, label, url: url || "", ...source_key ? { source_key } : {}, ...check ? { check: String(check).slice(0, 200) } : {} }))] });
+      if ([...restoring].some(([id, old]) => !index.some((s) => s.id === id && JSON.stringify(s) === JSON.stringify(old))) ||
+        index.some((x) => !restoring.has(x.id) && docs.some((doc) => x.id === doc.id || (doc.url && x.url === doc.url) || (doc.source_key && x.source_key === doc.source_key)))) {
+        throw httpError("sources changed during embedding", 409);
+      }
+      const entries = docs.map(({ id, label, url, source_key, check }) => {
+        const { removed, removed_at, ...old } = restoring.get(id) || {};
+        return { ...old, id, label, url: url || "", ...source_key ? { source_key } : {}, ...check ? { check: String(check).slice(0, 200) } : {} };
+      });
+      for (const x of docs) {
+        const prior = restoring.get(x.id);
+        if (prior) {
+          this.ctx.storage.sql.exec("DELETE FROM chunks WHERE source_id = ?", x.id);
+          const key = shareKeyOf(prior);
+          this.ctx.storage.sql.exec("DELETE FROM share_ok WHERE key = ?", key);
+          this.ctx.storage.sql.exec("UPDATE share_req SET state = 'no' WHERE key = ? AND state = 'open'", key);
+        }
+        this.keepText(x.id, x.text);
+      }
+      kv.delete("contacts:v1"); kv.put("profile", { ...current, sourceIndex: [
+        ...index.map((s) => restoring.has(s.id) ? entries.find((x) => x.id === s.id) : s),
+        ...entries.filter((s) => !restoring.has(s.id))
+      ] });
       for (const k of ["style:v3", "style:v4", "style:v5", "persona:v2", "digest:v2"]) kv.delete(k);
     }));
-    return { added: docs.length, chunks: pieces.length, ids: docs.map((x) => x.id), ...matched ? { matched } : {} };
+    return { added: docs.length, chunks: pieces.length, ids: docs.map((x) => x.id), ...matched ? { matched } : {}, ...superseded ? { superseded } : {} };
   }
   async addPrebuiltSource(src, confirmed = false) {
     if (!/^[a-f0-9]{16}$/.test(src?.id || "") || !/^[a-f0-9]{64}$/.test(src.sha256 || "") || typeof src.text !== "string" || !src.text.trim() || !src.label) {
@@ -288,8 +325,10 @@ export const createPersonAgent = ({
     const keyed = src.source_key ? idx.find((x) => x.source_key === src.source_key) : null;
     if (src.only_if_present && !keyed) return { skipped: true };
     const byId = o.id ? idx.find((x) => x.id === o.id) : null;
+    if (o.id && !byId) throw httpError("no such source", 404);
+    if (o.expected && JSON.stringify(byId) !== JSON.stringify(o.expected)) throw httpError("source changed before deletion", 409);
     const old = byId || keyed || idx.find((x) => x.label === src.label) || (src.url && idx.find((x) => x.url === src.url));
-    if (old?.origin === "prebuilt" && !keyed && !o.owner) return { skipped: true };
+    if (!o.owner && (isRemovedSource(this.ctx.storage.sql, old) || old?.origin === "prebuilt" && !keyed)) return { skipped: true };
     const key = src.source_key || old?.source_key;
     let id;
     if (old) id = old.id;
@@ -299,14 +338,21 @@ export const createPersonAgent = ({
     // an unconfirmed source stays unconfirmed through a refresh, until its owner answers (11-26, PRs #69/#70): without
     // its check the next catalogue showed it to every "all" grant
     const check = src.check || old?.check;
-    const entry = { id, label: src.label, url: doc.url, ...o.removed ? { removed: true } : {}, ...key ? { source_key: key } : {}, ...check ? { check: String(check).slice(0, 200) } : {} };
+    const entry = { id, label: src.label, url: doc.url, ...key ? { source_key: key } : {}, ...check ? { check: String(check).slice(0, 200) } : {},
+      ...o.removed ? { ...old, id, removed: true } : {} };
     // embedding down or short: what was searchable stays, with its whole text, rather than part of the new one
     written(await commitMaterial(this, pieces, (kv) => {
+      const current = kv.get("profile"), index = current?.sourceIndex || [];
+      if (old && !index.some((x) => x.id === old.id && JSON.stringify(x) === JSON.stringify(old))) throw httpError("sources changed during embedding", 409);
+      if (!old && index.some((x) => x.id === id || (doc.url && x.url === doc.url))) throw httpError("sources changed during embedding", 409);
       if (old) this.ctx.storage.sql.exec("DELETE FROM chunks WHERE source_id = ?", id);
       this.keepText(id, src.text);
-      const current = kv.get("profile"), index = current?.sourceIndex || [];
-      if (!old && index.some((x) => x.id === id || (doc.url && x.url === doc.url))) throw httpError("sources changed during embedding", 409);
-      if (o.removed) this.ctx.storage.sql.exec("DELETE FROM share_ok WHERE key = ?", shareKeyOf(entry));
+      if (o.removed) {
+        entry.removed_at = Date.now();
+        const shareKey = shareKeyOf(entry);
+        this.ctx.storage.sql.exec("DELETE FROM share_ok WHERE key = ?", shareKey);
+        this.ctx.storage.sql.exec("UPDATE share_req SET state = 'no' WHERE key = ? AND state = 'open'", shareKey);
+      }
       kv.delete("contacts:v1"); kv.put("profile", { ...current, sourceIndex: old ? index.map((x) => x.id === id ? entry : x) : [...index, entry] });
       for (const k of ["style:v4", "style:v5", "persona:v2", "digest:v2"]) kv.delete(k);
     }));
@@ -315,14 +361,18 @@ export const createPersonAgent = ({
   // the owner taking one of their sources out on their settings page (neu.rip /context, 11-30): found by its address, its
   // text becomes a note that they removed it (as Join does for a document removed on the review page), so nothing of it
   // is searched or quoted again and the summaries are written anew. Coming back is a new read of the address (selfMaterial)
-  async sourceDrop(url, lang = "zh") {
+  async sourceDrop(reference, lang = "zh") {
     const norm = (x) => String(x || "").trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "").toLowerCase();
-    const want = norm(url);
+    if (typeof reference !== "string") throw httpError("source reference required", 400);
+    reference = reference.trim();
+    const want = norm(reference);
     if (!want) throw httpError("url required", 400);
-    const old = ((await this.profile()).sourceIndex || []).find((x) => x.url && norm(x.url) === want);
+    const index = (await this.profile()).sourceIndex || [];
+    const old = reference.startsWith("source:") ? index.find((x) => x.id === reference.slice(7)) : index.find((x) => x.url && norm(x.url) === want);
     if (!old) throw httpError("no such source", 404);
-    const text = lang === "en" ? "(They removed this document.)" : "（本人删掉了这份资料。）";
-    const r = await this.replaceSource({ label: old.label, url: old.url, ...old.source_key ? { source_key: old.source_key } : {}, text }, { owner: true, id: old.id, removed: true });
+    if (old.removed) return { id: old.id, removed: true };
+    const text = REMOVED_SOURCE_TEXT[lang] || REMOVED_SOURCE_TEXT.zh;
+    const r = await this.replaceSource({ label: old.label || old.url || old.id, url: old.url, text }, { owner: true, id: old.id, expected: old, removed: true });
     return { id: r.id, removed: true };
   }
   // Add new items to a source without touching what is already there (old posts are still context).
@@ -332,6 +382,7 @@ export const createPersonAgent = ({
     const p = await this.profile();
     const idx = p.sourceIndex || [];
     const old = idx.find((x) => x.label === src.label) || (src.url && idx.find((x) => x.url === src.url));
+    if (isRemovedSource(this.ctx.storage.sql, old)) return { skipped: true };
     const id = old?.id || `S${Math.max(0, ...idx.filter((x) => x.origin !== "prebuilt").map((x) => +String(x.id).replace(/\D/g, "") || 0)) + 1}`;
     if (old?.origin === "prebuilt") return { skipped: true };
     const start = old ? (this.ctx.storage.sql.exec("SELECT COALESCE(MAX(idx), -1) AS m FROM chunks WHERE source_id = ?", id).toArray()[0]?.m ?? -1) + 1 : 0;
@@ -340,10 +391,11 @@ export const createPersonAgent = ({
     const was = this.ctx.storage.sql.exec("SELECT text FROM srctext WHERE source_id = ?", id).toArray()[0]?.text;
     let pending, redigest;
     written(await commitMaterial(this, pieces, (kv) => {
+      const current = kv.get("profile"), index = current?.sourceIndex || [];
+      if (old && !index.some((x) => x.id === old.id && JSON.stringify(x) === JSON.stringify(old))) throw httpError("sources changed during embedding", 409);
       if (!old || was) this.keepText(id, was ? `${was}\n\n${src.text}` : src.text);
       kv.delete("contacts:v1");
       if (!old) {
-        const current = kv.get("profile"), index = current?.sourceIndex || [];
         if (index.some((x) => x.id === id || (src.url && x.url === src.url))) throw httpError("sources changed during embedding", 409);
         kv.put("profile", { ...current, sourceIndex: [...index, { id, label: src.label, url: src.url || "" }] });
       }
@@ -755,7 +807,7 @@ export const createPersonAgent = ({
       const profile = kv.get("profile");
       const sources = profile?.sourceIndex || [];
       const source = sources.find(s => s.id === sourceId);
-      if (!source || source.removed || source.check || !/^[a-z][a-z0-9-]{0,31}$/.test(handle) || profile.handle === handle || typeof allow !== "boolean") return { error: "invalid_grant" };
+      if (!source || isRemovedSource(sql, source) || source.check || !/^[a-z][a-z0-9-]{0,31}$/.test(handle) || profile.handle === handle || typeof allow !== "boolean") return { error: "invalid_grant" };
       const key = shareKeyOf(source);
       if (!key || sources.filter(s => shareKeyOf(s) === key).length !== 1) return { error: "ambiguous_source" };
       if (allow) sql.exec("INSERT OR IGNORE INTO share_ok (key, asker, at) VALUES (?, ?, ?)", key, handle, new Date().toISOString());
@@ -768,10 +820,11 @@ export const createPersonAgent = ({
     const p = await this.profile().catch(() => ({})), modes = this.shareModes(), oks = this.shareOks();
     const cat = new Map(((await this.ctx.storage.get("catalog:v2"))?.items || []).map((x) => [x.source_id, x]));
     const reqs = this.ctx.storage.sql.exec("SELECT id, key, asker, asker_name, question, at FROM share_req WHERE state = 'open' ORDER BY at DESC LIMIT 50").toArray();
+    const removed = removedSourceIds(this.ctx.storage.sql);
     return { items: (p.sourceIndex || []).map((s) => {
       const key = shareKeyOf(s);
-      return { key, ...(this.env.INTERCONTEXT_NETWORK === "off" ? { source_id: s.id } : {}), url: s.url || "", ...s.from ? { from: s.from } : {}, title: cat.get(s.id)?.title || s.label || "", kind: cat.get(s.id)?.kind || "", mode: modes.get(key) || defaultMode(s), ok: [...oks.get(key) || []] };
-    }).filter((x) => x.key).concat((await this.contactItems().catch(() => [])).map((c) => ({ key: c.key, url: "", title: c.value, kind: "contact", contact: c.kind, in: c.in, mode: modes.get(c.key) || contactDefault(c), ok: [...oks.get(c.key) || []], ...c.seed ? { seed: c.seed } : {} }))), ...(this.env.INTERCONTEXT_NETWORK === "off" ? { grants: (p.sourceIndex || []).flatMap(s => [...(oks.get(shareKeyOf(s)) || [])].map(handle => ({ source_id: s.id, handle }))) } : {}), requests: reqs.map((r) => ({ id: r.id, key: r.key, asker: r.asker, name: r.asker_name || "", question: r.question || "", at: r.at })) };
+      return { key, source_id: s.id, removed: !!s.removed || removed.has(s.id), url: s.url || "", ...s.from ? { from: s.from } : {}, title: cat.get(s.id)?.title || s.label || "", kind: cat.get(s.id)?.kind || "", mode: modes.get(key) || defaultMode(s), ok: [...oks.get(key) || []] };
+    }).filter((x) => x.key).concat((await this.contactItems().catch(() => [])).map((c) => ({ key: c.key, url: "", title: c.value, kind: "contact", contact: c.kind, in: c.in, mode: modes.get(c.key) || contactDefault(c), ok: [...oks.get(c.key) || []], ...c.seed ? { seed: c.seed } : {} }))), ...(this.env.INTERCONTEXT_NETWORK === "off" ? { grants: (p.sourceIndex || []).filter(s => !s.removed && !removed.has(s.id)).flatMap(s => [...(oks.get(shareKeyOf(s)) || [])].map(handle => ({ source_id: s.id, handle }))) } : {}), requests: reqs.map((r) => ({ id: r.id, key: r.key, asker: r.asker, name: r.asker_name || "", question: r.question || "", at: r.at })) };
   }
   // their own choice for items, by address: {key: "agent" | "ask"}; an address they do not hold is refused
   async setShare(map) {
@@ -917,7 +970,7 @@ export const createPersonAgent = ({
   async visitDownloads(grant) { return downloadsOf(await this.visitOpen(grant)); }
   async fileAllowed(sourceKey, asker, grant = null) {
     const s = ((await this.profile()).sourceIndex || []).find((x) => isFileSource(x) && fileRef(x) === sourceKey);
-    if (!s || s.removed || !isFileSource(s)) return { ok: false };
+    if (!s || isRemovedSource(this.ctx.storage.sql, s)) return { ok: false };
     const p = await this.profile();
     if (asker && asker === p.handle) return { ok: true, name: fileName(s) };
     // a visitor's link: open only while their page still opens that file to visitors

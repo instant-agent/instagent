@@ -3,9 +3,6 @@
 // the address, the page sends it as x-ops-token, and the relay checks it; nothing is kept here.
 // /dashboard/mcp (11-30, the user: "给一下dashboard的使用md 里面也加上mcp"): the same numbers for an agent, as an MCP
 // server (Streamable HTTP, stateless JSON); Authorization: Bearer <the same token>. Read-only.
-import { MONITORING_PAGE } from './ops-page.js';
-import { isMonitoringWindow, readMonitoring } from './ops-metrics.js';
-
 const RELAY = "https://relay.and.bot";
 const MAP = { "/dashboard": "/neurips-live", "/dashboard/": "/neurips-live", "/dashboard/api": "/ops/api/neurips", "/dashboard/api/mail": "/ops/api/neurips-mail" };
 
@@ -76,65 +73,15 @@ async function mcp(req) {
   return out ? json(out, out.error?.code === -32001 ? 401 : 200) : new Response(null, { status: 202 });
 }
 
-const monitoringHeaders = {
-  'cache-control': 'no-store',
-  'x-robots-tag': 'noindex, nofollow',
-  'referrer-policy': 'no-referrer',
-};
-
-async function monitorAuthorized(token, secret) {
-  const valid = /^[A-Za-z0-9_-]{43}$/;
-  if (!valid.test(token || '') || !valid.test(secret || '')) return false;
-  const encoder = new TextEncoder();
-  const algorithm = { name: 'HMAC', hash: 'SHA-256' };
-  const message = encoder.encode('ops-page:api-monitoring');
-  const [candidate, expected] = await Promise.all([
-    crypto.subtle.importKey('raw', encoder.encode(token), algorithm, false, ['sign']),
-    crypto.subtle.importKey('raw', encoder.encode(secret), algorithm, false, ['verify']),
-  ]);
-  const signature = await crypto.subtle.sign('HMAC', candidate, message);
-  return crypto.subtle.verify('HMAC', expected, signature, message);
-}
-
-async function monitorApi(req, env, url) {
-  const json = (body, status) => Response.json(body, { status, headers: monitoringHeaders });
-  if (!await monitorAuthorized(req.headers.get('x-ops-token'), env?.OPS_MONITOR_TOKEN)) {
-    return json({ error: 'unauthorized' }, 401);
-  }
-  const window = url.searchParams.get('window') ?? '24h';
-  if (!isMonitoringWindow(window)) return json({ error: 'invalid_window' }, 400);
-  // Use complete minutes, so the same upper bound can be entered in the Cloudflare console.
-  const now = Date.now();
-  const end = url.searchParams.has('end') ? Number(url.searchParams.get('end')) : Math.floor(now / 60000) * 60000;
-  if (!Number.isSafeInteger(end) || end > now || end < now - 7 * 86400000) {
-    return json({ error: 'invalid_end' }, 400);
-  }
-  return json(await readMonitoring(env.ANALYTICS_SQL, window, end), 200);
-}
-
 export default {
-  async fetch(req, env) {
+  async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === "/dashboard/mcp") return mcp(req);
-    if (req.method === 'GET') {
-      if (url.pathname === '/dashboard/ops' || url.pathname === '/dashboard/ops/') {
-        return new Response(MONITORING_PAGE, { headers: { ...monitoringHeaders, 'content-type': 'text/html; charset=utf-8' } });
-      }
-      if (url.pathname === '/dashboard/ops/api') return monitorApi(req, env, url);
-    }
     const to = MAP[url.pathname];
     if (!to || req.method !== "GET") return new Response("not found", { status: 404 });
     const r = await relay(to + url.search, req.headers.get("x-ops-token"));
     const out = new Headers(r.headers);
     out.set("cache-control", "no-store"); out.set("x-robots-tag", "noindex, nofollow"); out.set("referrer-policy", "no-referrer");
-    const response = new Response(r.body, { status: r.status, headers: out });
-    if (to === '/neurips-live' && r.ok && out.get('content-type')?.startsWith('text/html')) {
-      return new HTMLRewriter().on('main', {
-        element(main) {
-          main.prepend('<nav aria-label="看板"><a href="/dashboard/ops">接口监控 →</a></nav>', { html: true });
-        },
-      }).transform(response);
-    }
-    return response;
+    return new Response(r.body, { status: r.status, headers: out });
   },
 };

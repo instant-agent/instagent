@@ -2889,19 +2889,23 @@ ${aimsText(aims, zh) || "（没说）"}
       try {
         const o = await this.env.FILES.get(it.textKey);
         if (!o) throw Object.assign(new Error("source text missing"), { lost: true });
-        const r = await admin(this.env, "POST", `/admin/sources/${h}`, { sources: [this.sourceOf(it, await o.text(), "ask", meta.id)] });
+        const source = this.sourceOf(it, await o.text(), "ask", meta.id);
+        if (it.via === "settings") source.restore_removed_at = it.added;
+        const r = await admin(this.env, "POST", `/admin/sources/${h}`, { sources: [source] });
+        if (r?.superseded === 1) throw Object.assign(new Error("source was removed after submission"), { superseded: true });
         if (r?.added !== 1 && r?.matched !== 1) throw new Error("the relay did not take the source");
       } catch (e) { error = e; projectLog.error("late source", 2331, iid, e); }
       const updated = await st.transaction(async (storage) => {
         const all = (await storage.get("items")) || [], x = all.find((y) => y.iid === iid && !y.removed && y.sourceSync);
         if (!x) return null;
         const tries = (pending.tries || 0) + 1;
-        if (error && !error.lost && tries < LATE_SYNC_TRIES) {
+        if (error && !error.lost && !error.superseded && tries < LATE_SYNC_TRIES) {
           x.sourceSync = { ...pending, tries, at: Date.now() + Math.min(30 * 60e3, 5e3 * 2 ** (tries - 1)) };
           putNote(x, "资料已读取，正在重试加入 bot", "Read; retrying the update to your bot.");
         } else {
           x.status = error ? "error" : "done";
           if (!error) putNote(x, pending.note || "", pending.note_en, Infinity);
+          else if (error.superseded) putNote(x, "资料后来已被删除，恢复请重新添加", "The material was removed after submission. Add it again to restore it.");
           else if (error.lost) putNote(x, "找不到原文，请重新提交", "The text is missing; please add it again.");
           else putNote(x, "资料没能加入 bot，请重新提交", "Could not add this to your bot; please add it again.");
           delete x.sourceSync;

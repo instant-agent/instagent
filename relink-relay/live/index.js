@@ -958,18 +958,31 @@ async function ownerOf(env, contact) {
   // Legacy bridge requests remain anonymous even when their contact is stable.
   if (/^web-b[a-f0-9]{14}$/.test(contact)) return null;
   if (env.IDENTITY) {
-    const r = await registry(env).call("ownerByContact", { contact: String(contact).trim().toLowerCase() });
-    if (!r.ok) throw new Error("identity lookup unavailable");
-    // a web chat session is known to the identity store from its first message, with no handle until a claim; the bot
-    // built from that chat binds it in KV (owner:<web-…>, written by the join build), so a valid identity without a
-    // handle still looks there (11-02: every web user who built a bot was never its owner, so knocks waited forever and
-    // find showed them themselves). A revoked or expired one never does.
-    if (r.known && (r.handle || !r.valid)) return r.handle;
-    const handle = await legacyOwner(env, contact) || await justBound(env, contact);
-    if (!handle) return null;
-    const status = await registry(env).call("handleStatus", { handle });
-    if (!status.ok) throw new Error("identity lookup unavailable");
-    return status.retired ? null : handle;
+    let step = "ownerByContact";
+    let reason = "dependency_error";
+    try {
+      const r = await registry(env).call("ownerByContact", { contact: String(contact).trim().toLowerCase() });
+      if (!r.ok) {
+        reason = r.error === "invalid_identity" ? "invalid_identity" : "registry_rejected";
+        throw new Error("identity lookup unavailable");
+      }
+      // A valid identity without a handle can still have a binding from an earlier Join build.
+      // A revoked or expired identity cannot use that binding.
+      if (r.known && (r.handle || !r.valid)) return r.handle;
+      step = "legacyOwner";
+      const handle = await legacyOwner(env, contact) || await justBound(env, contact);
+      if (!handle) return null;
+      step = "handleStatus";
+      const status = await registry(env).call("handleStatus", { handle });
+      if (!status.ok) {
+        reason = status.error === "invalid_handle" ? "invalid_handle" : "registry_rejected";
+        throw new Error("identity lookup unavailable");
+      }
+      return status.retired ? null : handle;
+    } catch (error) {
+      logEvent("identity.owner_lookup.failed", { step, reason }, "error");
+      throw error;
+    }
   }
   // a web-, Feishu or WeChat contact (10-28): bound by its exact id (KV owner:<web-…>), never by digits inside the id
   if (contact.startsWith("web-")) return await env.RL.get(`owner:${contact.toLowerCase()}`) || await justBound(env, contact);

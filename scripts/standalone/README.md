@@ -62,4 +62,6 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 本地上游基线为 `instant-agent/Intercontext@6191e18977e22f7aa892a76de0a85c19a49cae56`，北京时间 2026-12-01 21:46 核对。个人远端 `main` 从该提交的文件快照建立。开发使用 `q/standalone`。
 
+组织私有仓 `instant-agent/Intercontext-Standalone` 的增量同步点和 PR 取舍见[上游同步记录](UPSTREAM-SYNC.md)。
+
 这是私有开发仓。上游快照和当前构建依赖图仍含 Network 源码，仓库中还有上游个人资料。公开分发前需要另外生成经过审查的文件清单和干净历史。原仓的正式部署工作流未用于本机启动。
