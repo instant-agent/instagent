@@ -1,5 +1,7 @@
 # Intercontext
 
+本仓的个人版开发分支为 `q/standalone`。在本机运行 `npm run personal:start` 可以打开原版 neu.rip；首次安装、登录和供应商配置见[个人版使用说明](scripts/standalone/README.md)。
+
 and.bot / Relink：每个人一个读过自己公开材料的 bot，通过一个中继连到 iMessage、WhatsApp、飞书、企业微信、微信客服、网页、邮件和 MCP。
 
 从[架构总览](docs/ARCHITECTURE.md)按职责找代码：Instant 负责渠道和会话，a Network 负责匹配和连接，Context Container 负责个人材料与访问权限，Infra 提供模型、日历等共用服务。
