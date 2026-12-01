@@ -24,6 +24,9 @@ const CID = /^[\w:-]{1,64}$/;
 // :scope on a backdrop tests the clicked element itself. A manual rule can also have a selector.
 // Optional patterns narrow the accepted values of named keep fields.
 export const RULES = [
+  { sel: "a[data-personal-nav]", ev: "nav.personal_link" },
+  { sel: "[data-grant-material]", ev: "context.material_grant" },
+  { sel: "[data-revoke-material]", ev: "context.material_revoke" },
   { sel: "#t-chat", ev: "nav.tab_message_click" },
   { sel: '#seg button[data-tab="todo"]', ev: "nav.tab_mutual_click" },
   { ev: "nav.tab_swipe", manual: true, kind: "swipe", keep: { dir: "data-dir" }, patterns: { dir: /^(?:left|right)$/ } },

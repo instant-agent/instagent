@@ -496,6 +496,12 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
     cur = ev;
     log.innerHTML = ''; decks = {};
     log.appendChild(homeGuidance);
+    if (location.hostname === 'lab.localhost') {
+      cur = { node: null };
+      chips.innerHTML = '';
+      fit();
+      return;
+    }
     bubble('in', ev.hello + '\n\n' + L.via);
     // the two ways into the real chat, right under the first message
     var row = document.createElement('div'); row.className = 'reach';
@@ -521,6 +527,7 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
   }
   // the link's code, else NeurIPS (nothing remembered from an earlier visit)
   var want = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+  if (location.hostname === 'lab.localhost') want = '';
   store('rl-event-code', '');
   function start(){
     var pick = want && EVENTS.filter(function(e){ return e.code === want; })[0] || EVENTS[0];

@@ -8,7 +8,7 @@ export default observeWorker("andbot-lab", {
     const u = new URL(req.url);
     // lab.and.bot is NeurIPS's; AIE Shanghai lives on aie.and.bot (11-03, the user: "lab.and 后面就放 neurips 那套，aie 的都在
     // 新的这个专门域名"): an AIE link to the chat or the join page goes there
-    if (/^aiesh26$/i.test(u.searchParams.get("c") || "") && (u.pathname === "/" || u.pathname === "/join" || u.pathname.startsWith("/join/"))) {
+    if (env.INTERCONTEXT_NETWORK !== "off" && /^aiesh26$/i.test(u.searchParams.get("c") || "") && (u.pathname === "/" || u.pathname === "/join" || u.pathname.startsWith("/join/"))) {
       const t = new URL(u.pathname === "/" ? "/" : u.pathname + u.search, "https://aie.and.bot");
       return Response.redirect(t.href, 302);
     }

@@ -40,6 +40,7 @@ import { limitUiRows, parseBatch, readReport, readUiBody, rollupAndPrune, writeR
 export default observeWorker("instagent-neurips-agent", {
   async fetch(req, env, ctx) {
     try {
+      if (env.INTERCONTEXT_NETWORK === "off") return await localSite(req, env, ctx);
       return await siteFetch(req, env, ctx);
     } catch (error) {
       if (!(error instanceof ProfileUnavailable)) throw error;
@@ -53,13 +54,69 @@ export default observeWorker("instagent-neurips-agent", {
   },
 });
 
+// Keep browser cookies on the local site. Only an exact local Origin is translated
+// to the virtual site origin that the relay already verifies.
+async function localSite(req, env, ctx) {
+  const local = new URL(req.url);
+  const personal = local.hostname.match(/^([a-z][a-z0-9-]{1,39})\.localhost$/);
+  if (!personal && !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) return new Response("Unknown local site", { status: 404 });
+  const origin = req.headers.get("origin");
+  if (origin && origin !== local.origin) return new Response("Unexpected origin", { status: 403 });
+  if (local.hostname === "connect.localhost") return env.CONNECT_HTTP.fetch(req);
+  const path = local.pathname;
+  if (/^\/(?:pc\/(?:look|person(?:\/|$))|peer$|api\/(?:conn(?:\/|$)|hf\/|invitee\/|intro$|viewed$|shown$|gathers$)|[it]\/|official(?:\/|$)|admin\/)/.test(path)) return new Response("Network unavailable", { status: 404 });
+  if (path === "/bind" || path.startsWith("/bind/")) {
+    if (!env.LOCAL_CHAT_SITE) return new Response("Local bind page unavailable", { status: 503 });
+    return env.LOCAL_CHAT_SITE.fetch(req);
+  }
+  if (path === "/mcp" || /^\/(?:mcp|a|a2a|f)\//.test(path)) return env.RELAY.fetch(req);
+  if (local.hostname === "lab.localhost") {
+    const url = new URL(req.url);
+    url.protocol = "https:";
+    url.host = "lab.and.bot";
+    url.port = "";
+    const h = new Headers(req.headers);
+    if (origin) h.set("origin", url.origin);
+    return env.LOCAL_CHAT_SITE.fetch(new Request(new Request(url, req), { headers: h }));
+  }
+  if (personal && path === "/.well-known/agent-card.json") {
+    return env.RELAY.fetch(new Request(new URL("/a/" + personal[1] + path, local), req));
+  }
+  if (path === "/agent.md") {
+    return env.ASSETS.fetch(new Request(new URL("/personal-agent.md", local), req));
+  }
+  const u = new URL(req.url);
+  u.protocol = "https:";
+  u.host = (personal ? personal[1] : "www") + ".neu.rip";
+  u.port = "";
+  const headers = new Headers(req.headers);
+  if (origin) headers.set("origin", u.origin);
+  const adapted = new Request(new Request(u, req), { headers });
+  const result = await siteFetch(adapted, env, ctx);
+  const out = new Headers(result.headers);
+  const location = out.get("location");
+  if (location) {
+    const target = new URL(location, u);
+    const host = target.hostname.match(/^([a-z][a-z0-9-]*)\.neu\.rip$/);
+    if (host) {
+      const base = new URL(local.origin);
+      base.hostname = host[1] === "www" ? "localhost" : host[1] + ".localhost";
+      out.set("location", base.origin + target.pathname + target.search + target.hash);
+    }
+  }
+  if (/text\/html/i.test(out.get("content-type") || "")) {
+    out.set("content-security-policy", "connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'self'");
+  }
+  return new Response(result.body, { status: result.status, headers: out });
+}
+
 async function siteFetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.hostname === "neu.rip") { u.hostname = "www.neu.rip"; return Response.redirect(u.toString(), 301); }
     // the wildcard route (*.neu.rip/*) also meets the zone's other names (img.neu.rip, R2's pictures): anything but www and a
     // handle goes on to its own origin untouched
     const lab = u.hostname.toLowerCase().match(/^([a-z0-9-]+)\.([a-z0-9.-]+)$/);
-    if (lab && lab[1] !== "www" && SITE_HOSTS.has(lab[1]) && HANDLE_DOMAINS.includes(lab[2])) return fetch(req);
+    if (lab && lab[1] !== "www" && SITE_HOSTS.has(lab[1]) && HANDLE_DOMAINS.includes(lab[2])) return env.INTERCONTEXT_NETWORK === "off" ? new Response("Unknown local site", { status: 404 }) : fetch(req);
     // their own page, as it is, on their address (profiles.js OWN_PAGES): every path from that origin, nothing of ours added;
     // <handle>.neu.rip keeps the scene page
     // on <handle>.neu.rip only the home path is their page (11-30, the user: peng.neu.rip shows i.and.bot too, "好的"): the owner's
@@ -72,7 +129,7 @@ async function siteFetch(req, env, ctx) {
       let me = null; try { me = await invited(req, env); } catch { me = null; }
       if (me && me.kind === "h" && me.handle === lab[1]) ownPage = null;
     }
-    if (ownPage) return ownPageFetch(req, u, ownPage);
+    if (ownPage && env.INTERCONTEXT_NETWORK !== "off") return ownPageFetch(req, u, ownPage);
     const hh = profileHost(u.hostname);
     if (hh || u.hostname === "www.neu.rip") {
       if (u.pathname === "/api/ui") return uiCollect(req, env, ctx, u, hh);
@@ -228,7 +285,7 @@ async function siteFetch(req, env, ctx) {
     if (im || u.pathname === "/" || u.pathname === "/index.html") {
       // the project's own page for anyone who comes to www without an invitation (11-30, the user: "页面好了的话，就发布上两个域名吧
       // 因为邮件里面底部应该也需要"); an invitation, a /t/ browser, ?app (the page's own links) or ?invite= open the app as before
-      if (!im && !ph && !switched && (req.method === "GET" || req.method === "HEAD") && !u.searchParams.has("app") && !u.searchParams.has("invite") && !await invited(req, env)) {
+      if (env.INTERCONTEXT_NETWORK !== "off" && !im && !ph && !switched && (req.method === "GET" || req.method === "HEAD") && !u.searchParams.has("app") && !u.searchParams.has("invite") && !await invited(req, env)) {
         const op = await env.ASSETS.fetch(new Request(new URL("/official/index.html", u)));
         if (op.ok) return new Response(op.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", vary: "cookie" } });
       }
@@ -274,6 +331,7 @@ async function siteFetch(req, env, ctx) {
       // a person's own address is named by its own domain (was "<handle>.instagent" until 11-30 later), never "neu.rip" (11-30, the user: "这几个域名下的页面一律不出现
       // 都叫 个人名字 和 .instagent 吧", then for neu.rip too: "也改"); links keep the real host
       let html = (await page.text()).replace("</head>", `${head}</head>`).replace("<html", asInv ? '<html data-inv="1"' : "<html");
+      if (env.INTERCONTEXT_NETWORK === "off") html = html.replace("<html", '<html data-network="off" data-program="' + (env.PC ? 'on' : 'off') + '"');
       // (11-30 later, the user: "我们所有个人主页的标题就放他的域名吧…直接放他的域名就好了 比如 yusen.neu.rip") the host they are on
       const dom = attr(u.hostname.toLowerCase());
       if (ph) html = html.replace("<title>neu.rip · unofficial</title>", `<title>${dom}</title>`).replace('<span class="nm">neu.rip</span>', `<span class="nm">${dom}</span>`);
@@ -282,7 +340,10 @@ async function siteFetch(req, env, ctx) {
       if (im && /(?:^|;\s*)nr_env=/.test(req.headers.get("cookie") || "")) out.append("set-cookie", "nr_env=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax");
       return new Response(html, { headers: out });
     }
-    if (u.pathname.startsWith("/pc/")) return pc(req, env, ctx, u);
+    if (u.pathname.startsWith("/pc/")) {
+      if (env.INTERCONTEXT_NETWORK === "off" && !env.PC) return json({ error: "local_program_not_configured" }, {}, 503);
+      return pc(req, env, ctx, u);
+    }
     // an answer's pictures never change once made: kept at the edge near the phone, so the second and later views (and the
     // viewer after the thumbnails) do not cross to the relay again (11-23, the user: "图片的渲染速度有点慢到非常夸张")
     const pic = typeof caches !== "undefined" && req.method === "GET" && /^\/api\/(?:d\/[a-f0-9]{10,24}\/[a-z0-9-]{1,24}|p\/[a-f0-9]{16,32})\.(?:jpg|png|gif)$/.test(u.pathname);
@@ -625,6 +686,7 @@ async function fetchRelayProfile(svc, request) {
 
 export async function profileOf(env, h, test = testDefault(env)) {
   if (!h) return null;
+  if (env.INTERCONTEXT_NETWORK === "off") return relayProfile(env, h, false);
   if (Object.hasOwn(PROFILES, h)) return PROFILES[h];
   if (!/^[a-z][a-z0-9-]{2,23}$/.test(h)) return null;
   // kept per relay; someone who is not there is remembered ten minutes (a handle made a moment ago is still found on the
@@ -688,6 +750,7 @@ async function inviteOf(env, token) {
 // INVITE_KEY is set (11-20, the user: "这个 site 你可以加一个 token 吧？这样我发给他，或者说这不是谁都能访问的"); without the key it
 // stays open, as before. A person's link opens only their own address; www takes author and guest links only
 const invited = async (req, env) => {
+  if (env.INTERCONTEXT_NETWORK === "off") return null;
   const h = profileHost(new URL(req.url).hostname);
   const c = (req.headers.get("cookie") || "").match(/(?:^|;\s*)nr_inv=([A-Za-z0-9_.-]{4,160})/);
   const v = c ? await inviteOf(env, c[1]) : null;
@@ -775,8 +838,14 @@ async function codeInv(req, env, u) {
   const hd = new Headers({ "content-type": "application/json", "x-andbot-request": "1", origin: u.origin, cookie: req.headers.get("cookie") || "" });
   if (testenv) hd.set("x-testenv", String(env.TESTENV_CODE));
   const r = await svc.fetch(new Request(`https://${testenv ? STAGING_HOST : RELAY_HOST}/whoami`, { method: "POST", headers: hd, body: "{}" })).catch(() => null);
-  const h = String((r?.ok ? await r.json().catch(() => null) : null)?.handle || "");
+  const who = r?.ok ? await r.json().catch(() => null) : null;
+  if (env.INTERCONTEXT_NETWORK === "off" && (!who || !Object.hasOwn(who, "handle"))) throw new ProfileUnavailable();
+  const h = String(who?.handle || "");
   if (!/^[a-z][a-z0-9-]{1,40}$/.test(h)) return null;
+  if (env.INTERCONTEXT_NETWORK === "off") {
+    const host = profileHost(u.hostname);
+    return !host || host === h ? { kind: "h", handle: h } : null;
+  }
   const row = await env.PC.prepare("select person_id from person_draft where src = ? or src = ? or src = ? limit 1").bind(`cv:${h}`, `agents/${h}.json`, `relay:${h}`).first().catch(() => null);
   const id = String(row?.person_id || "");
   // a bot built here, from nothing prepared (11-30, the user on "新用户进不了设置页": 修复直接开): read like someone on their
@@ -790,13 +859,13 @@ async function me(req, env, u, ctx) {
   // their own contact candidates, for an invitation this browser holds (not a code joiner's guess), masked
   const invitee = inv && (inv.kind === "p" || inv.kind === "a" || inv.kind === "h") ? await inviteeForMe(env, ctx, inv, () => botOf(env, inv), req).catch(() => null) : null;
   const withInvitee = (d) => invitee ? { ...d, invitee } : d;
-  if (!inv || inv.kind === "g") inv = await codeInv(req, env, u).catch(() => null) || inv;
+  if (!inv || inv.kind === "g") inv = (env.INTERCONTEXT_NETWORK === "off" ? await codeInv(req, env, u) : await codeInv(req, env, u).catch(() => null)) || inv;
   if (!inv) {
     // someone else on a person's address (11-20, the user: "名片还是指向雨生…如果没有 token 的话，其实出来的就是他的联系方式，还有他的
     // interest、skill stack…点击一下应该还是进到我们的对话页面，只不过显示这是雨生的，然后你可以做一个你自己的"): their public
     // card (what they like, can do and use; never what they look for, which is theirs only), to reach them or make one's own
     const h = profileHost(u.hostname), pr = h ? await profileOf(env, h) : null;
-    if (pr && env.INVITE_KEY) {
+    if (pr && (env.INVITE_KEY || env.INTERCONTEXT_NETWORK === "off")) {
       const pub = {};
       for (const k of ["interest", "skills", "tools"]) pub[k] = (pr.facets?.[k] || []).map((t) => ({ en: t.en || "", zh: t.zh || "", name: t.name || "", g: t.g || "" }));
       // the site they attend, from their papers (reach.mine), so the film puts their LoRA beside it (11-27, the user: "这个人他参会是在哪里呀？他的相对位置也要对呀？")
@@ -813,6 +882,14 @@ async function me(req, env, u, ctx) {
     const pr = await profileOf(env, inv.handle);
     if (!pr) return json({ gate: locked(env, u) }, priv);
     const person = { id: `h:${inv.handle}`, handle: inv.handle, name: pr.name, call: pr.call || "", theme: Array.isArray(pr.theme) ? pr.theme.filter((c) => /^#[0-9a-f]{6}$/i.test(c)).slice(0, 3) : null, institution: pr.institution, photo: /^\/[\w./-]+\.(?:jpe?g|png|webp)$/.test(pr.photo || "") ? pr.photo : "", venues: "", n_papers: 0 };
+    if (env.INTERCONTEXT_NETWORK === "off") {
+      const channels = {};
+      for (const key of ["feishu", "dingtalk", "wechat"]) {
+        const value = env["PERSONAL_" + key.toUpperCase() + "_URL"];
+        if (typeof value === "string" && /^https:\/\//.test(value)) channels[key] = value;
+      }
+      return json({ invited: true, profile: true, person, papers: [], coauthors: [], near: [], events: [], facets: pr.facets, channels, personal: true }, priv);
+    }
     const [near, events] = await Promise.all([nearByIds(env, pr.near || []), eventsByIds(env, pr.events || [])]);
     // which relay this browser talks to (/t/<code>): the page keeps its claim apart for each (11-20)
     const test = !!(env.STAGING && env.TESTENV_CODE && /(?:^|;\s*)nr_env=test/.test(req.headers.get("cookie") || "")) || testDefault(env);
@@ -1173,6 +1250,7 @@ export function inviteeLook(s, id) {
 // the owner on their own address: their invitation for it in this browser, or the session of the relay this request talks to
 // owning this handle (an owner link, a code typed in the chat). Anything else is a visitor
 async function ownerHere(req, env, u, h, test) {
+  if (env.INTERCONTEXT_NETWORK === "off") return (await codeInv(req, env, u))?.handle === h;
   const ck = req.headers.get("cookie") || "";
   const tok = (ck.match(/(?:^|;\s*)nr_inv=([A-Za-z0-9_.-]{4,160})/) || [])[1];
   const v = tok ? await inviteOf(env, tok) : null;

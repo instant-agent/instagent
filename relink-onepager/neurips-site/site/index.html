@@ -23,6 +23,7 @@ window.NR_BOOT = {
 if (window.matchMedia && matchMedia('(max-width:639px), (hover:none) and (pointer:coarse)').matches) document.documentElement.classList.add('hr');
 </script>
 <style>
+html[data-network="off"] :is([data-want],[data-table],[data-meet],[data-meetp],[data-spk],[data-person]){display:none!important}
 /* www.neu.rip (11-18): the NeurIPS 2026 chat window, in aie.and.bot's look (same tokens, bubbles, bar, framed panel on a
    desktop), in the neurips-2026 node. The schedule card reads the NeurIPS public context library (/pc/*), the same
    sessions the agent's programme tool answers from. Not affiliated with the NeurIPS Foundation. */
@@ -974,6 +975,7 @@ a.copy{display:inline-block;text-decoration:none}
 <script>
 (function(){
   var NODE = 'neurips-2026', API = '/api';
+  globalThis.NR_PERSONAL_SITE = document.documentElement.dataset.network === 'off';
   // an invitation link (/i/<token>) answered with this page: the token leaves the address bar, it is in a cookie now
   if (/^\/i\//.test(location.pathname)) { try { history.replaceState(null, '', '/'); } catch (e) { /* stays */ } }
   var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua), phone = ios || android;
@@ -1025,6 +1027,12 @@ a.copy{display:inline-block;text-decoration:none}
      turns but no id yet keeps them once (everyone's history before this change) */
   function keptFor(sid){
     if (!sid) return;
+    if (globalThis.NR_PERSONAL_SITE) {
+      KEEP = 'nr-personal-chat:' + sid + ':' + (ME.person && ME.person.handle || '');
+      try { kept = JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch (e) { kept = []; }
+      if (!Array.isArray(kept)) kept = [];
+      return;
+    }
     var was = null; try { was = localStorage.getItem('nr-chat-s'); localStorage.setItem('nr-chat-s', sid); } catch (e) { return; }
     if (was && was !== sid && kept.length) { kept = []; try { localStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ } welcome(); }
   }
@@ -2295,6 +2303,7 @@ a.copy{display:inline-block;text-decoration:none}
     return simCall().then(simShow);
   }
   function connLoad(){
+    if (ME.personal) return;
     if (CONN_OFF || !ME.invited || !(ME.person || OWN)) return Promise.resolve();
     if (cWait) return cWait;
     // only a signed-in person has a log: an anonymous visit (the bridge) and a 401 / 404 / 405 leave it off for the visit
@@ -2344,6 +2353,7 @@ a.copy{display:inline-block;text-decoration:none}
       }).catch(function(){ /* nothing pushed this time */ });
   }
   function viewedLoad(){
+    if (ME.personal) return;
     if (VW === false || !ME.invited || !(ME.person || OWN)) return Promise.resolve();
     if (vWait) return vWait;
     vWait = session().then(function(s){ if (s.bridge) return null; return fetch(API + '/viewed', { method: 'POST', credentials: 'same-origin', headers: connH(s), body: '{}' }); })
@@ -3971,6 +3981,7 @@ a.copy{display:inline-block;text-decoration:none}
     if (description.textContent !== label) description.textContent = label;
   }
   function tab(t){
+    if (globalThis.NR_PERSONAL_SITE && t !== 'chat') return;
     var moved = TAB !== t, inn = t === 'chat' ? feed : todo, exitingPerson = moved && !!PERSON;
     if (exitingPerson) personClose(false);
     if (moved && TAB === 'todo') { connSeen(DRAWN); DRAWN = []; STICK = {}; if (CLOG) setTimeout(connPaint, 0); }
@@ -4146,6 +4157,7 @@ a.copy{display:inline-block;text-decoration:none}
       ['data-quick="papers"', '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>', L('论文和海报', 'Papers & posters')]
     ];
     var h = it.map(function(x){ return '<button type="button" role="menuitem" ' + x[0] + '>' + SVG(x[1]) + esc(x[2]) + '</button>'; }).join('');
+    if (ME.personal) return h + personalLinks();
     // anyone we know may open it, a card prepared or not (11-30, the user: 修复直接开)
     if (ME.person) h += '<a role="menuitem" href="/context">' + SVG(CTX) + esc(L('设置 instagent', 'Set instagent')) + '</a>';
     return h;
@@ -4176,6 +4188,9 @@ a.copy{display:inline-block;text-decoration:none}
   window.addEventListener('message', function(e){ if (e.origin !== location.origin || !e.data || e.data.nr !== 'save') return; var cs = document.querySelectorAll('.msg .ncard'), m = cs.length && cs[cs.length - 1].closest('.msg'); if (m) saveCard(m); });
   function kit(open){ var m = document.getElementById('kitmenu'), k = document.getElementById('kit'); if (open) m.innerHTML = kitHtml(); m.hidden = !open; k.setAttribute('aria-expanded', open ? 'true' : 'false'); }
   function quickAnswer(k, label){
+    if (ME.personal && /^(program|papers|posters)$/.test(k) && document.documentElement.dataset.program !== 'on') {
+      return flash(L('本机尚未配置公开议程和论文库', 'The local programme and paper library is not configured'), 'bad');
+    }
     if (k === 'program') return showAgenda();
     if (k === 'papers') { pp.kind = ''; return showPapers(); }
     if (k === 'posters') { pp.kind = 'poster'; return showPapers(); }
@@ -4187,6 +4202,19 @@ a.copy{display:inline-block;text-decoration:none}
   }
   function welcome(){
     feed.innerHTML = '';
+    if (globalThis.NR_PERSONAL_SITE) {
+      seg.hidden = true;
+      if (ME.visitor) {
+        document.getElementById('form').hidden = true;
+        add(ownerCard(), 'msg in quick');
+        add('<a class="copy" data-personal-nav href="/.well-known/agent-card.json">' + esc(L('查看 Agent 名片', 'View agent card')) + '</a>', 'msg in');
+        return;
+      }
+      add(personalLinks(), 'msg in quick');
+      if (ME.person) add(apps().filter(function(x){ return x.k !== 'here'; }).map(row).join(''), 'msg in opts');
+      replay();
+      return;
+    }
     if (ME.gate && !ME.invited) { seg.hidden = true; add(welcomeCard(), 'msg in quick'); if (!replay()) feed.scrollTop = 0; if (ME.bad) gateHere(true); return; }
     if (ME.visitor) { seg.hidden = true; visitorWelcome(); return; }
     seg.hidden = !ME.invited;
@@ -4203,6 +4231,10 @@ a.copy{display:inline-block;text-decoration:none}
     else if (ME.invited && !ME.error && !confirmed()) { add(stepOne(), 'msg in quick'); if (ME.guest) { OK = meKey(); try { localStorage.setItem('nr-ok', OK); } catch (e) { /* asked again */ } } }
     else add(welcomeCard(), 'msg in quick');
     if (!replay()) feed.scrollTop = 0;
+  }
+  function personalLinks(){
+    var items = ME.person ? [['/context', L('个人设置', 'Personal settings')], ['/join/review', L('查看和管理资料', 'Review materials')]] : [['/join/', L('创建个人 Agent', 'Create your agent')], ['/bind/', L('登录已有 Agent', 'Sign in to your agent')]];
+    return items.map(function(x){ return '<a class="copy" data-personal-nav href="' + x[0] + '">' + esc(x[1]) + '</a>'; }).join(' ');
   }
   // the turns kept in this browser, drawn again under the welcome; false when there are none
   function replay(){
@@ -4280,6 +4312,7 @@ a.copy{display:inline-block;text-decoration:none}
     return p;
   }
   function primeIm(){
+    if (globalThis.NR_PERSONAL_SITE) return;
     if (primeIm.on) return; primeIm.on = true;
     // after the claim, so the opt-in carries their claim code and the hand knows their bot
     claimWait().then(function(){ if (!HAND) handoff(); optinOf('sms').catch(function(){}); optinOf('whatsapp').catch(function(){}); });
@@ -4331,6 +4364,14 @@ a.copy{display:inline-block;text-decoration:none}
   }
   var APPN = function(k){ return k === 'feishu' ? L('飞书', 'Feishu') : k === 'dingtalk' ? L('钉钉', 'DingTalk') : L('微信', 'WeChat'); };
   function toApp(k, label){
+    if (globalThis.NR_PERSONAL_SITE) {
+      var url = (ME.channels || {})[k];
+      if (!url) return flash(L('尚未配置此渠道', 'This channel is not configured'), 'bad');
+      return handReady().then(function(code){
+        if (!code) return flash(L('无法获取绑定码，请重试', 'Could not get a link code. Try again.'), 'bad');
+        add('<code>' + esc(code) + '</code><a class="copy" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>', 'msg in');
+      });
+    }
     add(esc(label), 'msg out');
     // the code asked ahead (primeIm): the app opens inside the tap; else after a short wait for it
     if (HAND) return toAppGo(k);
@@ -4357,6 +4398,8 @@ a.copy{display:inline-block;text-decoration:none}
     if (!phone) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* shown anyway */ } if (jump) { location.href = app; return; } try { var wo2 = window.open(app, '_blank'); if (wo2) wo2.opener = null; } catch (x) { /* the link above */ } }
   }
   function choose(k, label){
+    if (ME.personal && /^(feishu|dingtalk|wechat)$/.test(k)) return toApp(k, label);
+    if (ME.personal && (k === 'imessage' || k === 'whatsapp')) return viaOptin(k === 'imessage' ? 'sms' : 'whatsapp');
     if (k === 'own') { location.href = 'https://www.neu.rip/'; return; }
     // a visitor says whom they want to meet here first, so the app they pick carries it on (as on aie.and.bot)
     if (ME.visitor && !VASKED && /^(imessage|whatsapp|feishu|dingtalk|wechat)$/.test(k)) {
@@ -4424,12 +4467,13 @@ a.copy{display:inline-block;text-decoration:none}
     var timeout = new Promise(function(resolve){
       timer = setTimeout(function(){ resolve(null); controller.abort(); }, 15000);
     });
-    var request = fetch(API + '/mcp-key?node=' + NODE, { method: 'POST', credentials: 'same-origin', signal: controller.signal })
+    var request = fetch(API + (ME.personal ? '/mcp-key' : '/mcp-key?node=' + NODE), { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1' }, signal: controller.signal })
       .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; });
     var key = false;
     var txt = Promise.race([request, timeout]).finally(function(){ clearTimeout(timer); }).then(function(o){
       key = !!(o && o.url);
+      if (ME.personal && !key) throw new Error('missing_connector');
       return key ?L('在 Claude、ChatGPT 或你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）里添加自定义连接器（MCP），地址填这个。它就是你的身份，别发给别人：\n', 'Add a custom connector (MCP) in Claude, ChatGPT or the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) with this address. It is you, so keep it to yourself:\n') + o.url : line;
     });
     var mark = function(ok){
@@ -4482,11 +4526,12 @@ a.copy{display:inline-block;text-decoration:none}
     var streamed = false, later = false;
     try {
       await claimWait();
-      if (!intro && ME.person && !confirmed() && !ME.error) await confirmCard();
-      if (menu) { add(esc(text), 'msg out'); add(welcomeCard(), 'msg in quick'); return; }
+      if (!globalThis.NR_PERSONAL_SITE && !intro && ME.person && !confirmed() && !ME.error) await confirmCard();
+      if (menu) { add(esc(text), 'msg out'); add(globalThis.NR_PERSONAL_SITE ? personalLinks() : welcomeCard(), 'msg in quick'); return; }
       // From here a reloaded page can look for the reply (catchUp).
       var pid = pendSet();
       var s = await session(), br = !!s.bridge;
+      if (globalThis.NR_PERSONAL_SITE && br) throw new Error('session_unavailable');
       var h = { 'content-type': 'application/json', accept: 'application/x-ndjson' };
       if (br) h['x-nr-web'] = WEB; else h['x-andbot-request'] = '1';
       var r = await fetch(API + (intro ? '/intro' : '/chat'), { method: 'POST', credentials: 'same-origin', headers: h,
@@ -4549,7 +4594,7 @@ a.copy{display:inline-block;text-decoration:none}
   function fit(){ q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, matchMedia('(max-width:639px)').matches ? 64 : 120) + 'px'; var ov = overQ(); qcnt.hidden = !ov; if (ov) qcnt.textContent = q.value.length.toLocaleString() + ' / ' + MAXQ.toLocaleString(); send.disabled = busy || !q.value.trim() || ov; }
   q.addEventListener('input', fit);
   q.addEventListener('input', function(){ if (!q.value.trim()) { KF = null; KT = ''; } });
-  q.addEventListener('input', function(){ if (!ME.facets) return; var m = q.value.match(/(?:^|\s)@([^\s@]*)$/); if (m) openStack(m[1]); else if (document.querySelector('#tostack [data-sq]') !== document.activeElement) closeStack(); });
+  q.addEventListener('input', function(){ if (ME.personal || !ME.facets) return; var m = q.value.match(/(?:^|\s)@([^\s@]*)$/); if (m) openStack(m[1]); else if (document.querySelector('#tostack [data-sq]') !== document.activeElement) closeStack(); });
   document.addEventListener('input', function(e){ if (!e.target.matches || !e.target.matches('[data-sq]')) return; var v = e.target.value, pos = e.target.selectionStart; openStack(v); var n = document.querySelector('#tostack [data-sq]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
   q.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(q.value); } });
   document.addEventListener('submit', function(e){
@@ -4676,7 +4721,7 @@ a.copy{display:inline-block;text-decoration:none}
     var km = document.getElementById('kitmenu');
     // the octopus opens the settings panel in this window, already loaded (11-20, the user: "左下角那个章鱼点了之后，是在同一个容器
     // 里面出来的设置面板，而不需要重新加载。这个能够做预加载吗")
-    if (e.target.closest('#kit')) { if (ME.facets) { if (document.getElementById('tostack')) return closeStack(); return openStack(); } return kit(km.hidden); }
+    if (e.target.closest('#kit')) { if (!ME.personal && ME.facets) { if (document.getElementById('tostack')) return closeStack(); return openStack(); } return kit(km.hidden); }
     if (e.target.closest('[data-sset]')) { closeStack(); return openSet(); }
     if (e.target.closest('[data-conn]')) return openConn();
     if (e.target.closest('[data-imv]')) return openIm();
@@ -4842,12 +4887,23 @@ a.copy{display:inline-block;text-decoration:none}
     // one line on a phone: the long hint wrapped and pushed the box to two (11-22, the user: "这个提示词撑爆了都")
     var nar = matchMedia('(max-width:639px)').matches;
     q.placeholder = ME.person && ME.facets && !confirmed() ? L('想补充什么，直接说…', nar ? 'Anything to add?' : 'Anything to add? Just say it…') : L(nar ? '问日程、论文、想见谁…' : '问日程、论文，或者想认识谁…', nar ? 'Agenda, papers, people…' : 'Ask about the agenda, papers, or who to meet…');
+    if (globalThis.NR_PERSONAL_SITE) q.placeholder = L('给个人 Agent 发消息…', 'Message your agent…');
     welcome();
   }
   // the session is asked for alongside /me (the head started both), not after it
   session();
   ((window.NR_BOOT && window.NR_BOOT.me) || fetch('/me' + (/[?&]invite=bad/.test(location.search) ? '?invite=bad' : ''), { credentials: 'same-origin' }).then(function(r){ return r.json(); }).catch(function(){ return {}; })).then(function(m){
     ME = m || {}; if (ME.invited && location.hash === '#todo') TAB = 'todo';
+    if (globalThis.NR_PERSONAL_SITE) {
+      ME.personal = true;
+      kept = [];
+      session().then(function(s){
+        keptFor(s && s.principal && s.principal.id);
+        paint();
+        if (s && s.principal && pendGet()) catchUp(pendGet().id);
+      });
+      return;
+    }
     paint();
     // a message of theirs still being answered (catchUp): its answer is waited for here, whoever they are; another browser
     // of theirs that has not asked "is this you?" yet only asks whether one is running, and takes the rest after that

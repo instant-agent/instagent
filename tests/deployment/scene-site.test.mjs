@@ -390,9 +390,16 @@ test('context page: each item says who decides (Agent decides / I approve); Pers
   assert.match(c, /side\('agent', 'octo', 'Agent 决定', 'Agent decides'\) \+ side\('ask', 'me', '我来决定', 'I decide'\)/);   // a two-sided selector since 12-01
   assert.match(c, /aria-label="' \+ t \+ '" title="' \+ t \+ '">' \+ glyph\(g\) \+ '<\/button>'/);   // icons only, the words for screen readers and on hover (12-01)
   assert.match(c, /'<section class="card docs one">' \+ shHead\(\) \+ got \+ pendH/);   // "Auth" over the switches
-  assert.match(c, /L\('个人域名', 'Personal domain'\)/);
-  assert.match(c, /sfx\(\)\.map\(function\(d\)\{ return h \+ '\.' \+ d; \}\)/);
-  assert.match(c, /'<a href="https:\/\/' \+ d \+ '\/\?view=visitor"/);
+  const src = c.slice(c.indexOf('function sceneHtml()'), c.indexOf('function peersHtml()'));
+  const render = new Function('ME', 'sfx', 'location', 'settingValue', 'esc', 'L', src + ';return sceneHtml();');
+  for (const [personal, domains, expected] of [
+    [false, ['neu.rip', 'insta.gent'], ['https://orchid.neu.rip', 'https://orchid.insta.gent']],
+    [true, ['localhost:8884'], ['http://orchid.localhost:8884']],
+  ]) {
+    const html = render({ personal, person: { handle: 'orchid' } }, () => domains, { protocol: 'http:' }, () => true, String, (_, en) => en);
+    assert.ok(html.includes('Personal domain'));
+    assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(m => m[1]), expected.map(h => h + '/?view=visitor'));
+  }
 });
 
 test('www without an invitation shows the project page; an invitation, a /t/ browser, ?app or ?invite= open the app; instagent.network serves the same page', async () => {
@@ -447,12 +454,22 @@ test('a hidden figure\'s ref (hf.…) is never shown as an @handle: Mutual rows,
   assert.match(i, /name && h && !\/\^hf\\\.\/\.test\(h\) \? ' <small>@'/);
 });
 
-test('Set instagent saves from the person\'s own browser before any claim: the site vouches /self, the relay takes it', () => {
+test('Set instagent accepts the full site vouch and requires the actual session owner on a standalone site', async () => {
   const w = fs.readFileSync(new URL('../../relink-onepager/neurips-site/worker.js', import.meta.url), 'utf8');
   const r = fs.readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
   assert.match(w, /"\/hf\/near", "\/self"\]\.includes\(t\.pathname\)/);
   const f = r.slice(r.indexOf('async function publicSelf'), r.indexOf('async function publicSelf') + 1500);
-  assert.match(f, /const h = await ownerOf\(env, session\)\.catch\(\(\) => null\) \|\| await vouchedHandle\(req, env\);/);
+  const owner = f.match(/const h = ([^;]+);/)?.[1];
+  assert.ok(owner);
+  const resolve = new Function('env', 'session', 'req', 'ownerOf', 'vouchedHandle', 'return (async () => (' + owner + '))()');
+  const voucher = async () => 'vouched';
+  assert.equal(await resolve({}, 'session', {}, async () => 'signed-in', voucher), 'signed-in');
+  assert.equal(await resolve({}, 'session', {}, async () => null, voucher), 'vouched');
+  const local = { INTERCONTEXT_NETWORK: 'off' };
+  const rejectVouch = () => { throw new Error('Unexpected vouch'); };
+  assert.equal(await resolve(local, 'session', {}, async () => 'signed-in', rejectVouch), 'signed-in');
+  assert.equal(await resolve(local, 'session', {}, async () => null, rejectVouch), null);
+  await assert.rejects(resolve(local, 'session', {}, async () => { throw new Error('unavailable'); }, rejectVouch), /unavailable/);
 });
 
 test('context: a pending file (no address) never breaks the Context step; a step that fails to draw never freezes Confirm', () => {

@@ -135,6 +135,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   /* insta.moi is one of them too (11-20, the user: "insta.moi 也是域名选择吧") */
   var DOMAINS = ['neu.rip', 'insta.gent', 'insta.moi', 'neurips.bio', 'instagt.me', 'and.bot'];   // and.bot too (11-29, the user: "and.bot 也加入可选域名"; the relay sends <handle>.and.bot on to .neu.rip)
   function sfx(){
+    if (ME && ME.personal) return ['localhost' + location.port.replace(/^(.+)$/, ':$1')];
     var here = DOMAINS.filter(function(d){ return location.hostname.slice(-d.length - 1) === '.' + d; })[0] || 'neu.rip';
     try { var v = JSON.parse(localStorage.getItem('nr-sfx') || 'null'); if (Array.isArray(v) && v.length) return v.filter(function(d){ return DOMAINS.indexOf(d) >= 0; }).slice(0, 2); } catch (x) { /* default */ }
     return [here, here === 'neu.rip' ? 'insta.gent' : 'neu.rip'];
@@ -363,7 +364,8 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var top = hd ? '<span class="nodecol"><span class="nodeln"><span class="node"><b>' + esc(hd) + '</b>.' + esc(on[0] || 'neu.rip') + '</span><a class="sfxpv" href="https://' + esc(hd) + '.' + esc(on[0] || 'neu.rip') + '/?view=visitor" target="_blank" rel="noopener" aria-label="' + esc(L('预览 ', 'Preview ') + hd + '.' + (on[0] || 'neu.rip')) + '" title="' + esc(L('预览别人看到的样子', 'Preview what others see')) + '">' + icon('eye') + '</a></span><span class="freetag">' + esc(L('2 个域名 · 免费 3 个月', '2 domains · free for 3 months')) + '</span></span>' : '<span class="node name"><b>' + esc(pe.name) + '</b></span>';
     // the handle with the (at most two) addresses it is on inside the box, every address to pick from under it, outside
     // (11-27, the user: "这个域名可选项还是放在下面吧，框的外面，然后可以选两个上去，这样交互更清晰")
-    var handle = hd ? '<div class="field"><span class="field-label">' + esc(L('称号', 'Handle')) + '</span><div class="handle-box"><span class="at" aria-hidden="true">@</span><span class="handle-fixed">' + esc(hd) + '</span>'
+    if (hd && ME.personal) top = '<a class="sfxpv" target="_blank" rel="noopener noreferrer" href="' + esc(location.protocol + '//' + hd + '.' + on[0] + '/?view=visitor') + '">' + esc(hd + '.' + on[0]) + ' ' + icon('eye') + '</a>';
+    var handle = hd && !ME.personal ? '<div class="field"><span class="field-label">' + esc(L('称号', 'Handle')) + '</span><div class="handle-box"><span class="at" aria-hidden="true">@</span><span class="handle-fixed">' + esc(hd) + '</span>'
       + '<span class="sfxon">' + on.map(function(d){ return '<button type="button" class="sfxb on" data-sfx="' + d + '" aria-label="' + esc(L('去掉 ', 'Remove ') + '.' + d) + '">.' + esc(d) + (on.length > 1 ? '<i aria-hidden="true">×</i>' : '') + '</button>'; }).join('') + '</span></div>'
       + '<div class="sfxs" role="group" aria-label="' + esc(L('地址', 'Addresses')) + '">' + DOMAINS.filter(function(d){ return on.indexOf(d) < 0; }).map(function(d){ return '<button type="button" class="sfxb" data-sfx="' + d + '">+ .' + esc(d) + '</button>'; }).join('') + '</div>'
       // (11-27, the user: "右下角还是有一行字注明一下，字号小一点"; then: "this instagent with 2 domains is free in next 6 month 这样不行么"; a preview eye on each picked one: the
@@ -531,7 +533,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
       var ic = CIMG[c.contact] ? '<img class="site" src="/icons/' + CIMG[c.contact] + '" alt="">' : icon(c.contact === 'email' ? 'mail' : 'phone');
       return '<div class="docrow"><span class="doc"><span class="dic">' + ic + '</span><span class="dl" title="' + esc(c.title) + '"><span class="dt">' + esc(c.title) + '</span>' + (c.in && c.in.length ? '<small class="by">' + esc(L('来自', 'From ') + c.in.map(csrcName).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(L('、', ', '))) + '</small>' : '') + '</span></span>' + shareSw(c.key, c.mode || 'ask') + '<span></span></div>' + (c.seed && c.seed.status === 'candidate' ? cAsk('data-cconf="' + esc(c.key) + '"') : '') + shareReqs(c.key);
     }).join('');
-    return '<h1 class="step-title">' + esc(L('上下文', 'Context')) + '</h1>' + (got || pendH ? '<section class="card docs one">' + shHead() + got + pendH + '</section>' : '')
+    return '<h1 class="step-title">' + esc(L('上下文', 'Context')) + '</h1>' + (got || pendH ? '<section class="card docs one">' + shHead() + got + pendH + '</section>' : '') + (ME.personal ? materialGrantsHtml() : '')
       // their own phone, typed here and kept at once with its switch (12-01, the user: "把手机号加上吧 可以输入")
       + (contactH || SRV ? '<section class="card docs one contacts"><div class="shsub"><h2 class="sub">' + esc(L('联系方式', 'Contact')) + '</h2>' + (contactH ? '<span class="shlab sub">' + esc(L('授权', 'Auth')) + '</span><span></span>' : '') + '</div>' + contactH + (SRV ? '<div class="docrow rrow"><span class="doc"><span class="dic">' + icon('phone') + '</span><label class="rin"><span class="sr">' + esc(L('手机号', 'Phone')) + '</span><input type="tel" id="c-phone" data-cadd="phone" placeholder="' + esc(L('手机号（带国家码，如 +86 …）', 'Phone (with country code, e.g. +1 …)')) + '" autocomplete="tel" enterkeyhint="done"></label></span></div>' : '') + '</section>' : '')
       + gapsHtml()
@@ -564,6 +566,40 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   // the relay keeps it now (/self share, 11-29): the items with their settings and the requests waiting for them; this
   // browser's copy only for an item the relay does not hold
   var SHARE = null, SHLOAD = false;
+  var grantForm = { source: '', handle: '', busy: false, note: '' };
+  function materialGrantsHtml(){
+    if (!SHARE) return '';
+    var sources = (SHARE.items || []).filter(function(s){ return s.source_id; });
+    if (!sources.length) return '';
+    function title(id){ var s = sources.find(function(x){ return x.source_id === id; }); return s ? s.title || s.source_id : id; }
+    var options = sources.map(function(s){ return '<option value="' + esc(s.source_id) + '"' + (grantForm.source === s.source_id ? ' selected' : '') + '>' + esc(title(s.source_id)) + '</option>'; }).join('');
+    var grants = (SHARE.grants || []).map(function(g){ return '<div class="shreq"><span class="q">' + esc(title(g.source_id)) + '</span><span class="who">@' + esc(g.handle) + '</span><button type="button" data-revoke-material="' + esc(g.source_id) + '" data-reader="' + esc(g.handle) + '">' + esc(L('撤销', 'Revoke')) + '</button></div>'; }).join('');
+    return '<section class="card grant-box"><h2>' + esc(L('授权指定 Agent', 'Share with an agent')) + '</h2><fieldset' + (grantForm.busy ? ' disabled' : '') + '><label>' + esc(L('资料', 'Material')) + '<select data-grant-source>' + options + '</select></label><label>' + esc(L('对方的用户名', 'Agent handle')) + '<input data-grant-handle autocapitalize="off" spellcheck="false" placeholder="@handle" value="' + esc(grantForm.handle) + '"></label><button class="btn" data-grant-material type="button">' + esc(L('授权', 'Grant access')) + '</button>' + grants + '</fieldset><span role="status">' + esc(grantForm.note) + '</span></section>';
+  }
+  async function changeGrant(button){
+    if (grantForm.busy) return;
+    var section = button.closest('.grant-box'), revoke = button.hasAttribute('data-revoke-material');
+    var source = revoke ? button.dataset.revokeMaterial : section.querySelector('[data-grant-source]').value;
+    var handle = (revoke ? button.dataset.reader : section.querySelector('[data-grant-handle]').value).trim().replace(/^@/, '').toLowerCase();
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(handle) || handle === ME.person.handle) {
+      grantForm.note = L('请填写对方的用户名', 'Enter the other agent’s handle'); return repaintKeep();
+    }
+    grantForm.busy = true; section.querySelector('fieldset').disabled = true;
+    try {
+      var result = await selfCall({ material_grant: { source_id: source, handle: handle, allow: !revoke } });
+      if (!Array.isArray(result?.share?.grants)) throw new Error('invalid_grant_response');
+      SHARE = result.share;
+      var active = SHARE.grants.some(function(g){ return g.source_id === source && g.handle === handle; });
+      if (active === revoke) throw new Error('change_not_confirmed');
+      grantForm.handle = ''; grantForm.note = revoke ? L('已撤销', 'Access revoked') : L('已授权', 'Access granted');
+    } catch (e) {
+      grantForm.note = e.message === '404' ? L('找不到这个 Agent', 'Agent not found') : L('未能确认更改，请重试', 'Could not confirm the change. Try again.');
+    } finally {
+      grantForm.busy = false; repaintKeep();
+    }
+  }
+  app.addEventListener('input', function(e){ if (e.target.hasAttribute?.('data-grant-handle')) grantForm.handle = e.target.value; });
+  app.addEventListener('change', function(e){ if (e.target.hasAttribute?.('data-grant-source')) grantForm.source = e.target.value; });
   // a choice made on a row before the relay held it goes to the relay once it does (12-01)
   function shareCarry(){ var m = shareMap(), o = {}, n = 0; ((SHARE && SHARE.items) || []).forEach(function(it){ if (it.key && m[it.key] && m[it.key] !== it.mode) { o[it.key] = m[it.key]; n++; } }); if (n) selfCall({ share: o }).then(function(d){ if (d && d.share) { SHARE = d.share; repaintKeep(); } }, function(){ /* kept here, sent next time */ }); }
   function shareLoad(){ if (SHLOAD) return; SHLOAD = true; selfCall({ share_list: true }).then(function(d){ if (d && d.share) { SHARE = d.share; shareCarry(); repaintKeep(); } }, function(){ /* the browser's copy stays */ }); }
@@ -732,11 +768,12 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     // their own addresses under it, each opening the page as a visitor sees it (11-30, the user: "personal domain 然后你下面要带上两个
     // 地址，点击可以?visiter预览啊")
     var h = String((ME.person && ME.person.handle) || '').toLowerCase(), doms = /^[a-z0-9][a-z0-9-]{1,39}$/.test(h) ? sfx().map(function(d){ return h + '.' + d; }) : [];   // the two they chose (the user: "注意要是用户真正选的两个")
-    var links = on === true && doms.length ? '<div class="pdoms">' + doms.map(function(d){ return '<a href="https://' + d + '/?view=visitor" target="_blank" rel="noopener">' + esc(d) + '</a>'; }).join('') + '</div>' : '';
+    var links = on === true && doms.length ? '<div class="pdoms">' + doms.map(function(d){ return '<a href="' + (ME.personal ? location.protocol + '//' : 'https://') + d + '/?view=visitor" target="_blank" rel="noopener">' + esc(d) + '</a>'; }).join('') + '</div>' : '';
     return '<div class="pref" data-scene-setting' + (typeof on === 'boolean' ? '' : ' hidden') + '><button type="button" class="swrow" data-scenepage aria-pressed="' + (on === true) + '"><span><b>' + esc(L('个人域名', 'Personal domain')) + '</b></span><i class="sw" aria-hidden="true"></i></button>' + links + '</div>';
   }
   // only the switch now, no list of names (11-25, the user: "这个不提供了，就是一个选项就好。之后再看要不要给全部名单")
   function peersHtml(){
+    if (ME.personal) return '';
     var org = String(ME.person.institution || '').split(' · ').pop();
     if (!org) return '';
     var on = hideCo();
@@ -869,7 +906,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
       + '<div class="pref"><h3>' + esc(L('授权', 'Auth')) + '</h3><div class="opts four" role="group">'
       + [['reach', 'active', 'out', L('主动', 'Active'), L('替你找合适的人', 'Finds people for you')], ['reach', 'quiet', 'moon', L('安静', 'Quiet'), L('只等别人找到你', 'Only found by others')],
          ['accept', 'ask', 'person', L('我来决定', 'I decide'), L('每次敲门都问我', 'Every knock waits for me')], ['accept', 'agent', 'bot', L('Agent 决定', 'Agent decides'), '']]   // (11-29 walk, the user: "Agent decides 就好")
-        .map(function(o){ return '<button type="button" class="opt" data-pref="' + o[0] + '" data-v="' + o[1] + '" aria-pressed="' + (settingValue(o[0]) === o[1]) + '"><span class="opt-ic">' + icon(o[2]) + '</span><b>' + esc(o[3]) + '</b>' + (o[4] ? '<small>' + esc(o[4]) + '</small>' : '') + '</button>'; }).join('')
+         .filter(function(o){ return !ME.personal || o[0] !== 'reach'; }).map(function(o){ return '<button type="button" class="opt" data-pref="' + o[0] + '" data-v="' + o[1] + '" aria-pressed="' + (settingValue(o[0]) === o[1]) + '"><span class="opt-ic">' + icon(o[2]) + '</span><b>' + esc(o[3]) + '</b>' + (o[4] ? '<small>' + esc(o[4]) + '</small>' : '') + '</button>'; }).join('')
       + '</div></div>'
       + '<div class="pref"><h3>' + esc(L('语气', 'Tone')) + '</h3>' + opts('mode', [['intro', 'bot', L('介绍我', 'Introduce me'), L('第三人称，像别人介绍你', 'Third person, as if someone introduces you')], ['like', 'person', L('像我说', 'Speak as me'), L('第一人称，像你自己在说', 'First person, as if you were speaking')]]) + '</div>'
       + '<div class="pref"><h3>' + esc(L('通知', 'Notifications')) + '</h3>' + opts('notify', [['now', 'bolt', L('马上', 'Right away'), L('有人找你就告诉你', 'Tell me as soon as someone reaches out')], ['digest', 'inbox', L('汇总', 'Digest'), L('攒着，满足任一条件一起发', 'Collected, sent together when any one is met')]]).replace(/(<button[^>]*data-v="digest"[\s\S]*?<\/button>)/, '<div class="ncol">$1' + conds + '</div>') + '</div>'
@@ -1100,6 +1137,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     // a sheet's backdrop closes it (Add on Knock, MCP on Context)
     if (e.target.classList && e.target.classList.contains('msheet')) { KADD = false; MCPOPEN = false; HOWQ = false; var yb = app.scrollTop; paint(); (app.scrollTop = yb); return; }
     var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-grant-material') || b.hasAttribute('data-revoke-material')) return changeGrant(b);
     var y = app.scrollTop, again = function(){ paint(); (app.scrollTop = y); };
     if (b.dataset.step) { saveActiveSetting(); step = +b.dataset.step; quoteAt = ''; paint(); return (app.scrollTop = 0); }
     if (b.hasAttribute('data-prev')) { saveActiveSetting(); step = Math.max(0, step - 1); paint(); return (app.scrollTop = 0); }
@@ -1200,7 +1238,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     settingsInput[k] = e.target.value;
     if (k === 'name' && invalidName && e.target.value.trim()) { invalidName = false; settingsUpdate(); }
   });
-  (window.NR_ME ? window.NR_ME.then(function(x){ if (x.e) throw x.e; return x.d; }) : fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); })).then(function(d){ if (!d || !d.person) { location.replace('/'); return; } ME = d; if (!ME.facets) ME.facets = {}; /* nothing prepared yet: the page opens empty, to add to (11-30) */ if (location.hash === '#knock') step = KEYS.indexOf('knock'); else if (location.hash === '#context') step = KEYS.indexOf('context'); var back = (/[?&]conn=([a-z]+)/.exec(location.search) || [])[1]; if (back && MCPS.some(function(c){ return c.k === back; })) { step = KEYS.indexOf('context'); BLK.mcp = true; MCPST[back] = 'busy'; try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])conn=[a-z]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (x) { /* the address keeps it */ } mcpSettle(back, true); } paint(); settingsLoad(); simGet().then(function(d){ if (d && d.available) { SIMA = d; if (cur() === 'mode') paint(); } }, function(){ /* no simulator */ }); }).catch(function(err){ clog('load', err); if (IN) { app.removeAttribute('aria-busy'); app.innerHTML = '<div class="card" style="margin:24px 16px;padding:16px"><b>' + (zh ? '设置页没能打开' : 'Settings could not open') + '</b><p style="opacity:.7;font-size:13px">' + String(err && err.message || err).replace(/[<>&]/g, '') + '</p><button class="btn primary" type="button" onclick="location.reload()">' + (zh ? '再试一次' : 'Try again') + '</button></div>'; return; } location.replace('/'); });
+  (window.NR_ME ? window.NR_ME.then(function(x){ if (x.e) throw x.e; return x.d; }) : fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); })).then(function(d){ if (!d || !d.person) { location.replace('/'); return; } ME = d; if (ME.personal) KEYS = ['who', 'context', 'mode']; if (!ME.facets) ME.facets = {}; /* nothing prepared yet: the page opens empty, to add to (11-30) */ if (!ME.personal && location.hash === '#knock') step = KEYS.indexOf('knock'); else if (location.hash === '#context') step = KEYS.indexOf('context'); var back = (/[?&]conn=([a-z]+)/.exec(location.search) || [])[1]; if (back && MCPS.some(function(c){ return c.k === back; })) { step = KEYS.indexOf('context'); BLK.mcp = true; MCPST[back] = 'busy'; try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])conn=[a-z]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (x) { /* the address keeps it */ } mcpSettle(back, true); } paint(); settingsLoad(); simGet().then(function(d){ if (d && d.available) { SIMA = d; if (cur() === 'mode') paint(); } }, function(){ /* no simulator */ }); }).catch(function(err){ clog('load', err); if (IN) { app.removeAttribute('aria-busy'); app.innerHTML = '<div class="card" style="margin:24px 16px;padding:16px"><b>' + (zh ? '设置页没能打开' : 'Settings could not open') + '</b><p style="opacity:.7;font-size:13px">' + String(err && err.message || err).replace(/[<>&]/g, '') + '</p><button class="btn primary" type="button" onclick="location.reload()">' + (zh ? '再试一次' : 'Try again') + '</button></div>'; return; } location.replace('/'); });
 })();
 </script>
 </body>
