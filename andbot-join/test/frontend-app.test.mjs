@@ -24,15 +24,15 @@ class Element {
 const response = (value, status = 200) => new Response(JSON.stringify(value), { status });
 const readState = (status = 'done', meta = {}) => ({ meta: { name: 'Ming', ...meta }, items: [{ iid: 'a', kind: 'text', title: 'Example', status, chars: 20 }], sum: { chars: 20 }, revision: 1 });
 const flush = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); };
-function setup({ saved = true, state = readState(), respond, identityRespond } = {}) {
+function setup({ saved = true, draftId = '0123456789abcdef', state = readState(), respond, identityRespond, sessionStorage } = {}) {
   const nodes = new Map(); const el = id => { if (!nodes.has(id)) nodes.set(id, new Element(id)); return nodes.get(id); };
-  const data = new Map(); if (saved) data.set('andbot-join', JSON.stringify({ id: '0123456789abcdef', token: 'local' }));
+  const data = new Map(); if (saved) data.set('andbot-join', JSON.stringify({ id: draftId, token: 'local' }));
   el('join-content').append(el('entry'), el('confirm')); el('entry').open = true;
   el('h1').textContent = '把你放进 and.bot'; el('lede').textContent = '介绍与材料录入说明';
   const storage = { getItem: key => data.get(key) || null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
   const events = {}, requests = [], document = { getElementById: el, createElement: () => new Element(), documentElement: {}, addEventListener(type, listener) { events[type] = listener; }, hidden: false };
   const navigations = [];
-  const window = { localStorage: storage, crypto: { randomUUID }, location: { search: '', replace: url => navigations.push(url) }, addEventListener(type, listener) { events[type] = listener; } };
+  const window = { localStorage: storage, sessionStorage, crypto: { randomUUID }, location: { search: '', replace: url => navigations.push(url) }, addEventListener(type, listener) { events[type] = listener; } };
   let current = state;
   const context = { el, requests, document, window, storage, data, events, navigations, set state(next) { current = next; }, get state() { return current; } };
   const fetchImpl = async (url, options = {}) => {
@@ -114,6 +114,37 @@ test('refresh restores the code and sending links without issuing a new confirma
   assert.match(h.el('c-wa').href, /^https:\/\/wa.me\//);
   assert.equal(h.el('next-btn').hidden, true);
   assert.equal(h.requests.filter(request => request.url.endsWith('/confirm')).length, 0);
+});
+
+test('refresh restores an open local confirmation step and rechecks the edited handle', async t => {
+  const values = new Map();
+  const sessionStorage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  const h = setup({ sessionStorage }); t.after(() => h.app.destroy());
+  await h.app.start(); h.el('next-btn').click(); await flush();
+  assert.equal(h.el('confirm').hidden, false);
+  h.el('handle').value = 'edited-handle';
+  h.el('handle').listeners.input[0](); await flush();
+  h.app.destroy();
+
+  let checked;
+  const reload = setup({ sessionStorage, respond: async url => {
+    if (url.includes('/handle/')) { checked = url.split('/').at(-1); return response({ free: false }); }
+  } });
+  t.after(() => reload.app.destroy());
+  await reload.app.start();
+  assert.equal(reload.el('confirm').hidden, false);
+  assert.equal(reload.el('name').value, 'Ming');
+  assert.equal(reload.el('handle').value, 'edited-handle');
+  assert.match(reload.el('h-status').textContent, /正在检查用户名/);
+  await new Promise(resolve => setTimeout(resolve, 450));
+  assert.equal(checked, 'edited-handle');
+  assert.equal(reload.el('confirm-btn').disabled, true, 'a previously entered handle must still be available');
+  assert.equal(reload.requests.filter(request => request.url.endsWith('/confirm')).length, 0);
+
+  const other = setup({ sessionStorage, draftId: '9999999999999999' });
+  t.after(() => other.app.destroy()); await other.app.start();
+  assert.equal(other.el('confirm').hidden, true);
+  assert.equal(other.el('handle').value, '');
 });
 
 test('an unpublished confirmation code stays hidden and offers confirmation retry instead of sending links', async t => {

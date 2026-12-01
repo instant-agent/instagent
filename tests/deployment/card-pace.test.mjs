@@ -105,8 +105,8 @@ test('the web page shows what was held when it opens, without moving where they 
   const f = src.slice(src.indexOf('async function publicHeld'), src.indexOf('__name(publicHeld'));
   assert.match(f, /if \(!validIdentityWrite\(req\)\) return out\(\{ error: "forbidden" \}, 403\);/);
   assert.match(f, /if \(!\/\^web-\[a-z0-9\]\{6,16\}\$\/\.test\(contact\)\) return out\(\{ error: "session_required" \}, 401\);/);
-  assert.match(f, /heldVisit\(contact\)/);
-  assert.match(src, /async heldVisit\(contact\) \{\n(?:\s*\/\/.*\n)*\s*await this\.ctx\.storage\.put\(\"web:poll\", Date\.now\(\)\)\.catch\(\(\) => \{\}\);\n\s+let msg = null;\n\s+await this\.hHeld\(contact, async \(m\) => \{ msg = m; \}, \{ visit: true \}\);/);
+  assert.match(f, /heldVisit\(contact, key\)/);
+  assert.match(src, /this\.hHeld\(contact, async \(m\) => \{ msg = m; \}, \{ visit: true \}\)/);
   const hh = src.slice(src.indexOf('async hHeld(contact, onPart, o = {}) {'), src.indexOf('const got = await st.get(["conn:inbox", "conn:last", "conn:pending", "match:pending"]);'));
   assert.match(hh, /if \(h && !contact\.startsWith\("web-g"\)\) await ownerBind\(env, h, contact, this, \{ visit: !!o\.visit \}\);/);
   const page = readFileSync(new URL('../../relink-onepager/aie-site/site/index.html', import.meta.url), 'utf8');
@@ -170,7 +170,7 @@ test('the network\'s nudges wait for the answer; what people sent still comes fi
 
 // 11-27 walk: Daniel's reply in the thread was said as "will see it next time they're here" while Yusen's page was open
 test('a line held for an open web page is said as sent: the page marks its polls', () => {
-  assert.match(src, /async heldVisit\(contact\) \{\n(?:\s*\/\/.*\n)*\s*await this\.ctx\.storage\.put\("web:poll", Date\.now\(\)\)/);
+  assert.match(src, /async heldVisit\(contact, replyKey\) \{\n(?:\s*\/\/.*\n)*\s*await this\.ctx\.storage\.put\("web:poll", Date\.now\(\)\)/);
   assert.match(src, /if \(contact\.startsWith\("web-"\)\) \{ const r = await hold\(\); return Date\.now\(\) - \(await this\.ctx\.storage\.get\("web:poll"\) \|\| 0\) < WEB_LIVE_MS \? "live" : r; \}/);
   assert.match(src, /var WEB_LIVE_MS = 150e3;/);
 });

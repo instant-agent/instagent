@@ -24,7 +24,7 @@ import { readRpcBody, batchError, tooLargeRpc } from "./rpc-limits.js";
 import { MESSAGE_TOOL, JOIN_TOOL, CONTEXT_TOOL, sendable, addContext, mcpUpload, mcpTooLarge } from "./mcp-context.js";
 import { SCENE_TOOL, updateScene } from "./context/mcp-scene.js";
 import { streamWebChat } from "./instant/web-chat-stream.js";
-import { webTurnBegin, webTurnEnd, webTurnBusy, webBusy, keepMissedReply } from "./instant/web-turn.js";
+import { webTurnBegin, webTurnEnd, webTurnBusy, webBusy, keepMissedReply, webReplyKey, saveWebReply, keepPersonalWebReply, takePersonalWebReplies, WEB_REPLY_GENERATION } from "./instant/web-turn.js";
 import { resetOwnsGathering, editSimLedger } from "./network/sim-cleanup.js";
 import { TalkRoom } from "./network/talk-room.js";
 import { VISITOR_TURN, visitorNow, visitorReach, visitorAllows, visitorAction, visitorState, visitorLine, VISITOR_CLOSED } from "./network/visitor.js";
@@ -1377,6 +1377,7 @@ var ContactThread = class extends DurableObject {
   }
   // setup: also forget where they are in setup, so the next message meets someone who has not joined (tests)
   async reset(setup = false) {
+    if (this.env.INTERCONTEXT_NETWORK === "off") await this.ctx.storage.put(WEB_REPLY_GENERATION, crypto.randomUUID());
     this.#a2aConversations ??= new A2aConversations(this.ctx.storage);
     await this.#a2aConversations.clear();
     this.ctx.storage.sql.exec("DELETE FROM sent; DELETE FROM about; DELETE FROM history; DELETE FROM outbox; DELETE FROM thread_turns; DELETE FROM items; DELETE FROM people_mem; DELETE FROM mem;");
@@ -1629,13 +1630,19 @@ var ContactThread = class extends DurableObject {
   async connPollMark() { await this.ctx.storage.put("web:poll", Date.now()).catch(() => {}); }
   // a web turn still being answered on this chat (instant/web-turn.js): begun before the stream opens, ended after a
   // missed reply is kept, so /held says busy until the reply can be taken
-  async webTurnBegin(id) { await webTurnBegin(this.ctx.storage, id); }
+  async webTurnBegin(id) {
+    await webTurnBegin(this.ctx.storage, id);
+    if (this.env.INTERCONTEXT_NETWORK === "off") return this.webReplyGeneration();
+  }
+  async webReplyGeneration() { return (await this.ctx.storage.get(WEB_REPLY_GENERATION)) || null; }
+  async keepPersonalWebReply(item) { await keepPersonalWebReply(this.ctx.storage, item); }
   async webTurnEnd(id) { await webTurnEnd(this.ctx.storage, id); }
   async webTurnBusy() { return await webTurnBusy(this.ctx.storage); }
-  async heldVisit(contact) {
+  async heldVisit(contact, replyKey) {
     // the page is open and asking (it polls /held while visible): what is held for this chat reaches it on the next poll,
     // so a line passed on to it is said as sent, not "next time they're here" (connSend; 11-27 walk)
     await this.ctx.storage.put("web:poll", Date.now()).catch(() => {});
+    if (this.env.INTERCONTEXT_NETWORK === "off") return takePersonalWebReplies(this.ctx.storage, contact, replyKey);
     let msg = null;
     await this.hHeld(contact, async (m) => { msg = m; }, { visit: true });
     // what waits in the person's box: shown on this page now, and in this session's record so the next turn knows
@@ -11754,11 +11761,20 @@ async function publicHeld(req, env) {
   const busy = await webBusy({ busyOn: (c) => connThread(env, c).webTurnBusy(), personOf: (c) => personOf(env, c),
     lastContactOf: (h) => env.RL.get(`ownerc:${h}`) }, contact);
   if (b?.peek === true) return out(busy ? { busy: true } : {});
-  let text = await doStub(env.CONTACT, contact + "|enam").heldVisit(contact).catch((e) => (projectLog.error("held visit", 11522, e), null));
+  const key = env.INTERCONTEXT_NETWORK === "off" ? webReplyKey(contact, b?.reply_id) : null;
+  // Do not cache a negative KV lookup while the writer is still answering.
+  const saved = key && !busy ? await env.RL.get(key, "json").catch(() => {
+    logEvent("web.reply_recovery.read_failed", {}, "error");
+    return null;
+  }) : null;
+  const inbox = await doStub(env.CONTACT, contact + "|enam").heldVisit(contact, key).catch((e) => (projectLog.error("held visit", 11522, e), null));
+  let text = typeof inbox === "string" ? inbox : inbox?.text;
+  const reply = saved && saved.generation === inbox?.generation ? saved.text : inbox?.reply;
+  const recovery = reply ? { text: reply } : {};
   // a held card about someone they may not see yet (a request, not connected) says their ref and role (network/hidden-figure.js)
   if (text && env?.HIDDEN_FIGURES === "on") text = await hfMaskFor(env, contact, text).catch(() => text);
   const people = await cevFresh(env, contact);
-  return out({ ...text ? { text } : {}, ...people.length ? { people } : {}, ...busy ? { busy: true } : {} });
+  return out({ ...key ? { recovery } : {}, ...text ? { text } : {}, ...people.length ? { people } : {}, ...busy ? { busy: true } : {} });
 }
 __name(publicHeld, "publicHeld");
 // the octopus in the chat's input box opens their setup page (11-03, the user: the chat kept asking the same thing, "点击
@@ -11938,7 +11954,13 @@ async function publicChat(req, env, ctx, demo = false, visitor = false) {
   if (b?.stream || (req.headers.get("accept") || "").includes("application/x-ndjson")) {
     // still answering (instant/web-turn.js): noted before the stream opens, so a page reloaded at once hears it on /held
     const th = doStub(env.CONTACT, contact + "|enam"), turnId = crypto.randomUUID();
-    await Promise.resolve().then(() => th.webTurnBegin?.(turnId)).catch((e) => projectLog.error("web turn begin", 10780, e));
+    const personal = env.INTERCONTEXT_NETWORK === "off";
+    const replyKey = personal ? webReplyKey(principal?.contact, b?.reply_id) : null;
+    const generation = await Promise.resolve().then(() => th.webTurnBegin?.(turnId)).catch(() => {
+      logEvent("web.turn.begin_failed", {}, "error");
+      return undefined;
+    });
+    const replyGeneration = () => newSessionCommand(text) ? th.webReplyGeneration() : generation;
     return streamWebChat(ctx, {
       text, run: runMarked, staging: env.RELAY_ENV === "staging", headers: CHAT_CORS,
       // a knock to them or a connection that opened while the turn ran: its card in the chat now (Mutual reads /conn)
@@ -11946,11 +11968,19 @@ async function publicChat(req, env, ctx, demo = false, visitor = false) {
       async onMissedReply(reply) {
         // a person's reply waits in their box for any page of theirs (WEB_MISSED_PERSON; another browser took nothing
         // when it had written there first); anyone else's in this chat's inbox, as before
-        const personBox = await flagOn(env, "WEB_MISSED_PERSON", contact, () => personOf(env, contact)).catch(() => false);
+        const personBox = !personal && await flagOn(env, "WEB_MISSED_PERSON", contact, () => personOf(env, contact)).catch(() => false);
+        const replyEpoch = replyKey ? await replyGeneration() : undefined;
+        const receipt = replyEpoch !== undefined ? { replyKey, replyOwner: contact, replyGeneration: replyEpoch } : {};
         await keepMissedReply({ personBox, personOf: (c) => personOf(env, c), putPerson: (h, t) => pboxPut(env, h, t),
-          putChat: (t) => th.connTakeOver({ inbox: [{ text: t, at: Date.now(), missed: true }] }) }, contact, reply)
+          putChat: (t) => {
+            const item = { text: t, at: Date.now(), missed: true, ...receipt };
+            return personal ? th.keepPersonalWebReply(item) : th.connTakeOver({ inbox: [item] });
+          } }, contact, reply)
           .catch((e) => projectLog.error("web missed keep", 11658, e));
         await pulse(env, { kind: "out", ch: "web", who: pulseWho(contact), gone: true });
+      },
+      onReplyClosed: async (reply) => {
+        if (replyKey) await saveWebReply(env.RL, replyKey, reply, await replyGeneration());
       },
       onDone: () => th.webTurnEnd?.(turnId),
       onError(e) {

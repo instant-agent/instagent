@@ -268,7 +268,7 @@ test('a sheet keeps its own conversation; opening a paper, poster or session pos
   const i = fs.readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
   assert.match(i, /ask\(t, false, null, \{ thread: th \}\);/);
   assert.doesNotMatch(i, /unFull\(f\.closest\('\.agenda'\)\); tab\('chat'\); ask\(t\);/);
-  assert.match(i, /function keep\(k, t\)\{ if \(restoring \|\| LAYER\) return;/);
+  assert.match(i, /function keep\(k, t, replyId\)\{\s*if \(restoring \|\| LAYER\) return;/);
   assert.match(i, /fetch\(API \+ '\/opened', \{ method: 'POST', credentials: 'same-origin', headers: connH\(s\), body: JSON\.stringify\(\{ kind: kind, id: String\(id\) \}\) \}\)/);
   assert.match(i, /opened\(b\.dataset\.pk === 'poster' \? 'poster' : 'paper', b\.dataset\.paper\);/);
   assert.match(i, /opened\('session', s\.id\);/);

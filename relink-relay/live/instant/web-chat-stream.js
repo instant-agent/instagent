@@ -6,7 +6,7 @@ import { showDeep } from "../handles.js";
 // beforeReply(result, send): a last line before the reply (a knock or an open that landed during the turn, as cards)
 // onDone(): once the turn is over, after a missed reply is kept (so a page asking /held never hears "not busy" before
 // the reply is there to take)
-export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply, onError, beforeReply, onDone }) {
+export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply, onError, beforeReply, onDone, onReplyClosed }) {
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
   const encoder = new TextEncoder();
@@ -72,7 +72,10 @@ export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply,
           ...(trace.stand_in ? { stand_in: true, effects: trace.effects || [] } : {}),
         });
       }
-      if (gone && String(result?.reply || "").trim()) await onMissedReply(result.reply);
+      if (String(result?.reply || "").trim()) {
+        if (onReplyClosed) await onReplyClosed(result.reply, gone).catch((e) => projectLog.error("web reply recovery", 0, e));
+        if (gone) await onMissedReply(result.reply);
+      }
     } catch (error) {
       projectLog.error("web turn failed twice", 75, String(error?.stack || error?.message || error).slice(0, 1500));
       await onError(error);

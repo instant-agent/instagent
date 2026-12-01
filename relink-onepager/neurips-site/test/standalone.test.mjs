@@ -66,3 +66,17 @@ test('local proxy refuses cross-site writes before origin translation', async ()
   const response = await request('/api/self', {}, { method: 'POST', headers: { origin: 'https://example.invalid' } });
   assert.equal(response.status, 403);
 });
+
+test('browser identity writes keep the local origin requirement and reach the bound Relay', async () => {
+  const requests = [];
+  const relay = { async fetch(req) { requests.push(req); return Response.json({ ok: true }); } };
+  for (const origin of [undefined, 'https://example.invalid', local]) {
+    const headers = { 'content-type': 'application/json', 'x-andbot-request': '1' };
+    if (origin) headers.origin = origin;
+    const response = await request('/api/identity/session', { RELAY: relay }, { method: 'POST', headers, body: '{}' });
+    assert.equal(response.status, origin === local ? 200 : 403);
+  }
+  assert.equal(requests.length, 1);
+  assert.equal(new URL(requests[0].url).pathname, '/identity/session');
+  assert.equal(requests[0].headers.get('origin'), 'https://www.neu.rip');
+});

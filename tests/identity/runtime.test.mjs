@@ -186,6 +186,36 @@ async function fixture(t, { bindings = {}, modelAnswer, roomViews = {} } = {}) {
   };
 }
 
+test('standalone held replies stay on their signed-in contact and stop recovering after reset', async t => {
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off' } });
+  const newSession = () => f.http('/identity/session', { method: 'POST', body: {} });
+  const session = await newSession(), other = await newSession();
+  const cookie = result => result.headers.get('set-cookie').split(';', 1)[0];
+  const { principal: { contact } } = await session.json();
+  const name = contact + '|enam';
+  const id = crypto.randomUUID(), key = 'web:reply:' + contact + ':' + id;
+  const held = async (result, body) => {
+    const res = await f.http('/__test/relay/held', { method: 'POST', cookie: cookie(result),
+      headers: { 'x-test-real-contact': '1' }, body });
+    assert.equal(res.status, 200);
+    return res.json();
+  };
+  const item = { text: 'Fictional original reply', missed: true, replyKey: key, replyOwner: contact, replyGeneration: null };
+  await f.thread(name, 'keepPersonalWebReply', item);
+  await f.thread(name, 'connTakeOver', { inbox: [{ text: 'Fictional network row', pair: 'fixture' }] });
+  assert.deepEqual(await held(other, { reply_id: id }), { recovery: {} });
+  assert.deepEqual(await held(session, { reply_id: id }), { recovery: { text: item.text } });
+  assert.deepEqual(await held(session, {}), {});
+  await f.thread(name, 'keepPersonalWebReply', item);
+  await f.putKV(key, JSON.stringify({ text: item.text, generation: null }));
+  await f.thread(name, 'reset');
+  await f.thread(name, 'keepPersonalWebReply', item);
+  assert.deepEqual(await held(session, { reply_id: id }), { recovery: {} });
+  assert.deepEqual(await held(session, {}), {});
+  const left = await f.thread(name, 'connHandOver');
+  assert.deepEqual(left.inbox, [{ text: 'Fictional network row', pair: 'fixture' }]);
+});
+
 test('standalone channel callbacks reach isolated personal conversations and reply through local provider doubles', async t => {
   const secret = 'local-robot-secret';
   const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off', HARNESS: 'on', OPENROUTER_API_KEY: 'fixture-key',

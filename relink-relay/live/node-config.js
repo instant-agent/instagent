@@ -10,7 +10,7 @@
 //   site      where its pages and card links live
 //   clock     the event's own clock, when it has one place: [hours from UTC, label]
 //   library   its public context library: the D1 binding, the Vectorize binding of its papers, each venue's clock,
-//             and the source its facts are cited to
+//             the official venue dates when published, and the source its facts are cited to
 //   pageGuides  its own web page binds chat apps and shows how to ask, so the network says nothing of either there
 //   venue     its own on-site facts. true: AIE Shanghai's built-in WiFi, floor map and help (index.js WELCOME_ANS, also the
 //             fixed answers before any model); an object: named facts as text, e.g. {"Sydney WiFi": "...", "Sydney address":
@@ -75,6 +75,10 @@ export const NODE_PLUGINS = {
       db: "PC_NEURIPS", vec: "PC_NEURIPS_VEC", svec: "PC_NEURIPS_SVEC", source: "neurips.cc",
       // neurips.cc shows every venue in AEDT; the library keeps UTC, and answers give each venue's own clock (early December)
       venues: { Sydney: [11, "Sydney time (AEDT)"], Atlanta: [-5, "Atlanta time (EST)"], Paris: [1, "Paris time (CET)"] },
+      officialDates: {
+        source: "https://neurips.cc/Conferences/2026/Dates",
+        venues: { Sydney: ["2026-12-06", "2026-12-12"], Atlanta: ["2026-12-09", "2026-12-13"], Paris: ["2026-12-09", "2026-12-13"] },
+      },
     },
     join: "invite",
     // hidden figures (11-30, the user: "我们可以直接增加一种 hidden figure 吧，他的身份可以在没有相互加之前是隐的。现在我们只是

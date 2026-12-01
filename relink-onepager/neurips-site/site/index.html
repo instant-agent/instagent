@@ -1044,7 +1044,15 @@ a.copy{display:inline-block;text-decoration:none}
     kept = kept.slice(at + 1); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) { /* this visit */ }
     welcome();
   }
-  function keep(k, t){ if (restoring || LAYER) return; kept.push(TURN && PCGRID.test(String(t).trim()) ? { k: k, t: String(t), turn: TURN } : { k: k, t: String(t) }); kept = kept.slice(-200); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) { /* not kept */ } }
+  function keep(k, t, replyId){
+    if (restoring || LAYER) return;
+    var entry = { k: k, t: String(t) };
+    if (TURN && PCGRID.test(entry.t.trim())) entry.turn = TURN;
+    if (replyId) entry.replyId = replyId;
+    kept.push(entry);
+    kept = kept.slice(-200);
+    try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) { /* not kept */ }
+  }
   // the full cards behind a grid are fetched quietly, one after another, once the page is idle, so a tap opens them at once
   // instead of starting the download then (11-23, the user: "卡片缩略图都有了为什么看全部还这么慢？")
   // mainland phones reach Cloudflare in Los Angeles; their pictures come from the Hong Kong server (hk.neu.rip, Caddy → www.neu.rip
@@ -1055,10 +1063,10 @@ a.copy{display:inline-block;text-decoration:none}
   var WARM = [], warming = false, warmed = {};
   function warmFull(u){ if (!u || warmed[u]) return; warmed[u] = 1; WARM.push(u); if (!warming) setTimeout(warmNext, 1500); }
   function warmNext(){ var u = WARM.shift(); if (!u) { warming = false; return; } warming = true; var im = new Image(); try { im.fetchPriority = 'low'; } catch (x) { /* older */ } im.decoding = 'async'; im.onload = im.onerror = function(){ setTimeout(warmNext, 150); }; im.src = u; }
-  var bot = function(t){
+  var bot = function(t, replyId){
     var s = String(t).trim();
     if (s === '[[new-session]]') { kept = []; try { localStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ } welcome(); return null; }
-    keep('in', t);
+    keep('in', t, replyId);
     // the invitation asked for in the chat (a turn answered invite_required), kept as a turn so it comes back with the rest
     if (s === '[[gate]]') return gateHere();
     if (s === '[[agent]]') return agentHow();
@@ -2349,9 +2357,9 @@ a.copy{display:inline-block;text-decoration:none}
      200 for an owner, 403 no_bot otherwise. Asked on arrival and after each reply until it says yes */
   /* a setting chosen before the person's bot exists (an invitee who opened the link and has not written yet: /self answers 403
      no_bot) is kept here, shown as chosen, and sent once the bot is theirs (11-30, testing: the first tap said "没存上") */
-  function pendGet(){ try { return JSON.parse(localStorage.getItem('nr-self-pend') || 'null') || null; } catch (x) { return null; } }
-  function pendAdd(o){ var p = pendGet() || {}; Object.keys(o).forEach(function(k){ p[k] = o[k]; }); try { localStorage.setItem('nr-self-pend', JSON.stringify(p)); } catch (x) { /* this visit */ } }
-  function pendSend(post){ var p = pendGet(); if (!p) return Promise.resolve(false); return post(p).then(function(ok){ if (ok) try { localStorage.removeItem('nr-self-pend'); } catch (x) { /* again next time */ } return ok; }, function(){ return false; }); }
+  function pendingSelf(){ try { return JSON.parse(localStorage.getItem('nr-self-pend') || 'null') || null; } catch (x) { return null; } }
+  function pendAdd(o){ var p = pendingSelf() || {}; Object.keys(o).forEach(function(k){ p[k] = o[k]; }); try { localStorage.setItem('nr-self-pend', JSON.stringify(p)); } catch (x) { /* this visit */ } }
+  function pendSend(post){ var p = pendingSelf(); if (!p) return Promise.resolve(false); return post(p).then(function(ok){ if (ok) try { localStorage.removeItem('nr-self-pend'); } catch (x) { /* again next time */ } return ok; }, function(){ return false; }); }
   function pendFlush(){ return pendSend(function(p){ return session().then(function(se){ if (se.bridge) return false; return fetch(API + '/self', { method: 'POST', credentials: 'same-origin', headers: connH(se), body: JSON.stringify(p) }).then(function(r){ return r.ok; }); }); }); }
   var OWN = false, ownWait = null;
   function ownCheck(said){
@@ -4115,9 +4123,9 @@ a.copy{display:inline-block;text-decoration:none}
   // what waited on them while they were away, as the relay holds it for this visit. o.busy: a turn of theirs is still
   // being answered (here, or on the browser they last wrote from): asked again every few seconds until it comes (catchUp)
   // (a note of this browser's own still waiting goes with the round, so its end can say the answer did not come)
-  function held(){ heldOnce(false).then(function(o){
-    var p = busy ? null : pendGet();
-    if (p && o.text && !o.busy) return pendClear(p.id);
+  function held(){ var p = busy ? null : pendGet(); heldOnce(false).then(function(o){
+    if (p && pendGet()?.id !== p.id) return;
+    if (p && !o.busy && (o.recovery ? o.recovery.text : o.text)) return pendClear(p.id);
     if (o.busy || (p && !o.failed)) catchUp(p ? p.id : null);
   }); }
   // one /held: what it held is shown; peek asks only whether a turn is still being answered and takes nothing.
@@ -4125,9 +4133,23 @@ a.copy{display:inline-block;text-decoration:none}
   function heldOnce(peek){
     return session().then(function(s){
       if (s.bridge) return { bridge: true };
-      return fetch(API + '/held', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: peek ? '{"peek":true}' : '{}' })
+      var pending = !peek && !busy && pendGet();
+      var body = peek ? { peek: true } : pending ? { reply_id: pending.id } : {};
+      return fetch(API + '/held', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: JSON.stringify(body) })
         .then(function(r){ return r.ok ? r.json().catch(function(){ return { failed: true }; }) : { failed: true }; }).then(function(o){
           o = o || {};
+          if (pending && o.recovery?.text && pendGet()?.id === pending.id) {
+            var seen = Object.create(null);
+            kept.forEach(function(entry){ if (entry.replyId === pending.id) paras(entry.t, seen); });
+            var recovered = o.recovery.text.replace(/^NeurIPS 2026\n/, '').split(/\n{2,}/);
+            if (recovered[0] === '[[new-session]]') {
+              recovered.shift();
+              if (!Object.keys(seen).length) bot('[[new-session]]');
+            }
+            var missing = recovered.filter(function(part){ return part.trim() && !seen[part.trim()]; });
+            if (missing.length) bot(missing.join('\n\n'), pending.id);
+            pendClear(pending.id);
+          }
           var hn = o.text ? bot(o.text) : null;
           if (hn && o.text && typeof gInvAdd === 'function') gInvAdd(hn, o.text);
           if (Array.isArray(o.people) && o.people.length) {
@@ -4148,9 +4170,31 @@ a.copy{display:inline-block;text-decoration:none}
   var PEND = 'nr-pend', LEAVING = false, CU = null, PEND_MS = 5 * 60e3;
   window.addEventListener('pagehide', function(){ LEAVING = true; });
   window.addEventListener('pageshow', function(e){ LEAVING = false; if (e.persisted && pendGet()) catchUp(pendGet().id); });
-  function pendGet(){ try { var p = JSON.parse(localStorage.getItem(PEND) || 'null'); return p && p.id && Date.now() - p.at < PEND_MS ? p : null; } catch (x) { return null; } }
-  function pendSet(){ var id = String(Date.now()) + Math.random().toString(36).slice(2, 6); try { localStorage.setItem(PEND, JSON.stringify({ id: id, at: Date.now() })); } catch (x) { /* this visit */ } return id; }
-  function pendClear(id){ try { var p = JSON.parse(localStorage.getItem(PEND) || 'null'); if (p && (!id || p.id === id)) localStorage.removeItem(PEND); } catch (x) { /* gone with the visit */ } }
+  // Keep this tab's turn across a refresh. The local copy also lets a closed tab's
+  // latest turn be picked up on a later visit and remains readable by older pages.
+  function pendGet(){
+    try {
+      var p = JSON.parse(window.sessionStorage?.getItem(PEND) || localStorage.getItem(PEND) || 'null');
+      return p && p.id && Date.now() - p.at < PEND_MS ? p : null;
+    } catch (x) { return null; }
+  }
+  function pendSet(){
+    var id = window.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2, 6);
+    var note = JSON.stringify({ id: id, at: Date.now() });
+    try { window.sessionStorage?.setItem(PEND, note); localStorage.setItem(PEND, note); } catch (x) { /* this visit */ }
+    return id;
+  }
+  function pendClear(id){
+    [window.sessionStorage, localStorage].forEach(function(store){
+      try {
+        var p = JSON.parse(store?.getItem(PEND) || 'null');
+        if (p && (!id || p.id === id)) {
+          if (store === window.sessionStorage) store.setItem(PEND, 'null');
+          else store.removeItem(PEND);
+        }
+      } catch (x) { /* gone with the visit */ }
+    });
+  }
   // pid: the note of the message this browser sent (null when only /held said busy). Stops on the answer, after two
   // "not busy" in a row, or after two and a half minutes; then the once-a-minute /held goes on as before, and the note
   // of a turn still running then is kept for it, so its end can still say the answer did not come. A /held that failed
@@ -4180,14 +4224,18 @@ a.copy{display:inline-block;text-decoration:none}
       if (busy) { mark(false); return setTimeout(step, 4000); }
       if (cu.pid && !ours()) cu.pid = null;
       mark(!!cu.pid);
+      var pollingId = cu.pid;
       heldOnce(false).then(function(o){
+        if (cu.pid !== pollingId) return step();
         if (o.bridge) return end(true);
         var late = Date.now() - t0 > 150e3;
         if (o.failed) { if (late) return end(false, true); mark(!!cu.pid); return setTimeout(step, 4000); }
         // something held can come while the answer is still being written (a knock): asked again until not busy
-        if (o.text) got = true;
-        if (o.busy) idle = 0; else if (o.text) return end(false); else idle++;
-        if (idle >= 2) return end(!got);
+        if (o.recovery?.text) return end(false);
+        if (!o.recovery && o.text) got = true;
+        if (o.busy) idle = 0; else if (!o.recovery && o.text) return end(false); else idle++;
+        // Across edge locations a just-written KV receipt can take a minute to appear.
+        if (idle >= (o.recovery ? 18 : 2)) return end(!got);
         if (late) return end(false, !!o.busy);
         mark(!!cu.pid || !!o.busy);
         setTimeout(step, 4000);
@@ -4648,19 +4696,19 @@ a.copy{display:inline-block;text-decoration:none}
     busy = true; send.disabled = true; if (!lay) { q.value = ''; fit(); }
     var outN = null; if (!quiet && !menu) { outN = add(esc(text), 'msg out'); down(true); keep('out', text); }
     var wait = menu ? null : add('<i></i><i></i><i></i>', 'msg in typing'), shown = 0, seen = {}, reply = '', first = null, about = null;
-    var streamed = false, later = false;
+    var streamed = false, later = false, complete = false;
     try {
       await claimWait();
       if (!globalThis.NR_PERSONAL_SITE && !intro && ME.person && !confirmed() && !ME.error) await confirmCard();
       if (menu) { add(esc(text), 'msg out'); add(globalThis.NR_PERSONAL_SITE ? personalLinks() : welcomeCard(), 'msg in quick'); return; }
       // From here a reloaded page can look for the reply (catchUp).
-      var pid = pendSet();
+      var pid = lay ? null : pendSet();
       var s = await session(), br = !!s.bridge;
       if (globalThis.NR_PERSONAL_SITE && br) throw new Error('session_unavailable');
       var h = { 'content-type': 'application/json', accept: 'application/x-ndjson' };
       if (br) h['x-nr-web'] = WEB; else h['x-andbot-request'] = '1';
       var r = await fetch(API + (intro ? '/intro' : '/chat'), { method: 'POST', credentials: 'same-origin', headers: h,
-        body: JSON.stringify(intro ? { contact: br ? WEB : s.principal.contact, lang: lang, drop: intro.drop || [], ev: intro.ev || '', city: intro.city || '' } : { contact: br ? WEB : s.principal.contact, text: text, stream: true, lang: /[\u3400-\u9fff]/.test(text) ? 'zh-Hans' : /[A-Za-z]{3,}/.test(text) ? 'en' : (lang === 'zh' ? 'zh-Hans' : 'en'), node: NODE, facet: !quiet && KF || undefined, facet_text: !quiet && KF && KT || undefined }) });
+        body: JSON.stringify(intro ? { contact: br ? WEB : s.principal.contact, lang: lang, drop: intro.drop || [], ev: intro.ev || '', city: intro.city || '' } : { contact: br ? WEB : s.principal.contact, text: text, stream: true, reply_id: br ? undefined : pid, lang: /[\u3400-\u9fff]/.test(text) ? 'zh-Hans' : /[A-Za-z]{3,}/.test(text) ? 'en' : (lang === 'zh' ? 'zh-Hans' : 'en'), node: NODE, facet: !quiet && KF || undefined, facet_text: !quiet && KF && KT || undefined }) });
       if (!intro && !quiet) { KF = null; KT = ''; }
       if (r.status === 403) { var j = await r.json().catch(function(){ return {}; }); if (j.error === 'invite_required') { if (!ME.invited) ME.gate = true; wait.remove(); bot('[[gate]]'); return; } }
       // too long for /chat (11-24, context: members up to 20,000 characters, everyone else 500): the message goes back into
@@ -4680,20 +4728,21 @@ a.copy{display:inline-block;text-decoration:none}
           // each part shows the moment it comes, and the dots stay under it until the answer is done (11-22, the user: "等了很久，
           // 我都以为不会出来了才出来…正常的应该你渲染好一个，这一个就可以出现在上面")
           // people as cards (person card E3): one bubble of tiles; this turn's grid pictures give way to it
-          if (m.type === 'part' && m.cards && Array.isArray(m.cards.people) && m.cards.people.length) { wait.remove(); if (m.text && m.text.trim()) { bot(m.text.replace(/^NeurIPS 2026\n/, '')); shown++; paras(m.text, seen); } pcAdd(m.cards); feed.appendChild(wait); down(); return; }
+          if (m.type === 'part' && m.cards && Array.isArray(m.cards.people) && m.cards.people.length) { wait.remove(); if (m.text && m.text.trim()) { bot(m.text.replace(/^NeurIPS 2026\n/, ''), pid); shown++; paras(m.text, seen); } pcAdd(m.cards); feed.appendChild(wait); down(); return; }
           if (pcOn && m.type === 'part' && m.text && PCGRID.test(m.text.trim())) { paras(m.text, seen); return; }
-          if (m.type === 'part' && m.text && m.text.trim()) { wait.remove(); var pn = bot(m.text.replace(/^NeurIPS 2026\n/, '')); if (!first && pn) first = pn; shown++; paras(m.text, seen); if (pn && typeof gInvAdd === 'function') gInvAdd(pn, m.text); if (pn && pn.nodeType === 1 && Array.isArray(m.people) && m.people.length) { if (pn.querySelector('.ginvb')) add(ccardHtml(m.people), 'msg in ccmsg'); else pn.insertAdjacentHTML('beforeend', ccardHtml(m.people)); } wait.className = 'msg in typing'; wait.innerHTML = '<i></i><i></i><i></i>'; feed.appendChild(wait); down(); }
+          if (m.type === 'part' && m.text && m.text.trim()) { wait.remove(); var pn = bot(m.text.replace(/^NeurIPS 2026\n/, ''), pid); if (!first && pn) first = pn; shown++; paras(m.text, seen); if (pn && typeof gInvAdd === 'function') gInvAdd(pn, m.text); if (pn && pn.nodeType === 1 && Array.isArray(m.people) && m.people.length) { if (pn.querySelector('.ginvb')) add(ccardHtml(m.people), 'msg in ccmsg'); else pn.insertAdjacentHTML('beforeend', ccardHtml(m.people)); } wait.className = 'msg in typing'; wait.innerHTML = '<i></i><i></i><i></i>'; feed.appendChild(wait); down(); }
           // a knock or open that lands during the turn (networking f5d0649): a part with no text, only people, right before the
           // reply: its card as a bubble of its own, not counted as a part of the answer
           else if (m.type === 'part' && Array.isArray(m.papers) && m.papers.length) { wait.remove(); if (m.papers.some(function(x){ return x && x.session; }) && typeof pcLoad === 'function') pcLoad(); add('<div class="slots">' + m.papers.slice(0, 12).map(function(x){ return x && x.session ? partSession(x) : paperRow(x); }).join('') + '</div>', 'msg in agenda papers prows'); feed.appendChild(wait); down(); }
           else if (m.type === 'part' && Array.isArray(m.people) && m.people.length) { wait.remove(); add(ccardHtml(m.people), 'msg in ccmsg'); feed.appendChild(wait); down(); }
           else if (m.type === 'status') { var st = String(m.text || '').replace(/^NeurIPS 2026\n/, '').trim(); if (st || !shown) { wait.className = 'msg in typing said'; wait.textContent = st || L('在找…', 'Looking…'); feed.appendChild(wait); down(); } }
-          else if (m.type === 'reply') { reply = m.reply || ''; if (m.about && typeof m.about === 'object') about = m.about; if (m.conn) connLoad(); VWDUE = 1; if (!ME.person && !OWN) ownCheck(true); }
+          else if (m.type === 'reply') { reply = m.reply || ''; if (m.about && typeof m.about === 'object') about = m.about; complete = true; if (m.conn) connLoad(); VWDUE = 1; if (!ME.person && !OWN) ownCheck(true); }
           else if (m.type === 'error') throw new Error(m.error || 'server');
         });
       }
+      if (!intro && !br && !complete) throw { net: true };
       wait.remove();
-      if (!shown && reply) first = bot(reply);
+      if (!shown && reply) first = bot(reply, pid);
       if (about && first && first.nodeType === 1) aboutTo(first, about);
       else if (shown && reply) { var rest = reply.split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(function(x){ return x && !seen[x]; }); if (rest.length) bot(rest.join('\n\n')); }
       if (!shown && !reply) throw new Error('empty');
@@ -4718,6 +4767,7 @@ a.copy{display:inline-block;text-decoration:none}
   function overQ(){ return MAXQ > 0 && q.value.length > MAXQ; }
   function fit(){ q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, matchMedia('(max-width:639px)').matches ? 64 : 120) + 'px'; var ov = overQ(); qcnt.hidden = !ov; if (ov) qcnt.textContent = q.value.length.toLocaleString() + ' / ' + MAXQ.toLocaleString(); send.disabled = busy || !q.value.trim() || ov; }
   q.addEventListener('input', fit);
+  if (q.value) fit(); // The form can already contain input when this script arrives.
   q.addEventListener('input', function(){ if (!q.value.trim()) { KF = null; KT = ''; } });
   q.addEventListener('input', function(){ if (ME.personal || !ME.facets) return; var m = q.value.match(/(?:^|\s)@([^\s@]*)$/); if (m) openStack(m[1]); else if (document.querySelector('#tostack [data-sq]') !== document.activeElement) closeStack(); });
   document.addEventListener('input', function(e){ if (!e.target.matches || !e.target.matches('[data-sq]')) return; var v = e.target.value, pos = e.target.selectionStart; openStack(v); var n = document.querySelector('#tostack [data-sq]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });

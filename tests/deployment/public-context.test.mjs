@@ -8,12 +8,18 @@ import { programme, fuse } from '../../relink-relay/live/public-context.js';
 // 11-18 (www.neu.rip): the harness tool programme reads the NeurIPS public context library (D1) read-only
 const db = new DatabaseSync(':memory:');
 db.exec(`CREATE TABLE session (id TEXT PRIMARY KEY, venue TEXT, kind TEXT, title TEXT, start_utc TEXT, end_utc TEXT, when_raw TEXT, room TEXT, people TEXT, abstract TEXT, links TEXT, bios TEXT, url TEXT, src TEXT);
+CREATE TABLE source (id TEXT PRIMARY KEY, kind TEXT, url TEXT);
+INSERT INTO source VALUES ('sched','official','https://neurips.cc/virtual/2026/loc/{sydney,atlanta,paris}/calendar');
 CREATE TABLE session_item (session_id TEXT, pos INTEGER, time_raw TEXT, start_utc TEXT, name TEXT, type TEXT, people TEXT, abstract TEXT, link TEXT, url TEXT, src TEXT);
 CREATE TABLE paper (id TEXT PRIMARY KEY, title TEXT, decision TEXT, eventtype TEXT, venue TEXT, session TEXT, room TEXT, poster_position TEXT, start_utc TEXT, end_utc TEXT, start_raw TEXT, openreview_url TEXT, neurips_url TEXT, arxiv_id TEXT, dblp_key TEXT, s2_paper_id TEXT, src TEXT);
 CREATE TABLE person (id TEXT PRIMARY KEY, name TEXT, institution TEXT, ror_id TEXT, venues TEXT, n_papers INTEGER, neurips_url TEXT, src TEXT);
 CREATE TABLE authorship (paper_id TEXT, person_id TEXT, pos INTEGER, of_n INTEGER, institution TEXT);
 INSERT INTO session VALUES ('sydney:1','Sydney','Workshop','World Models in Physical AI','2026-12-10T21:00:00Z','2026-12-11T06:00:00Z','','MR C4.1','Jenny Schmalfuss ⋅ German Ros','We propose world models.','[]','[]','https://neurips.cc/virtual/2026/workshop/1','sched');
 INSERT INTO session VALUES ('paris:2','Paris','Tutorial','Economics of Generative AI','2026-12-11T14:00:00Z','2026-12-11T17:00:00Z','','Grand Amphithéâtre','Ana B','','[]','[]','https://neurips.cc/virtual/2026/2','sched');
+INSERT INTO session (id, venue, kind, title, start_utc, end_utc) VALUES
+  ('sydney:check-in','Sydney','','Registration Desk','2026-12-05T03:00:00Z','2026-12-05T07:00:00Z'),
+  ('atlanta:check-in','Atlanta','','Registration Desk','2026-12-08T20:00:00Z','2026-12-08T23:00:00Z'),
+  ('paris:check-in','Paris','','Registration Desk','2026-12-08T13:00:00Z','2026-12-08T19:00:00Z');
 INSERT INTO session_item VALUES ('sydney:1',0,'9:00 AM','2026-12-10T22:00:00Z','JEPA-TTT planning','Poster','Zheyuan Zhang','','https://openreview.net/x','','sched');
 INSERT INTO paper VALUES ('p1','Probabilistic Recursive Reasoning','Accept','Poster','Sydney','Sydney Poster Session 3','Hall 1-4','#S4106','2026-12-08T23:00:00Z','','','','https://neurips.cc/virtual/2026/poster/1','','','','np26');
 INSERT INTO person VALUES ('a1','Yoshua Bengio','','','','1','','np26');
@@ -37,6 +43,63 @@ test('one session in full, now, and a node without a library', async () => {
   assert.doesNotMatch(now, /World Models/);
   assert.match((await programme(env, 'neurips-2026', { at: 'next' }, Date.parse('2026-11-18T00:00:00Z'))).info, /has not started yet/);
   assert.match((await programme({}, 'aie-shanghai-2026', { q: 'x' })).info, /no public programme library/);
+});
+
+test('the official conference range is independent of the registration desk schedule', async () => {
+  const beforeSydney = Date.parse('2026-12-05T04:00:00Z');
+  const duringSydney = Date.parse('2026-12-05T14:00:00Z');
+  const { info } = await programme({ ...env, INTERCONTEXT_NETWORK: 'off' }, null, { at: 'now' }, beforeSydney);
+  assert.match(info, /Official conference dates \(local calendar dates, inclusive; https:\/\/neurips\.cc\/Conferences\/2026\/Dates\): Sydney 2026-12-06 to 2026-12-12; Atlanta 2026-12-09 to 2026-12-13; Paris 2026-12-09 to 2026-12-13\./);
+  assert.match(info, /The conference has not started yet\./);
+  assert.match(info, /\[sydney:check-in\].*Registration Desk · Sat 2026-12-05 14:00–18:00 Sydney time/);
+  const sydney = await programme({ ...env, INTERCONTEXT_NETWORK: 'off' }, null, { at: 'today', venue: 'Sydney' }, duringSydney);
+  assert.doesNotMatch(sydney.info, /has not started yet/);
+  const atlanta = await programme({ ...env, INTERCONTEXT_NETWORK: 'off' }, null, { at: 'today', venue: 'Atlanta' }, duringSydney);
+  assert.match(atlanta.info, /The conference has not started yet in Atlanta\./);
+  const workshops = await programme({ ...env, INTERCONTEXT_NETWORK: 'off' }, null, { at: 'today', kind: 'Workshop' }, beforeSydney);
+  assert.equal(workshops.found, 0);
+});
+
+test('standalone accepts dates for the requested venue without exposing person lookup', async () => {
+  const local = { ...env, INTERCONTEXT_NETWORK: 'off' };
+  const result = await programme(local, null, { dates: true, venue: 'Paris' });
+  assert.match(result.info, /Paris 2026-12-09 to 2026-12-13/);
+  assert.doesNotMatch(result.info, /Sydney|Atlanta|Registration Desk/);
+  assert.deepEqual(result.items, []);
+  assert.equal(result.found, 1);
+  assert.match((await programme(local, null, { dates: true, person: 'Fixture Author' })).info, /Only public sessions and papers/);
+  assert.match((await programme({ INTERCONTEXT_NETWORK: 'off' }, null, { dates: true })).info, /No local public programme/);
+});
+
+test('standalone leaves the official dates out of generic and empty catalogues', async () => {
+  const localDb = new DatabaseSync(':memory:');
+  localDb.exec(readFileSync(new URL('../../scripts/standalone/program.sql', import.meta.url), 'utf8'));
+  const PC_NEURIPS = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async first() { return localDb.prepare(sql).get(...args) || null; },
+            async all() { return { results: localDb.prepare(sql).all(...args) }; },
+          };
+        },
+      };
+    },
+  };
+  try {
+    const env = { INTERCONTEXT_NETWORK: 'off', PC_NEURIPS };
+    assert.match((await programme(env, null, { dates: true })).info, /dates are not available/);
+    localDb.exec(`INSERT INTO source (id, kind, url) VALUES ('sched','official','https://example.test/catalogue');
+      INSERT INTO session (id, title, venue, kind, start_utc, end_utc, src)
+      VALUES ('fixture:1','Fixture talk','Sydney','Workshop','2026-12-05T03:00:00Z','2026-12-05T07:00:00Z','sched');`);
+    const out = await programme(env, null, { at: 'now' }, Date.parse('2026-12-05T04:00:00Z'));
+    assert.match(out.info, /locally configured catalogue/);
+    assert.match(out.info, /Fixture talk/);
+    assert.doesNotMatch(out.info, /Official conference dates|has not started yet|neurips\.cc/);
+    assert.match((await programme(env, null, { dates: true })).info, /dates are not available/);
+  } finally {
+    localDb.close();
+  }
 });
 
 test('the harness offers programme only where the node has a library, and the page origin is taken', () => {

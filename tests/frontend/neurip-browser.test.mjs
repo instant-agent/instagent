@@ -22,7 +22,7 @@ const agendaSession = { id: 'fixture-session', venue: 'Sydney', kind: 'Oral Sess
 const paper = { id: 'fixture-paper', venue: 'Sydney', eventtype: 'Oral', title: 'Fixture paper', authors: [person] };
 const keys = { Enter: ['Enter', 13, '\r'], ' ': ['Space', 32, ' '], Tab: ['Tab', 9, ''], Escape: ['Escape', 27, ''] };
 
-async function fixture(t, { analytics = false, uiOff = false, standalone = false, paperControl = false } = {}) {
+async function fixture(t, { analytics = false, uiOff = false, standalone = false, paperControl = false, buffered = false } = {}) {
   const state = { profile: { ...settings }, nextWrite: 200, writes: [], unread: { count: 1, latest: 1, read: 0 }, knock: 0, cursor: 1, delta: [], failConn: false, failThread: true, polls: 0, threads: 0 };
   state.uiBatches = [];
   state.messages = [];
@@ -60,7 +60,23 @@ async function fixture(t, { analytics = false, uiOff = false, standalone = false
           if (body.op === 'off') state.connections = state.connections.filter(provider => provider !== body.what);
           return json({ connections: state.connections.map(provider => ({ provider, ok: true })) });
         }
+        case '/api/held': {
+          let raw = '';
+          for await (const chunk of req) raw += chunk;
+          const id = JSON.parse(raw || '{}').reply_id;
+          return json(buffered && id && id === state.replyId ? { recovery: { text: 'First paragraph\n\nLast paragraph' } } : {});
+        }
         case '/api/chat': {
+          if (buffered) {
+            let raw = '';
+            for await (const chunk of req) raw += chunk;
+            const body = JSON.parse(raw);
+            state.messages.push(body.text);
+            state.replyId = body.reply_id;
+            res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+            res.write(JSON.stringify({ type: 'part', text: 'First paragraph' }) + '\n');
+            return; // The browser refreshes after this part, before any terminal frame.
+          }
           if (!analytics) return json({});
           let raw = '';
           for await (const chunk of req) raw += chunk;
@@ -108,8 +124,16 @@ async function fixture(t, { analytics = false, uiOff = false, standalone = false
           (${observeKeyboard.toString()})(); (${observeConnectionPolls.toString()})();
           ${analytics ? `(${observeUiRequests.toString()})();` : ''}
         </script>`) : contents;
-        return res.writeHead(200, { 'content-type': mediaTypes[extname(file)] || 'application/octet-stream',
-          'content-security-policy': localOnly, 'cache-control': 'no-store' }).end(page);
+        res.writeHead(200, { 'content-type': mediaTypes[extname(file)] || 'application/octet-stream',
+          'content-security-policy': localOnly, 'cache-control': 'no-store' });
+        if (pathname === '/index.html' && state.deferComposer) {
+          const script = page.lastIndexOf('\n<script>');
+          assert.ok(script > 0);
+          res.write(page.slice(0, script));
+          state.finishComposer = () => res.end(page.slice(script));
+          return;
+        }
+        return res.end(page);
       }
     } catch (error) {
       if (error.code !== 'ENOENT' && error.code !== 'EISDIR') return json({ error: 'fixture' }, 500);
@@ -576,6 +600,29 @@ test('public Agenda and Papers keep mouse and keyboard focus inside and restore 
   }
 });
 
+test('a draft entered before Message initializes can be sent without another edit', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
+  const { state, base } = await fixture(t, { analytics: true, standalone: true });
+  state.deferComposer = true;
+  const { page, evaluate } = await browser(t, base, 1200, false);
+  const draft = 'Unsent QA composer draft';
+  await page('Page.navigate', { url: base + '/' });
+  await waitFor('the composer rendered before the end of the document', () =>
+    evaluate('document.readyState === "loading" && !!document.querySelector("#q")'));
+  await evaluate('document.querySelector("#q").focus()');
+  await page('Input.insertText', { text: draft });
+  assert.equal(await evaluate('document.querySelector("#q").value'), draft);
+  assert.equal(await evaluate('document.querySelector("#send").disabled'), true);
+
+  state.finishComposer();
+  await waitFor('the page finished initializing', () => evaluate('document.readyState === "complete"'));
+  assert.equal(await evaluate('document.querySelector("#q").value'), draft);
+  assert.equal(await evaluate('document.querySelector("#send").disabled'), false);
+  assert.deepEqual(state.messages, []);
+  await click(evaluate, '#send');
+  await waitFor('the fixture received the draft', () => state.messages.length === 1);
+  assert.deepEqual(state.messages, [draft]);
+});
+
 test('neu.rip reports rendered controls and strips private values', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
   const { state, base } = await fixture(t, { analytics: true });
   const { page, evaluate, goto } = await browser(t, base, 1200, false);
@@ -669,4 +716,24 @@ test('neu.rip stops sending analytics after an off response', { skip: process.en
   })()`);
   assert.equal(await evaluate('window.fixtureUiRequests.length'), 1);
   assert.equal(batches().length, 1);
+});
+
+test('refresh after a streamed paragraph retrieves the rest without resending the message', { skip: process.env.NEURIP_BROWSER !== '1' }, async t => {
+  const { state, base } = await fixture(t, { standalone: true, buffered: true });
+  const { goto, evaluate, page } = await browser(t, base, 1200, false);
+  await goto('/');
+  await waitFor('composer', () => evaluate("!!document.querySelector('#q') && !document.querySelector('#q').disabled"));
+  await evaluate("document.querySelector('#q').focus()");
+  await page('Input.insertText', { text: 'Fixture refresh question' });
+  await waitFor('send enabled', () => evaluate("!document.querySelector('#send').disabled"));
+  await click(evaluate, '#send');
+  await waitFor('streamed paragraph', () => evaluate("document.querySelector('#feed').innerText.includes('First paragraph')"));
+  await page('Page.reload', {});
+  await waitFor('restored answer', () => evaluate("document.querySelector('#feed')?.innerText.includes('Last paragraph')"));
+  const history = await evaluate("document.querySelector('#feed').innerText");
+  for (const text of ['First paragraph', 'Last paragraph', 'Fixture refresh question']) {
+    assert.equal(history.split(text).length - 1, 1, text);
+  }
+  assert.deepEqual(state.messages, ['Fixture refresh question']);
+  assert.ok(state.replyId);
 });

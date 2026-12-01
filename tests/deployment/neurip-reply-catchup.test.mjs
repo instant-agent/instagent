@@ -13,16 +13,16 @@ assert.ok(from > 0 && to > from, 'the held block is where it was');
 const block = page.slice(from, to);
 
 // answers: what each /held returns, in order (the last one repeats); bridge: a visitor without a session
-function pageWith({ answers = [{}], bridge = false, pend = null, now = 100000 } = {}) {
-  const store = new Map(pend ? [['nr-pend', JSON.stringify(pend)]] : []);
+function pageWith({ answers = [{}], bridge = false, pend = null, kept = [], local, tab, now = 100000 } = {}) {
+  const store = local || new Map(pend ? [['nr-pend', JSON.stringify(pend)]] : []);
   const feed = [], asked = [], timers = [];
   let clock = now;
   const node = (cls, html) => ({ cls, html, textContent: '', nodeType: 1, remove() { const i = feed.indexOf(this); if (i >= 0) feed.splice(i, 1); }, insertAdjacentHTML(_where, more) { this.html += more; } });
   const sandbox = {
-    API: '/api', busy: false,
+    API: '/api', busy: false, kept, paras(t, seen) { for (const s of t.split(/\n{2,}/)) seen[s.trim()] = true; },
     Date: { now: () => clock },
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) },
-    window: { addEventListener() {} },
+    window: { addEventListener() {}, sessionStorage: tab && { getItem: k => tab.get(k), setItem: (k, v) => tab.set(k, v), removeItem: k => tab.delete(k) } },
     setTimeout: (fn) => { timers.push(fn); },
     session: () => Promise.resolve(bridge ? { bridge: true } : { principal: { contact: 'web-sfixture' } }),
     fetch: (url, o) => { asked.push(JSON.parse(o.body)); const a = answers[Math.min(asked.length - 1, answers.length - 1)]; return Promise.resolve({ ok: true, json: () => Promise.resolve(a) }); },
@@ -202,6 +202,37 @@ test('leaving the page or a broken line after the relay took it is not reported 
   // only a read that failed is the line breaking; an error while drawing what came still says so as before
   assert.ok(before('if (streamed && e && e.net) { later = true; return; }'));
   assert.ok(ask.includes('try { c = await reader.read(); } catch (x) { throw { net: true'));
-  assert.ok(ask.indexOf('var pid = pendSet()') >= 0 && ask.indexOf('var pid = pendSet()') < ask.indexOf("fetch(API + (intro ? '/intro' : '/chat')"), 'noted before it goes');
+  assert.ok(ask.indexOf('var pid = lay ? null : pendSet()') >= 0 && ask.indexOf('var pid = lay ? null : pendSet()') < ask.indexOf("fetch(API + (intro ? '/intro' : '/chat')"), 'noted before it goes');
   assert.match(page, /if \(pendGet\(\)\) catchUp\(pendGet\(\)\.id\);\n\s+else if \(ME\.invited && confirmed\(\)\) held\(\);/);
+});
+
+test('a buffered reply recovers only the missing paragraphs of the pending turn', async () => {
+  const id = '8ea942e9-3373-40ea-8349-b0c205cd81fb';
+  const p = pageWith({
+    pend: { id, at: 99000 },
+    kept: [{ k: 'in', t: 'First', replyId: id }, { k: 'in', t: 'Second', replyId: 'older' }],
+    answers: [{ text: 'Unrelated knock', recovery: {} }, { recovery: {} }, { recovery: { text: 'First\n\nSecond' } }],
+  });
+  p.api.catchUp(id);
+  await p.drain();
+  assert.deepEqual(p.shown(), ['Unrelated knock', 'Second']);
+  assert.ok(p.asked.every(body => body.reply_id === id));
+  assert.equal(p.api.pendGet(), null);
+});
+
+test('two tabs that sent concurrently retain their respective turns across independent reloads', async () => {
+  const local = new Map(), firstTab = new Map(), secondTab = new Map();
+  const first = pageWith({ local, tab: firstTab }).api.pendSet();
+  const second = pageWith({ local, tab: secondTab, now: 100001 }).api.pendSet();
+  const reload = (tab, text) => pageWith({ local, tab, answers: [{ recovery: { text } }] });
+  const a = reload(firstTab, 'First reply'), b = reload(secondTab, 'Second reply');
+  a.api.catchUp(a.api.pendGet().id);
+  await a.drain();
+  assert.deepEqual(a.shown(), ['First reply']);
+  assert.deepEqual(a.asked, [{ reply_id: first }]);
+  assert.equal(a.api.pendGet(), null, 'a settled tab does not take the second tab’s pending turn');
+  b.api.catchUp(b.api.pendGet().id);
+  await b.drain();
+  assert.deepEqual(b.shown(), ['Second reply']);
+  assert.deepEqual(b.asked, [{ reply_id: second }]);
 });

@@ -49,6 +49,22 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
   const ownerContents = new Map(), ownerContentOpen = new Set();
   let node = '', openConfirm = false, channelsCode = '', unavailableChannels = '', manualConfirmation = false, nameTimer, handleTimer, handleSequence = 0;
   let handleResult = { handle: '', free: false, checking: false }, savedName = '', nameDirty = false, restoredName = false;
+  const confirmationKey = 'andbot-join-confirmation-view';
+  function rememberConfirmation(open) {
+    try {
+      if (open && draft?.id) win.sessionStorage?.setItem(confirmationKey, JSON.stringify({ id: draft.id, handle: $('handle').value }));
+      else win.sessionStorage?.removeItem(confirmationKey);
+    } catch { /* confirmation remains usable without storage */ }
+  }
+  function restoreConfirmation() {
+    try {
+      const saved = JSON.parse(win.sessionStorage?.getItem(confirmationKey) || 'null');
+      if (!draft?.id || saved?.id !== draft.id || typeof saved.handle !== 'string') return false;
+      openConfirm = true;
+      $('handle').value = saved.handle;
+      return true;
+    } catch { return false; }
+  }
   // opened on neu.rip, a draft is NeurIPS 2026's (11-29: it started with no event, and a draft without one is built into AIE
   // Shanghai); an event code (?c=) still decides, below
   if (/(^|\.)neu\.rip$/.test(String(win.location?.hostname || ''))) node = 'neurips-2026';
@@ -439,6 +455,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
     if (sameDraft && data.revision === server.revision && Number.isSafeInteger(server.stateSeq) && Number.isSafeInteger(data.stateSeq) && data.stateSeq < server.stateSeq) return;
     if (!owner) observeCompletion(data);
     server = data; loading = false; connectionError = null;
+    const resumedConfirmation = !owner && !openConfirm && phase() === 'ready' && !data.meta?.confirm && restoreConfirmation();
     if (ownerMode) { $('name').value = data.meta?.name || ''; text('name-status', t('已从绑定的 bot 加载 · 只读', 'Loaded from your bound bot · read-only')); }
     else if (!restoredName) { if (!nameDirty && data.meta?.name) $('name').value = data.meta.name; savedName = data.meta?.name || ''; restoredName = true; }
     else if (!nameDirty && data.meta?.nameSource && data.meta.name !== savedName) { $('name').value = data.meta.name || ''; savedName = data.meta.name || ''; }
@@ -452,6 +469,10 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       else if (item && (item.uploadState === 'committed' || (!item.uploadState && ['queued', 'reading', 'waiting', 'done', 'error', 'skipped'].includes(item.status)))) { job.status = 'done'; job.error = ''; }
     }
     renderItems(); renderConfirmation(); renderUploads(); controls(); maybeReturnHome();
+    if (resumedConfirmation) {
+      checkHandle();
+      $('confirm').scrollIntoView({ block: 'center' });
+    }
   }
   const poller = createPoller({
     read: async () => {
@@ -747,12 +768,16 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       nameDirty = true; clearTimeout(nameTimer); text('name-status', t('尚未保存', 'Not saved yet'));
       if (draft) nameTimer = setTimeout(() => saveName().catch(error => { text('name-status', t('保存失败', 'Save failed')); notice(errorMessage(error), { error: true, retry: saveName }); }), 600);
     });
-    on('handle', 'input', checkHandle);
+    on('handle', 'input', () => {
+      if (openConfirm && phase() === 'ready' && !server?.meta?.confirm) rememberConfirmation(true);
+      return checkHandle();
+    });
     on('next-btn', 'click', async () => {
       if (blocked() || !policy().confirm || hasLocalUpload()) return;
       await perform('next', t('正在保存资料…', 'Saving your information…'), async () => {
         await saveName(); openConfirm = true;
         if (!$('handle').value) $('handle').value = server?.meta?.handle || suggestHandle();
+        rememberConfirmation(true);
         renderConfirmation(); checkHandle(); $('confirm').scrollIntoView({ behavior: 'smooth', block: 'center' }); notice('');
       });
     });
@@ -761,7 +786,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       if (blocked() || !policy().confirm || !handleResult.free || handleResult.handle !== handle || handleResult.checking) return;
       await perform('confirm', $('name').value.trim() ? t('正在确认用户名并生成验证码…', 'Confirming your handle and preparing verification…') : t('AI 正在汇总材料并选择名字，随后生成验证码…', 'AI is reviewing your material and choosing a name before verification…'), async () => {
         await saveName(); const result = await write('/confirm', { body: { handle } });
-        manualConfirmation = result.live === false; notice(t('确认请求已受理', 'Confirmation request accepted'));
+        rememberConfirmation(false); manualConfirmation = result.live === false; notice(t('确认请求已受理', 'Confirmation request accepted'));
       });
     });
     on('confirm-web', 'click', async () => {
@@ -775,7 +800,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
     });
     on('cancel-confirm', 'click', async () => {
       if (blocked() || !policy().cancelConfirmation) return;
-      await perform('cancel-confirm', t('正在返回编辑状态…', 'Returning to editing…'), async () => { await write('/confirm/cancel'); manualConfirmation = false; channelsCode = ''; openConfirm = false; notice(t('可以继续修改材料', 'You can edit your material again')); });
+      await perform('cancel-confirm', t('正在返回编辑状态…', 'Returning to editing…'), async () => { await write('/confirm/cancel'); manualConfirmation = false; channelsCode = ''; openConfirm = false; rememberConfirmation(false); notice(t('可以继续修改材料', 'You can edit your material again')); });
     });
     on('retry-build', 'click', async () => {
       if (blocked() || !policy().retryBuild) return;
@@ -793,6 +818,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       }
       resetArmed = false; poller.stop(); draft = null; server = null; connectionError = null; uncertain = false; loading = false;
       operations.clear(); uploadJobs = []; openConfirm = false; manualConfirmation = false; channelsCode = ''; restoredName = false;
+      rememberConfirmation(false);
       for (const key of ['andbot-join', 'andbot-join-uploads', 'andbot-join-operations', 'andbot-join-create-id', 'andbot-join-create-request']) stored(key, null);
       renderItems(); renderUploads(); renderConfirmation(); controls();
       notice(t('已解除旧草稿的本地关联。可以提交保留的输入创建新草稿。', 'The old local connection was reset. Submit your preserved input to create a new draft.'));
@@ -812,6 +838,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
         await write('', { method: 'DELETE' });
         draft = null; server = null; uploadJobs = []; operations.clear(); poller.stop();
         stored('andbot-join', null); stored('andbot-join-uploads', null); stored('andbot-join-operations', null);
+        rememberConfirmation(false);
         openConfirm = false; manualConfirmation = false; channelsCode = ''; text('name-status', ''); renderItems(); renderUploads(); renderConfirmation(); notice(t('材料已全部删除。', 'All material was deleted.'));
       });
     });

@@ -25,7 +25,7 @@
     proof_not_ready: '原草稿凭证暂不能证明这个 bot 的归属。请完成创建，或回已绑定的聊天入口确认。',
     proof_used: '原网页凭证已使用，请回到其他已绑定入口确认新绑定。',
     restore_unavailable: '暂时不能核验原草稿，请从已绑定的聊天入口确认。',
-    forbidden_origin: '请求来源未通过校验，请直接打开 lab.and.bot 后重试。',
+    forbidden_origin: '请求来源未通过校验，请在当前站点直接打开绑定页面后重试。',
     not_configured: '绑定服务尚未就绪，请稍后再试。',
     temporarily_unavailable: '绑定服务暂时不可用，请稍后再试。',
   };

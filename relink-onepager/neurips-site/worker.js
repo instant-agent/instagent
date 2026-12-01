@@ -62,6 +62,9 @@ async function localSite(req, env, ctx) {
   if (!personal && !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) return new Response("Unknown local site", { status: 404 });
   const origin = req.headers.get("origin");
   if (origin && origin !== local.origin) return new Response("Unexpected origin", { status: 403 });
+  if (req.method === "POST" && local.pathname.startsWith("/api/identity/") && origin !== local.origin) {
+    return json({ ok: false, error: "forbidden_origin" }, { "cache-control": "no-store" }, 403);
+  }
   if (local.hostname === "connect.localhost") return env.CONNECT_HTTP.fetch(req);
   const path = local.pathname;
   if (/^\/(?:pc\/(?:look|person(?:\/|$))|peer$|api\/(?:conn(?:\/|$)|hf\/|invitee\/|intro$|viewed$|shown$|gathers$)|[it]\/|official(?:\/|$)|admin\/)/.test(path)) return new Response("Network unavailable", { status: 404 });

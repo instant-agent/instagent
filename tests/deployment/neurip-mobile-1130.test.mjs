@@ -48,7 +48,7 @@ test('O18: an invited guest gets their turns back as before', () => {
 });
 
 test('O18: the invitation asked for in a turn is kept as a turn, so the refresh draws it again', () => {
-  assert.match(page, /keep\('in', t\);\n[^\n]*\n    if \(s === '\[\[gate\]\]'\) return gateHere\(\);/);
+  assert.match(page, /keep\('in', t, replyId\);\n[^\n]*\n    if \(s === '\[\[gate\]\]'\) return gateHere\(\);/);
   assert.match(page, /wait\.remove\(\); bot\('\[\[gate\]\]'\); return; \}/);
   // a row's echo is kept too, so its answer does not come back without it
   assert.match(page, /add\(esc\(label\), 'msg out'\); keep\('out', label\);/);

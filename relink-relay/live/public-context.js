@@ -323,7 +323,7 @@ async function between(db, a, b) {
   return lines.join("\n");
 }
 
-// programme {q?, venue?, day?, kind?, topic?, at?: "now"|"next"|"today", id?, person?, between?: [a, b], org?, orgs?, jobs?};
+// programme {q?, venue?, day?, kind?, topic?, dates?, at?: "now"|"next"|"today", id?, person?, between?: [a, b], org?, orgs?, jobs?};
 // id "paper:<n>" is one paper in full
 
 // the same question within five minutes is answered from memory (per isolate; 11-23: twelve test conversations at once
@@ -331,7 +331,7 @@ async function between(db, a, b) {
 const PROG_CACHE = new Map(), PROG_TTL = 5 * 6e4;
 export async function programme(env, node, a = {}, now = Date.now()) {
   if (env.INTERCONTEXT_NETWORK === "off") {
-    if (Object.keys(a).some(key => !["q", "id", "venue", "day", "kind", "topic", "at"].includes(key))) return { info: "Only public sessions and papers can be queried here." };
+    if (Object.keys(a).some(key => !["q", "id", "venue", "day", "kind", "topic", "at", "dates"].includes(key))) return { info: "Only public sessions and papers can be queried here." };
     if (!env.PC_NEURIPS) return { info: "No local public programme has been configured." };
     return programmeRun(env, "neurips-2026", a, now, { degraded: false });
   }
@@ -405,11 +405,25 @@ const paperItem = (p, authors = []) => ({ id: `paper:${p.id}`, kind: "paper", ti
 const foundIn = (info) => /^(no (author|attendee|paper|session|one)\b|nobody\b|failed:)/i.test(String(info || "").trim()) ? 0 : 1;
 async function programmeRun(env, node, a, now, status) {
   const db = pcOf(env, node);
+  const standalone = env.INTERCONTEXT_NETWORK === "off";
+  const configuredDates = NODE_PLUGINS[node]?.library?.officialDates;
+  // The same binding can hold an operator's own catalogue. Only the existing official
+  // calendar source marker and a corresponding session identify an imported NeurIPS schedule.
+  const calendar = standalone && configuredDates && await db.prepare(
+    "select 1 as official_schedule from source where id = 'sched' and kind = 'official' and url = ? and exists (select 1 from session where src = 'sched')"
+  ).bind("https://neurips.cc/virtual/2026/loc/{sydney,atlanta,paris}/calendar").first().catch(() => null);
+  const officialDates = !standalone || calendar?.official_schedule === 1 ? configuredDates : null;
+  const venue = venueOf(a.venue);
+  const dates = Object.entries(officialDates?.venues || {}).filter(([city]) => !venue || city === venue);
+  const dateInfo = dates.length
+    ? `Official conference dates (local calendar dates, inclusive; ${officialDates.source}): ${dates.map(([city, [start, end]]) => `${city} ${start} to ${end}`).join("; ")}. Use these dates when giving the conference range. Registration desks and other listings can fall outside it.`
+    : "";
+  if (a.dates === true) return { info: dateInfo || "The official conference dates are not available here.", items: [], found: dateInfo ? 1 : 0 };
   if (!db) return { info: "this event has no public programme library; answer from what you know of the event, or say the programme is not here yet" };
   // rewritten to English for the search (rewriteQ); the words searched are the rewrite's terms, the meaning its query
   const rw = await rewriteQ(env, a.q, status);
   if (a.q && (rw.english !== String(a.q).trim() || rw.keywords.length)) a = { ...a, q: rw.english, q0: a.q, terms: rw.keywords };
-  const venue = venueOf(a.venue), kind = String(a.kind || "").trim(), ws = a.terms?.length ? [...new Set(a.terms.map((t) => t.toLowerCase().trim()).filter((t) => t.length >= 2))].slice(0, 8) : words(a.q), at = String(a.at || "").toLowerCase();
+  const kind = String(a.kind || "").trim(), ws = a.terms?.length ? [...new Set(a.terms.map((t) => t.toLowerCase().trim()).filter((t) => t.length >= 2))].slice(0, 8) : words(a.q), at = String(a.at || "").toLowerCase();
   const nowIso = new Date(now).toISOString().replace(/\.\d+Z$/, "Z");
   try {
     // an @handle is a member placed by the id their bot was built from (person_draft); a plain name is looked up as before
@@ -435,7 +449,7 @@ async function programmeRun(env, node, a, now, status) {
       const au = (await db.prepare("select pe.name, coalesce(au.institution, pe.institution) inst, pe.n_papers from authorship au join person pe on pe.id = au.person_id where au.paper_id = ? order by au.pos").bind(p.id).all()).results || [];
       const t = local(p.start_utc, p.venue);
       return { items: [paperItem(p, au.map((x) => x.name))], found: 1, info: [
-        `PAPER (official programme, ${srcOf(node)}; times in ${TZ[p.venue]?.[1] || "UTC"}):`,
+        `PAPER (${standalone && !officialDates ? "locally configured catalogue" : "official programme, " + srcOf(node)}; times in ${TZ[p.venue]?.[1] || "UTC"}):`,
         `${p.title} · ${p.eventtype || ""}${p.venue ? ` · ${p.venue}` : ""}${t ? ` · ${t.wd} ${t.day} ${t.hm}` : ""}${p.room ? ` · ${p.room}` : ""}${p.poster_position ? ` · poster ${String(p.poster_position).replace(/^#*/, "#")}` : ""}${p.session ? ` · ${p.session}` : ""}`,
         p.topic ? `Topic: ${p.topic_area && p.topic_area !== p.topic ? p.topic_area + " > " : ""}${p.topic}` : "",
         `Authors: ${au.map((x) => `${x.name}${x.inst ? ` (${cut(x.inst, 60)})` : ""}${x.n_papers > 1 ? ` [${x.n_papers} papers here]` : ""}`).join("; ")}`,
@@ -455,7 +469,7 @@ async function programmeRun(env, node, a, now, status) {
         return `  · ${t ? t + " " : ""}${x.type ? `(${x.type}) ` : ""}${cut(x.name, 120)}${x.people ? ` — ${cut(x.people, 80)}` : ""}${x.link ? ` ${x.link}` : ""}`;
       });
       return { items: [sessionItem(s), ...items.slice(0, 40).map((x) => ({ id: `${s.id}#${x.pos}`, kind: String(x.type || "talk").toLowerCase(), title: x.name, attrs: { session: s.id, start_utc: x.start_utc || null, people: x.people ? cut(x.people, 200) : null } }))], found: 1, info: [
-        `PROGRAMME (official, ${srcOf(node)}; times in ${TZ[s.venue]?.[1] || "UTC"}):`,
+        `PROGRAMME (${standalone && !officialDates ? "locally configured catalogue" : "official, " + srcOf(node)}; times in ${TZ[s.venue]?.[1] || "UTC"}):`,
         sessionLine(s),
         s.abstract ? `About: ${cut(s.abstract, 1800)}` : "No abstract published yet.",
         links.length ? `Links: ${links.slice(0, 6).map((l) => typeof l === "string" ? l : `${l.label || l.name || ""} ${l.url || l.href || ""}`.trim()).join(" | ")}` : "",
@@ -473,9 +487,11 @@ async function programmeRun(env, node, a, now, status) {
       // today on each venue's own clock
       where.push(`(${VENUES.map((v) => `(venue = '${v}' and ${LOCAL_DATE("start_utc")} = '${local(nowIso, v).day}')`).join(" or ")})`);
     }
-    const span = await db.prepare("select venue, min(start_utc) s, max(end_utc) e, count(*) n from session group by venue").all();
-    const spans = (span.results || []).map((r) => `${r.venue} ${local(r.s, r.venue).day}…${local(r.e, r.venue).day} (${r.n} sessions)`).join("; ");
-    if ((at === "now" || at === "next" || at === "today") && now < Math.min(...(span.results || []).map((r) => Date.parse(r.s)))) note = `The conference has not started yet (it is ${nowIso.slice(0, 10)} UTC now).`;
+    // Registration desks can open before the conference dates that the organiser publishes.
+    const relativeSchedule = ["now", "next", "today"].includes(at);
+    if (relativeSchedule && dates.length && dates.every(([city, [start]]) => local(nowIso, city).day < start)) {
+      note = venue ? `The conference has not started yet in ${venue}.` : "The conference has not started yet.";
+    }
     let sql, rows;
     // a search ranks the sessions by their words (a term in the title counts three times) and by meaning (the sessions
     // index) together, so a session that is about the question but says it in other words is not left at the bottom
@@ -499,7 +515,9 @@ async function programmeRun(env, node, a, now, status) {
     }
     const found = rows.map(sessionItem);
     const total = ws.length ? null : (await db.prepare(`select count(*) n from session ${where.length ? `where ${where.join(" and ")}` : ""}`).bind(...bind).first())?.n;
-    const out = [`PROGRAMME (official, ${srcOf(node)}; library ${spans}). ${note}`.trim()];
+    const out = [standalone && !officialDates ? "PROGRAMME (locally configured catalogue)." : `PROGRAMME (official, ${srcOf(node)}).`];
+    if (dateInfo) out.push(dateInfo);
+    if (note) out.push(note);
     out.push(rows.length ? `Sessions${total != null ? ` (${rows.length} of ${total})` : ""}:\n${rows.map((s) => sessionLine(s, s.near ? " · (found by meaning, not by the words)" : "")).join("\n")}` : "Sessions: none match.");
     // a search also looks inside the sessions (talks, workshop papers) and through the papers and their authors
     if (ws.length) {
@@ -551,7 +569,9 @@ async function programmeRun(env, node, a, now, status) {
       }
     }
     out.push("Answer from these lines only; give times on the venue's own clock as written; for one session in full call programme {id}, for one paper programme {id: \"paper:<n>\"}.");
-    return { info: out.join("\n\n"), items: found, found: found.length };
+    // An empty unfiltered schedule still answers what's on and supplies the official dates.
+    const scheduleOverview = relativeSchedule && dateInfo && !ws.length && !kind && !a.day && !a.topic;
+    return { info: out.join("\n\n"), items: found, found: found.length || (scheduleOverview ? 1 : 0) };
   } catch (e) {
     projectLog.error("programme", 550, e);
     return { info: `failed: the programme library did not answer (${String(e?.message || e).slice(0, 80)})` };
