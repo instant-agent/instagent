@@ -74,7 +74,7 @@ import { PROGRAM } from "./program.js";
 import { AGENDA_SVC, agendaHM, agendaPick } from "./network/agenda-format.js";
 import { AGENDA_TOOLS, AGENDA_PROMPT, agendaPrompt, agendaState, agendaTool, MORE as AGENDA_MORE } from "./agenda.js";
 import { personalPrompt, personalReach, personalTools } from "./instant/personal-capabilities.js";
-import { firstWebPoster } from "./instant/first-web-poster.js";
+import { firstWebPoster, webReplyParts } from "./instant/first-web-poster.js";
 import { buildAttrs, expandNeed, FIND_CAP, findPeople, moreHint } from "./network/discovery.js";
 import { ConnectionPair, ConnectionLog, connPair, connOpenSay, connectionView, connectionBadge, connectionLogPage, connectionUnread, projectConnectionItems, deliverConnectionGreetings, emitConnectionChange } from "./network/connection.js";
 import { knockTarget } from "./network/knock-target.js";
@@ -6515,11 +6515,7 @@ Newest message: ${text}` }
         previousMessages: () => this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM items WHERE role = 'user'").toArray()[0]?.n,
         poster: part => DRINK_POSTER(zhSaid(text) || /[\u3400-\u9fff]/.test(part)),
       });
-      onPart = async (value, extra) => {
-        const part = addPoster(value);
-        this.rec("out", "net", part);
-        return extra ? emit(part, extra) : emit(part);
-      };
+      onPart = webReplyParts(emit, addPoster, part => this.rec("out", "net", part));
     }
     this.rec("user", "", `${text || ""}${att?.length ? ` [${att.length} attachment(s)]` : ""}`);
     this._uid = this.ctx.storage.sql.exec("SELECT MAX(id) AS i FROM items").toArray()[0]?.i || 0;

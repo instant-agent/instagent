@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { webReplyParts } from '../../relink-relay/live/instant/first-web-poster.js';
 import { CARD_DATA_SYS, cleanCard, cardKind, CARD_DATA_SHAPE, cardProblems, fitVerdict, DECK_SYS, unPronoun } from '../../relink-relay/live/instant/card-data.js';
 
 // E3, 11-25: the people of a web reply as data for the page's own cards
@@ -54,9 +55,14 @@ test('nobody drops out: an unwritten card goes as a bare tile; no handle, not in
 });
 
 // 11-25, interface's live check: the turn's onPart wrapper took one argument and the cards were lost on the way
-test('every onPart wrapper in a turn passes the extra of a part on', () => {
-  assert.ok(src.includes('onPart = async (t, extra) => {') && src.includes('return extra ? op(t, extra) : op(t); }; }'));
-  assert.ok(!/onPart = async \(t\) =>/.test(src), 'no one-argument wrapper left');
+test('the web reply records decorated text and delivers card metadata intact', async () => {
+  const recorded = [], sent = [];
+  const reply = webReplyParts((...args) => sent.push(args), text => text.toUpperCase(), text => recorded.push(text));
+  const card = { cards: [{ title: 'Fictional card' }] };
+  await reply('one', card);
+  await reply('two');
+  assert.deepEqual(recorded, ['ONE', 'TWO']);
+  assert.deepEqual(sent, [['ONE', card], ['TWO']]);
 });
 
 // interface's dinner check, 11-25: pronouns, echoed requests, formulaic verdicts, play judged as work, no photos

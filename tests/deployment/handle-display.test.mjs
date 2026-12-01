@@ -160,10 +160,14 @@ test('ways out: lists, cards, prompts, addresses and the agent card show the nam
     // not a handle: an email, a longer handle, a word
     assert.equal(H.showText('a@tester.com @testers the tester'), 'a@tester.com @testers the tester');
     // the agent card (index.js card()) as it is served
-    const card = new Function('__name', `${cut('function card(p, url) {', '__name(card, "card")')}\nreturn card;`)(() => {});
+    const card = new Function('__name', `${cut('function card(p, url, env) {', '__name(card, "card")')}\nreturn card;`)(() => {});
     const out = JSON.parse(H.showBody(JSON.stringify(card({ handle: 'tester', name: 'Mingke Luo' }, new URL('https://relay.and.bot/a/tester/card'))), true));
     assert.equal(out['x-andbot'].handle, 'mingke');
     assert.equal(out.supportedInterfaces[0].url, 'https://relay.and.bot/a2a/mingke');
+    const local = card({ handle: 'tester', name: 'Fixture' }, new URL('http://tester.localhost/card'), { INTERCONTEXT_NETWORK: 'off', SELF_ORIGIN: 'http://localhost:8884' });
+    assert.equal(local.supportedInterfaces[0].url, 'http://localhost:8884/a2a/tester');
+    assert.equal(local.provider.url, 'http://localhost:8884');
+    assert.match(local.securitySchemes.bearer.description, /localhost:8884/);
     // a Feishu card, a web chat line, a people result with handle fields
     assert.deepEqual(H.showDeep({ elements: [{ tag: 'div', text: { content: '@tester 在找人' } }] }), { elements: [{ tag: 'div', text: { content: '@mingke 在找人' } }] });
     assert.deepEqual(H.showDeep({ type: 'part', text: '1. @tester' }), { type: 'part', text: '1. @mingke' });
