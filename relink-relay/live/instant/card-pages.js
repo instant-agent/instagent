@@ -32,10 +32,10 @@ export function deckAccent(c, d) {
 // 可以更大一些"): four cards from `from`, each a wide card: the avatar (their photo when no avatar, their initial when
 // neither), the name, where they are and @handle, the card's line and its first three points, all on one left edge; no
 // number on the picture (the user: "用户也不会用数字来表达…文字输出的那一条里面放数字"), the text carries the numbers
-export function deckSheetPage(d, id, from, pics, foot = "", toHant) {
+export function deckSheetPage(d, id, from, pics, foot = "", toHant, localOrigin = "") {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const lines = (h) => String(h || "").replace(/\[\[FIG:[^\]]*\]\]/g, "").replace(/<(br|\/p|\/li|\/div|\/h\d)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').split("\n").map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length > 1);
-  const G = "https://instagent.network/fonts";
+  const G = localOrigin ? "/fonts" : "https://instagent.network/fonts";
   const cards = d.cards.slice(from, from + 4).map((c, k) => {
     const i = from + k, a = deckAccent(c, d), L = lines(c.html), title = L[0] || c.point || "", pts = L.slice(1, 4);
     const pic = pics[i] === "a" ? `/d/${id}/a${i}.jpg` : pics[i] === "p" ? `/d/${id}/p${i}.jpg` : "";
@@ -57,7 +57,7 @@ html,body{margin:0;background:#e9e7e1}.deck{display:flex;flex-direction:column;g
 ul{margin:0;padding:0;list-style:none;font:400 16px/26px Geist,PuHuiTi,sans-serif;color:#3d4246}li{margin:6px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ft{border-radius:12px;background:#1d2124;color:#fff;padding:22px 56px;font:700 19px/28px Geist,PuHuiTi,sans-serif}
 </style></head><body><main class="deck">${cards}${foot ? `<div class="ft">${esc(String(foot).slice(0, 160))}</div>` : ""}</main></body></html>`;
-  return new Response(d.hant ? toHant(html) : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src https://instagent.network; img-src 'self'; base-uri 'none'; form-action 'none'" } });
+  return new Response(d.hant ? toHant(html) : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex", "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; font-src ${localOrigin ? "'self'" : "https://instagent.network"}; img-src 'self'; base-uri 'none'; form-action 'none'` } });
 }
 // A bot's Markdown page (the MARKDOWN tool): rendered here, small and dependable: headings, paragraphs, lists, quotes,
 // fenced code (with a copy button), tables, inline code, bold, italic, links.
@@ -104,11 +104,11 @@ ${mdHtml(d.md)}</main>
 // skin-only photo keeps the base colour. Images are same-origin, so the canvas can be read; it runs on load,
 // before card-render's shot (that waits for every image, then takes two more round trips).
 const DECK_PHOTO_TINT = `(()=>{const B=[251,250,246];const hsl=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(!d)return[0,0,l];const s=d/(1-Math.abs(2*l-1));const h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return[h*60,s,l]};const rgb=(h,s,l)=>{const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2;const[a,b,e]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return[a,b,e].map(v=>Math.round((v+m)*255))};const hex=a=>"#"+a.map(v=>v.toString(16).padStart(2,"0")).join("");const pick=im=>{try{const c=document.createElement("canvas");c.width=c.height=40;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0,40,40);const p=x.getImageData(0,0,40,40).data,bins=Array.from({length:12},()=>({w:0,h:0,s:0}));let all=0;for(let i=0;i<p.length;i+=4){all++;const[h,s,l]=hsl(p[i],p[i+1],p[i+2]);if(s<.25||l<.16||l>.9)continue;if(h>=5&&h<=45&&s<.7&&l>.3)continue;const b=bins[Math.floor(h/30)%12];b.w+=s;b.h+=h*s;b.s+=s*s}const t=bins.reduce((a,b)=>b.w>a.w?b:a);if(t.w<all*.06)return"";const h=t.h/t.w,s=Math.min(.5,Math.max(.3,t.s/t.w));return hex(rgb(h,s,.45))}catch(e){return""}};const tint=(card,c)=>{const n=parseInt(c.slice(1),16),a=[n>>16&255,n>>8&255,n&255];card.style.background=hex(a.map((v,i)=>Math.round(B[i]*.82+v*.18)));card.style.setProperty("--acc",c)};document.querySelectorAll(".card:not([data-own])").forEach(card=>{const im=card.querySelector(".hero img")||card.querySelector("img.hav")||card.querySelector("img.av");if(!im)return;const go=()=>{const c=pick(im);if(c)tint(card,c)};im.complete&&im.naturalWidth?go():im.addEventListener("load",go)})})()`;
-export function deckPage(d, id, { hasAvatar, render = false, avatars = [], photos = [], only = -1, ans = null, toHant } = {}) {
+export function deckPage(d, id, { hasAvatar, render = false, avatars = [], photos = [], only = -1, ans = null, localOrigin = "", toHant } = {}) {
   if (render) ans = null;
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const nonce = crypto.randomUUID().replace(/-/g, "");
-  const n = d.cards.length, G = "https://instagent.network/fonts/geist";
+  const n = d.cards.length, G = localOrigin ? "/fonts/geist" : "https://instagent.network/fonts/geist";
   const title = d.cards[0]?.point || "and.bot";
   const figN = new Map((d.figs || []).map((f) => [f.id, f.n]));
   const figG = new Set((d.figs || []).filter((f) => f.gif && !render).map((f) => f.id));
@@ -120,15 +120,15 @@ export function deckPage(d, id, { hasAvatar, render = false, avatars = [], photo
   };
   const footer = `<div class="foot">${hasAvatar ? `<img class="av" src="/d/${id}/a.jpg" alt="">` : ""}${d.handle ? `<span>@${esc(d.handle)}</span>` : ""}</div>`;
   const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=432"><meta name="robots" content="noindex">
-<title>${esc(title)}</title><meta property="og:title" content="${esc(title)}">${d.og ? `<meta property="og:image" content="https://aie.and.bot/d/${id}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ""}<meta property="og:site_name" content="${esc(d.handle ? "@" + d.handle : "and.bot")}">
+<title>${esc(title)}</title><meta property="og:title" content="${esc(title)}">${d.og ? `<meta property="og:image" content="${localOrigin || "https://aie.and.bot"}/d/${id}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : ""}<meta property="og:site_name" content="${esc(d.handle ? "@" + d.handle : "and.bot")}">
 <style>
 @font-face{font-family:"Geist";font-weight:300;font-display:swap;src:url(${G}/Geist-Light.woff2) format("woff2")}
 @font-face{font-family:"Geist";font-weight:400;font-display:swap;src:url(${G}/Geist-Regular.woff2) format("woff2")}
 @font-face{font-family:"Geist";font-weight:500 600;font-display:swap;src:url(${G}/Geist-Medium.woff2) format("woff2")}
 @font-face{font-family:"Geist";font-weight:700 900;font-display:swap;src:url(${G}/Geist-Bold.woff2) format("woff2")}
-@font-face{font-family:"PuHuiTi";font-weight:300;font-display:swap;src:url(/d/${id}/f300.woff2) format("woff2")${render ? `,url(https://instagent.network/fonts/puhuiti/puhuiti-300.woff2) format("woff2")` : ""}}
-@font-face{font-family:"PuHuiTi";font-weight:400 600;font-display:swap;src:url(/d/${id}/f400.woff2) format("woff2")${render ? `,url(https://instagent.network/fonts/puhuiti/puhuiti-400.woff2) format("woff2")` : ""}}
-@font-face{font-family:"PuHuiTi";font-weight:700 900;font-display:swap;src:url(/d/${id}/f700.woff2) format("woff2")${render ? `,url(https://instagent.network/fonts/puhuiti/puhuiti-700${d.hant ? "t" : ""}.woff2) format("woff2")` : ""}}
+@font-face{font-family:"PuHuiTi";font-weight:300;font-display:swap;src:url(/d/${id}/f300.woff2) format("woff2")${render ? `,url(${localOrigin ? "" : "https://instagent.network"}/fonts/puhuiti/puhuiti-300.woff2) format("woff2")` : ""}}
+@font-face{font-family:"PuHuiTi";font-weight:400 600;font-display:swap;src:url(/d/${id}/f400.woff2) format("woff2")${render ? `,url(${localOrigin ? "" : "https://instagent.network"}/fonts/puhuiti/puhuiti-400.woff2) format("woff2")` : ""}}
+@font-face{font-family:"PuHuiTi";font-weight:700 900;font-display:swap;src:url(/d/${id}/f700.woff2) format("woff2")${render ? `,url(${localOrigin ? "" : "https://instagent.network"}/fonts/puhuiti/puhuiti-700${d.hant ? "t" : ""}.woff2) format("woff2")` : ""}}
 html,body{margin:0;background:#e9e7e1;-webkit-text-size-adjust:100%}
 .deck{display:flex;align-items:stretch;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px;scrollbar-width:none;${n === 1 ? "justify-content:center;" : ""}}
 .deck::-webkit-scrollbar{display:none}
@@ -184,7 +184,7 @@ ${n > 1 ? `<nav class="dots" aria-hidden="true">${d.cards.map((_, i) => `<i${i ?
   // PuHuiTi Heavy has no Traditional characters: a Traditional deck uses ExtraBold (puhuiti-700t, 10-14)
   return new Response(d.hant ? toHant(html) : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": ans ? "private, no-store" : "public, max-age=300", "x-robots-tag": "noindex",
     ...ans ? { "referrer-policy": "no-referrer" } : {},
-    "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self' https://instagent.network; img-src 'self' data:; script-src 'nonce-${nonce}';${ans ? " connect-src 'self';" : ""} base-uri 'none'; form-action 'none'` } });
+    "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'${localOrigin ? "" : " https://instagent.network"}; img-src 'self' data:; script-src 'nonce-${nonce}';${ans ? " connect-src 'self';" : ""} base-uri 'none'; form-action 'none'` } });
 }
 
 function deckAnswerBar(zh, nonce) {

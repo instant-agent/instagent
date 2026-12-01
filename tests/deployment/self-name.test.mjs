@@ -30,7 +30,7 @@ test('no prompt or line an AIE person can reach names the network and.bot', () =
 
 test('a conversation in an event that keeps to itself reaches only that event', () => {
   // reachNow: scope "node" (AIE Shanghai) keeps the turn to the current node, whatever else the person or their bot is in
-  const rn = cut('  async reachNow(contact) {', 'this.reach.node = ');
+  const rn = cut('  async reachNow(contact, text = "") {', 'this.reach.node = ');
   assert.match(rn, /const solo = cur && ns\.ids\.includes\(cur\) && ns\.desc\[cur\]\?\.scope === "node";/);
   assert.match(rn, /const events = solo \? \[cur\] :/);
 });

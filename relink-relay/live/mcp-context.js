@@ -164,12 +164,13 @@ const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, hea
 // POST|PUT /mcp-upload/<token>: one file (curl -F file=@path, or the raw bytes with ?name=) into the person's draft,
 // held until they confirm. The token lives UPLOAD_TTL_S, takes the number of files it was made for, and works only
 // while the connector it was made for is still that person's
-export async function mcpUpload(req, env, tok) {
+export async function mcpUpload(req, env, tok, personOf) {
   if (req.method !== "POST" && req.method !== "PUT") return new Response("", { status: 405, headers: { allow: "POST, PUT" } });
   const t = await env.RL.get(`mcpup:${tok}`, "json").catch(() => null);
   if (!t || !(t.until > Date.now()) || !(t.n > 0)) return reply({ error: "expired", message: "This upload URL has expired or has been used for all its files. Ask and_bot_add_context for a new one (set files)." }, 410);
   const k0 = await env.RL.get(`mcpkey:${t.key}`, "json").catch(() => null), k = env.RELAY_ENV === "staging" && !k0?.t ? null : k0;
   if (!k || !k.handle || k.handle !== t.handle) return reply({ error: "forbidden", message: "This upload URL no longer belongs to a connector of the owner's." }, 403);
+  if (env.INTERCONTEXT_NETWORK === "off" && (!personOf || await personOf(env, k.contact) !== k.handle)) return reply({ error: "forbidden" }, 403);
   const len = Number(req.headers.get("content-length"));
   if (!Number.isFinite(len) || len <= 0) return reply({ error: "length_required", message: "Send the file with its length: curl -F file=@<path> <url>" }, 411);
   if (len > FILE_BYTES + 1024 * 1024) return reply({ error: "file_too_large", message: `Each file is at most ${FILE_MB} MB; this upload is ${mb(len)}. Nothing was kept.` }, 413);

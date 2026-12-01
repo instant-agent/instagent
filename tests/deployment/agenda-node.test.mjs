@@ -8,7 +8,7 @@ import { IM_NODE } from '../../relink-relay/live/network/scope.js';
 // 11-26 (found in PR #69 by sakuralFA): "Agenda" in IM always answered with AIE's programme (agendaSend reads
 // talks:${PROGRAM.node}), also for contacts in another node such as neurips-2026.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
-const a = src.indexOf('    const ag = !(m.att || []).length && agendaAsk(');
+const a = src.indexOf('    const ag = this.env.INTERCONTEXT_NETWORK !== "off" && !(m.att || []).length && agendaAsk(');
 const b = src.indexOf('return unreact();', a) + 'return unreact();'.length;
 const gate = src.slice(a, b);
 
@@ -34,4 +34,5 @@ test('the AIE agenda view answers only contacts in the AIE node', async () => {
   assert.deepEqual(neurips.sent, []);
   assert.equal((await ask({ nodes: ['neurips-2026'] })).out, 'turn');
   assert.equal((await ask({}, { IM_NODE: 'neurips-2026' })).out, 'turn');
+  assert.deepEqual(await ask({ node: PROGRAM.node }, { INTERCONTEXT_NETWORK: 'off' }), { out: 'turn', sent: [] });
 });

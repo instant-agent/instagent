@@ -423,7 +423,7 @@ test('a 5xx from the Cloudflare API is tried again', async () => {
 
 test("relay harness: the agenda tools pass the harness's tool filter (11-17: they were dropped, a link never made)", async () => {
   const src = await readFile(new URL("../../relink-relay/live/index.js", import.meta.url), "utf8");
-  assert.match(src, /TOOLS\.test\(String\(c\.tool \|\| ""\)\) \|\| env\.CONNECT && AGENDA_TOOLS\.has\(/);
+  assert.match(src, /TOOLS\.test\(String\(c\.tool \|\| ""\)\)\) \|\| env\.CONNECT && AGENDA_TOOLS\.has\(/);
 });
 
 test("relay harness: a turn that called an agenda tool is written after its result (11-17: an invented link went out)", async () => {

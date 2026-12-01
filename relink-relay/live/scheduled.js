@@ -8,6 +8,7 @@ import { dingtalkApp, dingtalkAppKeys } from "./instant/dingtalk.js";
 // Production runs every minute and staging every five minutes. Talk cards and IM links are production-only.
 export async function runScheduled(ev, env, ctx, { talkCron, tgCron, bcastCron, peopleJoinCron, gatherStackCron }) {
   const staging = env.RELAY_ENV === "staging";
+  if (env.INTERCONTEXT_NETWORK !== "off") {
   if (env.PEOPLE_DB && env.PEOPLE_VEC) ctx.waitUntil(retryPeopleVectorMoves(env).catch((e) => projectLog.error("people vector moves", 9, e)));
   // open gatherings whose words changed: their people by the retrieval stack (gatherStackCron, GATHER_STACK)
   if (gatherStackCron) ctx.waitUntil(gatherStackCron(env).catch((e) => projectLog.error("gather stack", 10, e)));
@@ -27,6 +28,7 @@ export async function runScheduled(ev, env, ctx, { talkCron, tgCron, bcastCron, 
   // MATCH_GAP minutes, and every MATCH_BEAT minutes all the same
   if (env.MATCH_CRON && env.MATCH_GAP) for (const node of String(env.MATCH_CRON).split(",").map((x) => x.trim()).filter(Boolean)) ctx.waitUntil(doStub(env.CONTACT, "_match").matchCron({ node, batch: Math.max(1, +env.MATCH_BATCH || 24), gap: Math.max(1, +env.MATCH_GAP || 2), beat: Math.max(5, +env.MATCH_BEAT || 60) }).catch((e) => projectLog.error("match", 20, e)));
   else if (env.MATCH_CRON && new Date(ev.scheduledTime || Date.now()).getUTCMinutes() % every === 0) for (const node of String(env.MATCH_CRON).split(",").map((x) => x.trim()).filter(Boolean)) ctx.waitUntil(doStub(env.CONTACT, "_match").matchStart({ node, cron: true, batch: Math.max(1, +env.MATCH_BATCH || 24) }).catch((e) => projectLog.error("match", 21, e)));
+  }
   if (env.DINGTALK_APP_KEY && env.DINGTALK_APP_SECRET && !env.STAGING && !staging) ctx.waitUntil(doStub(env.CONTACT, "_dingtalk_link").dingtalkStart().catch((e) => projectLog.error("dingtalk link", 22, e)));
   // each other DingTalk app's own connection (instant/dingtalk.js DINGTALK_APPS), held by production only: two connections
   // of one app would split its messages between them

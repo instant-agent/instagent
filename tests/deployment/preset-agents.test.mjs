@@ -85,7 +85,7 @@ test('a sure Jev reading of the schedule or papers goes straight to the preset a
   assert.match(src, /paper: "Wants papers themselves:/);
   // (the question goes as they wrote it, with the list the agent gave before written out after it: ctx-judge.js listFacts)
   assert.match(src, /return \{ action: "agent", handle: PA\.handle, question: lf \? `\$\{text\}\\n\\n\[\$\{lf\}\]` : text, layer: "jev-preset" \};/);
-  assert.match(src, /const history = presetAgentFor\(to\) \? \(route\.log \|\| \[\]\)\.slice\(-8\)/);
+  assert.match(src, /const history = personal && to !== me \? \[\] : presetAgentFor\(to\) \? \(route\.log \|\| \[\]\)\.slice\(-8\)/);
   assert.match(src, /k: k1, p: p1, margin: p1 - p2/);
 });
 

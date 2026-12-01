@@ -3,6 +3,39 @@ import { foldBot } from './network/fold.js';
 import { requireProfile } from './context/profile-read.js';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
+  {
+    id: 'admin.owner.attach', path: '/admin/owner/attach', methods: ['POST'], auth: 'admin',
+    match: (url) => url.pathname === '/admin/owner/attach' ? {} : null,
+    handle: async ({ request, dependencies: { env, registry, json } }) => {
+      if (env.INTERCONTEXT_NETWORK !== 'off') return json({ error: 'not_found' }, 404);
+      if (!env.IDENTITY) return json({ error: 'identity_unavailable' }, 503);
+      const { contact, handle, draftId } = await request.json();
+      const result = await registry(env).call('attachPersonalBuild', { contact, handle, draftId });
+      return result.ok ? json({ ok: true, handle: result.principal.handle }) : json({ error: result.error }, 409);
+    },
+  },
+  {
+    id: 'admin.agent.exists', path: '/admin/agent/:handle/exists', methods: ['GET'], auth: 'admin',
+    match: (url) => {
+      const m = url.pathname.match(/^\/admin\/agent\/([\w-]+)\/exists$/);
+      return m && { handle: m[1].toLowerCase() };
+    },
+    handle: async ({ params: { handle }, dependencies: { env, json, doStub, registry, renameDeps, RESERVED } }) => {
+      try {
+        if (RESERVED.has(handle)) return json({ exists: true });
+        const names = await renameDeps(env).current();
+        if (names.byShown[handle] || names.shown[handle]) return json({ exists: true });
+        if (env.IDENTITY) {
+          const status = await registry(env).call("handleStatus", { handle });
+          if (!status.ok) return json({ error: "identity_unavailable" }, 503);
+          if (status.retired) return json({ exists: true });
+        }
+        return json({ exists: await doStub(env.PERSON, handle).hasProfile() });
+      } catch {
+        return json({ error: "handle_check_unavailable" }, 503);
+      }
+    }
+  },
   // a person's scene written by the model from their own public pages (context/scene-spec.js, 11-30): {dry: true} only shows
   // it (the eval before anything is on), {dry: false} keeps it as their look unless one was put by hand ({force: true} replaces);
   // 12-01: from their people-index items when they have enough (scene-spec.js), the pick told {use} so it spreads the templates
@@ -480,6 +513,14 @@ export const routes = [
       delete doc.draft;
       // ?node=<id>: the person joins that event (role from ?role=); without it, the default event as before
       const node = url.searchParams.get("node") || NODE_DEFAULT;
+      if (env.INTERCONTEXT_NETWORK === "off") {
+        if (!draftOf) return json({ error: "draft_required" }, 400);
+        const person = doStub(env.PERSON, doc.handle);
+        const result = await person.ingest({ ...doc, standaloneDraft: draftOf, standaloneConfirmed: url.searchParams.get("listed") !== "0" });
+        if (result.ok === false) return json(result, result.error === "handle_taken" ? 409 : result.chunks ? 503 : 422);
+        await person.digest(true);
+        return json({ ok: true, handle: doc.handle, listed: false, ...result });
+      }
       if (node !== NODE_DEFAULT) await nodeMembersEdit(env, NODE_DEFAULT, [], []);
       const r = await doStub(env.PERSON, doc.handle).ingest(doc);
       // not every piece got its vector (11-25, PR #70): the bot keeps the material it had, and nothing below runs,
@@ -527,7 +568,12 @@ export const routes = [
   {
     id: 'admin.list.post', path: '/admin/list/:handle', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; const m = p.match(/^\/admin\/list\/([\w-]+)$/); return ((m)) ? { m } : null; },
-    handle: async ({ request: req, url, params: { m }, dependencies: { env, ctx, NODE_DEFAULT, connHeldFlush, eroomEvent, json, matchDeps, matchDirty, nodeMembersEdit, presetCache, projectLog, pulse, queueJoin, upsertDirectory }, authorization }) => {
+    handle: async ({ request: req, url, params: { m }, dependencies: { env, ctx, NODE_DEFAULT, connHeldFlush, doStub, eroomEvent, json, matchDeps, matchDirty, nodeMembersEdit, presetCache, projectLog, pulse, queueJoin, upsertDirectory }, authorization }) => {
+
+      if (env.INTERCONTEXT_NETWORK === "off") {
+        const handle = m[1].toLowerCase(), person = doStub(env.PERSON, handle);
+        return await person.confirmPersonalPage() ? json({ ok: true, handle, listed: false }) : json({ error: "not_found" }, 404);
+      }
 
       const h = m[1].toLowerCase(), u = await env.RL.get(`unlisted:${h}`, "json");
       // they joined themselves: no longer preset
@@ -597,7 +643,7 @@ export const routes = [
       if (fields.affiliation) dirFields.affiliation = fields.affiliation;
       if (fields.name) dirFields.name = fields.name;
       if ("current_role" in fields) dirFields.current_role = fields.current_role;
-      const inDir = Object.keys(dirFields).length ? await doStub(env.PERSON, "_registry").registryEdit("patch", { handle: h, fields: dirFields }) : null;
+      const inDir = env.INTERCONTEXT_NETWORK !== "off" && Object.keys(dirFields).length ? await doStub(env.PERSON, "_registry").registryEdit("patch", { handle: h, fields: dirFields }) : null;
       return json({ handle: h, affiliation: prof.affiliation, current_role: prof.current_role || null, note: !!prof.affiliation_note, inDir });
 
     }

@@ -4,10 +4,10 @@ import { e3DeckPage, e3MutualPage, E3_CSP } from "./instant/card-e3.js";
 // the site's scene engine (www.neu.rip/scenes), fetched once per isolate and kept 10 minutes; null when it can't be read,
 // and the card falls back to its old picture
 let SCENE_FILES = null;
-async function sceneFiles() {
+async function sceneFiles(env) {
   if (SCENE_FILES && Date.now() - SCENE_FILES.at < 600e3) return SCENE_FILES;
   try {
-    const [engine, props] = await Promise.all(["engine", "props"].map((n) => fetch(`https://www.neu.rip/scenes/${n}.js`).then((r) => r.ok ? r.text() : "")));
+    const [engine, props] = await Promise.all(["engine", "props"].map((n) => fetch(`${env.INTERCONTEXT_NETWORK === "off" ? env.SELF_ORIGIN : "https://www.neu.rip"}/scenes/${n}.js`).then((r) => r.ok ? r.text() : "")));
     if (!engine || !props) return SCENE_FILES;
     SCENE_FILES = { engine: engine.replace(/<\/script/gi, "<\\/script"), props: props.replace(/<\/script/gi, "<\\/script"), at: Date.now() };
   } catch { /* keep the last copy */ }
@@ -37,6 +37,12 @@ export const routes = [
     handle: async ({ request: req, url, params: { }, dependencies: { env, ctx, LOOP_DEDICATED, LOOP_SHARED, OPTIN_LINE, optinLang, projectLog }, authorization }) => {
 
       const ch = url.searchParams.get("channel") === "whatsapp" ? "whatsapp" : "sms";
+      if (env.INTERCONTEXT_NETWORK === "off") {
+        const phone = String(env.LOOP_SENDER || "").trim();
+        return /^\+[1-9]\d{7,14}$/.test(phone) && env.LOOP_API_KEY
+          ? Response.json({ channel: ch, phone }, { headers: { "cache-control": "no-store" } })
+          : Response.json({ error: "channel_not_configured", required: ["LOOP_API_KEY", "LOOP_SENDER"] }, { status: 503 });
+      }
       const lang = optinLang(url.searchParams.get("lang"));
       const ecode = /^[A-Za-z0-9-]{4,16}$/.test(url.searchParams.get("code") || "") ? url.searchParams.get("code").toUpperCase() : null;
       const ec = ecode ? await env.RL.get(`code:${ecode}`, "json") : null;
@@ -118,7 +124,7 @@ export const routes = [
       const fm = url.pathname.match(/^\/f\/([\w-]{40,1200})$/);
       return fm ? { fm } : null;
     },
-    handle: async ({ params: { fm }, dependencies: { env, doStub, visitGrantOf } }) => {
+    handle: async ({ request, params: { fm }, dependencies: { env, doStub, visitGrantOf, fileGrantOf, fileReader } }) => {
       const hdr = { "cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow", "referrer-policy": "no-referrer" };
       const gone = (st) => new Response(st === 403 ? "This file is no longer shared with you." : "This link has expired or does not exist.", { status: st, headers: { ...hdr, "content-type": "text/plain; charset=utf-8" } });
       const t = await fileOpen(env, fm[1]);
@@ -126,7 +132,13 @@ export const routes = [
       // a visitor's link: what their page opens to visitors now (their rule for everyone), checked in the person's own agent
       const vg = t.asker === VISIT_ASKER && visitGrantOf ? await visitGrantOf(env, t.handle).catch(() => null) : null;
       if (t.asker === VISIT_ASKER && !vg) return gone(404);
-      const ok = await doStub(env.PERSON, t.handle).fileAllowed(t.source_key, t.asker, vg).catch(() => null);
+      if (env.INTERCONTEXT_NETWORK === "off" && t.asker !== VISIT_ASKER) {
+        const reader = await fileReader(request, env);
+        if (!reader || reader !== t.asker) return gone(403);
+      }
+      const grant = env.INTERCONTEXT_NETWORK === "off" && t.asker !== VISIT_ASKER
+        ? await fileGrantOf(env, t.handle, t.asker) : vg;
+      const ok = await doStub(env.PERSON, t.handle).fileAllowed(t.source_key, t.asker, grant).catch(() => null);
       if (!ok?.ok) return gone(ok?.held ? 403 : 404);
       if (!env.JOIN || !env.JOIN_CLAIM_KEY) return gone(404);
       const r = await env.JOIN.fetch(new Request("https://join/join/api/im/file", { method: "POST", headers: { "content-type": "application/json", "x-claim-key": env.JOIN_CLAIM_KEY }, body: JSON.stringify(joinFileBody(t.handle, t.source_key)) })).catch(() => null);
@@ -147,7 +159,7 @@ export const routes = [
     handle: async ({ request: req, url, params: { docm }, dependencies: { env, ctx, docPage }, authorization }) => {
 
       const d = await env.RL.get(`doc:${docm[1]}`, "json");
-      if (!d) return new Response("not found", { status: 404 });
+      if (!d || (env.INTERCONTEXT_NETWORK === "off" && d.kind === "conn")) return new Response("not found", { status: 404 });
       if (docm[2]) return new Response(d.md, { headers: { "content-type": "text/markdown; charset=utf-8", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent((d.title || "doc").replace(/[\\/:*?"<>|]/g, " ").slice(0, 80))}.md`, "x-robots-tag": "noindex" } });
       return docPage(d, docm[1]);
 
@@ -256,7 +268,7 @@ export const routes = [
         const want = (i) => sheet >= 0 ? i >= sheet && i < sheet + 4 : only < 0 || i === only;
         const photos = await Promise.all((d.people || []).map((p, i) => want(i) && !p.hidden ? pic(p.handle) : ""));
         // the scene engine for cards that carry a look (12-01): the site's own files, kept 10 minutes in this isolate
-        const scenes = (d.people || []).some((p) => p && p.look) ? await sceneFiles() : null;
+        const scenes = (d.people || []).some((p) => p && p.look) ? await sceneFiles(env) : null;
         return new Response(e3DeckPage(d, { photos, only, sheet, toHant, scenes }), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store", "content-security-policy": E3_CSP } });
       }
       // the card of two people connected (connCardSend): its own page, the two avatars inside it
@@ -274,7 +286,7 @@ export const routes = [
       // ?sheet=<from>: four of its cards as wide cards, for the WeChat picture (card-render sheet)
       if (/^\d{1,2}$/.test(url.searchParams.get("sheet") || "")) {
         const from = +url.searchParams.get("sheet"), pics = await Promise.all(d.cards.map(async (c, i) => i < from || i >= from + 4 ? "" : c.handle && await hasAv(c.handle) ? "a" : c.hero && await hasPh(c.hero) ? "p" : ""));
-        return deckSheetPage(d, dm[1], from, pics, String(url.searchParams.get("foot") || ""), toHant);
+        return deckSheetPage(d, dm[1], from, pics, String(url.searchParams.get("foot") || ""), toHant, env.INTERCONTEXT_NETWORK === "off" ? env.SELF_ORIGIN : "");
       }
       const only = /^\d$/.test(url.searchParams.get("card") || "") ? +url.searchParams.get("card") : -1;
       const ans = url.searchParams.get("a") ? await cardPageOpen(env, url.searchParams.get("a"), dm[1]) : null;
@@ -282,7 +294,7 @@ export const routes = [
         hasAvatar: await hasAv(d.handle), render: url.searchParams.get("render") === "1",
         avatars: await Promise.all(d.cards.map((c) => c.handle ? hasAv(c.handle) : false)),
         photos: await Promise.all(d.cards.map((c) => c.hero ? hasPh(c.hero) : false)),
-        only, ans, toHant,
+        only, ans, localOrigin: env.INTERCONTEXT_NETWORK === "off" ? env.SELF_ORIGIN : "", toHant,
       });
 
     }

@@ -43,6 +43,23 @@ async function web(store, key = crypto.randomUUID()) {
   return session;
 }
 
+test('a committed personal build binds a live browser once, and a revoked browser cannot attach another build', async () => {
+  const { store, storage } = fixture();
+  const a = await web(store), b = await web(store);
+  const target = { draftId: 'aaaaaaaaaaaaaaaa', handle: 'fixture' };
+  const bind = (s, t = target) => store.call('attachPersonalBuild', { contact: s.principal.contact, ...t });
+  const results = await Promise.all([bind(a), bind(b)]);
+  assert.equal(results.filter(r => r.ok).length, 1);
+  const winner = results[0].ok ? a : b, other = winner === a ? b : a;
+  assert.equal((await bind(winner)).ok, true);
+  assert.equal((await bind(other, { ...target, draftId: 'bbbbbbbbbbbbbbbb' })).ok, false);
+  assert.equal((await store.call('attachWebOwner', { token: other.token, handle: target.handle, proofId: target.draftId })).ok, false);
+  const row = await storage.get('identity:' + other.principal.id);
+  await storage.put('identity:' + row.id, { ...row, revoked: true });
+  assert.equal((await bind(other, { draftId: 'cccccccccccccccc', handle: 'new-fixture' })).error, 'revoked');
+  assert.equal(await storage.get('handle:new-fixture'), undefined);
+});
+
 test('bound browsers resolve the original onboarding receipt, including legacy index migration', async () => {
   const f = fixture(), original = await web(f.store), newcomer = await web(f.store);
   const draftId = '1234567890abcdef';

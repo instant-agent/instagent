@@ -51,7 +51,7 @@ export function createAskPerson({ askEndpoint, chatShape, shareRequest, finder, 
   // Ask a person: their own bot when they run one, else (or when it fails) the hosted agent. answered_by says which.
   async function askPerson(env, h, question, history = [], askerRole, onPara, opts = {}, meta = {}) {
     // an event's preset agent answers from the event's library (preset-agents.js), not from a profile
-    const off = presetAgentFor(h);
+    const off = env.INTERCONTEXT_NETWORK === "off" ? null : presetAgentFor(h);
     if (off) {
       const dir = await readDirectorySnapshot(env) || [];
       const people = dir.filter((e) => e.handle !== h && (!opts.reach || opts.reach[e.handle])).map((e) => ({ handle: e.handle, name: e.name }));
@@ -64,7 +64,7 @@ export function createAskPerson({ askEndpoint, chatShape, shareRequest, finder, 
     }
     // someone preset: the network answers about them from their public material (presets.js); nothing is noted in their
     // mailbox and their own service is not asked
-    if (await presetOf(env, h)) {
+    if (env.INTERCONTEXT_NETWORK !== "off" && await presetOf(env, h)) {
       const facts = await presetFacts(env, h, opts.lang ? /^zh/.test(opts.lang) : /[\u4e00-\u9fff]/.test(question));
       const r = await doStub(env.PERSON, h).ask(question, history, askerRole, onPara, { ...opts, preset: facts, logContext: traceContext() });
       return { ...r, answered_by: "network", preset: true };

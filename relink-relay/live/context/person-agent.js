@@ -165,11 +165,20 @@ export const createPersonAgent = ({
   async ingest(doc, remoteLogContext = undefined) {
     return withService("relink-relay", this.env, () => boundarySpan("rpc.ingest", {}, async () => {
     const pieces = doc.sources.flatMap((s) => chunkSource(s, doc.name));
-    const { sources, ...profile } = doc;
+    const { sources, standaloneDraft, standaloneConfirmed, ...profile } = doc;
     const storage = this.ctx.storage, sql = storage.sql;
     const incoming = new Set(sources.map((s) => String(s.id)));
     const markers = await storage.list({ prefix: "crawl:" });
+    let taken = false;
     const r = await commitMaterial(this, pieces, (kv) => {
+      if (this.env.INTERCONTEXT_NETWORK === "off" && standaloneDraft) {
+        if (kv.get("profile") && kv.get("owner:draft") !== standaloneDraft) {
+          taken = true;
+          return false;
+        }
+        kv.put("owner:draft", standaloneDraft);
+        if (standaloneConfirmed) kv.put("owner:confirmed", true);
+      }
       const previous = kv.get("profile")?.sourceIndex || [];
       const preserved = previous.filter((s) => s.origin === "prebuilt" && !incoming.has(String(s.id)) &&
         sql.exec("SELECT 1 FROM srctext WHERE source_id = ?", s.id).toArray().length &&
@@ -187,6 +196,7 @@ export const createPersonAgent = ({
       kv.delete("contacts:v1"); kv.put("profile", { ...profile, sourceIndex: [...sourceIndex, ...preserved] });
       for (const k of ["style:v2", "style:v3", "style:v4", "style:v5", "persona:v2", "digest:v1", "digest:v2"]) kv.delete(k);
     });
+    if (taken) return { ok: false, error: "handle_taken" };
     return r.ok ? { chunks: r.chunks, embedded: r.embedded } : r;
 
     }, remoteLogContext, "relink-relay"));
@@ -196,6 +206,15 @@ export const createPersonAgent = ({
   // A Join item comes with its own key (source_key, "<draft>:<item>"): text typed after the build has no url and is
   // taken by that key, and a retry of an item already held is counted as matched, not added twice (11-26, found in
   // PR #69 by sakuralFA: such text was dropped here while Join marked it done).
+  async confirmPersonalPage() {
+    const { kv } = this.ctx.storage;
+    if (!kv.get("profile") || !kv.get("owner:draft")) return false;
+    kv.put("owner:confirmed", true);
+    return true;
+  }
+  async personalPageActive() {
+    return this.ctx.storage.kv.get("owner:confirmed") === true;
+  }
   async addSources(sources) {
     const p = await this.profile();
     const idx = p.sourceIndex || [];
@@ -280,13 +299,14 @@ export const createPersonAgent = ({
     // an unconfirmed source stays unconfirmed through a refresh, until its owner answers (11-26, PRs #69/#70): without
     // its check the next catalogue showed it to every "all" grant
     const check = src.check || old?.check;
-    const entry = { id, label: src.label, url: doc.url, ...key ? { source_key: key } : {}, ...check ? { check: String(check).slice(0, 200) } : {} };
+    const entry = { id, label: src.label, url: doc.url, ...o.removed ? { removed: true } : {}, ...key ? { source_key: key } : {}, ...check ? { check: String(check).slice(0, 200) } : {} };
     // embedding down or short: what was searchable stays, with its whole text, rather than part of the new one
     written(await commitMaterial(this, pieces, (kv) => {
       if (old) this.ctx.storage.sql.exec("DELETE FROM chunks WHERE source_id = ?", id);
       this.keepText(id, src.text);
       const current = kv.get("profile"), index = current?.sourceIndex || [];
       if (!old && index.some((x) => x.id === id || (doc.url && x.url === doc.url))) throw httpError("sources changed during embedding", 409);
+      if (o.removed) this.ctx.storage.sql.exec("DELETE FROM share_ok WHERE key = ?", shareKeyOf(entry));
       kv.delete("contacts:v1"); kv.put("profile", { ...current, sourceIndex: old ? index.map((x) => x.id === id ? entry : x) : [...index, entry] });
       for (const k of ["style:v4", "style:v5", "persona:v2", "digest:v2"]) kv.delete(k);
     }));
@@ -302,7 +322,7 @@ export const createPersonAgent = ({
     const old = ((await this.profile()).sourceIndex || []).find((x) => x.url && norm(x.url) === want);
     if (!old) throw httpError("no such source", 404);
     const text = lang === "en" ? "(They removed this document.)" : "（本人删掉了这份资料。）";
-    const r = await this.replaceSource({ label: old.label, url: old.url, ...old.source_key ? { source_key: old.source_key } : {}, text }, { owner: true, id: old.id });
+    const r = await this.replaceSource({ label: old.label, url: old.url, ...old.source_key ? { source_key: old.source_key } : {}, text }, { owner: true, id: old.id, removed: true });
     return { id: r.id, removed: true };
   }
   // Add new items to a source without touching what is already there (old posts are still context).
@@ -387,7 +407,7 @@ export const createPersonAgent = ({
     const ctxBlock = hits.map((h) => `[${h.source_id}] ${h.project} (${h.url})\n${h.text}`).join("\n\n");
     const [voice, who, self] = await Promise.all([this.style(p.name), this.persona().catch(() => ({})), this.selfPrompt()]);
     const oldSys = legacySys(p, first, zhQ, {}, who, voice, void 0, ctxBlock);
-    const gh = [...new Set((p.sourceIndex || []).map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
+    const gh = limited ? [] : [...new Set((p.sourceIndex || []).map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
     const newSys = turnSystem(self.text, gh, "chat", {}, "", ctxBlock)(true);
     const run = (sysText) => llm(this.env, [{ role: "system", content: sysText }, { role: "user", content: question }], 1400, true).catch((e) => `ERROR ${e?.message || e}`);
     const [a, b] = await Promise.all([run(oldSys), this.ask(question, [], void 0, null, { scene: "chat" }).then((r) => r.answer, (e) => `ERROR ${e?.message || e}`)]);
@@ -608,6 +628,13 @@ export const createPersonAgent = ({
   async grantKeys(grant) {
     return materialGrantKeys(this.ctx.storage, grant, await this.heldSet(grant));
   }
+  async personalGrant(grant, asker) {
+    if (grant.self || grant.level === "all") return grant;
+    const profile = await this.profile(), oks = this.shareOks();
+    const approved = (profile.sourceIndex || []).filter((s) => !s.removed && !s.check && oks.get(shareKeyOf(s))?.has(asker)).map((s) => s.id);
+    if (!approved.length) return grant;
+    return { ...grant, level: "some", items: [...new Set([...(grant.items || []), ...approved])], asker };
+  }
   async retrieve(question, name, k = 8, context = "", grant = null) {
     return retrieveMaterial(this.env, this.ctx.storage, question, name, k, context, grant, await this.heldSet(grant), await this.contactHeld(grant));
   }
@@ -722,14 +749,29 @@ export const createPersonAgent = ({
     return true;
   }
   // every item with its mode and the requests waiting for its owner, for their /context page
+  setPersonalMaterialGrant(sourceId, handle, allow) {
+    const { kv, sql } = this.ctx.storage;
+    return this.ctx.storage.transactionSync(() => {
+      const profile = kv.get("profile");
+      const sources = profile?.sourceIndex || [];
+      const source = sources.find(s => s.id === sourceId);
+      if (!source || source.removed || source.check || !/^[a-z][a-z0-9-]{0,31}$/.test(handle) || profile.handle === handle || typeof allow !== "boolean") return { error: "invalid_grant" };
+      const key = shareKeyOf(source);
+      if (!key || sources.filter(s => shareKeyOf(s) === key).length !== 1) return { error: "ambiguous_source" };
+      if (allow) sql.exec("INSERT OR IGNORE INTO share_ok (key, asker, at) VALUES (?, ?, ?)", key, handle, new Date().toISOString());
+      else sql.exec("DELETE FROM share_ok WHERE key = ? AND asker = ?", key, handle);
+      return { ok: true, source_key: isFileSource(source) ? fileRef(source) : null };
+    });
+  }
+
   async shareList() {
     const p = await this.profile().catch(() => ({})), modes = this.shareModes(), oks = this.shareOks();
     const cat = new Map(((await this.ctx.storage.get("catalog:v2"))?.items || []).map((x) => [x.source_id, x]));
     const reqs = this.ctx.storage.sql.exec("SELECT id, key, asker, asker_name, question, at FROM share_req WHERE state = 'open' ORDER BY at DESC LIMIT 50").toArray();
     return { items: (p.sourceIndex || []).map((s) => {
       const key = shareKeyOf(s);
-      return { key, url: s.url || "", ...s.from ? { from: s.from } : {}, title: cat.get(s.id)?.title || s.label || "", kind: cat.get(s.id)?.kind || "", mode: modes.get(key) || defaultMode(s), ok: [...oks.get(key) || []] };
-    }).filter((x) => x.key).concat((await this.contactItems().catch(() => [])).map((c) => ({ key: c.key, url: "", title: c.value, kind: "contact", contact: c.kind, in: c.in, mode: modes.get(c.key) || contactDefault(c), ok: [...oks.get(c.key) || []], ...c.seed ? { seed: c.seed } : {} }))), requests: reqs.map((r) => ({ id: r.id, key: r.key, asker: r.asker, name: r.asker_name || "", question: r.question || "", at: r.at })) };
+      return { key, ...(this.env.INTERCONTEXT_NETWORK === "off" ? { source_id: s.id } : {}), url: s.url || "", ...s.from ? { from: s.from } : {}, title: cat.get(s.id)?.title || s.label || "", kind: cat.get(s.id)?.kind || "", mode: modes.get(key) || defaultMode(s), ok: [...oks.get(key) || []] };
+    }).filter((x) => x.key).concat((await this.contactItems().catch(() => [])).map((c) => ({ key: c.key, url: "", title: c.value, kind: "contact", contact: c.kind, in: c.in, mode: modes.get(c.key) || contactDefault(c), ok: [...oks.get(c.key) || []], ...c.seed ? { seed: c.seed } : {} }))), ...(this.env.INTERCONTEXT_NETWORK === "off" ? { grants: (p.sourceIndex || []).flatMap(s => [...(oks.get(shareKeyOf(s)) || [])].map(handle => ({ source_id: s.id, handle }))) } : {}), requests: reqs.map((r) => ({ id: r.id, key: r.key, asker: r.asker, name: r.asker_name || "", question: r.question || "", at: r.at })) };
   }
   // their own choice for items, by address: {key: "agent" | "ask"}; an address they do not hold is refused
   async setShare(map) {
@@ -875,11 +917,16 @@ export const createPersonAgent = ({
   async visitDownloads(grant) { return downloadsOf(await this.visitOpen(grant)); }
   async fileAllowed(sourceKey, asker, grant = null) {
     const s = ((await this.profile()).sourceIndex || []).find((x) => isFileSource(x) && fileRef(x) === sourceKey);
-    if (!s || !isFileSource(s)) return { ok: false };
+    if (!s || s.removed || !isFileSource(s)) return { ok: false };
     const p = await this.profile();
     if (asker && asker === p.handle) return { ok: true, name: fileName(s) };
     // a visitor's link: open only while their page still opens that file to visitors
     if (asker === VISIT_ASKER) return (await this.visitOpen(grant)).some((x) => x === s || fileRef(x) === sourceKey) ? { ok: true, name: fileName(s) } : { ok: false, held: true };
+    if (this.env.INTERCONTEXT_NETWORK === "off") {
+      if (!grant) return { ok: false, held: true };
+      const allowed = await this.grantKeys(await this.personalGrant(grant, asker));
+      if (allowed && !allowed.has(`${s.id}|${s.url || ""}`)) return { ok: false, held: true };
+    }
     const held = heldFor([s], this.shareModes(), this.shareOks(), asker || null);
     return held.size ? { ok: false, held: true } : { ok: true, name: fileName(s) };
   }
@@ -1013,7 +1060,8 @@ ${h.text}`)].join("\n\n");
     const first = p.name.split(" ")[0];
     // assembled for this turn: the bot's own persona card (who it is, how it talks), the network's rules for the
     // material, the tools, then this turn's inputs (scene, photo, asker, channel, the conversation, other people, CONTEXT)
-    const self = await this.selfPrompt(false, p.kind === "archive" ? opts.reach || null : null);
+    const limited = this.env.INTERCONTEXT_NETWORK === "off" && !isSelf && grant?.level !== "all";
+    const self = limited ? { text: `You are the personal agent of ${p.name}. Answer only from the material available in CONTEXT.` } : await this.selfPrompt(false, p.kind === "archive" ? opts.reach || null : null);
     // preset (presetsAll): the network tells the asker about this person; the CONTEXT is what was gathered in public
     if (opts.preset) self.text = presetSelf(p, opts.preset);
     const gh = [...new Set((p.sourceIndex || []).map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
@@ -1021,12 +1069,12 @@ ${h.text}`)].join("\n\n");
     const agendaCtx = !solo && p.kind === "archive" && p.event ? await agendaBlock(this.env, p.event, [question, recent].filter(Boolean).join("\n"), opts.reach || null, (String(askerRole || "").match(/\(@([\w-]+)\)/) || [])[1] || null).catch((e) => (projectLog.error("agenda", 887, e), "")) : "";
     // contacts given from outside their pages (an invitation's, §4.5): the confirmed ones this asker may have, for the
     // owner every one with what is still unconfirmed; what their pages spell out reaches the answer through the material
-    const given = solo || grant?.level === "summary" ? [] : (isSelf ? await this.contactItems().catch(() => []) : contacts).filter((c) => c.seed && !c.material && (isSelf || !heldC.has(c.key)));
+    const given = limited || solo || grant?.level === "summary" ? [] : (isSelf ? await this.contactItems().catch(() => []) : contacts).filter((c) => c.seed && !c.material && (isSelf || !heldC.has(c.key)));
     const givenBlock = given.length ? `[contact] ${p.name}'s contact details on file, not from their pages${isSelf ? " (a candidate is one they have not confirmed as theirs yet)" : ""}:\n${given.map((c) => `- ${c.kind}: ${c.value}${isSelf && c.seed.status !== "confirmed" ? " (candidate)" : ""}`).join("\n")}` : "";
     const ctxAll = givenBlock ? `${ctxBlock}${ctxBlock ? "\n\n" : ""}${givenBlock}` : ctxBlock;
     // their uploaded files this asker may be handed now (file-share.js): what is held for the owner's yes, or held by their
     // agent for this question, is not offered; a public summary offers none
-    const fileHeld = new Set([...heldNow, ...(p.sourceIndex || []).filter((s0) => holdKeys.has(`${s0.id}|${s0.url || ""}`)).map((s0) => String(s0.id))]);
+    const fileHeld = new Set([...heldNow, ...(p.sourceIndex || []).filter((s0) => (allowU && !allowU.has(`${s0.id}|${s0.url || ""}`)) || holdKeys.has(`${s0.id}|${s0.url || ""}`)).map((s0) => String(s0.id))]);
     const offered = solo || grant?.level === "summary" ? [] : filesOffered(p.sourceIndex, fileHeld, citationFor);
     const fileLink = offered.length ? async (cid) => { const f = offered.find((x) => String(x.cid).toUpperCase() === cid); if (!f) return null; const url = await fileUrl(this.env, { handle: p.handle, source_key: f.source_key, asker: isSelf ? p.handle : grant?.asker || "" }); return url ? { cid: f.cid, name: f.name, url } : null; } : null;
     const sysFor0 = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), okd.size ? "Part of your material you held back earlier you have since said yes to giving this person: it is in CONTEXT now, so give it to them plainly (if you told them you would check, say you did and you agreed)." : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", agendaCtx ? `${agendaCtx}\n\n${ctxAll}` : ctxAll);

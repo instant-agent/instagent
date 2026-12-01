@@ -12,7 +12,7 @@ const LINK_TTL = 3 * DAY;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PROVIDERS = new Set(["web", "feishu", "wecom", "wxkf", "dingtalk", "imessage", "whatsapp"]);
 const HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
-const OPS = new Set(["attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
+const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const randomHex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -210,24 +210,41 @@ export class IdentityStore {
       if (HANDLE.test(String(handle || "")) && (await tx.get(`handle:${handle}`))?.retired) return fail("bot_retired");
       const identity = await this.sessionActor(tx, tokenHash);
       if (!identity) return fail("session_required");
-      if (identity.revoked) return fail("revoked");
-      // A legacy draft token is a one-time bootstrap credential, not a permanent
-      // recovery mechanism. Keep this receipt without an expiry so a new browser
-      // cannot replay an old draft after its original binding was revoked.
-      const proof = await tx.get(`proof:${proofId}`);
-      if (proof) {
-        if (proof.identityId !== identity.id) return fail("proof_used");
-        if (proof.handle !== handle || identity.handle !== handle) return fail("binding_conflict");
-        return { ok: true, principal: publicIdentity(identity) };
-      }
-      const result = await this.bind(tx, identity, handle);
-      if (result.ok) {
-        await tx.put(`proof:${proofId}`, { handle, identityId: identity.id });
-        await tx.put(`onboarding:${handle}`, { draftId: proofId, userId: result.principal.userId });
-        await this.audit(tx, "restore", identity.id, identity.id, handle);
-      }
-      return result;
+      return this.attachDraft(tx, identity, handle, proofId);
     });
+  }
+
+  async attachPersonalBuild({ contact, handle, draftId }) {
+    if (!HANDLE.test(handle || "") || !/^web-s[0-9a-f]{12}$/.test(contact || "") || !/^[a-f0-9]{16}$/.test(draftId || "")) return fail("invalid_proof");
+    return this.storage.transaction(async (tx) => {
+      const id = await tx.get(`contact:${contact}`);
+      const identity = id && await tx.get(`identity:${id}`);
+      if (!identity || identity.provider !== "web" || identity.contact !== contact || identity.expiresAt <= this.now()) return fail("session_required");
+      const existing = await tx.get(`handle:${handle}`);
+      if (existing?.retired) return fail("bot_retired");
+      if (existing?.userId && existing.userId !== identity.userId) return fail("binding_conflict");
+      return this.attachDraft(tx, identity, handle, draftId);
+    });
+  }
+
+  async attachDraft(tx, identity, handle, proofId) {
+    if (identity.revoked) return fail("revoked");
+    // A legacy draft token is a one-time bootstrap credential, not a permanent
+    // recovery mechanism. Keep this receipt without an expiry so a new browser
+    // cannot replay an old draft after its original binding was revoked.
+    const proof = await tx.get(`proof:${proofId}`);
+    if (proof) {
+      if (proof.identityId !== identity.id) return fail("proof_used");
+      if (proof.handle !== handle || identity.handle !== handle) return fail("binding_conflict");
+      return { ok: true, principal: publicIdentity(identity) };
+    }
+    const result = await this.bind(tx, identity, handle);
+    if (result.ok) {
+      await tx.put(`proof:${proofId}`, { handle, identityId: identity.id });
+      await tx.put(`onboarding:${handle}`, { draftId: proofId, userId: result.principal.userId });
+      await this.audit(tx, "restore", identity.id, identity.id, handle);
+    }
+    return result;
   }
 
   // a one-time owner link from the person's own chat (11-30, the user: "想设置下我" got a bare <h>.neu.rip/context that

@@ -165,6 +165,7 @@ export function defaultLook(handle) {
 // nothing of a prebuilt person is shown to anyone (the invitee rule, 11-30 review: not even that the address has a
 // person): no scene fields, no page, no visit; neu.rip keeps the door it shows today
 export async function activeOf(env, h) {
+  if (env.INTERCONTEXT_NETWORK === "off") return env.PERSON.get(env.PERSON.idFromName(h)).personalPageActive();
   const db = env.PEOPLE_DB;
   if (!db) return false;
   return Boolean((await db.prepare("SELECT active FROM people_status WHERE handle = ?").bind(h).first())?.active);

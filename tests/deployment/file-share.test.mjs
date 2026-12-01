@@ -81,7 +81,7 @@ test('opening a link reads the item setting again: "agent" opens, "ask" only for
 test('the routes: the relay serves /f/<token>, neu.rip passes /f/ to production and /fs/ to the test relay, Join gives the bytes of a file of that handle', () => {
   const pub = fs.readFileSync(new URL('../../relink-relay/live/public-http-routes.js', import.meta.url), 'utf8');
   assert.match(pub, /id: 'file\.get', path: '\/f\/:token'/);
-  assert.match(pub, /fileAllowed\(t\.source_key, t\.asker, vg\)/);
+  assert.match(pub, /fileAllowed\(t\.source_key, t\.asker, grant\)/);
   const nr = fs.readFileSync(new URL('../../relink-onepager/neurips-site/worker.js', import.meta.url), 'utf8');
   assert.match(nr, /\(st \? env\.STAGING : env\.RELAY\)\.fetch\(new Request\(`https:\/\/\$\{st \? STAGING_HOST : RELAY_HOST\}\/f\/\$\{fl\[2\]\}`/);
   const join = fs.readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');

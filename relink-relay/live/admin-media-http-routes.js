@@ -83,7 +83,7 @@ export const routes = [
       const d = { handle: b.handle || "", question: String(b.question || "").slice(0, 600), model: b.model || "", accent: b.accent || "", cards: (b.cards || []).slice(0, 3).map((c) => ({ point: String(c.point || ""), html: String(c.html || "") })), figs: figs.map((f, i) => ({ id: String(f.id), n: i, caption: String(f.caption || "").slice(0, 300) })), at: (/* @__PURE__ */ new Date()).toISOString() };
       for (let i = 0; i < figs.length; i++) await env.RL.put(`deckfig:${id}:${i}`, Uint8Array.from(atob(figs[i].data), (c) => c.charCodeAt(0)), { expirationTtl: 90 * 86400 });
       await env.RL.put(`deck:${id}`, JSON.stringify(d), { expirationTtl: 90 * 86400 });
-      return json({ id, url: `https://aie.and.bot/d/${id}` });
+      return json({ id, url: `${env.INTERCONTEXT_NETWORK === "off" ? env.SELF_ORIGIN : "https://aie.and.bot"}/d/${id}` });
 
     }
   },
@@ -100,7 +100,7 @@ export const routes = [
         const d = await env.RL.get(`deck:${dip[1]}`, "json");
         if (d) await env.RL.put(`deck:${dip[1]}`, JSON.stringify({ ...d, og: true }), { expirationTtl: 90 * 86400 });
       }
-      return json({ ok: true, url: `https://aie.and.bot/d/${dip[1]}/${dip[2]}.png` });
+      return json({ ok: true, url: `${env.INTERCONTEXT_NETWORK === "off" ? env.SELF_ORIGIN : "https://aie.and.bot"}/d/${dip[1]}/${dip[2]}.png` });
 
     }
   },

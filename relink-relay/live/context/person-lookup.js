@@ -11,7 +11,7 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
   const pm = t.match(/^person:\s*@?([^|]+?)\s*(?:\|\s*(.+))?$/i);
   if (pm) {
     // a visitor on the person's own page (scene "visit", 11-30) is told about this person only: never another member
-    if (gate?.solo) return null;
+    if (gate?.solo || agent.env.INTERCONTEXT_NETWORK === "off") return null;
     // another member of the network: their own material, searched with the same retrieval as their own bot's,
     // for what agent bot asked (else the question)
     const pool = await agent.env.RL.get("dir", "json") || [];

@@ -30,6 +30,9 @@ export function invalidateNodeState() {
 }
 
 export async function nodeState(env, fresh = false) {
+  if (env.INTERCONTEXT_NETWORK === "off") {
+    return { ids: [], desc: {}, members: {}, layers: {}, policies: await env.RL.get("policies", "json") || {} };
+  }
   if (!fresh && nodeCache.v && Date.now() - nodeCache.at < 3e4) return nodeCache.v;
   const ids = await env.RL.get("nodes", "json") || [NODE_DEFAULT];
   const rows = await Promise.all(ids.map((id) => Promise.all([env.RL.get(`node:${id}`, "json"), env.RL.get(`node:${id}:members`, "json"), env.RL.get(`node:${id}:layers`, "json")])));

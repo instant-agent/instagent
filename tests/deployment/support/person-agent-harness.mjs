@@ -42,7 +42,7 @@ export async function agent(t, { deps, env, Agent } = {}) {
     } },
     transactionSync(fn) {
       db.exec('BEGIN');
-      try { fn(); db.exec('COMMIT'); } catch (e) { db.exec('ROLLBACK'); throw e; }
+      try { const value = fn(); db.exec('COMMIT'); return value; } catch (e) { db.exec('ROLLBACK'); throw e; }
     },
   };
   let ready;

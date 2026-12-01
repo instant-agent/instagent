@@ -39,7 +39,8 @@ class PersonAgent extends RelayPersonAgent {
 
 class ContactThread extends RelayContactThread {
   constructor(ctx, env) {
-    super(ctx, ctx.id.name?.startsWith('wxkf-pull|') ? { ...env, CONTACT: contactProbe } : env);
+    if (env.INTERCONTEXT_NETWORK === 'off') super(ctx, { ...env, CONTACT: env.CONTACT_REAL, PERSON: env.PERSON_REAL });
+    else super(ctx, ctx.id.name?.startsWith('wxkf-pull|') ? { ...env, CONTACT: contactProbe } : env);
   }
 
   failNextConnectionLineState() { this.failLineState = true; }
@@ -115,6 +116,13 @@ const contactProbe = {
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === '/__test/email' && request.method === 'POST') {
+      const raw = await request.text();
+      let reply = '';
+      await relay.email({ raw, from: 'sender@example.invalid', to: 'bot@example.invalid',
+        async reply(message) { reply = message.to; } }, { ...env, CONTACT: env.CONTACT_REAL }, {});
+      return Response.json({ reply });
+    }
     if (path === '/__test/probes') return Response.json({ queued, turns, queueEntries, joins, personOps });
     if (path === '/__test/person-fixture' && request.method === 'POST') {
       const { handle, snapshot } = await request.json();

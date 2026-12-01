@@ -90,6 +90,21 @@ export async function personalKey(input) {
   if (body.tooLarge) return json(tooLargeRpc(), 413);
   const rpc = body.value;
   const deny = (code, message, status) => json({ jsonrpc: "2.0", id: rpc?.id ?? null, error: { code, message } }, status);
+  if (env.INTERCONTEXT_NETWORK === "off") {
+    if (!/^mk_[a-f0-9]{24}$/.test(key)) return deny(-32001, "A personal connector key is required.", 401);
+    try {
+      const rec = await env.RL.get(`mcpkey:${key}`, "json");
+      if (!rec?.contact || !rec.handle || await d.personOf(env, rec.contact) !== rec.handle) return deny(-32001, "Unknown connector owner.", 401);
+      if (!await hourly(env, `a2a:${key}`, 60)) return deny(-32002, "rate limited", 429);
+      const scope = await nodeState(env);
+      const g = grantFor(scope, ah, { self: rec.handle, events: [], follows: [] });
+      const grant = await doStub(env.PERSON, ah).personalGrant(grantWire(g), rec.handle);
+      if (grant.level === "none") return deny(-32003, "The owner has not shared this agent with the caller.", 403);
+      return { rpc, grant, caller: { contact: rec.contact, key } };
+    } catch {
+      return deny(-32000, "Permission check unavailable.", 503);
+    }
+  }
   if (!/^mk_[a-f0-9]{24}$/.test(key) || !await env.RL.get(`mcpkey:${key}`)) return deny(-32001, "Authorization: Bearer <key> required. Get a key at https://relay.and.bot/mcp-key", 401);
   if (!await hourly(env, `a2a:${key}`, 60)) return deny(-32002, "rate limited: 60 calls an hour per key", 429);
   // the key is a contact like any other (11-21, the user: "这个不行的，任何人进入，如果没有从特邀token进入，就必须去进行相关的

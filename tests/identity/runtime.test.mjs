@@ -186,6 +186,53 @@ async function fixture(t, { bindings = {}, modelAnswer, roomViews = {} } = {}) {
   };
 }
 
+test('standalone channel callbacks reach isolated personal conversations and reply through local provider doubles', async t => {
+  const secret = 'local-robot-secret';
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off', HARNESS: 'on', OPENROUTER_API_KEY: 'fixture-key',
+    DINGTALK_APP_KEY: 'local-app', DINGTALK_APP_SECRET: secret, TEXT_MODEL: 'fixture/router', SELF_ORIGIN: origin },
+    modelAnswer(messages) {
+      const tag = messages.at(-1)?.content?.match(/NEWEST MESSAGE: (channel-fixture-\w+)/)?.[1];
+      return JSON.stringify({ say: tag ? 'reply-' + tag : '', calls: [], lang: 'en' });
+    },
+  });
+  const real = { 'x-test-real-contact': '1' };
+  const markers = new Map();
+  for (const [channel, recipient] of [['imessage', '+12025550161'], ['whatsapp', '+12025550162']]) {
+    const text = 'channel-fixture-' + channel;
+    assert.equal((await f.http('/__test/relay/loop', { method: 'POST', headers: { ...real, 'x-bridge-secret': 'runtime-loop-verification' },
+      body: { event: 'message_inbound', webhook_id: crypto.randomUUID(), contact: recipient, channel, text } })).status, 200);
+    markers.set(channel, await f.getKV('loop:' + channel + ':' + recipient));
+  }
+  assert.equal((await f.http('/__test/relay/feishu', { method: 'POST', headers: real, body: feishuMessage('p2p', 'channel-fixture-feishu') })).status, 200);
+  markers.set('feishu', await f.getKV('feishu:runtime-feishu-user'));
+  const timestamp = String(Date.now());
+  assert.equal((await f.http('/__test/relay/dingtalk', { method: 'POST', headers: { ...real, timestamp, sign: createHmac('sha256', secret).update(timestamp + '\n' + secret).digest('base64') },
+    body: { msgId: 'personal-test', msgtype: 'text', robotCode: 'local-app', conversationType: '1', conversationId: 'fixture-chat', senderStaffId: 'fixture-member', senderCorpId: 'fixture-corp', text: { content: 'channel-fixture-dingtalk' } } })).status, 200);
+  markers.set('dingtalk', await f.getKV('dingtalk:fixture-member'));
+  f.setWxkfMessages([{ msgid: 'fixture-wxkf', origin: 3, send_time: Math.floor(Date.now() / 1000), open_kfid: 'runtime-kf', external_userid: 'runtime-wx-user', msgtype: 'text', text: { content: 'channel-fixture-wxkf' } }]);
+  const cb = wxkfCallback();
+  assert.equal((await f.http(cb.path, { method: 'POST', raw: true, headers: { ...real, 'content-type': 'application/xml' }, body: cb.body })).status, 200);
+  markers.set('wxkf', await f.getKV('wxkf:runtime-wx-user'));
+  const mail = await f.http('/__test/email', { method: 'POST', raw: true, body: 'Subject: personal fixture\r\n\r\nchannel-fixture-email' });
+  const { reply } = await mail.json();
+  assert.equal(reply, 'sender@example.invalid');
+  markers.set('email', await f.getKV('email:sender@example.invalid'));
+  assert.ok([...markers.values()].every(Boolean), JSON.stringify([...markers.keys()].filter(k => !markers.get(k))));
+  assert.equal(new Set(markers.values()).size, markers.size);
+  for (const [channel, contact] of markers) {
+    if (channel !== 'email') {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        if (f.outgoing.some(r => new URL(r.url).hostname !== 'openrouter.ai' && r.body.includes('reply-channel-fixture-' + channel))) break;
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      assert.ok(f.outgoing.some(r => new URL(r.url).hostname !== 'openrouter.ai' && r.body.includes('reply-channel-fixture-' + channel)), channel + ' provider received its own reply');
+    }
+    const transcript = await f.thread(contact + '|enam', 'fullTurns');
+    assert.ok(transcript.some(row => row.speaker !== 'user' && row.text.includes('reply-channel-fixture-' + channel)), channel + ' persisted reply');
+    assert.deepEqual(await f.thread(contact + '|enam', 'nodesOf'), []);
+  }
+});
+
 const identity = (name) => ({
   id: `feishu:runtime-app:${name}`, provider: 'feishu',
   contact: `web-f${name}`, label: `飞书 ${name}`,

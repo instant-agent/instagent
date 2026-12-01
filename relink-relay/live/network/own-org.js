@@ -19,10 +19,12 @@ export function sameOrg(a, b) {
 }
 
 export async function noOrgSet(env) {
+  if (env.INTERCONTEXT_NETWORK === "off") return {};
   const x = await env.RL.get(NOORG_KEY, "json").catch(() => null);
   return x && typeof x === "object" ? x : {};
 }
 export async function setNoOrg(env, handle, on, words = "") {
+  if (env.INTERCONTEXT_NETWORK === "off") return false;
   const h = String(handle || "").toLowerCase();
   if (!h) return false;
   const cur = await noOrgSet(env);

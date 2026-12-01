@@ -330,6 +330,11 @@ async function between(db, a, b) {
 // overloaded the library's D1, which production shares), and a D1 "overloaded" is tried once more after a short wait
 const PROG_CACHE = new Map(), PROG_TTL = 5 * 6e4;
 export async function programme(env, node, a = {}, now = Date.now()) {
+  if (env.INTERCONTEXT_NETWORK === "off") {
+    if (Object.keys(a).some(key => !["q", "id", "venue", "day", "kind", "topic", "at"].includes(key))) return { info: "Only public sessions and papers can be queried here." };
+    if (!env.PC_NEURIPS) return { info: "No local public programme has been configured." };
+    return programmeRun(env, "neurips-2026", a, now, { degraded: false });
+  }
   const key = `${node}|${Math.floor(now / PROG_TTL)}|${JSON.stringify(a)}`, hit = PROG_CACHE.get(key);
   if (hit) return hit;
   const status = { degraded: false };
