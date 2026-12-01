@@ -29,6 +29,14 @@ async function getBrowser(env) {
 
 export class Render extends WorkerEntrypoint {
   constructor(ctx, env) { super(ctx, observeEnv(env)); }
+  #destination(requested) {
+    if (this.env.INTERCONTEXT_NETWORK === "off") {
+      if (!this.env.PUBLIC_ORIGIN) throw new Error("card_origin_not_configured");
+      return { base: new URL(this.env.PUBLIC_ORIGIN).origin, returnBytes: !!requested };
+    }
+    const accepted = /^https:\/\/relink-relay-[a-z0-9-]+\.luckily-app\.workers\.dev$/.test(requested || "");
+    return { base: accepted ? requested : "https://instagent.network", returnBytes: accepted };
+  }
 
   async ping(remoteLogContext = undefined) {
     return withService("card-render", this.env, () => boundarySpan("rpc.ping", {}, async () => {
@@ -54,7 +62,8 @@ export class Render extends WorkerEntrypoint {
   async cards(id, scale, o = {}, remoteLogContext = undefined) {
     return withService("card-render", this.env, () => boundarySpan("rpc.cards", {}, async () => {
     if (!/^[a-f0-9]{10,24}$/.test(id)) throw new Error("bad id");
-    const origin = /^https:\/\/relink-relay-[a-z0-9-]+\.luckily-app\.workers\.dev$/.test(o.origin || "") ? o.origin : "";
+    const destination = this.#destination(o.origin);
+    const origin = destination.returnBytes ? destination.base : "";
     const d = origin ? null : await this.env.RL.get(`deck:${id}`, "json");
     const n = origin ? Math.min(8, Math.max(0, +o.n || 0)) : d?.cards?.length || 0;
     if (!n) throw new Error("no deck");
@@ -67,7 +76,7 @@ export class Render extends WorkerEntrypoint {
       const page = await browser.newPage();
       try {
         await page.setViewport({ width: 432, height: 900, deviceScaleFactor: 3, isMobile: true });
-        await page.goto(`${origin || "https://instagent.network"}/d/${id}?render=1&card=${i}`, { waitUntil: "load", timeout: 45e3 });
+        await page.goto(`${destination.base}/d/${id}?render=1&card=${i}`, { waitUntil: "load", timeout: 45e3 });
         t.push(Date.now());
         await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))); });
         t.push(Date.now());
@@ -80,7 +89,7 @@ export class Render extends WorkerEntrypoint {
         if (!origin) await this.env.RL.put(`deckimg:${id}:c${i}:jpg`, buf, { expirationTtl: 90 * 86400 });
         t.push(Date.now());
         // as base64 under its own name: "bytes" below is the size, and it overwrote the picture (stored as "147267")
-        return { ...origin ? { b64: Buffer.from(buf).toString("base64") } : {}, url: `${origin || "https://instagent.network"}/d/${id}/c${i}.jpg`, h: Math.round(box.height), bytes: buf.byteLength, overflow, ms: { load: t[1] - t[0], fonts_imgs: t[2] - t[1], shot: t[3] - t[2], store: t[4] - t[3] } };
+        return { ...origin ? { b64: Buffer.from(buf).toString("base64") } : {}, url: `${destination.base}/d/${id}/c${i}.jpg`, h: Math.round(box.height), bytes: buf.byteLength, overflow, ms: { load: t[1] - t[0], fonts_imgs: t[2] - t[1], shot: t[3] - t[2], store: t[4] - t[3] } };
       } finally { await page.close().catch(() => {}); }
     };
     try {
@@ -102,7 +111,8 @@ export class Render extends WorkerEntrypoint {
   async sheet(id, scale = 2, o = {}, remoteLogContext = undefined) {
     return withService("card-render", this.env, () => boundarySpan("rpc.sheet", {}, async () => {
     if (!/^[a-f0-9]{10,24}$/.test(id)) throw new Error("bad id");
-    const origin = /^https:\/\/relink-relay-[a-z0-9-]+\.luckily-app\.workers\.dev$/.test(o.origin || "") ? o.origin : "";
+    const destination = this.#destination(o.origin);
+    const origin = destination.returnBytes ? destination.base : "";
     const from = Math.max(0, Math.min(40, +o.from || 0)), key = `deckimg:${id}:sheet${from}:jpg`;
     const browser = await getBrowser(this.env), t0 = Date.now();
     let page;
@@ -110,7 +120,7 @@ export class Render extends WorkerEntrypoint {
       page = await browser.newPage();
       await page.setViewport({ width: 836, height: 1700, deviceScaleFactor: Math.min(3, Math.max(1, +scale || 2)) });
       const foot = String(o.foot || "").slice(0, 160);
-      await page.goto(`${origin || "https://instagent.network"}/d/${id}?render=1&sheet=${from}${foot ? `&foot=${encodeURIComponent(foot)}` : ""}`, { waitUntil: "load", timeout: 45e3 });
+      await page.goto(`${destination.base}/d/${id}?render=1&sheet=${from}${foot ? `&foot=${encodeURIComponent(foot)}` : ""}`, { waitUntil: "load", timeout: 45e3 });
       await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))); });
       const el = await page.$(".deck"), box = await el.boundingBox();
       const buf = await page.screenshot({ type: "jpeg", quality: 86, clip: { x: box.x, y: box.y, width: box.width, height: box.height } });

@@ -21,10 +21,17 @@ async function call(env, path, { method = "GET", body, fetcher = fetch } = {}) {
 }
 
 // a Connect Link for one provider → {url, account}
+export function authConfig(env, provider) {
+  if (env.INTERCONTEXT_NETWORK === "off") return env[`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`] || "";
+  return TOOLKITS[provider]?.auth || "";
+}
+
 export async function link(env, userId, provider, callbackUrl, fetcher) {
   const t = TOOLKITS[provider];
   if (!t) throw new Error(`unknown provider ${provider}`);
-  const s = await call(env, "/tool_router/session", { method: "POST", fetcher, body: { user_id: userId, toolkits: { enable: [t.toolkit] }, auth_configs: { [t.toolkit]: t.auth }, manage_connections: { enable: true, callback_url: callbackUrl } } });
+  const config = authConfig(env, provider);
+  if (!config) throw new Error(`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG not set`);
+  const s = await call(env, "/tool_router/session", { method: "POST", fetcher, body: { user_id: userId, toolkits: { enable: [t.toolkit] }, auth_configs: { [t.toolkit]: config }, manage_connections: { enable: true, callback_url: callbackUrl } } });
   const l = await call(env, `/tool_router/session/${s.session_id}/link`, { method: "POST", fetcher, body: { toolkit: t.toolkit, callback_url: callbackUrl } });
   return { url: l.redirect_url, account: l.connected_account_id };
 }

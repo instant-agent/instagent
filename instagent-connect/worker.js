@@ -18,6 +18,7 @@ import { seal } from "./crypto.js";
 import { origin, vault, readCode, readFeed } from "./access.js";
 import { tellRelay } from "./relay-notifications.js";
 import { Connect } from "./connect-service.js";
+import { authConfig } from "./composio.js";
 
 export { Connect };
 export { Vault } from "./vault.js";
@@ -43,7 +44,9 @@ export default observeWorker("instagent-connect", {
     const p = u.pathname;
     try {
       if (p === "/oauth/client/luma.json") return Response.json(luma.clientMetadata(origin(env)), { headers: { "cache-control": "public, max-age=300" } });
-      if (p === "/") return Response.redirect("https://instagent.network/", 302);
+      if (p === "/") return env.INTERCONTEXT_NETWORK === "off" && !env.PUBLIC_ORIGIN
+        ? new Response("Calendar connection links open from your personal bot.")
+        : Response.redirect(env.INTERCONTEXT_NETWORK === "off" ? env.PUBLIC_ORIGIN : "https://instagent.network/", 302);
       // local runs only: DEV_KEY exists in .dev.vars, never as a production secret
       if (p === "/dev/rpc" && env.DEV_KEY && req.headers.get("x-dev-key") === env.DEV_KEY) {
         const { method, args } = await req.json();
@@ -55,14 +58,14 @@ export default observeWorker("instagent-connect", {
       if (p.startsWith("/c/")) {
         const code = p.slice(3).split("/")[0];
         const c = await readCode(env, code);
-        if (!c) return page("链接过期了", "<p>这个连接链接已经过期，回到聊天里再要一个就行。</p><p class=en>This link has expired. Ask in the chat for a new one.</p>" + backHtml("zh", safeBack(u.searchParams.get("back"), !!env.DEV_KEY)), 410);
+        const back = safeBack(u.searchParams.get("back"), !!env.DEV_KEY, env.INTERCONTEXT_NETWORK === "off" ? env.PUBLIC_ORIGIN || "" : null);
+        if (!c) return page("链接过期了", "<p>这个连接链接已经过期，回到聊天里再要一个就行。</p><p class=en>This link has expired. Ask in the chat for a new one.</p>" + backHtml("zh", back), 410);
         // the page that sent them asks for them back (?back=): kept with the code, so every step after this one knows it
-        const back = safeBack(u.searchParams.get("back"), !!env.DEV_KEY);
         if (back && c.b !== back && /^[a-z0-9]{12}$/.test(code)) { c.b = back; await vault(env, `code:${code}`).codePut(c); }
         const v = vault(env, c.o);
         // "calendar" (ics) is the choice page: one tap to sign in to Google / Outlook / Luma / Gmail from the same code,
         // a pasted link for iCloud and the rest
-        const oauth = ["luma", ...(env.COMPOSIO_API_KEY ? ["google", "outlook", "gmail"] : [])];
+        const oauth = ["luma", ...(env.COMPOSIO_API_KEY ? ["google", "outlook", "gmail"].filter(provider => authConfig(env, provider)) : [])];
         const sub = p.slice(3).split("/")[1];
         if (c.p === "ics" && sub) {
           if (!oauth.includes(sub)) return new Response("not found", { status: 404 });

@@ -595,6 +595,7 @@ export class Vault extends DurableObject {
 
   async mailAddress(owner, rotate = false, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.mailAddress", {}, async () => {
+    if (this.env.INTERCONTEXT_NETWORK === "off" && !this.env.MAIL_DOMAIN) return { error: "mail_forwarding_not_configured" };
     await this.meta(owner);
     let m = await this.s.get("mailin");
     if (m && rotate) { await this.env.VAULT.get(this.env.VAULT.idFromName(`mail:${m.t}`)).point(null).catch(() => {}); m = null; }

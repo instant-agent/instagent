@@ -93,7 +93,8 @@ async function handle(env: Env, contact: string, text: string) {
 
 // api.and.bot/ask streams SSE lines: `data: {"text": "..."}` … `data: [DONE]`
 async function ask(env: Env, messages: Msg[]): Promise<string> {
-  const res = await fetch(env.ASK_URL || "https://api.and.bot/ask", {
+  if (!env.ASK_URL) throw new Error("Configure ASK_URL for your own Bio service");
+  const res = await fetch(env.ASK_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ messages: messages.filter((m) => m.role !== "system"), mode: "imsg", max_tokens: 700 }),

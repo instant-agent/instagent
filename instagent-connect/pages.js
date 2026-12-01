@@ -76,9 +76,10 @@ const NAMES = { calendar: ["日历", "Calendar"], luma: ["Luma", "Luma"], google
 
 // where the page that sent someone here wants them back (11-30, the user: "谷歌连接成功后，当前无法返回页面"): neu.rip's own
 // addresses only, so this service never sends anyone to a place it was merely told; a local run also takes its own machine
-export function safeBack(raw, local = false) {
+export function safeBack(raw, local = false, personalOrigin = null) {
   try {
     const u = new URL(String(raw || ""));
+    if (personalOrigin !== null) return personalOrigin && u.origin === new URL(personalOrigin).origin ? u.toString() : "";
     if (u.protocol === "https:" && (u.hostname === "neu.rip" || u.hostname.endsWith(".neu.rip"))) return u.toString();
     if (local && u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost")) return u.toString();
   } catch { /* not an address */ }

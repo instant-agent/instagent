@@ -5,6 +5,7 @@ import { propose, cityTz } from "./agenda.js";
 import { token } from "./crypto.js";
 import { slugOf } from "./luma.js";
 import { vault, origin, mintCode, CODE_TTL } from "./access.js";
+import { authConfig } from "./composio.js";
 
 const PROVIDERS = ["ics", "luma", "google", "gmail", "outlook", "calendly", "calcom", "eventbrite", "zoom", "googlemeet", "notion", "github", "googledrive", "googledocs", "youtube", "linkedin", "hubspot"];
 const ASKS_A_DAY = 20;
@@ -19,6 +20,7 @@ export class Connect extends WorkerEntrypoint {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.link", {}, async () => {
     if (!PROVIDERS.includes(provider)) return { error: `provider: ${PROVIDERS.join("|")}` };
     if (provider !== "ics" && provider !== "luma" && !this.env.COMPOSIO_API_KEY) return { error: "not available yet" };
+    if (provider !== "ics" && provider !== "luma" && !authConfig(this.env, provider)) return { error: `COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG not set` };
     return { url: `${origin(this.env)}/c/${await mintCode(this.env, owner, provider, lang)}`, expires_minutes: CODE_TTL / MIN };
 
     }, remoteLogContext, "instagent-connect"));
