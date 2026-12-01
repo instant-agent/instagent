@@ -74,6 +74,7 @@ import { PROGRAM } from "./program.js";
 import { AGENDA_SVC, agendaHM, agendaPick } from "./network/agenda-format.js";
 import { AGENDA_TOOLS, AGENDA_PROMPT, agendaPrompt, agendaState, agendaTool, MORE as AGENDA_MORE } from "./agenda.js";
 import { personalPrompt, personalReach, personalTools } from "./instant/personal-capabilities.js";
+import { firstWebPoster } from "./instant/first-web-poster.js";
 import { buildAttrs, expandNeed, FIND_CAP, findPeople, moreHint } from "./network/discovery.js";
 import { ConnectionPair, ConnectionLog, connPair, connOpenSay, connectionView, connectionBadge, connectionLogPage, connectionUnread, projectConnectionItems, deliverConnectionGreetings, emitConnectionChange } from "./network/connection.js";
 import { knockTarget } from "./network/knock-target.js";
@@ -6508,8 +6509,18 @@ Newest message: ${text}` }
     this._webTurn = !!onPart;
     // someone new on the web page today: the drinks poster rides on the first thing said to them, in the same message
     // (11-06, the user: "今天所有新扫进网页的用户，只要点击按过去，也推一下这张卡：把它合在第一条文字消息里，不用单独再发一张海报")
-    let poster = !personal && onPart && /^web-s/.test(String(contact)) && DRINK_DAY === new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) && !this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM items WHERE role = 'user'").toArray()[0]?.n;
-    if (onPart) { const op = onPart; onPart = async (t, extra) => { if (poster && typeof t === "string" && t.trim() && !/^\[\[/.test(t)) { poster = false; t = `${DRINK_POSTER(zhSaid(text) || /[\u3400-\u9fff]/.test(t))}\n\n${t}`; } this.rec("out", "net", t); return extra ? op(t, extra) : op(t); }; }
+    if (onPart) {
+      const emit = onPart;
+      const addPoster = firstWebPoster({ enabled: !personal, contact, day: DRINK_DAY, now: Date.now(),
+        previousMessages: () => this.ctx.storage.sql.exec("SELECT COUNT(*) AS n FROM items WHERE role = 'user'").toArray()[0]?.n,
+        poster: part => DRINK_POSTER(zhSaid(text) || /[\u3400-\u9fff]/.test(part)),
+      });
+      onPart = async (value, extra) => {
+        const part = addPoster(value);
+        this.rec("out", "net", part);
+        return extra ? emit(part, extra) : emit(part);
+      };
+    }
     this.rec("user", "", `${text || ""}${att?.length ? ` [${att.length} attachment(s)]` : ""}`);
     this._uid = this.ctx.storage.sql.exec("SELECT MAX(id) AS i FROM items").toArray()[0]?.i || 0;
     // the live feed: what they wrote, and whether it is the first thing they ever wrote here

@@ -633,7 +633,7 @@ export const createPersonAgent = ({
     const profile = await this.profile(), oks = this.shareOks();
     const approved = (profile.sourceIndex || []).filter((s) => !s.removed && !s.check && oks.get(shareKeyOf(s))?.has(asker)).map((s) => s.id);
     if (!approved.length) return grant;
-    return { ...grant, level: "some", items: [...new Set([...(grant.items || []), ...approved])], asker };
+    return { ...grant, level: "some", items: [...new Set([...(grant.items || []), ...approved])], directSources: approved, asker };
   }
   async retrieve(question, name, k = 8, context = "", grant = null) {
     return retrieveMaterial(this.env, this.ctx.storage, question, name, k, context, grant, await this.heldSet(grant), await this.contactHeld(grant));

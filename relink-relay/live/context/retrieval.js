@@ -90,10 +90,11 @@ async function grantKeysOf(storage, grant) {
   const selected = new Set((grant.items || []).map((id) => String(id).toLowerCase()));
   const keys = new Set();
   // Direct grants also cover newly uploaded sources while the derived catalogue is being rebuilt.
-  if (grant.asker && selected.size) {
+  if (grant.asker && grant.directSources?.length) {
+    const approved = new Set(grant.directSources);
     const profile = await storage.get("profile");
     for (const source of profile?.sourceIndex || []) {
-      if (!source.removed && !source.check && selected.has(String(source.id).toLowerCase())) keys.add(materialKey({ source_id: source.id, url: source.url }));
+      if (!source.removed && !source.check && approved.has(source.id)) keys.add(materialKey({ source_id: source.id, url: source.url }));
     }
   }
   for (const item of catalog) {

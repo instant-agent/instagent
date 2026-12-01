@@ -121,7 +121,7 @@ export async function reachFor(env, asker) {
   const onlyDefault = asker.events.length === 1 && asker.events[0] === NODE_DEFAULT && pool.every((x) => x.kind === "archive" || grants[x.handle].shared.includes(NODE_DEFAULT) && grants[x.handle].level === "all");
   return { asker, ns, grants, pool, onlyDefault, names: asker.events.map((id) => ns.desc[id]?.name || id) };
 }
-export const grantWire = (g) => g ? { level: g.level, kinds: g.kinds || [], items: g.items || [], ...g.self ? { self: true } : {}, ...g.asker ? { asker: g.asker } : {} } : { level: "all", kinds: [], items: [] };
+export const grantWire = (g) => g ? { level: g.level, kinds: g.kinds || [], items: g.items || [], ...g.directSources ? { directSources: g.directSources } : {}, ...g.self ? { self: true } : {}, ...g.asker ? { asker: g.asker } : {} } : { level: "all", kinds: [], items: [] };
 // what a bot tells itself about sharing this turn (a fact from its own rules, not a style rule)
 export function shareLine(g) {
   if (!g || g.level === "all") return "";
