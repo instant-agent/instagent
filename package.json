@@ -1,5 +1,6 @@
 {
   "scripts": {
+    "personal:start": "node --env-file-if-exists=.env scripts/standalone/start.mjs",
     "test": "npm run test:deployment && npm run test:identity && npm run test:web",
     "test:deployment": "node --test tests/deployment/*.test.mjs bio/worker/scripts/*.test.mjs instagent-connect/test/*.test.mjs",
     "test:identity": "node --test tests/identity/*.test.mjs",

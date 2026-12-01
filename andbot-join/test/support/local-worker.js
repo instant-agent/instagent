@@ -131,6 +131,12 @@ export class LocalDraft extends Draft {
   async read(item) {
     await delay(1100);
     if (item.kind === 'link') {
+      if (item.url === 'https://waiting.example.test/exhausted') {
+        const wait = { site: 'x', url: item.url };
+        const meta = await this.ctx.storage.get('meta');
+        await this.env.DRAFT.get(this.env.DRAFT.idFromName('_reader')).enqueue({ ...wait, draft: meta.id, iid: item.iid, version: item.version || 1, tries: 2 });
+        return { wait };
+      }
       if (item.url === 'https://waiting.example.test/legacy-linkedin') {
         const wait = { site: 'linkedin', url: 'https://www.linkedin.com/company/fixture-garden/' };
         const meta = await this.ctx.storage.get('meta');

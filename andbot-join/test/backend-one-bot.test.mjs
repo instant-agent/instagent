@@ -74,6 +74,94 @@ async function botDraft(env, handle = 'presetbot') {
 }
 const post = (env, path, body) => worker.fetch(new Request('https://join/join/api/' + path, { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' }, body: JSON.stringify(body) }), env).then(async r => [r.status, await r.json()]);
 
+test('personal draft builds without a directory, binds the owner and leaves event jobs untouched', async () => {
+  const { env, kv } = network({ owners: [] });
+  env.INTERCONTEXT_NETWORK = 'off';
+  const requested = [];
+  let profile;
+  let embedAvailable = false, ownerAvailable = false;
+  env.RELAY.fetch = async request => {
+    const url = new URL(request.url);
+    requested.push(url.pathname + url.search);
+    if (url.pathname.endsWith('/exists')) return Response.json({ exists: !!profile });
+    if (url.pathname === '/identity/session') return request.headers.get('cookie') === 'fixture=session'
+      ? Response.json({ ok: true, principal: { contact: C, provider: 'web' } })
+      : Response.json({ error: 'session_required' }, { status: 401 });
+    if (url.pathname === '/admin/owner/attach') {
+      assert.deepEqual(await request.json(), { contact: C, handle: 'fixturebot', draftId: ids(1) });
+      return ownerAvailable ? Response.json({ ok: true, handle: 'fixturebot' }) : Response.json({ error: 'identity_revoked' }, { status: 409 });
+    }
+    if (url.pathname === '/admin/agent/fixturebot' && request.method === 'PUT') {
+      if (!embedAvailable) return Response.json({ error: 'incomplete chunk embeddings' }, { status: 503 });
+      profile = await request.json();
+      return Response.json({ ok: true, handle: profile.handle, chunks: 1, embedded: 1 });
+    }
+    if (url.pathname === '/a/fixturebot/card') return Response.json({ 'x-andbot': { handle: profile.handle, verification: profile.verification } });
+    return Response.json({ items: [] });
+  };
+  const d = await oldDraft(env, kv, { node: '' });
+  const original = '0123456789abcdef'.repeat(2);
+  await d.ctx.storage.put('tok', await hash(original));
+  const confirmation = await d.confirm('fixturebot');
+  assert.equal((await d.state()).meta.confirm.web, true);
+  const confirm = (cookie, code, token = original) => worker.fetch(new Request(
+    'https://join/join/api/draft/' + ids(1) + '/confirm/web', {
+      method: 'POST', headers: { cookie, 'x-join-token': token, 'content-type': 'application/json' },
+      body: JSON.stringify({ code, contact: 'web-otherperson' }),
+    }), env);
+  assert.equal((await confirm('invalid=session', confirmation.code)).status, 401);
+  assert.equal((await confirm('fixture=session', confirmation.code, 'wrong-token')).status, 403);
+  assert.equal((await confirm('fixture=session', 'JAAAAAA')).status, 404);
+  assert.equal((await confirm('fixture=session', confirmation.code)).status, 200);
+  await d.buildStep(await d.ctx.storage.get('meta'));
+  assert.equal((await d.ctx.storage.get('meta')).build.uncertain, 'ingest');
+  embedAvailable = true;
+  assert.equal((await d.retryBuild()).ok, true);
+  await d.buildStep(await d.ctx.storage.get('meta'));
+  await d.buildStep(await d.ctx.storage.get('meta'));
+  assert.equal((await d.ctx.storage.get('meta')).build.steps.owner, 'error');
+  assert.equal(kv.has('owner:' + C), false);
+  ownerAvailable = true;
+  assert.equal((await d.retryBuild()).ok, true);
+  for (let i = 0; i < 12; i++) {
+    const meta = await d.ctx.storage.get('meta');
+    if (meta.build.state !== 'running') break;
+    await d.buildStep(meta);
+  }
+  const meta = await d.ctx.storage.get('meta');
+  assert.equal(meta.status, 'built', JSON.stringify(meta.build.notes));
+  assert.equal(meta.build.steps.member, 'skipped');
+  assert.equal(meta.build.steps.owner, 'done');
+  assert.equal(kv.get('owner:' + C), 'fixturebot');
+  assert.equal(JSON.parse(kv.get('onboarding:fixturebot')).draftId, meta.id);
+  assert.equal((await completedBuildProof(meta, env)).ok, true);
+  assert.equal((await completedBuildProof(meta, { ...env, INTERCONTEXT_NETWORK: 'on' })).error, 'bot_not_ready');
+  assert.equal(await d.isHandleFree('fixturebot'), false);
+  assert.equal(requested.includes('/admin/catalog/fixturebot'), true);
+  assert.equal(requested.some(path => /\/eroom\/|\/members|\/admin\/list\/|[?&]node=/.test(path)), false);
+  assert.equal((await post(env, 'im/role', { contact: C, role: 'speaker' }))[0], 404);
+});
+
+test('only one committed personal draft can reserve a contact, and a deleted draft frees it', async () => {
+  const { env, kv } = network({ owners: [] });
+  env.INTERCONTEXT_NETWORK = 'off';
+  const account = env.DRAFT.get('_c:' + C);
+  const first = await oldDraft(env, kv);
+  const second = env.DRAFT.get(ids(2));
+  await second.init({ id: ids(2), name: 'Fixture Two' }, 'hash');
+  for (const [draft, handle] of [[first, 'firstbot'], [second, 'secondbot']]) {
+    const meta = await draft.ctx.storage.get('meta');
+    await draft.ctx.storage.put('meta', { ...meta, build: { handle, state: 'running' } });
+  }
+  const contenders = [[first, ids(1), 'firstbot'], [second, ids(2), 'secondbot']];
+  const results = await Promise.all(contenders.map(([, id, handle]) => account.reservePersonalBuild(id, handle)));
+  assert.equal(results.filter(x => x.ok).length, 1);
+  const winner = results.findIndex(x => x.ok), loser = 1 - winner;
+  const [draft] = contenders[winner];
+  await draft.ctx.storage.put('meta', { ...(await draft.ctx.storage.get('meta')), deleted: true });
+  assert.equal((await account.reservePersonalBuild(...contenders[loser].slice(1))).ok, true);
+});
+
 /* ---------- 1. a contact that owns a prepared bot confirms an older draft ---------- */
 test('an older draft of a contact that owns a bot builds nothing: not from the review page, the chat or the code', async () => {
   const { env, kv } = network();

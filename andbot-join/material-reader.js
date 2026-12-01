@@ -30,8 +30,36 @@ export function githubPage(raw, login) {
   try { const u = new URL(raw); return !!login && GITHUB_LOGIN.test(login) && u.protocol === "https:" && !u.username && !u.password && !u.port && u.hostname === `${login.toLowerCase()}.github.io` && u.pathname === "/"; } catch { return false; }
 }
 
+async function cloudflareMarkdown(env, name, blob) {
+  if (!/^[a-f0-9]{32}$/i.test(env.DOCUMENT_ACCOUNT_ID || "") || !env.DOCUMENT_API_TOKEN) {
+    throw new Error("Configure DOCUMENT_ACCOUNT_ID and DOCUMENT_API_TOKEN for document conversion");
+  }
+  const files = new FormData();
+  files.append("files", blob, name);
+  const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${env.DOCUMENT_ACCOUNT_ID}/ai/tomarkdown`, {
+    method: "POST", body: files, redirect: "manual", signal: AbortSignal.timeout(90000),
+    headers: { authorization: "Bearer " + env.DOCUMENT_API_TOKEN },
+  });
+  if (!response.ok) throw new Error(`Document conversion provider returned ${response.status}`);
+  const answer = await response.json();
+  if (!answer.success || !answer.result?.length) throw new Error("Document conversion returned no result");
+  return answer.result;
+}
+
 export async function convert(env, name, blob) {
-  const r = await env.AI.toMarkdown({ name, blob });
+  const useCloud = env.INTERCONTEXT_NETWORK === "off" && env.DOCUMENT_PROVIDER === "cloudflare";
+  if (!useCloud && env.INTERCONTEXT_NETWORK === "off" && env.LOCAL_DOCUMENTS_URL && env.LOCAL_DOCUMENTS_KEY && /\.(pdf|docx|pptx|xlsx)$/i.test(name)) {
+    const type = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+    const url = new URL("/" + type, env.LOCAL_DOCUMENTS_URL);
+    if (url.protocol !== "http:" || url.hostname !== "127.0.0.1") throw new Error("Document converter must be local");
+    const response = await fetch(url, { method: "POST", redirect: "manual", headers: { "x-document-key": env.LOCAL_DOCUMENTS_KEY }, body: blob });
+    if (response.status === 413) throw new Error("Document exceeds extraction limits (25 MiB or 200,000 characters). Split the document and retry.");
+    if (response.status === 422) throw new Error("No extractable document text (scanned, encrypted or unreadable). Upload page images or a text copy.");
+    if (!response.ok) throw new Error("Local document converter unavailable");
+    return (await response.text()).trim();
+  }
+  if (!useCloud && !env.AI?.toMarkdown) throw new Error("This file needs a document conversion provider. Configure DOCUMENT_PROVIDER or upload extracted text.");
+  const r = useCloud ? await cloudflareMarkdown(env, name, blob) : await env.AI.toMarkdown({ name, blob });
   const one = Array.isArray(r) ? r[0] : r;
   if (!one || one.format === "error") throw new Error(one && one.error || "conversion failed");
   // PDFs come back as "# name / ## Metadata (producer, dates…) / ## Contents"; keep only the contents

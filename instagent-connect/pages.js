@@ -55,7 +55,7 @@ const T = {
 };
 
 // the choice: sign-ins first, a pasted link for what has no sign-in. oauth = providers whose sign-in works here
-export function connectPage(lang, code, { err, oauth = [], open = "" } = {}) {
+export function connectPage(lang, code, { err, oauth = [], open = "", personal = false } = {}) {
   const t = lang === "en" ? T.en : T.zh;
   const btn = (k) => oauth.includes(k)
     ? `<a class=opt href="/c/${code}/${k}">${icon(k)}<span><b>${esc(t[k][0])}</b><small>${esc(t[k][1])}</small></span><span class=go>›</span></a>`
@@ -63,13 +63,17 @@ export function connectPage(lang, code, { err, oauth = [], open = "" } = {}) {
   const form = (k) => `<form method=post action="/c/${code}"><input type=hidden name=k value=${k}><input type=url name=url required placeholder="webcal://… / https://….ics" autocomplete=off autocapitalize=off><button>${esc(t.connect)}</button></form>`;
   const e = err ? `<p class=err>${esc(err === "bad" ? t.bad : t.fetch)}</p>` : "";
   const fold = (k, steps, note) => `<details class=opt${open === k ? " open" : ""}><summary>${icon(k)}<span><b>${esc(t[k][0])}</b><small>${esc(t[k][1])}</small></span><span class=go>›</span></summary><div class=inner>${steps ? `<ol>${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}${note ? `<p class=small>${esc(note)}</p>` : ""}${open === k ? e : ""}${form(k)}</div></details>`;
-  return page(t.title,
+  const response = page(t.title,
     `<p class=lead>${esc(t.lead)}</p>
 ${btn("google")}${btn("outlook")}${btn("luma")}
 ${fold("icloud", t.icloudSteps, t.icloudNote)}
 <h2>${esc(t.more)}</h2>
 ${btn("gmail")}
 ${fold("ics", null, t.icsNote)}`, err ? 400 : 200);
+  // Browsers send Origin: null on a native POST under no-referrer. Keep the
+  // signed path out of referrers while allowing the local site's same-origin check.
+  if (personal) response.headers.set("referrer-policy", "strict-origin");
+  return response;
 }
 
 const NAMES = { calendar: ["日历", "Calendar"], luma: ["Luma", "Luma"], google: ["Google 日历", "Google Calendar"], gmail: ["Gmail", "Gmail"], outlook: ["Outlook", "Outlook"], calendly: ["Calendly", "Calendly"], calcom: ["Cal.com", "Cal.com"], eventbrite: ["Eventbrite", "Eventbrite"], notion: ["Notion", "Notion"] };

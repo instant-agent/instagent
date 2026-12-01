@@ -1,6 +1,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { startReader } from '../../scripts/standalone/reader.mjs';
 
 const direct = process.env.JOIN_TEST_WORKER === '1';
 const origin = direct ? 'http://127.0.0.1' : process.env.JOIN_TEST_ORIGIN;
@@ -173,6 +174,19 @@ test('real workerd: crawl queue and progress persist through the staging-shaped 
   assert.equal(data.pending, 0);
   assert.deepEqual(data.results.map((row) => row.platform), ['bluesky', 'github', 'homepage', 'huggingface']);
   assert.ok(data.results.every((row) => row.count === 2 && row.state === 'skipped' && row.reason === 'no_source'));
+});
+
+localTest('the standalone timer drains a real exhausted reader job and reports the failure on its draft', async () => {
+  const draft = await create();
+  const result = await call(draftPath(draft, '/links'), { draft, method: 'POST', operationId: id(), body: { links: ['https://waiting.example.test/exhausted'] } });
+  assert.equal(result.status, 200);
+  await until(draft, s => s.items[0]?.status === 'waiting');
+  const queued = (await call('/join/api/reader/status')).data.queued;
+  const stop = startReader(origin, 'local-fixture-only', { request, interval: 20 });
+  try {
+    await until(draft, s => s.items[0]?.status === 'error');
+    assert.equal((await call('/join/api/reader/status')).data.queued, queued - 1);
+  } finally { stop(); }
 });
 
 localTest('real workerd: a legacy reader job survives a failed skip and a lost acknowledgement', async () => {

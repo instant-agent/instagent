@@ -98,7 +98,7 @@ export async function completedBuildProof(meta, env) {
     return { ok: false, error: "bot_not_ready" };
   }
   if (!HANDLE.test(build.handle || "") || meta.handle !== build.handle ||
-      !["ingest", "member", "owner"].every((step) => build.steps?.[step] === "done")) {
+      !completedSteps(build, env)) {
     return { ok: false, error: "bot_not_ready" };
   }
   const contact = normalizedContact(build.contact), key = ownerKey(contact);
@@ -176,8 +176,13 @@ export async function handleIdentityProof(request, env) {
 }
 
 
+function completedSteps(build, env) {
+  return build.steps?.ingest === "done" && build.steps?.owner === "done" &&
+    (build.steps?.member === "done" || (env.INTERCONTEXT_NETWORK === "off" && build.steps?.member === "skipped"));
+}
+
 export async function persistOwnerStateIndex(env, meta) {
-  if (!DRAFT_ID.test(meta?.id || "") || !HANDLE.test(meta?.build?.handle || "") || meta.status !== "built" || !["done", "warnings"].includes(meta.build.state) || !["ingest", "member", "owner"].every(step => meta.build.steps?.[step] === "done")) return;
+  if (!DRAFT_ID.test(meta?.id || "") || !HANDLE.test(meta?.build?.handle || "") || meta.status !== "built" || !["done", "warnings"].includes(meta.build.state) || !completedSteps(meta.build, env)) return;
   await env.RL.put(`onboarding:${meta.build.handle}`, JSON.stringify({
     draftId: meta.id, buildId: meta.build.id || null, started: meta.build.started,
   }));

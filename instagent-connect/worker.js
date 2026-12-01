@@ -81,10 +81,10 @@ export default observeWorker("instagent-connect", {
               ctx.waitUntil(tellRelay(env, c.o, "ics", c.l));
               return donePage(c.l, "calendar", r.events, c.b);
             } catch (e) {
-              return connectPage(c.l, code, { oauth, open: k, err: String(e && e.message || e).includes("not a calendar") || String(e && e.message || e).includes("not a link") ? "bad" : "fetch" });
+              return connectPage(c.l, code, { oauth, personal: env.INTERCONTEXT_NETWORK === "off", open: k, err: String(e && e.message || e).includes("not a calendar") || String(e && e.message || e).includes("not a link") ? "bad" : "fetch" });
             }
           }
-          return connectPage(c.l, code, { oauth });
+          return connectPage(c.l, code, { oauth, personal: env.INTERCONTEXT_NETWORK === "off" });
         }
         // a sign-in can be started again from the same link while it lasts (a day): one that went wrong is retried,
         // not refused (11-17, the user: "已经用过…还是这样的"); the callback still checks it is this owner's own attempt

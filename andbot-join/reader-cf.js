@@ -464,7 +464,15 @@ async function runLine(env, q, line, { t0, runMs, idleMs, lanes, log, openBrowse
       // a wall rests the site and puts this page back too: read again when the site is back, twice at most
       // (11-06, the user: "其他网站老的方案可以的就继续跑，有错误的话接过来"): tried twice, it is handed to the Mac's
       // Tabbit (defer: local), which comes back with the text or with giveUp; LOCAL_WAIT without it, it comes back here
-      if ((job.tries || 1) >= READ_TRIES) { if (env.READER_LOCAL_SITES === "-") { if (!await complete({ giveUp: r.challenge ? "resting" : "tried" })) return; } else { await q.defer(job.draft, job.iid, job.version || 1); await draft.releaseReader(job.iid, job.version || 1).catch(() => null); } }
+      if ((job.tries || 1) >= READ_TRIES) {
+        const localReader = env.INTERCONTEXT_NETWORK === "off"
+          ? String(env.READER_LOCAL_SITES || "").split(",").some(site => site.trim() === job.site)
+          : env.READER_LOCAL_SITES !== "-";
+        if (localReader) {
+          await q.defer(job.draft, job.iid, job.version || 1);
+          await draft.releaseReader(job.iid, job.version || 1).catch(() => null);
+        } else if (!await complete({ giveUp: r.challenge ? "resting" : "tried" })) return;
+      }
       else await q.unlease(job.draft, job.iid, job.version || 1);
     }
     else if (!await complete(r)) return;

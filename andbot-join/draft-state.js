@@ -100,6 +100,21 @@ export class ReliableDraft extends DurableObject {
   }
   // a limiter object (_dev:<bucket>, _c:<contact>): the bots built under it, [{draft, handle, node}]
   async bots() { return (await this.ctx.storage.get("bots")) || []; }
+  // Called after a draft has committed its build, before ingest or ownership writes.
+  // Competing builds for one web session converge on this contact's durable object.
+  async reservePersonalBuild(draft, handle) {
+    const key = "personalBuild";
+    const prior = await this.ctx.storage.get(key);
+    if (prior?.draft === draft && prior.handle === handle) return { ok: true };
+    if (prior && await this.env.DRAFT.get(this.env.DRAFT.idFromName(prior.draft)).builtHandle()) return { error: "contact_has_bot" };
+    return this.ctx.storage.transaction(async storage => {
+      const current = await storage.get(key);
+      if (current?.draft === draft && current.handle === handle) return { ok: true };
+      if (current?.draft !== prior?.draft || current?.handle !== prior?.handle) return { error: "contact_has_bot" };
+      await storage.put(key, { draft, handle });
+      return { ok: true };
+    });
+  }
   async botAdd(entry) {
     return this.ctx.storage.transaction(async storage => {
       const list = ((await storage.get("bots")) || []).filter(x => x.draft !== entry.draft);
@@ -126,7 +141,7 @@ export class ReliableDraft extends DurableObject {
       }
       return out;
     };
-    if (contact) { const mine = await others("_c:" + contact, true); if (mine.length) return { ...failure("contact_has_bot", `This chat account already has a bot here: @${mine[0]}.`), handle: mine[0] }; }
+    if (contact) { const mine = await others("_c:" + contact, this.env.INTERCONTEXT_NETWORK !== "off"); if (mine.length) return { ...failure("contact_has_bot", `This chat account already has a bot here: @${mine[0]}.`), handle: mine[0] }; }
     if (meta.device && (await others("_dev:" + meta.device, false)).length >= DEVICE_BOTS) return failure("device_full", `One agent on one device builds at most ${DEVICE_BOTS} bots.`);
     return null;
   }
@@ -510,6 +525,7 @@ export class ReliableDraft extends DurableObject {
         data.meta.handle = handle;
         data.meta.confirm = { code, until: new Date(Date.now() + 48 * 3600e3).toISOString(), live: this.env.CONFIRM_LIVE === "1", ready: false, operationId: options.operationId, revision: data.meta.revision || 0 };
       }
+      if (this.env.INTERCONTEXT_NETWORK === "off" && data.meta.confirm.live) data.meta.confirm.web = true;
       return { live: data.meta.confirm.live, code: data.meta.confirm.code, until: data.meta.confirm.until, handle, node: data.meta.node || "" };
     });
     if (result.error) return result;
@@ -574,13 +590,15 @@ export class ReliableDraft extends DurableObject {
   async claim(code, contact, channel) {
     const meta = await this.ctx.storage.get("meta");
     if (!meta || !meta.confirm || meta.confirm.code !== code || Date.parse(meta.confirm.until) <= Date.now()) return failure("no_such_code");
+    if (channel === "web" && this.env.INTERCONTEXT_NETWORK === "off" &&
+        (!meta.confirm.ready || !meta.confirm.web || (meta.contact && meta.contact !== contact))) return failure("forbidden");
     if (meta.build) return meta.build.contact === contact ? { ok: true, already: true, handle: meta.build.handle } : failure("code_used");
     return this.startBuild({ handle: meta.handle, contact, channel, by: "code", confirmationCode: code });
   }
   async startBuild(options) {
     const before = await this.ctx.storage.get("meta");
     if (!before) return failure("not_found");
-    if (before.build) return options.by === "im" && before.build.contact !== options.contact ? failure("forbidden") : { ok: true, already: true, handle: before.build.handle, build: before.build };
+    if (before.build) return options.by !== "operator" && before.build.contact !== options.contact ? failure("forbidden") : { ok: true, already: true, handle: before.build.handle, build: before.build };
     const handle = options.handle || before.handle;
     // a speaker's draft builds onto the bot prepared for their talk (worker.js setRole): that handle is theirs
     const claimed = !!before.role?.handle && before.role.handle === handle;
@@ -594,7 +612,7 @@ export class ReliableDraft extends DurableObject {
     const limited = await this.botLimits(before, options);
     if (limited) return limited;
     const started = await this._change("start-build", options, {}, data => {
-      if (data.meta.build) return options.by === "im" && data.meta.build.contact !== options.contact ? failure("forbidden") : { ok: true, already: true, handle: data.meta.build.handle };
+      if (data.meta.build) return options.by !== "operator" && data.meta.build.contact !== options.contact ? failure("forbidden") : { ok: true, already: true, handle: data.meta.build.handle };
       if (options.by === "im") {
         if (data.meta.contact && data.meta.contact !== options.contact) return failure("forbidden");
         // late: confirmed while reading, built past the wait; pages still on the logged-in reader come in later
@@ -603,7 +621,8 @@ export class ReliableDraft extends DurableObject {
       if (data.items.some(x => ACTIVE.has(x.status) && !(options.late && x.status === "waiting"))) return failure("draft_busy");
       // a link that could not be read is left out of the bot; goals said in the chat are enough material (11-02)
       if (!data.items.some(x => x.status === "done" && !x.removed) && !data.aims) return failure("nothing_read");
-      if (options.confirmationCode && data.meta.confirm?.code !== options.confirmationCode) return failure("no_such_code");
+      if (options.confirmationCode && (data.meta.confirm?.code !== options.confirmationCode || Date.parse(data.meta.confirm.until) <= Date.now())) return failure("no_such_code");
+      if (options.by === "code" && options.channel === "web" && this.env.INTERCONTEXT_NETWORK === "off" && data.meta.contact && data.meta.contact !== options.contact) return failure("forbidden");
       // "figs" (11-05, the user: "好多人的介绍画面其实都没有头像"): the pictures read from their pages into the bot, the profile
       // photo as its avatar; worker.js STEPS has had it since 11-03, but it was never put here, so no build ever ran it
       const steps = Object.fromEntries(["ingest", "member", "catalog", "style", "figs", "cards", "avatar", "owner", "endpoint", "domain"].map(step => [step, "pending"]));
@@ -622,7 +641,14 @@ export class ReliableDraft extends DurableObject {
     return withService("andbot-join", this.env, () => logSpan("draft.retryBuild", {}, async () => {
     const meta = await this.ctx.storage.get("meta");
     if (!meta?.build || !["failed", "warnings"].includes(meta.build.state)) return failure("not_retryable");
-    if (meta.build.uncertain === "ingest") {
+    let verifyIngest = meta.build.uncertain === "ingest";
+    if (verifyIngest && this.env.INTERCONTEXT_NETWORK === "off") {
+      // No profile after the failed import: retry the same operation from the frozen draft.
+      // Relay enforces the draft identity again when it commits the profile.
+      try { verifyIngest = !await this.isHandleFree(meta.build.handle); }
+      catch { return failure("build_result_unknown"); }
+    }
+    if (verifyIngest) {
       try {
         const response = await this.env.RELAY.fetch(new Request(`https://relay/a/${meta.build.handle}/card`, { headers: { "x-relay-key": this.env.OPS_KEY || "" } }));
         if (!response.ok) return failure("build_result_unknown");
@@ -635,7 +661,8 @@ export class ReliableDraft extends DurableObject {
     return this._change("retry-build", {}, options, data => {
       const build = data.meta.build;
       if (!build || !["failed", "warnings"].includes(build.state)) return failure("not_retryable");
-      if (meta.build.uncertain === "ingest" && build.id === meta.build.id) build.steps.ingest = "done";
+      if (build.id !== meta.build.id) return failure("not_retryable");
+      if (verifyIngest) build.steps.ingest = "done";
       for (const step of Object.keys(build.steps)) if (build.steps[step] === "error" || build.steps[step] === "running") build.steps[step] = "pending";
       delete build.uncertain; build.state = "running"; data.meta.status = "building";
       return { ok: true, handle: build.handle };

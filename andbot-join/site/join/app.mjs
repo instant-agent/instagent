@@ -27,6 +27,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
   // English when the system says nothing (11-27, the user: English first)
   const language = nav.languages?.[0] || nav.language || 'en', zh = /^zh/i.test(language);
   const t = (cn, en) => zh ? cn : en;
+  const personal = doc.documentElement?.dataset?.personal === 'true';
   // a reader note in the page's language: note is Chinese, note_en English (an item read before has only note)
   const noteOf = item => zh ? item.note || item.note_en || '' : item.note_en || item.note || '';
   const text = (id, value) => { $(id).textContent = value; };
@@ -46,7 +47,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
   let ownerMode = false, identityLoading = true, identityError = null, identityRequest, identityGeneration = 0, ownerTimer;
   let observedDraft = '', observedCompleted = false, completionTarget = null, verifiedIdentity = null, returningHome = false;
   const ownerContents = new Map(), ownerContentOpen = new Set();
-  let node = '', openConfirm = false, channelsCode = '', manualConfirmation = false, nameTimer, handleTimer, handleSequence = 0;
+  let node = '', openConfirm = false, channelsCode = '', unavailableChannels = '', manualConfirmation = false, nameTimer, handleTimer, handleSequence = 0;
   let handleResult = { handle: '', free: false, checking: false }, savedName = '', nameDirty = false, restoredName = false;
   // opened on neu.rip, a draft is NeurIPS 2026's (11-29: it started with no event, and a draft without one is built into AIE
   // Shanghai); an event code (?c=) still decides, below
@@ -252,7 +253,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
     returningHome = true; poller.stop(); clearTimeout(ownerTimer); controls();
     notice(t('bot 已创建，身份已确认，正在返回首页…', 'Your bot is ready and your identity is confirmed. Returning to the homepage…'));
     const code = (new URLSearchParams(win.location.search).get('c') || '').toUpperCase();
-    win.location.replace(/^[A-Z0-9-]{4,16}$/.test(code) && !eventBlocked ? '/?c=' + encodeURIComponent(code) : '/');
+    win.location.replace(!personal && /^[A-Z0-9-]{4,16}$/.test(code) && !eventBlocked ? '/?c=' + encodeURIComponent(code) : '/');
   }
   function identityRestoreFailed(error) {
     if (!completionTarget || returningHome || destroyed || error.context !== identityGeneration) return;
@@ -628,6 +629,13 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
         el.removeAttribute('aria-disabled');
       }));
       if (server?.meta?.confirm?.code !== code || server.meta.confirm.ready === false) return;
+      if (server.meta.confirm.web && results.every(result => result.status === 'rejected' && result.reason?.code === 'channel_not_configured')) {
+        unavailableChannels = code;
+        $('reach').hidden = true;
+        $('retry-send').hidden = true;
+        text('send-status', '');
+        return;
+      }
       const failed = results.some(result => result.status === 'rejected');
       text('send-status', failed ? t('部分发送入口获取失败，可以单独重试。', 'Some sending links failed to load. Retry them below.') : t('用自己的手机发送消息后，页面会自动继续。', 'Send the message from your phone. This page will continue automatically.'));
       $('retry-send').hidden = !failed;
@@ -652,7 +660,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
     }
     const username = build?.handle || meta.handle || meta.name || '';
     text('h1', completed ? (username ? t('HI，', 'HI, ') + username : 'HI') : entryHeading);
-    text('lede', completed ? t('绑定你常用的 IM 工具，在聊天中检索资料、向你的 bot 提问。', 'Connect your preferred IM app to search your material and ask your bot questions in chat.') : entryDescription);
+    text('lede', completed ? personal ? t('打开聊天，或把 Agent 的链接分享给认识的人。你可以在设置里管理资料权限。', 'Open the chat or share your agent link with someone you know. Manage material access in Settings.') : t('绑定你常用的 IM 工具，在聊天中检索资料、向你的 bot 提问。', 'Connect your preferred IM app to search your material and ask your bot questions in chat.') : entryDescription);
     $('confirm').hidden = !(openConfirm || meta.confirm || ['confirming', 'building', 'completed', 'completed_with_warnings', 'failed'].includes(p));
     text('t-confirm', p === 'completed' ? t('你的 bot 已创建', 'Your bot is ready')
       : p === 'completed_with_warnings' ? t('创建结果与待处理项', 'Result and remaining items')
@@ -677,11 +685,13 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
     if (manualConfirmation) { text('confirm-message', t('用户名已保留，等待运营确认。你可以返回修改材料。', 'Your handle is held, awaiting team confirmation. You can return to edit your material.')); }
     if (meta.confirm && !build) {
       const expired = Date.parse(meta.confirm.until) <= Date.now(), ready = meta.confirm.ready !== false;
+      $('confirm-web').hidden = !meta.confirm.web || !ready || expired;
       $('confirm-out').hidden = false;
       text('confirm-message', !ready ? t('确认信息未保存，请重试确认。', 'The confirmation details were not saved. Retry confirmation.') : expired ? t('验证码已过期，请重新确认生成新码。', 'This code expired. Confirm again to receive a new code.') : t('用自己的手机发送这条消息，验证码：', 'Send this from your phone. Verification code:'));
       text('confirm-code', ready ? meta.confirm.code || '' : '');
       text('confirm-until', ready && meta.confirm.until ? t('有效期至：', 'Valid until: ') + new Date(meta.confirm.until).toLocaleString(zh ? 'zh-CN' : 'en') : '');
-      $('reach').hidden = !ready || expired || !!build;
+      $('reach').hidden = !ready || expired || !!build || unavailableChannels === meta.confirm.code;
+      if (meta.confirm.web && ready && !expired) text('confirm-message', t('用当前网页账号确认后，你就可以用它管理这个 bot。', 'Confirm with this browser account to manage your bot.'));
       if (!ready) {
         channelsCode = ''; text('send-status', ''); $('retry-send').hidden = true;
         for (const id of ['c-sms', 'c-wa']) { $(id).removeAttribute('href'); $(id).setAttribute('aria-disabled', 'true'); }
@@ -698,8 +708,10 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       box.appendChild(create('p', '', label + (build.handle || meta.handle || '')));
       const steps = create('div', 'steps');
       for (const [key, labels] of Object.entries(STEPS)) {
+        if (build.steps?.[key] === 'skipped') continue;
         const status = build.steps?.[key] || 'pending', row = create('div', 'step ' + status);
-        const main = create('span'); main.append(create('span', '', labels[zh ? 0 : 1]), create('small', '', build.notes?.[key] || ''));
+        const label = key === 'owner' && build.channel === 'web' ? t('绑定网页账号', 'Link browser account') : labels[zh ? 0 : 1];
+        const main = create('span'); main.append(create('span', '', label), create('small', '', build.notes?.[key] || ''));
         row.append(create('span', 'dot', status === 'done' ? '✓' : status === 'error' || status === 'failed' ? '!' : ''), main); steps.appendChild(row);
       }
       box.appendChild(steps);
@@ -720,6 +732,13 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
   }
   function wire() {
     localize();
+    if (personal) {
+      text('h1', t('创建你的个人 Agent', 'Create your personal agent'));
+      if (!zh) {
+        text('lede', 'Upload material so your agent can answer questions according to your access settings.');
+        text('p-confirm', 'Choose a handle. After confirming, you can chat with your agent and share its link with someone you know.');
+      }
+    }
     entryHeading = $('h1').textContent; entryDescription = $('lede').textContent;
     on('dismiss-activity', 'click', () => { $('activity-message').hidden = true; clearTimeout(activityTimer); });
     if (/iPhone|iPad|iPod/.test(nav.userAgent) || !('webkitdirectory' in doc.createElement('input'))) $('pick-dir').hidden = true;
@@ -743,6 +762,15 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       await perform('confirm', $('name').value.trim() ? t('正在确认用户名并生成验证码…', 'Confirming your handle and preparing verification…') : t('AI 正在汇总材料并选择名字，随后生成验证码…', 'AI is reviewing your material and choosing a name before verification…'), async () => {
         await saveName(); const result = await write('/confirm', { body: { handle } });
         manualConfirmation = result.live === false; notice(t('确认请求已受理', 'Confirmation request accepted'));
+      });
+    });
+    on('confirm-web', 'click', async () => {
+      const code = server?.meta?.confirm?.code;
+      if (blocked() || !server?.meta?.confirm?.web || !code) return;
+      await perform('confirm-web', t('正在核对网页账号…', 'Checking your browser account…'), async () => {
+        const session = await requestJSON('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: '{}' }, { fetchImpl });
+        if (!session.ok) throw new ApiError('session_required');
+        await write('/confirm/web', { body: { code } });
       });
     });
     on('cancel-confirm', 'click', async () => {
@@ -794,6 +822,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
     doc.addEventListener('visibilitychange', () => { if (!doc.hidden && !destroyed) refreshView(); });
   }
   async function loadEvent() {
+    if (personal) return;
     const code = (new URLSearchParams(win.location.search).get('c') || '').toUpperCase();
     if (!/^[A-Z0-9-]{4,16}$/.test(code)) return;
     eventLoading = true; controls(); text('event', t('正在加载活动…', 'Loading event…'));
