@@ -1,0 +1,425 @@
+Slides by Han Bao for his talk "Self-attention Networks Localize When QK-eigenspectrum Concentrates" (joint work with Ryuichiro Hataya and Ryo Karakida), Michinoku Communication Science Seminar, Tohoku NLP Lab, Tohoku University, 2024-06-27. Linked from his talk page https://hermite.jp/talk/. Text extracted from the PDF; equations are partly garbled.
+
+[slide 1] Self-attention Networks Localize
+When QK-eigenspectrum Concentrates
+June 27 (Thu.
+Han Bao
+Ryuichiro Hataya (RIKEN
+Ryo Karakida (AIST
+Great collaborators!
+
+[slide 2] Attention is prevailing …
+Softmax
+9 2
+7 9`
+2,5
+
+[slide 3] Attention as a visualizer
+Vaswani, A., Shazeer, N., Parmar, N., Uszkoreit, J., Jones, L., Gomez, A. N., ... & Polosukhin, I. (2017). Attention is all you need. In NeurIPS.
+[Vaswani
+
+[slide 4] Attention as an aligner
+Bahdanau, D., Cho, K., & Bengio, Y. (2015). Neural machine translation by jointly learning to align and translate. In ICLR.
+[Bahdanau
+
+[slide 5] Attention as a permutation-invariant learner
+Veličković, P., Cucurull, G., Casanova, A., Romero, A., Liò, P., & Bengio, Y. (2018). Graph Attention Networks. In ICLR.
+[Veli㶜kovi㶛
+
+[slide 6] Why is attention attractive for us?
+Recent research advances in machine learning community
+
+[slide 7] Why attention attracts ML people? (1/3)
+- Mixing mechanism  How does attention selectively chooses relevant tokens
+Tarzanagh, D. A., Li, Y., Zhang, X., & Oymak, S. (2023). Max-margin token selection in attention mechanism. In NeurIPS.
+[Tarzanagh
+
+[slide 8] Softmax
+92
+7
+9`2,5
+QK score selects the most relevant to
+keyquery
+Simplification
+- one-layer attention net
+- key tokens are fixed
+- only learns query token
+query
+optimal key
+sub-optimal key
+max-margin
+Learned query implicitly maximize margin
+
+[slide 9] Why attention attracts ML people? (2/3)
+- Representation learning  What encoded features should look like
+Geshkovski, B., Letrouit, C., Polyanskiy, Y., & Rigollet, P. (2023). The emergence of clusters in self-attention dynamics. In NeurIPS.
+[Geshkovski
+
+[slide 10] Softmax
+92
+2,5 9`
+7
+...
+=token space at layer 1 token space at layer 2 token space at layer 3 tokens will be clustered
+around “leaders” at layer 㱣
+
+[slide 11] - Structure prediction  How does attention efficiently extract structured patterns
+Why attention attracts ML people? (3/3)
+Jelassi, S., Sander, M., & Li, Y. (2022). Vision transformers provably learn spatial structure. In NeurIPS.
+[Jelassi
+
+[slide 12] Softmax
+92
+2,5 9`
+7
+attention matrix captures
+within-block association
+patches 1ʙ16
+Let's consider ViT input
+patch
+patch
+patch
+patch
+patch
+patch
+...
+patch
+patches are structured within each block
+block
+after training ViT
+with gradient descent
+
+[slide 13] Why attention attracts ML people? (extra)
+- “Similarity” among data points is interesting/cheap signal lying in data!
+⿣Classification with only similarity & unlabeled data (SU classification
+#BP
+Niu
+& Sugiyama
+. *$.-
+Classification from Pairwise Similarity and Unlabeled Data.
+⿣Classification with similarity
+dissimilarity
+& unlabeled data
+Shimada
+5
+Bao
+Sato
+& Sugiyama
+. /F$P
+Classification from Pairwise Similarities/Dissimilarities and Unlabeled Data via Empirical Risk Minimization.
+⿣Relationship between metric learning and classification
+#BP
+Shimada
+5
+9V
+Sato
+& Sugiyama
+. "*45"54
+Pairwise Supervision Can Provably Elicit a Decision Boundary.
+⿣Relationship between contrastive learning and linear probing
+#BP
+Nagano
+& Nozawa
+/ *$.-
+On the Surrogate Gap between Contrastive and Supervised Losses.
+Supervised ClassificationSU Classification
+
+[slide 14] Tons of mysteries behind attention!
+- Many practical applications
+⿣Cross attention for multimodal inputs
+⿣Interpretability
+⿣Graph/sequence/structured inputs
+- Yet our understanding is elusive
+⿣(Layer-/epoch-wise
+dynamics
+⿣Representation learning
+⿣Expressivity
+
+[slide 15] From eigenspectrum perspective
+How attention matters in learning
+
+[slide 16] Three factors in learning theory (in general)
+- Generalization (㲗 complexity error
+- Optimization (㲗 optimization error
+- Model expressivity (㲗 approximation error
+https://groups.oist.jp/sites/default/files/imce/u129210/mlss/Lecture_slide/MLSS_Masaaki_Imaizumi.pdf
+Cropped from Imaizumi-san's slides at MLSS'24
+Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 17] Related work | Concentrated attention is better!
+- Rank collapse [Dong
+
+[slide 18] 2021]: attention is close to uniform (roughly speaking
+⿣induces low model expressivity
+(yielding large approximation error
+Dong, Y., Cordonnier, J. B., & Loukas, A. (2021). Attention is not all you need: Pure attention loses rank doubly exponentially with depth. In ICML.
+Softmax
+92
+2,5 9`
+7
+non-uniform attention
+ˠ qFYJCMF NPEFM
+uniform attention
+ˠ OPU qFYJCMF NPEFM
+near-uniform attention yields less diverse embeddings
+Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 19] Related work | Uniform attention is better!
+- Entropy collapse [Zhai
+
+[slide 20] 2023]: entropy of attention (as a probability distribution
+is low
+⿣tends to get stuck into plateaus of loss landscape
+(yielding large optimization error
+Zhai, S., Likhomanenko, T., Littwin, E., Busbridge, D., Ramapuram, J., Zhang, Y., ... & Susskind, J. M. (2023). Stabilizing transformer training by
+preventing attention entropy collapse. In ICML.
+Softmax
+92
+2,5 9`
+7
+non-uniform attention
+ˠ low entropy
+uniform attention
+ˠ high entropy
+Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 21] How should attention look like??
+Attention is ... concentrated uniform
+Collapse Entropy Rank
+Optimization error
+Approximation error
+High
+Low High
+Low
+RQ. Are they reconcilable
+RQ. When concentrated/uniform
+Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 22] Setup | Our analysis model
+- Model: 1-layer 1-head self-attention network
+⿣without layer normalization & positional encoding / with feed-forward net
+- Pre-training task: next token prediction
+- [Point] Data: Gaussian random walk
+⿣disclaimer: no embedding layer (token -> emb
+; is a direct input to TF
+- [Point] Approximated softmax
+xt+1⇠N(xt,⌃)
+xt
+Softmax
+92
+2,5 :
+7
+softmax approximation
+xt+1
+xt
+random-walking input
+predicts
+yt
+xt+1
+
+[slide 23] Main result | Characterize attention shape
+- (㲈 eigval mean
+and (㲈 eigval variance
+determines attention shape
+⿣ is scaled QK parameter
+tr(W)
+tr(W2)
+vQY\v]pvj⌃
+1
+dtr(W)=1ddXi=1wi
+1
+dtr(W2)=1ddXi=1w2i
+under mild assumptions:
+i-th eigenvalue
+wi
+tr(W2)
+tr(W)
+(1st moment
+(2nd moment
+Softmax
+92
+2,5 :
+7
+eigendecomposition
+
+[slide 24] Main result | Characterize attention shape
+- (㲈 eigval mean
+and (㲈 eigval variance
+determines attention shape
+⿣ is scaled QK parameter
+tr(W)
+tr(W2)
+vQY\v]pvj⌃
+analytical expression of
+attention strength at token position
+Uniform attention
+When >> 0 & 㲈
+tr(W)
+tr(W2)8IFO 㲈 㱣
+tr(W)
+tr(W2)
+Non-uniform attention
+wi
+wi
+Concentrated
+
+[slide 25] Relation to rank collapse
+- Rank collapse: attention is close to uniform (roughly speaking
+⿣[Dong
+
+[slide 26] 2021] large (L1 norm
+prevents rank collapse
+- From eigenspectrum viewpoint
+⿣we can show
+⿣smaller eigenspectrum variance 㱺 larger
+kWQKk1
+kWQKk1 C|tr(W)|
+kWQKk1
+Dong, Y., Cordonnier, J. B., & Loukas, A. (2021). Attention is not all you need: Pure attention loses rank doubly exponentially with depth. In ICML.
+Var[wi]=1dtr(W2) 1d2|tr(W)|2JODSFBTFEFDSFBTF fixed Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 27] Relation to entropy collapse
+- Entropy collapse: entropy of attention (as a probability distribution
+is low
+⿣[Zhai
+
+[slide 28] 2023] small (spectral norm
+keeps attention entropy high
+- From eigenspectrum viewpoint
+⿣we can show
+⿣smaller eigenspectrum variance 㱺 smaller
+kWQKk2
+kWQKk2C
+p
+tr(W2)
+kWQKk2
+Zhai, S., Likhomanenko, T., Littwin, E., Busbridge, D., Ramapuram, J., Zhang, Y., ... & Susskind, J. M. (2023). Stabilizing transformer training by
+preventing attention entropy collapse. In ICML.
+Var[wi]=1dtr(W2) 1d2|tr(W)|2EFDSFBTFEFDSFBTF fixed Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 29] Attention shape through eigenspectrum
+RQ. Are two collapse phenomena reconcilable
+" :FT
+let's decrease eigenspectrum variance!
+Var[wi]=1dtr(W2) 1d2|tr(W)|2EFDSFBTFEFDSFBTF increase
+avoids entropy collapse
+avoids rank collapse
+Disclaimer: this is only a sufficient condition!
+Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error
+Error decomposition of learning curve
+
+[slide 30] When attention is non-uniform When attention is uniform
+Var[wi]=1dtr(W2) 1d2|tr(W)|2JT TNBMM
+No rank collapse
+No entropy collapse
+kWQKk1JT MBSHF
+is small
+kWQKk2
+Sweet spot!
+
+[slide 31] In more depth
+
+[slide 32] Signal propagation probability | Why it matters?
+- What is “attention strength”
+- = signal propagation probability: “How much the token contributes to learning z
+analytical expression of
+attention strength at token position
+rWQKLoss⇡
+TX
+t=1
+signalt
+gradient term depends on t-th token
+
+[slide 33] Signal propagation probability | Why it matters?
+- = signal propagation probability: “How much the token contributes to learning z
+- Signal exists only when softmax input (=query º key
+lies in “slope” area
+rWQKLoss⇡
+TX
+t=1
+signalt
+gradient term depends on t-th token
+softmax approximation
+- Specifically
+⇢t:= Pr
+Tet 1T21,X>WQKxTpd +1T1
+It's quite different from attention value itself
+but matters
+when we consider learning dynamics
+
+[slide 34] Our assumption and approximation
+- Assumption: Gaussian random walk
+- Approximation: Gaussian approximation
+xt+1⇠N(xt,⌃)
+h t,!i+ t0⇠N(µt,vt)
+⇢t:= Pr
+Tet 1T21,X>WQKxTpd +1T1
+h t,!i+ t0
+these simplifications are essential to obtain the analytical expression
+(we can reduce the derivation to Gaussian moment calculation
+
+[slide 35] Summary
+RQ. When is attention concentrated/uniform
+RQ. Are two collapse phenomena reconcilable
+Var[wi]=1dtr(W2) 1d2|tr(W)|2EFDSFBTFEFDSFBTF increase
+avoids entropy collapseavoids rank collapse
+When >> 0 & 㲈
+tr(W)
+tr(W2)
+wi
+Concentrated
+Test error
+Training error
+Epoch
+Loss
+Generalization error
+Optimization error
+Approximation error

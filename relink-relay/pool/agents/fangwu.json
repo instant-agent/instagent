@@ -1,0 +1,67 @@
+{
+ "handle": "fangwu",
+ "name": "Fang Wu",
+ "affiliation": "Tsinghua University",
+ "city": "Atlanta",
+ "session": "Atlanta Poster Session 2 · 2026-12-09T13:30",
+ "focus": "Equivariant Force Field Calibration for Flow-based Protein Design",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/154193",
+  "x": "https://x.com/WUFang40615703",
+  "homepage": "https://smiles724.github.io/",
+  "linkedin": "https://www.linkedin.com/in/wu-fang/"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://neurips.cc/virtual/2026/poster/154193",
+   "text": "Equivariant Force Field Calibration for Flow-based Protein Design\n\nPresented at NeurIPS 2026, Atlanta Poster Session 2.\n\nAuthors (official schedule): Fang Wu\nFang Wu is author 1 of 1.",
+   "id": "S1",
+   "role": "lead",
+   "author_pos": "1/1"
+  },
+  {
+   "label": "x posts (own)",
+   "url": "https://x.com/WUFang40615703",
+   "text": "Bio: Stanford CS PhD Student.\n\n[2026-10-01] 𝗖𝗮𝗻 𝗮 𝗺𝘂𝗹𝘁𝗶𝗺𝗼𝗱𝗮𝗹 𝗺𝗼𝗱𝗲𝗹 𝗯𝗲𝗰𝗼𝗺𝗲 𝗮 𝗯𝗲𝘁𝘁𝗲𝗿 𝗶𝗺𝗮𝗴𝗲 𝗴𝗲𝗻𝗲𝗿𝗮𝘁𝗼𝗿 𝗯𝘆 𝗹𝗲𝗮𝗿𝗻𝗶𝗻𝗴 𝗳𝗿𝗼𝗺 𝗶𝘁𝘀 𝗼𝘄𝗻 𝗳𝗲𝗲𝗱𝗯𝗮𝗰𝗸? 🚀\n\nExcited to share 𝗨𝗻𝗶𝗘𝘃𝗼-𝗩𝗟, our new work on on-policy self-distillation for multimodal model  (engagement 101)\n\n[2026-05-14] Proteo-R1 (ICML 2026), the first reasoning protein foundation model for protein design, is out! 🚀🧬\n\nMost protein design models generate structures without ever *reasoning* about which residues matter. We think that's backwards.\n\nHuman protein engineers👩‍🔧 don't work this way.  (engagement 872)\n\n[2026-05-12] Not all diffusion noise is equally useful for training!🤫\n\nWe introduce 🐯NoiseRater: a meta-learned framework that scores and selects informative noise instances during diffusion training.\n\nInstead of treating Gaussian noise uniformly, we learn which noise samples actually  (engagement 235)\n\n[2026-05-12] Code:  (engagement 3)\n\n[2026-05-05] 🚨 4 papers accepted to ICML 2026 🚨\n\nHere’s a quick thread 🧵👇\n\n🧬 1. Proteo-R1 — Thinking before generating molecules\n\nMost generative models in biology are powerful but largely intuitive (pattern matching).\n\nWe ask: can they reason like scientists?\n\n→ Introduce  (engagement 226)\n\n[2026-04-23] Excited to share that we have 3 papers accepted at ICLR 2026 🎉\n\n• DeepSearch: better long-horizon reasoning\n• Multi-player preference optimization: richer alignment signals\n• PoseX: structure-aware ligand docking\n\nWould love your thoughts and feedback!  (engagement 31)\n\n[2025-10-31] 🚀Thrilled to share our work on AI for materials discovery!  \nWith MOFs honored by the 2025 #NobelPrize in Chemistry, we introduce the first multimodal LLM for MOFs, integrating language + atomic structure for property prediction & reasoning.\nhttps://\narxiv.org/abs/2510.20976\nv1\n… \n#AI4Science  (engagement 1)\n\n[2025-07-22] 🚨 New Paper Alert\n The Invisible Leash: Why RLVR May Not Escape Its Origin\n📄 \nhttps://\narxiv.org/abs/2507.14843\nBy Fang Wu*, Weihao Xuan*, Ximing Lu, Zaid Harchaoui, Yejin Choi\n\nDoes RLVR expand reasoning capabilities—or just amplify what models already know?\n\n🧵 Thread with key in sights  (engagement 71)\n\n[2025-07-22] 1/\n RLVR = Reinforcement Learning with Verifiable Rewards\n\nIt's powering recent reasoning breakthroughs (e.g. DeepSeek-R1, OpenAI-o3), especially in math and logic.\nBut one question remains:\n\nDoes RLVR truly expand model capabilities or just sharpen known answers?  (engagement 5)",
+   "id": "S2",
+   "role": "self"
+  },
+  {
+   "label": "Personal homepage",
+   "url": "https://smiles724.github.io/",
+   "text": "Fang WU Hi, I'm Fang WU! Welcome to my personal web page! I am a Ph.D. student at Stanford Computer Science and a Graduate Fellow at Stanford HAI , advised by Yejin Choi and Jure Leskovec . I have had the great fortune to work with James Zou and Brian Trippe . Previously, I was a research engineer at Tsinghua University , advised by Jinbo Xu . I obtained my Master's degree at Columbia University, advised by Dragomir Radev . It is a profound loss for me to lose Prof. Radev on March 29, 2023 ( in memoriam ). My present research focuses on LLMs, agent systems, and AI4Science. SNAP group at SAIL . --> Email Google Scholar Linkedin Twitter Github --> Email: fangwu97 [at] stanford [dot] edu [fw2359 at columbia dot edu] --> Address: Palo Alto, CA, USA Last update time: 2026.09 News and Highlights [2026/09] Five papers (4 main + 1 D&B) are accepted by NeurIPS 2026 . [2026/08] Two co-author papers are accepted by EMNLP 2026 . [2026/07] One co-author paper is published at Patterns . [2026/07] One co-author paper is accepted by COLM 2026 . [2026/05] Three papers (one Oral) are accepted by KDD 2026 AI4Science Track . [2026/05] Four papers are accepted by ICML 2026 . [2026/04] One paper on d-peptide design is accepted by IEEE JBHI . --> --> ACL 2026 . --> [2026/01] Three papers (one Oral) are accepted by ICLR 2026 . [2025/09] One corresponding-author paper is accepted by NeurIPS 2025 . [2025/05] One paper is accepted by KDD 2025 . [2025/05] Two papers are accepted by ACL 2025 . [2025/04] One collaborated paper is accepted by ICML 2025 . Congrats to Arthur Deng! [2025/02] One paper on mutant effect prediction is accepted by TMLR . [2024/12] One paper on dynamic surface modeling is accepted by AAAI 2025 . [2024/11] One collaborated paper on protein-ligand docking is accepted by Nature Communications . [2024/09] One paper on semi-supervised learning is accepted by NeurIPS 2024 . [2024/03] One paper on GNN bottleneck is accepted by IEEE TKDE . [2024/03] One paper is accepted by ICML 2024 and another paper is accepted by IJCAI 2024 . ...... --> [2023/10] One paper is accepted by Nature Communications . [2023/09] One paper is accepted by NeurIPS 2023 . [2023/06] One paper is accepted by Communications Biology . [2023/04] One paper and another co-authored paper are accepted by ICML 2023 . [2023/02] One work on molecular domain adaptation is accepted by Cell Patterns . [2022/12] Two papers are accepted by AAAI 2023 . [2022/10] One work on 3D pretraining is accepted by Advanced Science . Read more Research Summary * represents equal contribution and co-first authorship. † denotes the corresponding author(s). Artificial Intelligence AI for Science Invited Talks Jun 2026 Gave a closing talk on Proteo-R1 at Compound Research Day: BioML Frontiers in San Francisco. Jun 2026 Gave a talk on Proteo-R1 at the Mila Multiomics Reading Group . May 2026 Gave a talk on Proteo-R1 at the Machine Learning for Protein Engineering Seminar . Oct 2025 Gave a talk on reinforcement learning with verifiable rewards for LLM reasoning at the Stanford Graph Learning Workshop . Jan 2023 Gave a talk on ProtMD at the M2D2 Seminar , invited by Mila and Valence Discovery. Education Stanford University 2024 — Present • Ph.D. in Computer Science --> Columbia University 2019 — 2021 • Master of Science; GPA: 3.51/4.0 Central University of Finance and Economics 2015 — 2019 • Bachelor of Science; GPA: 3.85/4.0 Read more Industry Experience Research Scientist Intern (2025.06) • ByteDance Research • Led by Quanquan Gu Machine Learning Research Scientist (2023.06-2024.06) • BioMap • Led by Le Song AI Researcher (Intern) (2022.01-2022.07) • MindRank • Led by Zhangming Niu Read more Research Experience Before joining Stanford University, I feel fortunate to be a research assistant/engineer advised by Jinbo Xu and Stan Z. Li , and received guidance as a visiting student from Huajun Chen , Xiang Bai and Danny Lan . Research Student (2024.09-2024.12) • Arc Institute • Advised by Brian Hie Research Engineer (2022.08-2023.05) • MoleculeMind & Tsinghua University • Advised by Jinbo Xu Research Assistant (2021.11-2022.07) • Westlake University • Advised by Stan Z. Li --> --> Zhejiang University --> Huajun Chen --> Read more --> --> Visiting Student (2020.11-2021.02) Huazhong University of Science and Technology Hosted by Professor Xiang Bai Visiting Student (2020.07-2020.10) Westlake University Hosted by Professor Zhenzhong Lan --> Supervised Students and Interns Zerui Xu , Ph.D. student at --> Professional Services Conference Reviewer : NeurIPS 2023-2026 , ICLR 2024-2027 , ICML 2025-2026 , COLM 2026 , ACL-ARR 2025-2026 , CVPR 2025 , ICCV 2025 , WACV 2026 , ACM MM 2025-2026 , ACM MM Asia 2025 , KDD 2025-2026 , WWW 2026 , AAAI 2026-2027 , AISTATS 2025-2026 , IJCAI 2025 , MLHC 2023-2026 , ML4H 2025-2026 Journal Reviewer : Advanced Science , Patterns , Cell Reports Physical Science , Scientific Reports , IEEE TNNLS , TMLR , Bioinformatics , WIREs Computational Molecular Science , Discovery Artificial Intelligence , ACM TKDD Teaching : CS224N: Natural Language Processing with Deep Learning (Winter 2024, Winter 2025) Honors and Awards --> --> --> --> --> --> --> --> Acknowledgement My studies would not have been possible without the support of my awesome friends, mentors, and collaborators! Check out some of them: Prof. James Zou , Prof. Brian Trippe , Dr. Arthur Deng at Stanford University. Prof. Dragomir Radev , Dr. Xiangru Tang at Yale University. R.I.P. to Dr. Dragomir. Prof. Stan Z. Li , Prof. Danny Lan , Dr. Siyuan Li , Dr. Lirong Wu at Westlake University. Prof. Jinbo Xu , Prof. Xianyun Zhan , Dr. Shikun Feng at Tsinghua University, and Prof. Wenbing Huang at Renmin University. Prof. Huajun Chen , Prof. Qiang Zhang , Prof. Huabing Xing, Dr. Jiyu Cui at Zhejiang University. Prof. Xiangxiang Zeng at Hunan University and Prof. Shuting Jin at Wuhan Technology University. Prof. Nicolas Courty at University Bretagne Sud. Prof. Buyong Ma , Prof. Shuangjia Zheng ,",
+   "id": "S3",
+   "role": "self"
+  },
+  {
+   "label": "x replies with context (own)",
+   "url": "https://x.com/WUFang40615703/with_replies",
+   "text": "Each item: the post being replied to (context), then this person's reply.\n\n[2026-05-12] ↳ context — (own earlier in thread) Not all diffusion noise is equally useful for training!🤫\n\nWe introduce 🐯NoiseRater: a meta-learned framework that scores and selects informative noise instances during diffusion training.\n\nInstead of treating Gaussian noise uniformly, we learn which noise samples actually improve downstream generalization.\n\nResults:\n• Better FID on FFHQ + ImageNet\n• Improved training efficiency\n• Transfers acros\n   WUFang40615703 replied: Code: https://github.com/JoeZhao527/Noise-Rater  (engagement 3)\n\n[2023-01-30] ↳ context — @valence_ai: The first talk of M2D2 Season 3 will happen next Tuesday, Jan 24th at 11am ET!\n\nWe are excited to welcome Fang Wu who will be presenting a self-supervised pre-training framework that can efficiently capture the spatial and temporal perspectives needed for drug-binding prediction.\n   WUFang40615703 replied: @valence_ai Thanks for the invitation!  (engagement 1)",
+   "id": "S4",
+   "role": "self"
+  },
+  {
+   "label": "LinkedIn profile (own)",
+   "url": "https://www.linkedin.com/in/wu-fang/",
+   "text": "## Profile\nFang Wu\nStanford CS Ph.D. Student\nStanford, California, United States\nStanford University\nhttps://smiles724.github.io/\n\n## Experience\nExperience\nResearch Internship\nByteDance · Internship\nJun 2025 · 1 mo\nCalifornia, United States · On-site\nResearch Student\nArc Institute · Full-time\nSep 2024 - Dec 2024 · 4 mos\nCalifornia, United States · On-site\nResearch Scientist\nMoleculeMind\nAug 2022 - Sep 2024 · 2 yrs 2 mos\nBeijing, China · On-site\nResearch Engineer\nTsinghua University · Permanent\nAug 2022 - Jun 2023 · 11 mos\nBeijing, China · On-site\nResearch Intern\nMindRank AI · Internship\nNov 2021 - Jan 2023 · 1 yr 3 mos\nHangzhou, Zhejiang, China · On-site",
+   "id": "S5",
+   "role": "self"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), author #1 of 1",
+  "x": "@WUFang40615703 announced this paper on X (title overlap 5)",
+  "homepage": "linked from their own X/GitHub profile + contains their name"
+ },
+ "via": "x-funnel",
+ "x_stats": {
+  "followers": 338,
+  "tweets": 62
+ },
+ "enriched": true,
+ "social": {
+  "x": "WUFang40615703"
+ },
+ "social_done": true
+}

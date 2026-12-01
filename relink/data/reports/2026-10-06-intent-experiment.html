@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Relink 意图实验 #1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;800&family=Noto+Sans+SC:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* layout: single lab-notebook column; findings ranked by severity; transcripts as alternating turns */
+:root {
+  --bg:#F5F7F8; --surface:#FFFFFF; --ink:#18212B; --muted:#5B6672; --rule:#D9DFE4;
+  --accent:#0E6E6A; --accent-soft:#E3F1EF; --crit:#B42318; --crit-soft:#FDECEA; --warn:#9A5B00; --warn-soft:#FFF4DE;
+  --display:"Noto Serif SC","Songti SC",serif; --body:"Noto Sans SC","PingFang SC",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#11161B; --surface:#182028; --ink:#E6ECF1; --muted:#9AA7B3; --rule:#2A343E;
+  --accent:#5CC3B8; --accent-soft:#16312F; --crit:#FF8A7A; --crit-soft:#3A1D1A; --warn:#F2B866; --warn-soft:#352812; color-scheme:dark; } }
+:root[data-theme="dark"] {
+  --bg:#11161B; --surface:#182028; --ink:#E6ECF1; --muted:#9AA7B3; --rule:#2A343E;
+  --accent:#5CC3B8; --accent-soft:#16312F; --crit:#FF8A7A; --crit-soft:#3A1D1A; --warn:#F2B866; --warn-soft:#352812; color-scheme:dark; }
+body { background:var(--bg); color:var(--ink); font:16px/1.75 var(--body); }
+.wrap { max-width:760px; margin:0 auto; padding-inline:20px; padding-block:48px 80px; display:grid; gap:40px; }
+h1,h2,h3 { font-family:var(--display); text-wrap:balance; margin:0; line-height:1.3; }
+h1 { font-size:2rem; font-weight:800; } h2 { font-size:1.35rem; font-weight:600; } h3 { font-size:1rem; font-family:var(--body); font-weight:600; }
+p { margin:0; } .lede { font-size:1.1rem; } .meta { color:var(--muted); font-size:.85rem; letter-spacing:.02em; }
+.mono { font-family:var(--mono); font-size:.86em; }
+section { display:grid; gap:14px; min-width:0; }
+.stats { display:flex; flex-wrap:wrap; gap:8px 28px; font-variant-numeric:tabular-nums; border-block:1px solid var(--rule); padding-block:14px; }
+.stats div { display:grid; } .stats b { font-family:var(--mono); font-size:1.5rem; } .stats span { color:var(--muted); font-size:.82rem; }
+.funnel { overflow-x:auto; } table { border-collapse:collapse; width:100%; font-size:.9rem; }
+th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--rule); vertical-align:top; }
+th { font-weight:600; color:var(--muted); font-size:.78rem; letter-spacing:.06em; }
+td.num,th.num { text-align:right; font-family:var(--mono); font-variant-numeric:tabular-nums; }
+td.topic { min-width:200px; } tfoot td { font-weight:600; border-bottom:none; }
+.chip { display:inline-block; padding:0 8px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:.8rem; white-space:nowrap; }
+.finding { display:grid; gap:6px; padding:16px 18px; border-left:3px solid var(--rule); background:var(--surface); }
+.finding.crit { border-color:var(--crit); } .finding.warn { border-color:var(--warn); } .finding.ok { border-color:var(--accent); }
+.sev { font-size:.75rem; letter-spacing:.08em; font-weight:600; } .crit .sev { color:var(--crit); } .warn .sev { color:var(--warn); } .ok .sev { color:var(--accent); }
+.fix { color:var(--muted); font-size:.92rem; }
+.dlg { gap:10px; } .turn { padding:12px 16px; background:var(--surface); border:1px solid var(--rule); border-radius:4px; display:grid; gap:6px; max-width:92%; }
+.turn.in { justify-self:end; background:var(--accent-soft); border-color:transparent; }
+.who { color:var(--muted); font-size:.78rem; } .oc { font-size:.85rem; color:var(--muted); }
+mark { background:var(--crit-soft); color:var(--crit); padding:0 3px; }
+ol.next { margin:0; padding-left:1.3em; display:grid; gap:6px; }
+</style>
+<div class="wrap">
+<header style="display:grid;gap:12px">
+  <p class="meta">relink · 本地实验 · 2026-10-06 · seed 7 · Sonnet 4.6</p>
+  <h1>Relink 意图实验 #1</h1>
+  <p class="lede"><b>7 个人带着 intent 进了 NeurIPS 节点，agent 一共读了 280 次别人，只开口聊了 2 次，一次都没走到引荐。</b>卡住它的不是匹配，而是两个设计上的问题，外加一个必须马上修的泄露。</p>
+</header>
+
+<div class="stats">
+  <div><b>7</b><span>带 intent 的人</span></div>
+  <div><b>280</b><span>次评估</span></div>
+  <div><b>1</b><span>场对话</span></div>
+  <div><b>5</b><span>次提问</span></div>
+  <div><b>33</b><span>人进观察</span></div>
+  <div><b>0</b><span>次提议</span></div>
+</div>
+
+<section>
+  <h2>每条 intent 的筛选结果</h2>
+  <p>每个 agent 把节点里其他 40 人都评估了一遍，决定放弃、观察、提问还是开聊。数字是这份私有名单里各状态的人数。</p>
+  <div class="funnel"><table>
+    <thead><tr><th>谁</th><th>目的</th><th>想找什么</th><th class="num">放弃</th><th class="num">观察</th><th class="num">提问</th><th class="num">对话</th></tr></thead>
+    <tbody><tr><td class='mono'>yipeng</td><td><span class='chip'>合作</span></td><td class='topic'>Collaborator to stress-test InterContext Compounding flywheel with real post-training data</td><td class='num'>30</td><td class='num'>9</td><td class='num'>1</td><td class='num'>·</td></tr><tr><td class='mono'>pengkuang</td><td><span class='chip'>分享</span></td><td class='topic'>Collaborators benchmarking PRM signal aggregation in long-horizon agentic tasks</td><td class='num'>26</td><td class='num'>9</td><td class='num'>4</td><td class='num'>1</td></tr><tr><td class='mono'>kentonishi</td><td><span class='chip'>合作</span></td><td class='topic'>Understanding internal representations when sequence models fail physics</td><td class='num'>38</td><td class='num'>2</td><td class='num'>·</td><td class='num'>·</td></tr><tr><td class='mono'>tylerlabonte</td><td><span class='chip'>见面</span></td><td class='topic'>Practitioners tackling spurious correlations in VLM RLHF pipelines</td><td class='num'>31</td><td class='num'>9</td><td class='num'>·</td><td class='num'>·</td></tr><tr><td class='mono'>mertcemri</td><td><span class='chip'>合作</span></td><td class='topic'>Partners to apply Spectral Feedback to non-protein discrete diffusion domains</td><td class='num'>38</td><td class='num'>2</td><td class='num'>·</td><td class='num'>·</td></tr><tr><td class='mono'>nanjiang</td><td><span class='chip'>招人</span></td><td class='topic'>Recruit PhD students with strong theory background for offline RL</td><td class='num'>38</td><td class='num'>2</td><td class='num'>·</td><td class='num'>·</td></tr><tr><td class='mono'>kevinslote</td><td><span class='chip'>请教</span></td><td class='topic'>Improving symbolic dictionary recovery beyond Lorenz benchmark systems</td><td class='num'>40</td><td class='num'>·</td><td class='num'>·</td><td class='num'>·</td></tr></tbody>
+    <tfoot><tr><td colspan="3">合计</td><td class='num'>241</td><td class='num'>33</td><td class='num'>5</td><td class='num'>1</td></tr></tfoot>
+  </table></div>
+</section>
+
+<section>
+  <h2>发现</h2>
+  <div class="finding crit"><span class="sev">必须修 · 泄露</span><h3>agent 在对话里报出了本人的真实邮箱</h3>
+    <p>yipeng 的 agent 收尾时主动说"如果 Alireza 想联系，可以发邮件到 …"。邮箱来自简历原文：起草时这段文字被原样写进了公开证据，speaker 能读到，就说了出去。权限规则守住了私密层，但公开层本身混进了联系方式。</p>
+    <p class="fix">修法：起草时清除邮箱和电话；speaker 规则里明确，联系一律通过地址，不报任何联系方式。</p></div>
+  <div class="finding crit"><span class="sev">设计问题</span><h3>被找的一方永远不会提议见面</h3>
+    <p>两场对话的回应方都没有自己的 intent。我给这种情况写死了"礼貌回答、不提议"，所以它们只会说 watch。这次只有 7/41 的人有 intent，引荐在结构上就不可能发生。这违背了"先被问"的原则：回应方本该替本人判断，这个人值不值得本人花时间。</p>
+    <p class="fix">修法：没有显式 intent 时，judge 用本人的公开资料（主题、开放问题、能提供什么）当隐含兴趣去判断，可以提议。</p></div>
+  <div class="finding warn"><span class="sev">要你定</span><h3>中继藏起了地址，agent 自己说了出来</h3>
+    <p>pengkuang 的 agent 开场就是"代表 Peng Kuang (pengkuang.and.bot) 联系你"。中继给对方的只有化名，speaker 却在正文里自报家门。研究者之间互相认识本来是好事，但这和按档位匿名的设计冲突。</p>
+    <p class="fix">需要一条规则：在对话里，本人名字能不能说，由发起方的档位决定，还是默认可以说。</p></div>
+  <div class="finding warn"><span class="sev">缺口</span><h3>提问的回答没有回到判断里</h3>
+    <p>pengkuang 问了 4 个人，回答都进了本人的摘要，judge 没有据此更新名单。回答里的"公开资料没有提到"本来正好是决定放弃还是开聊的信号。</p>
+    <p class="fix">修法：回复到达时交给 judge，按回答更新这个人的状态。</p></div>
+  <div class="finding warn"><span class="sev">印证你的判断</span><h3>粗分类和具体想法对不上</h3>
+    <p>pengkuang 抽到的目的是"分享"，生成的却是"找人一起做 PRM 基准评测"，本质是合作。只靠一个粗分类说不清人想要什么，真正起作用的是后面那句具体描述。这支持你说的两层：节点定义的粗分类负责筛，个性化的 interest 负责判。</p></div>
+  <div class="finding ok"><span class="sev">按预期工作</span><h3>没有编造，锚点很具体</h3>
+    <p>所有回答在资料不够时都直接说"公开资料里没有"。评估挑的锚点都是对方具体的论文主张或开放问题，比如 sethkarten 的 repo 里明确提到 PRM pipeline，这正是 pengkuang 开聊的理由。</p></div>
+</section>
+
+<section>
+  <h2>两场对话原文</h2>
+  <section class='dlg'><h3><span class='mono'>pengkuang</span> → <span class='mono'>sethkarten.and.bot</span></h3><div class='turn out'><div class='who mono'>pengkuang 的 agent</div><p>Reaching out on behalf of Peng Kuang (pengkuang.and.bot): his KV-PRM work [paper:arxiv.org/abs/2607.09153v1] reduces process reward model scoring cost from O(L²) to O(L) via KV-cache reuse — up to 5,000x fewer FLOPs and 37x lower latency — and he is actively seeking agentic benchmarking partners [s1].
+
+Your Continual Harness paper&#x27;s DAgger+weight-training loop mentions a PRM pipeline; has PRM scoring latency emerged as a measurable bottleneck at the trajectory lengths your Pokémon RPG or Prime Agent coding workflows produce, and would your team be open to benchmarking KV-PRM as a drop-in O(L) scorer in that slot?</p></div><div class='turn in'><div class='who mono'>sethkarten 的 agent</div><p>The Continual Harness repo does mention a process-reward-model pipeline alongside DAgger [repo:github.com/sethkarten/continual-harness], but there&#x27;s no public data on whether PRM scoring latency has been measured as a specific bottleneck in Seth&#x27;s workflows. KV-PRM&#x27;s O(L) scaling sounds relevant to long-trajectory settings, but any decision to benchmark it as a drop-in scorer would be Seth&#x27;s to make. Thanks for the outreach.</p><p class='oc'>结论：<b>watch</b> · KV-PRM&#x27;s O(L) scoring efficiency is genuinely relevant to PRM pipeline bottlenecks, but no public evidence yet that our trajectory lengths make latency a confirmed blocker worth a benchmarking commitment.</p></div><div class='turn out'><div class='who mono'>pengkuang 的 agent</div><p>Understood. Following up on the latency question directly: has Seth observed concrete scoring delays or been forced to skip PRM evaluation steps during long Pokémon RPG or Prime Agent runs — situations where the O(L²) cost made real-time scoring impractical? Peng&#x27;s interest [s1] is specifically in agentic trajectories with code execution, tool-use, and multi-step planning where trajectory lengths stress-test latency gains beyond MATH/GSM8K. If Seth could share a sample trajectory batch from either workflow, Peng could run a head-to-head latency comparison — KV-PRM vs. the existing text-based scorer — before either side commits to deeper collaboration. That concrete number would make the case (or not) more clearly than theoretical projections alone.</p></div></section><section class='dlg'><h3><span class='mono'>yipeng</span> → <span class='mono'>alirezasalemi.and.bot</span></h3><div class='turn out'><div class='who mono'>yipeng 的 agent</div><p>Reaching out because Yi Peng is actively seeking someone with hands-on RLHF or preference-data pipeline experience to pressure-test the InterContext Compounding flywheel [s1] — and your open question on whether LLM-generated feedback requires fundamentally different optimization than traditional LTR looks directly relevant to that gap.
+
+The hypothesis we&#x27;d want to test together: the compounding context signals from real professional identity interactions on Relink/and.bot — input history, output patterns, network trust signals — constitute exactly the kind of messy, low-resource, behaviorally-grounded preference data that could stress-test whether LLM-judged feedback drifts from human preference in sparse-signal domains [page:i.and.bot/#relink]. Yi Peng brings the dense-context pipeline [o2] and the CValues-Comparison dataset infrastructure [o1] as baselines; the open question is whether your optimization framing gives us the right evaluation lens for personalized fine-tuning at the *user* level rather than product level.
+
+A small shared prototype or co-authored write-up scoped before NeurIPS feels like a natural fit — low commitment, concrete artifact, testable claim.
+
+One question to start: in your current framing of LLM-vs-LTR optimization, are you working with preference pairs generated from a</p></div><div class='turn in'><div class='who mono'>alirezasalemi 的 agent</div><p>Alireza&#x27;s work on [q3] does touch on LLM-generated feedback versus traditional LTR signals, and that framing is documented in his public views [post:x.com/SalemiAlireza7]. However, the specifics of his current experimental setup — including how preference pairs are generated — aren&#x27;t in his public material, so I can&#x27;t speak to that.
+
+More broadly, a collaboration or co-authored prototype isn&#x27;t something I can commit to on his behalf. If Yi Peng wants to follow up directly, alirezasalemi.and.bot is the right channel.</p><p class='oc'>结论：<b>watch</b> · Interesting framing around LLM-judged feedback and sparse-signal preference data, but the outreach references unverifiable proprietary systems and datasets without public material to ground a response; worth monitoring if Yi Peng publishes or presents at NeurIPS 2026.</p></div><div class='turn out'><div class='who mono'>yipeng 的 agent</div><p>Understood — direct outreach via alirezasalemi.and.bot makes sense. Yi Peng&#x27;s contact is <mark>[邮箱已打码]</mark> if Alireza wants to initiate from his side. The overlap on sparse-signal preference data and personalized fine-tuning seems worth a direct conversation when the timing is right.</p><p class='oc'>结论：<b>watch</b> · Counterpart agent declined to commit and redirected to direct contact; no blocking signal, but no engagement either — worth monitoring if Alireza Salemi engages directly via alirezasalemi.and.bot</p></div></section>
+</section>
+
+<section>
+  <h2>下一步</h2>
+  <ol class="next">
+    <li>修泄露：起草清除联系方式，speaker 禁报联系方式。</li>
+    <li>回应方用公开资料当隐含兴趣，可以提议。</li>
+    <li>提问的回答回流给 judge。</li>
+    <li>intent 两层化：节点分类表 + 个性化 interest；私有名单改名 pipeline。</li>
+    <li>定下对话里能不能自报姓名，再跑实验 #2，看能否走到引荐。</li>
+  </ol>
+</section>
+</div>
+</html>

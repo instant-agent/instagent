@@ -1,0 +1,47 @@
+Curriculum vitae of Howard Xiao (PhD student, Electrical Engineering, Stanford University). Linked from http://howardxiao.ca. Contact details (phone, email, address) removed.
+
+Howard Xiao
+Website: https://howardxiao.ca/
+SUMMARY I am a second-year PhD student at the Stanford Physical and Spatial Intelligence Lab, advised by
+Prof. Gordon Wetzstein. My current research focuses on image and video generation models . I
+am interested in the fundamentals of diffusion models, long -context modeling and causal video
+generation, and applying generative models and machine learning algorithms to design intelligent
+physical AI systems.
+EDUCATION PhD, Electrical Engineering
+Stanford University, Stanford, CA, United States
+Advisor: Prof. Gordon Wetzstein
+GPA: 4.30/4.30
+Since September 2025
+Honours Bachelor of Science
+University of Toronto, Toronto, ON, Canada
+Computer Science Specialist and Mathematics Specialist
+GPA: 3.86/4.00
+September 2020 – June 2025
+PUBLICATIONS [1] Howard Xiao, Brian Chao, Lior Yariv, Gordon Wetzstein
+Spectral Progressive Diffusion for Efficient Image and Video Generation
+Preprint, 2026
+[2] Howard Xiao, Jan Ackermann, Boyang Deng, Gordon Wetzstein
+Policy-based Foveated Imaging and Perception
+SIGGRAPH, 2026
+[3] Brian Chao*, Lior Yariv*, Howard Xiao, Gordon Wetzstein
+Foveated Diffusion: Efficient Spatially Adaptive Image and Video Generation
+Preprint, 2026
+[4] Sotiris Nousias*, Mian Wei*, Howard Xiao, Maxx Wu, Shahmeer Athar, Kevin J Wang,
+Anagh Malik, David A. Barmherzig, David B. Lindell, Kyros Kutulakos
+Opportunistic Single-Photon Time of Flight
+CVPR, 2025 (oral presentation)
+[5] Anton Izosimov, Boris Khesin, Howard Xiao
+Virasoro extensions for diffeomorphisms with breaks
+Preprint, 2026
+AWARDS [1] Stanford Graduate Fellowship in Science and Engineering (SGF)
+September 2025 – September 2028
+[2] Undergraduate Student Research Awards (USRA)
+May 2024 – August 2024
+Supervisor: Prof. Kyros Kutulakos, Prof. David Lindell
+Project title: Ultra-wideband Single-photon 3D Imaging
+EMPLOYMENT Software Developer Intern, Bell Canada, Mississauga, ON May 2023 – August 2024
+During the 16-month internship, I utilized Python, Ruby, SQL, and the LangChain framework to
+fine-tune open-source LLMs into internal document retrieval and code generation tools.
+TEACHING Advanced Linear Algebra, University of Toronto, Toronto, ON May 2023 – May 2024
+COMMUNITY
+ENGAGEMENT Activity Manager, Brighten A Day Toronto, Toronto, ON January 2024 – April 2025

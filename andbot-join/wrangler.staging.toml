@@ -1,0 +1,92 @@
+# The test environment's join (11-01): andbot-join with its own R2, Durable Objects and the staging relay's KV.
+# The Cloudflare release workflow deploys this target. Without CF_API_TOKEN, test builds cannot take <handle>.and.bot addresses.
+name = "andbot-join-staging"
+keep_vars = true
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+main = "worker.js"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+# Public workers.dev requests, including asset URLs, must pass the Worker's allowlist.
+run_worker_first = true
+
+[ai]
+binding = "AI"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "andbot-join-staging"
+
+[[r2_buckets]]
+binding = "CRAWL"
+bucket_name = "neurips-crawl"
+
+[[d1_databases]]
+binding = "PRIV"
+database_name = "instagent-neurips-private-rnd"
+database_id = "69a91883-4ea2-434a-90a0-919d73b10e2f"
+
+[[durable_objects.bindings]]
+name = "DRAFT"
+class_name = "Draft"
+
+# no [[migrations]]: andbot-join-staging was first deployed without a migration tag, so declaring v1 here makes every
+# deploy fail with error 10074; the Draft class already exists there (11-23, staging now deploys from main with the release)
+
+# the model that reads profile screenshots (Claude through bio-proxy, the same entrypoint the relay uses)
+[[services]]
+binding = "BIO_LLM"
+service = "bio-proxy"
+entrypoint = "LLM"
+
+# the logged-in reader on Cloudflare: a headless browser, every 5 minutes, a few pages at a time (reader-cf.js)
+[browser]
+binding = "BROWSER"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# building the bot: the relay's KV (confirmation codes, the directory, owner bindings) and its admin steps
+[[kv_namespaces]]
+binding = "RL"
+id = "2004ad60dda14d178585a86c950ffcd9"
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay-staging"
+
+[vars]
+LOG_ENV = "staging"
+CRAWL_PLATFORMS = "homepage,github,bluesky,huggingface"
+# review links go to aie.and.bot/review?env=test, which sends the page and its drafts to this worker
+REVIEW_URL = "https://aie.and.bot/review?env=test"
+# an event with a site of its own reviews there (11-29): neu.rip serves /join/review from this worker (STAGING_JOIN), so a
+# NeurIPS draft's link, and that page's way back to the chat, stay on neu.rip instead of AIE's site
+REVIEW_URLS = '{"neurips-2026":"https://www.neu.rip/join/review"}'
+# no "Done reading … check how I introduce you" link for these nodes: their own site holds the settings (12-01)
+NO_REVIEW_NOTICE = "neurips-2026"
+# "1" once the relay hands confirmation codes back (POST /join/api/claim); until then the page does not ask for one
+CONFIRM_LIVE = "1"
+# the load test's reader (11-02: no site opened, made-up pages, reader-cf.js fakeRead) is off: NeurIPS's real users are
+# here (neu.rip, NR_DEFAULT_ENV), and their LinkedIn / X links were read as "（压测假页面）…不是真人资料" (11-29). "0" and
+# not left out: keep_vars keeps a value missing from this file, so only an explicit one replaces the "1" deployed.
+# A load test sets "1" for its run and back after
+READER_FAKE = "0"
+# each new bot gets <handle>.and.bot as a Workers custom domain on relink-relay (build step "domain"); the token is the
+# secret CF_API_TOKEN (Zone and.bot > Workers Routes > Write, plus Editor on relink-relay, + DNS read)
+CF_ACCOUNT_ID = "9703892dd87aa43afd6c5ee96cf21c44"
+CF_ZONE_ID = "c9dce9032dca5a58edc1205629b4a6f5"
+
+# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# invocation logs off (ported from PR #4 by QiShaoXuan): they keep every request URL, and some carry credentials
+# (?contact=<phone> on the IM routes, draft ids in paths); console logs stay on, X-Request-Id ties a failure to them
+[observability.logs]
+enabled = true
+invocation_logs = false

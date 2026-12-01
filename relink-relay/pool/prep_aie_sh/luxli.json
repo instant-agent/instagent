@@ -1,0 +1,35 @@
+{
+ "handle": "luxli",
+ "name": "Lux Li",
+ "name_alt": "李粒",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Head of AI Product, TiDB / PingCAP. Earlier (2024) introduced as head of PingCAP's AI Lab (平凯星辰 AI Lab 负责人), working on TiDB Bot, NL2SQL and database Copilot; in 2026 described as PingCAP TiDB APAC AI Business & Product Leader, arguing the database becomes the agent's 'state layer'.",
+ "focus": "Nobody Planned AI Infra: How AI Builders Pushed a Database Beyond the Database",
+ "links": {
+  "company": "https://www.pingcap.com"
+ },
+ "verification": {
+  "name_and_role": "Both Chinese articles name 李粒 at PingCAP/TiDB with AI lab / AI business & product roles and topics (agent state, one agent one database, hybrid search) that match the official bio and talk.",
+  "not_used": "No personal X, LinkedIn or GitHub could be tied to him; English-name searches for 'Lux Li' return nothing linked to PingCAP. Not to be confused with TiDB's 唐刘 (Chief AI Officer), who appears in nearby results."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Head of AI Product, TiDB / PingCAP. Talk: \"Nobody Planned AI Infra: How AI Builders Pushed a Database Beyond the Database\" (没人计划过AI Infra：数据库如何被AI创业者推向未来), 2026-11-05 16:40, Main stage. Bio: Lux Li leads TiDB's AI business and products, focusing on product innovation and real-world deployment for AI-native applications and agents. He advances TiDB as a unified data infrastructure for AI applications, combining distributed transactions, databases for agents at scale, vector and full-text search, and persistent workspaces. His work helps teams simplify their data architecture and build stable, scalable, production-grade AI applications faster."
+  },
+  {
+   "id": "S2",
+   "label": "腾讯新闻 (非凡产研): 它能让你的 AI Agent 记得住、看得准、跑得稳、管得住 (2026-06-07)",
+   "url": "https://news.qq.com/rain/a/20260607A085SA00",
+   "text": "Introduces 李粒 as PingCAP TiDB APAC AI Business & Product Leader. In his words: \"企业 AI 的核心矛盾不是有没有大模型，而是企业的数据能不能被 Agent 安全、实时、低成本、可治理地调用。\" Proposes a TiDB Agent State Layer, 'Agentic Scale' and one database per agent; \"向量搜索解决'意思像不像'，全文搜索解决'事实准不准'\"."
+  },
+  {
+   "id": "S3",
+   "label": "TiDB community / InfoQ: PingCAP AI Lab 负责人李粒：TiDB 如何利用数据库 Copilot 优化数据库操作 (2024-05-24)",
+   "url": "https://pingkai.cn/tidbcommunity/blog/81d56d62",
+   "text": "InfoQ interview after AICon: 平凯星辰 AI Lab 负责人李粒 on TiDB Bot, NL2SQL, database Copilot, and the Wrapper / Flow / Agent layering of LLM applications."
+  }
+ ]
+}

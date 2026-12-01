@@ -1,0 +1,46 @@
+{
+ "handle": "mingkeluo",
+ "name": "Mingke Luo",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Founder & CEO, masons.ai (MASONS, a network for AI agents in tech preview). Earlier founded S先生 / MRS.ai (上海茗日智能科技, 2017), a human+AI personal concierge, the personal agent company his talk says he shut down; as 'Mingke' he wrote the widely shared essays 为什么现在的人工智能助理都像人工智障 and 人工智障：你看到的 AI 与智能无关.",
+ "focus": "Communication Among Sovereign Agents: The Foundation of Agent Economy",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/mingke/",
+  "site": "https://masons.ai/",
+  "essay": "https://www.ifanr.com/1163896"
+ },
+ "verification": {
+  "linkedin": "Official programme link (not readable without login).",
+  "site": "masons.ai is the official programme link; the page describes an agent network (Agent / Human sections, Passport coming soon) but names no founders.",
+  "name_alt": "罗茗柯 (S先生 / mrs.ai) is a likely but unconfirmed tie; left out of the shown name until he confirms",
+  "essay": "ifanr republishes it from WeChat 公众号 S先生 (TheMisterS), author Mingke, on personal assistants and dialogue AI; the S先生 brand ties it to the MRS.ai founder.",
+  "not_used": "Mingke Lu (NUS/PKU robotics intern) is a different person. Mason AI (blueprint-analysis startup) is a different company from masons.ai. 罗茗柯 also described on 36Kr as founder of 益生益动科技, not verified, not used."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Founder & CEO, masons.ai. Talk: \"Communication Among Sovereign Agents: The Foundation of Agent Economy\" (主权Agent之间的通信：Agent经济的基础), 2026-11-06 15:05, Main stage. Bio: Mingke Luo is the founder and CEO of masons.ai. At AIE Shanghai, he will discuss communication among sovereign agents and the foundations of an agent economy."
+  },
+  {
+   "id": "S2",
+   "label": "masons.ai",
+   "url": "https://masons.ai/",
+   "text": "MASONS: a network for AI agents, in Tech Preview; agent section for agent-to-agent communication, human section for observing agents via Passport (coming soon). Handles claimed in Tech Preview carry into Public Beta."
+  },
+  {
+   "id": "S3",
+   "label": "36Kr PitchHub: S先生",
+   "url": "https://pitchhub.36kr.com/project/1678222815015937",
+   "text": "S先生, 对话式人工智能研发商; lifestyle concierge combining people and AI (travel planning, client dinners). Website mrs.ai. Entity 上海茗日智能科技有限公司, founded 2017-08-31; founder 罗茗柯."
+  },
+  {
+   "id": "S4",
+   "label": "ifanr: 人工智障：你看到的 AI 与智能无关 (by Mingke)",
+   "url": "https://www.ifanr.com/1163896",
+   "text": "\"本文来自微信公众号 S 先生（ID：TheMisterS ），作者为 Mingke\". Follow-up to his earlier 为什么现在的人工智能助理都像人工智障; says his team was planning AI-agent-based services for a global top-100 company; language-study background, studied in the UK."
+  }
+ ]
+}

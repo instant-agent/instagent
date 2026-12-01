@@ -1,0 +1,38 @@
+# LOCAL ONLY, NEVER DEPLOY. The neu.rip site (relink-onepager/neurips-site/worker.js through site-entry.mjs) on
+# localhost as yusen.neu.rip, with RELAY and STAGING both bound to the local relay (relay.local.toml) and local D1 only.
+# NR_DEFAULT_ENV = "test" and an invented TESTENV_CODE send /api/* the way production's site does (to the test relay).
+# No routes, no Images, no andbot-join. Started together with relay.local.toml: see README.md.
+name = "instagent-neurips-agent-local"
+main = "site-entry.mjs"
+compatibility_flags = ["nodejs_als"]
+compatibility_date = "2026-06-18"
+workers_dev = false
+
+[assets]
+directory = "../../relink-onepager/neurips-site/site"
+binding = "ASSETS"
+run_worker_first = ["/", "/index.html", "/api/*", "/pc/*", "/d/*", "/i/*", "/me", "/context", "/join/*", "/__local/*"]
+
+[vars]
+LOG_ENV = "local"
+NR_DEFAULT_ENV = "test"
+TESTENV_CODE = "LOCALDEV"
+LOCAL_HOST = "yusen.neu.rip"
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay-local"
+
+[[services]]
+binding = "STAGING"
+service = "relink-relay-local"
+
+[[d1_databases]]
+binding = "PC"
+database_name = "local-neurip-pc"
+database_id = "local-neurip-pc"
+
+[[d1_databases]]
+binding = "OPENS"
+database_name = "local-neurip-opens"
+database_id = "local-neurip-opens"

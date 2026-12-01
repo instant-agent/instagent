@@ -1,0 +1,30 @@
+{
+ "handle": "andydify",
+ "name": "Andy Wang",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "CMO & GM, North America, Dify. Leads Dify's North America business (LinkedIn lists him at Dify, Los Angeles area); represented Dify as GM North America at Ai4 Las Vegas.",
+ "focus": "Beyond the Pilot: Managing Your 500th AI Agent",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/andydwang/",
+  "company": "https://dify.ai"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry; search shows the profile titled 'Andy Wang - Dify', Los Angeles Metropolitan Area.",
+  "not_used": "Crunchbase 'Andy Wang' (Haidian, Beijing; eBaoTech co-founder) is a different person. Crunchbase/RocketReach entries naming a Dify GM North America (past ShareCRM) not opened and are aggregators; the Ai4 mention is from a LinkedIn post seen only as a search snippet. No Dify-hosted bio page found."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "CMO & GM, North America (首席营销官兼北美总经理), Dify. Talk 'Beyond the Pilot: Managing Your 500th AI Agent', AI applications breakout, 2026-11-05 14:20: what changes at the 50th/100th/500th agent: ownership, quality monitoring, duplicated effort, shared knowledge, governance; drawn from enterprise deployments on Dify's AI Agent Management Platform."
+  },
+  {
+   "id": "S2",
+   "label": "LinkedIn search result: Andy Wang - Dify",
+   "url": "https://www.linkedin.com/in/andydwang/",
+   "text": "Search listing shows 'Experience: Dify', location Los Angeles Metropolitan Area. Profile itself behind login; not opened."
+  }
+ ]
+}

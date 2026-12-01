@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- local copy built from tool-forms.html (the artifact source); rebuild after editing that file -->
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>and.bot 工具形态</title>
+<style>
+/* Layout: one phone-width iMessage thread (the lab.and.bot look), one short conversation per tool, a sticky tool index under the header. */
+:root{
+  --bg:#ffffff; --ink:#0b0b0d; --muted:#8a8a8e; --hair:rgba(0,0,0,.10);
+  --in:#e9e9eb; --in-ink:#0b0b0d; --out:#0a84ff; --out-ink:#ffffff;
+  --card:#ffffff; --card-2:#f4f4f7; --map:#eef1ec; --road:#ffffff; --water:#cfe3f5; --green-area:#d9ead3;
+  --glass:rgba(255,255,255,.82); --glass-edge:rgba(0,0,0,.07); --shadow:0 2px 16px rgba(0,0,0,.10);
+  --now:#1f9d55; --now-bg:rgba(52,199,89,.14); --amb:#5e5ce6; --amb-bg:rgba(94,92,230,.13);
+  --wx:#07c160; --wx-bg:#ededed; --wx-bubble:#95ec69; --wa:#25d366;
+  --warn:#c4620a; --warn-bg:rgba(255,149,0,.15); --hl:rgba(255,214,10,.42);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  --emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#000000; --ink:#f5f5f7; --muted:#8d8d93; --hair:rgba(255,255,255,.14);
+  --in:#262629; --in-ink:#f5f5f7; --card:#1c1c1e; --card-2:#2a2a2d; --map:#1f2622; --road:#3a3f3c; --water:#1d3346; --green-area:#24331f;
+  --glass:rgba(38,38,41,.78); --glass-edge:rgba(255,255,255,.10); --shadow:0 2px 16px rgba(0,0,0,.6);
+  --now:#40d07a; --now-bg:rgba(52,199,89,.18); --amb:#8e8cff; --amb-bg:rgba(94,92,230,.22);
+  --wx-bg:#191919; --wx-bubble:#3eb575; --warn:#ffb340; --warn-bg:rgba(255,149,0,.18); --hl:rgba(255,214,10,.30); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000000; --ink:#f5f5f7; --muted:#8d8d93; --hair:rgba(255,255,255,.14);
+  --in:#262629; --in-ink:#f5f5f7; --card:#1c1c1e; --card-2:#2a2a2d; --map:#1f2622; --road:#3a3f3c; --water:#1d3346; --green-area:#24331f;
+  --glass:rgba(38,38,41,.78); --glass-edge:rgba(255,255,255,.10); --shadow:0 2px 16px rgba(0,0,0,.6);
+  --now:#40d07a; --now-bg:rgba(52,199,89,.18); --amb:#8e8cff; --amb-bg:rgba(94,92,230,.22);
+  --wx-bg:#191919; --wx-bubble:#3eb575; --warn:#ffb340; --warn-bg:rgba(255,149,0,.18); --hl:rgba(255,214,10,.30); color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.32;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--out);outline-offset:2px}
+.page{max-width:460px;margin:0 auto;padding-inline:16px;padding-block:0 120px}
+
+/* header: glass back, avatar + name pill, video (decorative, as on lab) */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin-inline:-16px;padding:8px 16px 6px;
+  background:linear-gradient(var(--bg) 70%, color-mix(in srgb, var(--bg) 0%, transparent))}
+.nav{position:relative;height:84px}
+.glassbtn{position:absolute;top:0;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.glassbtn.l{left:0}.glassbtn.r{right:0}
+.who{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.ava{width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#d5dae0,#a3abb5);display:flex;align-items:center;justify-content:center;font-size:35px;font-family:var(--emoji)}
+.pill{margin-top:-4px;height:31px;padding:0 11px 0 13px;border-radius:16px;display:flex;align-items:center;gap:4px;font-size:16px;font-weight:600;
+  background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.pill svg{color:var(--muted)}
+.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px -16px 0;padding:2px 16px 4px}
+.toc::-webkit-scrollbar{display:none}
+.toc a{flex:none;text-decoration:none;font-size:13px;font-weight:500;padding:5px 11px;border-radius:999px;color:var(--out);
+  background:color-mix(in srgb, var(--out) 13%, var(--bg))}
+
+/* intro */
+.intro{margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:var(--card-2);font-size:14px;line-height:1.5;color:var(--muted)}
+.intro b{color:var(--ink);font-weight:600}
+.legend{margin-top:8px;line-height:2}
+.legend .tag{margin-right:4px}
+
+/* sections */
+.sec{display:flex;flex-direction:column;gap:3px;margin-top:34px;scroll-margin-top:150px}
+.sec-h{align-self:stretch;display:block;text-align:center;margin-bottom:10px;line-height:2}
+.sec-h > *{margin:0 3px;vertical-align:middle}
+.sec-t{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.tag{display:inline-block;font-size:11px;line-height:1.5;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.tag.now{color:var(--now);background:var(--now-bg)}
+.tag.amb{color:var(--amb);background:var(--amb-bg)}
+.tag.wx{color:var(--wx);background:color-mix(in srgb, var(--wx) 14%, var(--bg))}
+.sub{align-self:center;font-size:12px;color:var(--muted);margin:14px 0 6px;text-align:center}
+
+/* bubbles, with the iMessage tail on the last of a run */
+.msg{position:relative;max-width:78%;padding:9px 14px;border-radius:19px;white-space:pre-line;overflow-wrap:anywhere}
+.msg.in{align-self:flex-start;background:var(--in);color:var(--in-ink)}
+.msg.out{align-self:flex-end;background:var(--out);color:var(--out-ink)}
+.msg.in::before,.msg.out::before{content:"";position:absolute;bottom:0;width:20px;height:20px}
+.msg.in::after,.msg.out::after{content:"";position:absolute;bottom:0;width:26px;height:20px;background:var(--bg)}
+.msg.in::before{left:-7px;background:var(--in);border-bottom-right-radius:16px 14px}
+.msg.in::after{left:-26px;border-bottom-right-radius:10px}
+.msg.out::before{right:-7px;background:var(--out);border-bottom-left-radius:16px 14px}
+.msg.out::after{right:-26px;border-bottom-left-radius:10px}
+.msg.in:has(+ .msg.in)::before,.msg.in:has(+ .msg.in)::after,.msg.out:has(+ .msg.out)::before,.msg.out:has(+ .msg.out)::after{display:none}
+.msg.in + .msg.out,.msg.out + .msg.in,.att + .msg,.msg + .att,.att + .att{margin-top:8px}
+.sec{overflow-x:clip}
+.subj{display:block;font-weight:700;margin-bottom:2px}
+.note{align-self:center;font-size:12px;color:var(--muted);text-align:center;max-width:90%;margin:6px 0}
+.receipt{align-self:flex-end;font-size:12px;font-weight:600;color:var(--muted);margin:1px 4px 0 0}
+/* a reply that points back at an earlier message */
+.quote{align-self:flex-start;max-width:70%;margin:8px 0 -2px 14px;padding:5px 11px;border-radius:14px;font-size:13px;color:var(--muted);
+  border:1px solid var(--hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote.r{align-self:flex-end;margin:8px 14px -2px 0}
+
+/* attachments drawn in HTML: cards, maps, contacts, files */
+.att{position:relative;align-self:flex-start;width:min(78%,300px);border-radius:18px;overflow:hidden;background:var(--card);box-shadow:0 0 0 .5px var(--hair)}
+.att.out{align-self:flex-end}
+.att .bd{padding:11px 13px 12px}
+.att .hd{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.att h4{margin:2px 0 4px;font-size:16px;font-weight:700;line-height:1.3;text-wrap:balance}
+.att p{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
+.att .row{display:flex;align-items:center;gap:10px;padding:10px 13px;border-top:1px solid var(--hair);font-size:15px;text-decoration:none}
+.att .row .go{margin-left:auto;color:var(--muted)}
+.att .row.link{color:var(--out);font-weight:500}
+.map{height:130px;background:var(--map);display:block}
+.mini-ic{width:28px;height:28px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.contact{display:flex;align-items:center;gap:11px;padding:10px 13px}
+.contact .circle{width:40px;height:40px;border-radius:50%;flex:none;background:linear-gradient(180deg,#b9bec6,#8b929c);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;font-size:15px}
+.contact b{display:block;font-size:15px}
+.contact span{font-size:13px;color:var(--muted)}
+.file{display:flex;align-items:center;gap:11px;padding:11px 13px}
+.file .doc{width:34px;height:42px;border-radius:6px;background:var(--card-2);box-shadow:0 0 0 .5px var(--hair);display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:10px;font-weight:700;color:#e5484d}
+.driver{padding:16px 15px;text-align:left}
+.driver .big{font-size:22px;font-weight:700;line-height:1.3}
+.driver .en{font-size:15px;color:var(--muted);margin-top:6px}
+
+/* schedule */
+.sched .day{padding:9px 13px 4px;font-size:12px;font-weight:700;color:var(--muted);border-top:1px solid var(--hair)}
+.sched .day:first-of-type{border-top:0}
+.slot{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:6px 13px;font-size:14px;line-height:1.35}
+.slot .t{color:var(--muted);font-size:12px;padding-top:2px;font-variant-numeric:tabular-nums}
+.slot b{font-weight:600;display:block}
+.slot .who2{font-size:12px;color:var(--muted)}
+.clash{display:inline-block;margin-top:3px;font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:1px 7px;border-radius:999px}
+.fine{padding:8px 13px 11px;font-size:11px;color:var(--muted)}
+
+/* slides strip */
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:11px 13px 4px}
+.strip::-webkit-scrollbar{display:none}
+.slide{flex:0 0 150px;aspect-ratio:16/9;max-width:100%;border-radius:8px;background:var(--card-2);box-shadow:0 0 0 .5px var(--hair);padding:9px;display:flex;flex-direction:column;gap:5px}
+.slide i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb, var(--muted) 35%, transparent)}
+.slide i.t{height:8px;width:70%;background:color-mix(in srgb, var(--ink) 55%, transparent)}
+.slide.gen{border:1.5px dashed color-mix(in srgb, var(--warn) 70%, transparent);box-shadow:none;position:relative}
+.slide.gen::after{content:"预览";position:absolute;right:6px;bottom:5px;font-size:10px;font-weight:700;color:var(--warn)}
+
+/* transcript and annotations */
+.tx{padding:12px 13px 10px;font-size:15px;line-height:1.55}
+.tx mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+.tx .src{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.notes-btn{display:inline-flex;align-items:center;gap:5px;margin:0 13px 11px;padding:4px 10px;border-radius:999px;border:0;cursor:pointer;font-size:13px;font-weight:600;
+  color:#8a6d00;background:var(--hl)}
+:root[data-theme="dark"] .notes-btn{color:#ffd60a}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .notes-btn{color:#ffd60a} }
+.notes{border-top:1px solid var(--hair);padding:4px 0 6px}
+.n{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:7px 13px;font-size:14px;line-height:1.45}
+.n .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.n b{font-size:13px}
+.n .when{font-size:12px;color:var(--muted);margin-left:4px;font-weight:400}
+.n.reply{padding-left:49px}
+
+/* people cards for matching, with tapbacks */
+.deck{align-self:stretch;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding:16px 16px 6px 0;scroll-snap-type:x mandatory}
+.deck::-webkit-scrollbar{display:none}
+.pc{position:relative;flex:0 0 68%;scroll-snap-align:start;border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--hair);padding:14px 14px 13px;cursor:pointer;text-align:left;border:0}
+.pc .top2{display:flex;align-items:center;gap:10px}
+.pc .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:17px;flex:none}
+.pc b{display:block;font-size:16px}
+.pc .role{font-size:13px;color:var(--muted)}
+.pc .k{margin-top:10px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pc .v{font-size:14px;line-height:1.45}
+.tb-badge{position:absolute;top:-12px;right:-6px;min-width:32px;height:32px;padding:0 6px;border-radius:16px;display:none;align-items:center;justify-content:center;
+  background:var(--out);color:#fff;font-size:17px;font-family:var(--emoji);box-shadow:0 0 0 2px var(--bg)}
+.pc.reacted .tb-badge{display:flex}
+.tapbar{position:fixed;z-index:40;display:none;gap:2px;padding:6px 8px;border-radius:26px;background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),0 8px 30px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.tapbar.open{display:flex}
+.tapbar button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;font-size:23px;font-family:var(--emoji);cursor:pointer}
+.tapbar button:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
+.later{display:none}
+.later.show{display:block;animation:pop .28s ease-out}
+.att.later.show{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .later.show{animation:none} .confetti i{animation:none!important;display:none} }
+.confetti{position:relative;height:0}
+.confetti i{position:absolute;top:-40px;width:7px;height:11px;border-radius:2px;opacity:0;animation:fall 1.4s ease-in forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(120px) rotate(320deg)}}
+
+/* evidence */
+.verdict{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:8px}
+.verdict.ok{color:var(--now);background:var(--now-bg)}
+.verdict.self{color:var(--muted);background:color-mix(in srgb, var(--muted) 16%, transparent)}
+.verdict.no{color:var(--warn);background:var(--warn-bg)}
+.ev{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:9px 13px;border-top:1px solid var(--hair);font-size:14px;line-height:1.4}
+.ev .lvl{display:inline-block;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:0 6px;margin-left:4px}
+.ev small{display:block;color:var(--muted);font-size:12px}
+
+/* quick replies (AMB) */
+.qr{align-self:flex-start;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.qr button{border:1.5px solid var(--out);color:var(--out);background:transparent;border-radius:999px;padding:6px 14px;font-size:15px;font-weight:600;cursor:pointer}
+.qr button[aria-pressed="true"]{background:var(--out);color:#fff}
+/* an AMB interactive bubble (list picker, time picker, form): a card with a call to action */
+.amb{align-self:flex-start;width:min(78%,290px);border-radius:18px;overflow:hidden;background:var(--in);color:var(--in-ink);cursor:pointer;border:0;text-align:left;padding:0}
+.amb .bd{display:block;padding:12px 14px}
+.amb .bd b{display:block;font-size:16px}
+.amb .bd span{display:block;font-size:13px;color:var(--muted)}
+.amb .cta{display:block;padding:10px 14px;border-top:1px solid var(--hair);color:var(--out);font-weight:600;font-size:15px}
+
+/* the AMB system sheet */
+.scrim{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.32)}
+.scrim.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:460px;margin:0 auto;max-height:78%;display:none;flex-direction:column;border-radius:22px 22px 0 0;
+  background:var(--card);box-shadow:0 -8px 30px rgba(0,0,0,.2);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet.open{display:flex;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--hair)}
+.sheet header b{font-size:17px}
+.sheet header button{border:0;background:transparent;color:var(--out);font-weight:600;font-size:16px;cursor:pointer}
+.sheet .body{overflow-y:auto;padding:4px 0 12px}
+.li{display:grid;grid-template-columns:36px 1fr 24px;gap:10px;align-items:center;width:100%;padding:9px 16px;border:0;background:transparent;text-align:left;cursor:pointer}
+.li .av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px}
+.li b{display:block;font-size:15px;font-weight:600}
+.li span{font-size:13px;color:var(--muted)}
+.li .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--hair);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.li[aria-checked="true"] .ck{background:var(--out);border-color:var(--out)}
+.days{display:flex;gap:6px;padding:10px 16px 4px}
+.days button{flex:1;border:0;border-radius:10px;padding:8px 0;background:var(--card-2);font-weight:600;font-size:14px;cursor:pointer}
+.days button[aria-pressed="true"]{background:var(--out);color:#fff}
+.ts{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);margin:6px 16px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--hair);background:transparent;cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums;text-align:left}
+.ts small{display:block;font-size:12px;color:var(--warn);font-weight:600}
+.ts[aria-pressed="true"]{border-color:var(--out);box-shadow:0 0 0 1px var(--out)}
+.loc{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:var(--card-2);font-size:13px;color:var(--muted)}
+
+/* AMB form */
+.form{align-self:flex-start;width:min(82%,310px);border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--hair);padding:13px 14px;display:flex;flex-direction:column;gap:10px}
+.form .q{font-size:14px;font-weight:600}
+.stars{display:flex;gap:4px}
+.stars button{border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:color-mix(in srgb, var(--muted) 45%, transparent);padding:0}
+.stars button.on{color:#ffb000}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.chips2 button{border:1px solid var(--hair);background:transparent;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}
+.chips2 button[aria-pressed="true"]{background:var(--out);border-color:var(--out);color:#fff}
+.form textarea{width:100%;min-height:64px;border:1px solid var(--hair);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:transparent;color:var(--ink);resize:vertical}
+.form .send{align-self:flex-end;border:0;border-radius:999px;background:var(--out);color:#fff;font-weight:600;padding:7px 16px;cursor:pointer}
+
+/* settings card: real name or anonymous */
+.seg{display:flex;margin:10px 13px 4px;padding:2px;border-radius:9px;background:var(--card-2)}
+.seg button{flex:1;border:0;border-radius:7px;padding:6px 0;font-size:14px;font-weight:600;background:transparent;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seen{display:flex;align-items:center;gap:10px;padding:10px 13px}
+.seen .av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:#8e8e93}
+
+
+/* interest badges: a level on a real scale, where it came from, how it was checked */
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 10px 10px}
+.badge{min-width:0;border-radius:13px;background:var(--card-2);padding:9px 10px}
+.badge .what{font-size:12px;color:var(--muted)}
+.badge .lv{display:block;font-size:16px;font-weight:700;line-height:1.25;margin-top:1px}
+.badge .how{display:inline-block;margin-top:5px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px}
+.how.api{color:var(--now);background:var(--now-bg)}
+.how.rec{color:var(--out);background:color-mix(in srgb, var(--out) 14%, transparent)}
+.how.shot{color:var(--warn);background:var(--warn-bg)}
+.how.self{color:var(--muted);background:color-mix(in srgb, var(--muted) 16%, transparent)}
+.vid{align-self:flex-end;position:relative;width:132px;aspect-ratio:9/16;max-width:100%;border-radius:16px;overflow:hidden;
+  background:linear-gradient(160deg,#2c3e50,#0b0b0d)}
+.vid .code{position:absolute;left:12px;right:12px;top:22%;height:26px;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;padding:0 9px;letter-spacing:.08em}
+.vid .play{position:absolute;left:50%;top:56%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
+.vid .dur{position:absolute;right:8px;bottom:7px;font-size:11px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.pl{display:grid;grid-template-columns:64px 1fr;gap:11px;padding:12px 13px}
+.cover{width:64px;height:64px;border-radius:9px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
+.cover i{display:block}
+.pl b{display:block;font-size:15px;line-height:1.3}
+.pl small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.artists{display:flex;flex-wrap:wrap;gap:5px;padding:0 13px 10px}
+.artists span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card-2)}
+.artists span.same{background:color-mix(in srgb, var(--out) 15%, transparent);color:var(--out);font-weight:600}
+/* tables tonight */
+.tbl{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;padding:10px 13px;border-top:1px solid var(--hair);font-size:14px;line-height:1.4}
+.tbl:first-of-type{border-top:0}
+.tbl .no{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.tbl b{font-size:15px}
+.tbl small{display:block;color:var(--muted);font-size:12px}
+.seats{display:flex;gap:3px;margin-top:5px}
+.seats i{width:9px;height:9px;border-radius:50%;background:var(--out)}
+.seats i.free{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 70%, transparent)}
+.deal{font-size:11px;font-weight:700;color:var(--now);background:var(--now-bg);padding:2px 7px;border-radius:999px;white-space:nowrap}
+.deal.full{color:var(--muted);background:color-mix(in srgb, var(--muted) 16%, transparent)}
+.ticket{padding:13px 14px;display:grid;gap:4px}
+.pick{border:1px solid var(--hair);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.pick[aria-pressed="true"]{background:var(--out);border-color:var(--out);color:#fff}
+.ticket .pw{font-size:22px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+
+/* predictions: vote before and after a talk */
+.poll{display:flex;gap:8px;padding:0 13px 12px}
+.poll button{flex:1;border:1.5px solid var(--hair);background:transparent;border-radius:12px;padding:9px 0;font-size:15px;font-weight:600;cursor:pointer}
+.poll button[aria-pressed="true"]{border-color:var(--out);background:color-mix(in srgb, var(--out) 12%, transparent);color:var(--out)}
+.dist{padding:2px 13px 12px;display:grid;gap:7px}
+.dist .r{display:grid;grid-template-columns:44px 1fr 40px;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.dist .track{height:10px;border-radius:5px;background:var(--card-2);overflow:hidden}
+.dist .fill{height:100%;border-radius:5px;background:var(--out)}
+.dist .fill.no{background:color-mix(in srgb, var(--muted) 70%, transparent)}
+.dist .k2{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.shift{padding:0 13px 12px;font-size:14px}
+.dist.later.show{display:grid}
+.shift b{font-size:22px;font-weight:800;color:var(--out)}
+/* the bridge: two phones, one match */
+.bridge{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+@media (max-width:420px){ .bridge{grid-template-columns:1fr} }
+.ph{min-width:0;border-radius:22px;overflow:hidden;box-shadow:0 0 0 .5px var(--hair);background:var(--bg)}
+.ph .bar{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;font-size:13px;font-weight:600;border-bottom:1px solid var(--hair)}
+.ph .body{display:flex;flex-direction:column;gap:6px;padding:10px}
+.ph.wx .bar{background:var(--wx-bg)}
+.ph.wx .body{background:var(--wx-bg)}
+.wxm{display:flex;gap:6px;align-items:flex-start}
+.wxm .av{width:26px;height:26px;border-radius:5px;flex:none;background:linear-gradient(180deg,#d5dae0,#a3abb5);display:flex;align-items:center;justify-content:center;font-family:var(--emoji);font-size:16px}
+.wxm .b{background:var(--card);border-radius:6px;padding:7px 9px;font-size:13px;line-height:1.45;min-width:0}
+.wxm.me{flex-direction:row-reverse}
+.wxm.me .b{background:var(--wx-bubble);color:#0b0b0d}
+.wxm .menu a{display:block;color:#576b95;text-decoration:none;font-weight:500;margin-top:3px}
+.minicard{border-radius:8px;background:var(--card-2);padding:8px;font-size:12px;line-height:1.4;margin-top:5px}
+.minicard b{font-size:13px}
+.ph.im .m{max-width:86%;padding:7px 11px;border-radius:15px;font-size:13px;line-height:1.4;align-self:flex-start;background:var(--in);color:var(--in-ink)}
+.ph.im .m.o{align-self:flex-end;background:var(--out);color:#fff}
+.ph.im .minicard{align-self:flex-start;max-width:86%;position:relative;background:var(--card);box-shadow:0 0 0 .5px var(--hair)}
+.ph.im .heart{position:absolute;top:-10px;right:-6px;width:24px;height:24px;border-radius:12px;background:var(--out);display:flex;align-items:center;justify-content:center;font-family:var(--emoji);font-size:13px;box-shadow:0 0 0 2px var(--bg)}
+.hub{margin-top:12px;border-radius:16px;background:var(--card-2);padding:12px 14px;font-size:14px;line-height:1.5}
+.hub .flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700;margin-bottom:8px;font-size:15px}
+.hub .flow span{padding:3px 10px;border-radius:999px;background:var(--card);box-shadow:0 0 0 .5px var(--hair)}
+.hub .flow .mid{background:var(--ink);color:var(--bg)}
+.hub ul{margin:0;padding-left:18px}
+.hub li{margin:3px 0}
+
+/* bottom bar (decorative) */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;max-width:460px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:10px 20px calc(10px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 45%)}
+.dock .plus{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow)}
+.dock .field{flex:1;height:38px;border-radius:19px;display:flex;align-items:center;padding:0 15px;color:var(--muted);font-size:15px;background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow)}
+</style>
+
+<div class="page">
+  <header class="top">
+    <div class="nav" aria-hidden="true">
+      <span class="glassbtn l"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg></span>
+      <div class="who"><div class="ava">🐙</div><div class="pill">and.bot<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 5.5 6l-4 4.5"/></svg></div></div>
+      <span class="glassbtn r"><svg width="28" height="19" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="1.5" y="2.5" width="18" height="15" rx="4"/><path d="M19.5 8.3 27.2 4.2v11.6l-7.7-4.1"/></svg></span>
+    </div>
+    <nav class="toc" aria-label="工具目录">
+      <a href="#route">路线</a><a href="#sched">日程</a><a href="#slides">Slides</a><a href="#after">会后材料</a><a href="#tables">拼桌</a><a href="#predict">预测</a><a href="#ask">代问</a><a href="#match">匹配</a>
+      <a href="#evidence">佐证</a><a href="#avail">有空</a><a href="#find">找人</a><a href="#msg">留言</a><a href="#notes">批注</a><a href="#name">实名/匿名</a><a href="#survey">问卷</a><a href="#badges">兴趣徽章</a><a href="#bridge">跨渠道</a>
+    </nav>
+  </header>
+
+  <div class="intro">
+    <b>这是 and.bot 在 iMessage 里的工具长相</b>，以 AI Engineer 上海 2026 为例。每个工具一小段对话，能点的地方都能点。
+    演讲题目、讲者来自官网，文字稿来自 World's Fair 资料库；参会者、时间、批注、留言都是<b>示例</b>。
+    <a href="blueprint.html" style="display:inline-block;margin-top:8px;font-weight:600;color:var(--out);text-decoration:none">看工具蓝图：每个工具连接什么、数据怎么进来 ›</a>
+    <div class="legend"><span class="tag now">现在可做 · LoopMessage</span><span class="tag amb">需要 Apple Messages for Business</span><span class="tag wx">需要微信服务号</span></div>
+  </div>
+
+  <!-- 1 route + contacts -->
+  <section class="sec" id="route">
+    <div class="sec-h"><span class="sec-t">路线卡和联络人</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">怎么去会场？</div>
+    <div class="att">
+      <svg class="map" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" role="img" aria-label="会场位置示意图">
+        <rect width="300" height="130" fill="var(--map)"/>
+        <rect x="190" y="0" width="110" height="46" fill="var(--green-area)"/>
+        <path d="M0 92 C80 84 140 100 300 78" stroke="var(--water)" stroke-width="12" fill="none"/>
+        <path d="M0 40 H300 M110 0 V130 M0 112 H300 M230 0 V130" stroke="var(--road)" stroke-width="7" fill="none"/>
+        <circle cx="150" cy="58" r="16" fill="#ff3b30" opacity=".18"/>
+        <path d="M150 34c-9 0-15 7-15 15 0 11 15 24 15 24s15-13 15-24c0-8-6-15-15-15Z" fill="#ff3b30"/>
+        <circle cx="150" cy="49" r="5.5" fill="#fff"/>
+      </svg>
+      <div class="bd"><div class="hd">会场</div><h4>上海虹桥希尔顿酒店</h4><p>Hilton Shanghai Hongqiao · 11月5–6日<br>地址以组织者确认的为准</p></div>
+      <a class="row link" href="https://maps.apple.com/?q=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97" target="_blank" rel="noopener"><span class="mini-ic" style="background:#34c759">A</span>在 Apple 地图中打开<span class="go">›</span></a>
+      <a class="row link" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97&amp;city=%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener"><span class="mini-ic" style="background:#1e7cf2">高</span>用高德地图导航<span class="go">›</span></a>
+    </div>
+    <div class="att driver"><div class="hd">给司机看</div><div class="big">请送我到：上海虹桥希尔顿酒店</div><div class="en">Please take me to: Hilton Shanghai Hongqiao</div></div>
+    <div class="msg out">（发了一个位置）</div>
+    <div class="att out" aria-label="我的位置">
+      <svg class="map" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" role="img" aria-label="共享的位置">
+        <rect width="300" height="130" fill="var(--map)"/><path d="M0 70 H300 M170 0 V130" stroke="var(--road)" stroke-width="7"/>
+        <circle cx="170" cy="70" r="20" fill="#0a84ff" opacity=".18"/><circle cx="170" cy="70" r="8" fill="#0a84ff" stroke="#fff" stroke-width="3"/>
+      </svg>
+      <div class="bd"><h4>我的位置</h4><p>共享的位置</p></div>
+    </div>
+    <div class="msg in">从你发的位置出发，路线和时间让地图 app 按实时路况算：</div>
+    <div class="att">
+      <a class="row link" style="border-top:0" href="https://maps.apple.com/?daddr=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97" target="_blank" rel="noopener"><span class="mini-ic" style="background:#34c759">A</span>Apple 地图 · 从这里导航<span class="go">›</span></a>
+      <a class="row link" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97&amp;city=%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener"><span class="mini-ic" style="background:#1e7cf2">高</span>高德 · 从这里导航<span class="go">›</span></a>
+    </div>
+    <div class="msg out">订房和媒体找谁？</div>
+    <div class="att">
+      <div class="contact"><span class="circle">房</span><div><b>会务组 · 订房</b><span>联系人</span></div><span class="go" style="margin-left:auto;color:var(--muted)">›</span></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle">媒</span><div><b>媒体对接</b><span>联系人</span></div><span class="go" style="margin-left:auto;color:var(--muted)">›</span></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle">场</span><div><b>现场志愿者</b><span>联系人</span></div><span class="go" style="margin-left:auto;color:var(--muted)">›</span></div>
+    </div>
+    <div class="note">名片由组织者提供、同意公开后才会发出</div>
+  </section>
+
+  <!-- 2 schedule -->
+  <section class="sec" id="sched">
+    <div class="sec-h"><span class="sec-t">个人日程</span><span class="tag now">现在可做</span><span class="tag amb">AMB：列表多选</span></div>
+    <div class="msg out">我想听 Agent 基础设施和 Physical AI 的</div>
+    <div class="att sched">
+      <div class="bd" style="padding-bottom:4px"><div class="hd">我的日程</div><h4>AI Engineer 上海 2026</h4></div>
+      <div class="day">11月5日 周四 · 下午 · 可靠 Agent 背后的基础设施</div>
+      <div class="slot"><span class="t">下午</span><div><b>Kubernetes 不是你的沙箱</b><span class="who2">Ivan Burazin · Daytona</span><br><span class="clash">同一时段，二选一</span></div></div>
+      <div class="slot"><span class="t">下午</span><div><b>Token 不是钱：AI 计费基础设施</b><span class="who2">Meder Kamalov · Oimo（前 fal）</span><br><span class="clash">同一时段，二选一</span></div></div>
+      <div class="day">11月6日 周五 · 上午 · 空间智能与物理世界</div>
+      <div class="slot"><span class="t">上午</span><div><b>机器人数据需要一套构建系统</b><span class="who2">丁皓（Xuanwo）· LanceDB</span></div></div>
+      <div class="slot"><span class="t">上午</span><div><b>从 3D 生成到世界模型</b><span class="who2">Gavin Luo · VAST / Tripo AI</span></div></div>
+      <div class="fine">官网只公布到上午、下午；具体时间和 track 以官网议程为准</div>
+    </div>
+    <div class="att"><div class="file"><span class="doc">ICS</span><div><b style="font-size:15px">AIE上海_我的日程.ics</b><br><span style="font-size:13px;color:var(--muted)">日历 · 单向导出，不读你的日历</span></div></div></div>
+    <div class="msg out">现在和下一场是什么？</div>
+    <div class="msg in">现在：Kubernetes 不是你的沙箱（你标了想听）。
+下一场：Token 不是钱：AI 计费基础设施。两场同一时段，要换场吗？</div>
+    <div class="sub">有 AMB 之后：用列表多选场次</div>
+    <button class="amb" type="button" data-sheet="list"><span class="bd"><b>选你想听的场次</b><span>两天 · 可以多选</span></span><span class="cta">选择</span></button>
+    <div class="msg out later" id="list-done">已选 3 场</div>
+  </section>
+
+  <!-- 3 slides -->
+  <section class="sec" id="slides">
+    <div class="sec-h"><span class="sec-t">Slides</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">Ivan Burazin 那场有 slides 吗？</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="strip"><span class="slide"><i class="t"></i><i></i><i style="width:80%"></i></span><span class="slide"><i class="t"></i><i></i><i style="width:60%"></i></span><span class="slide"><i class="t"></i><i></i><i style="width:75%"></i></span></div>
+      <div class="bd" style="padding-top:6px"><h4>Kubernetes 不是你的沙箱</h4><p>讲者本人分享 · 12 页</p></div>
+    </div>
+    <div class="msg in">讲者还没分享的，我可以先用题目、摘要和他的公开材料做几页预览，但会这样标出来：</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="strip"><span class="slide gen"><i class="t"></i><i></i><i style="width:70%"></i></span><span class="slide gen"><i class="t"></i><i></i><i style="width:55%"></i></span></div>
+      <div class="bd" style="padding-top:6px"><p style="color:var(--warn);font-weight:600">and.bot 根据公开资料生成，不是讲者本人的 slides</p></div>
+    </div>
+  </section>
+
+  <!-- 4 after-event materials -->
+  <section class="sec" id="after">
+    <div class="sec-h"><span class="sec-t">会后材料：录像和文字稿</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">Ryan Dahl 那场讲了什么？</div>
+    <div class="msg in">讲为什么跑不受信任代码的个人 agent，需要沙箱化的系统和运行时，不只是一个计算沙箱。关键一句在这里：</div>
+    <div class="att">
+      <div class="tx">“…so that whatever agent software you're using doesn't ever actually see secret values.”<span class="src">Ryan Dahl · Deno · Security Firewall for Agents<br>World's Fair 2026 · Claws &amp; Personal Agents · 文字稿第 78 句</span></div>
+      <a class="row link" href="https://www.youtube.com/watch?v=MkRYPFIMCSA" target="_blank" rel="noopener"><span class="mini-ic" style="background:#ff3b30">▶</span>看录像<span class="go">›</span></a>
+      <a class="row link" href="https://ai.engineer/talks/MkRYPFIMCSA-security-firewall-agents" target="_blank" rel="noopener"><span class="mini-ic" style="background:#8e8e93">T</span>整份文字稿<span class="go">›</span></a>
+    </div>
+  </section>
+
+  <!-- 16 tables -->
+  <section class="sec" id="tables">
+    <div class="sec-h"><span class="sec-t">拼桌组局：标桌子，不标人</span><span class="tag now">现在可做</span><span class="tag amb">要先和餐厅谈好</span></div>
+    <div class="msg in">今晚会场附近的桌，回数字加入：</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="tbl"><span class="no">1</span><span><b>19:00 · 川菜 · 6 人桌</b><small>聊 agent infra · 中文为主</small><span class="seats"><i></i><i></i><i></i><i></i><i class="free"></i><i class="free"></i></span></span><span class="deal">满 6 人 9 折</span></div>
+      <div class="tbl"><span class="no">2</span><span><b>19:30 · 日料包间 · 8 人</b><small>Physical AI · 英文为主，有翻译</small><span class="seats"><i></i><i></i><i></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i></span></span><span class="deal">包间免服务费</span></div>
+      <div class="tbl"><span class="no">3</span><span><b>20:00 · 火锅 · 4 人</b><small>都是 NTRP 3.5 以上，明早约球</small><span class="seats"><i></i><i></i><i></i><i></i></span></span><span class="deal full">已满</span></div>
+      <div class="fine">餐厅和优惠都是示例；真实的由组织者事先和餐厅谈好</div>
+    </div>
+    <div class="msg out">1</div>
+    <div class="msg in">加入了，这桌现在 5 人，还差 1 位。满了我把订位发你；18:00 再确认一次，没确认的位子会让给别人。</div>
+    <div class="att">
+      <div class="ticket"><span class="hd">已订好 · 今晚 19:00</span><b style="font-size:16px">川菜（示例餐厅）· 6 人桌</b><span style="font-size:13px;color:var(--muted)">到店报暗号，满 6 人 9 折</span><span class="pw">AIE-7Q</span></div>
+      <a class="row link" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97&amp;city=%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener"><span class="mini-ic" style="background:#1e7cf2">高</span>导航过去<span class="go">›</span></a>
+    </div>
+    <div class="msg out">Daniel 在哪？想过去打个招呼</div>
+    <div class="msg in">Daniel 在 19:30 日料包间那桌（他同意给同活动的人看）。不显示实时位置，吃完就不再显示。</div>
+  </section>
+
+
+  <!-- 17 predictions -->
+  <section class="sec" id="predict">
+    <div class="sec-h"><span class="sec-t">预测：讲之前押一次，讲完再押一次</span><span class="tag now">现在可做 · 点 👍 / 👎</span><span class="tag amb">AMB：按钮</span></div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">开讲前押一下 · Ivan Burazin</div><h4>Kubernetes 能直接当 agent 的沙箱吗？</h4><p>押完才能看到大家怎么押 · 开讲时锁定</p></div>
+      <div class="poll" id="poll1" role="group" aria-label="会前预测"><button type="button" aria-pressed="false" data-v="yes">👍 能</button><button type="button" aria-pressed="false" data-v="no">👎 不能</button></div>
+      <div class="dist later" id="dist1">
+        <div class="k2">会前 · 214 人押了（示例）</div>
+        <div class="r"><span>能</span><span class="track"><span class="fill" style="display:block;width:38%"></span></span><span>38%</span></div>
+        <div class="r"><span>不能</span><span class="track"><span class="fill no" style="display:block;width:62%"></span></span><span>62%</span></div>
+      </div>
+    </div>
+    <div class="msg in later" id="poll1-why">押好了。想加一句理由吗？直接回复这条就行，讲者会看到（按你的实名或匿名设置）。</div>
+    <div class="sub">讲完以后</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">讲完再押一次</div><h4>Kubernetes 能直接当 agent 的沙箱吗？</h4></div>
+      <div class="dist">
+        <div class="k2">会前 → 会后（示例）</div>
+        <div class="r"><span>会前能</span><span class="track"><span class="fill" style="display:block;width:38%"></span></span><span>38%</span></div>
+        <div class="r"><span>会后能</span><span class="track"><span class="fill" style="display:block;width:17%"></span></span><span>17%</span></div>
+      </div>
+      <div class="shift"><b>21%</b> 的人改了看法</div>
+    </div>
+    <div class="sub">讲者本人收到的</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">给 Ivan Burazin · 演讲反馈</div><h4>这场让 21% 的人改了看法</h4><p>会前 214 人、会后 187 人押了（示例）</p></div>
+      <div class="ev" style="grid-template-columns:1fr"><div>“原来以为 namespace 隔离就够了，讲完才知道逃逸面有多大。”<small>上海站参会者 4F2A · 从“能”改成“不能”</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div>“我们规模小，K8s 加 gVisor 够用，还是押能。”<small>周木（示例）· 没改</small></div></div>
+    </div>
+    <div class="note">不用真钱，不发有价值的奖品；在国内只叫“预测”。看法相反的两个人，也是匹配和拼桌的好触点。</div>
+  </section>
+
+  <!-- 5 asking another bot -->
+  <section class="sec" id="ask">
+    <div class="sec-h"><span class="sec-t">代问：问另一个人的 bot</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">帮我问问周木，他们的 agent 评测是自己搭的吗？</div>
+    <div class="note">and.bot 正在问 周木（示例）的 bot</div>
+    <div class="att">
+      <details>
+        <summary class="row link" style="border-top:0;list-style:none;cursor:pointer"><span class="mini-ic" style="background:#8e8e93">✉︎</span>这次代问带了什么<span class="go">›</span></summary>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>谁在问</b><span>你（按你的设置显示实名）</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>为什么</b><span>想了解评测怎么搭</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>带过去的</b><span>你这一句话；你在上海站</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>对方能否留存</b><span>不能</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>想要</b><span>事实，简短 · 2 分钟内</span></div>
+      </details>
+    </div>
+    <div class="msg in"><span class="subj" style="font-size:12px;color:var(--muted);font-weight:600">周木的 bot 代答 · 依据 2 份材料 · 本人未确认</span>是自己搭的。先用公开基准跑一遍，再拿线上真实对话做回放评测。</div>
+  </section>
+
+  <!-- 6 matching -->
+  <section class="sec" id="match">
+    <div class="sec-h"><span class="sec-t">匹配：双方都想聊才介绍</span><span class="tag now">现在可做 · 点表情</span><span class="tag amb">AMB：按钮</span></div>
+    <div class="msg in">上海站有 3 位和你有交集的人。对想认识的那张卡<b>长按点 ❤️</b>，对方也同意了，我再介绍你们。</div>
+    <div class="deck" id="deck">
+      <button class="pc" type="button" data-name="周木"><span class="tb-badge">❤️</span>
+        <span class="top2"><span class="av" style="background:#ff9f0a">周</span><span><b>周木（示例）</b><span class="role">Agent Infra 工程师</span></span></span>
+        <span class="k">你们的交集</span><span class="v">都在做 agent 沙箱；他也标了 Ivan Burazin 那场</span>
+        <span class="k">他在找</span><span class="v">做评测的人</span></button>
+      <button class="pc" type="button" data-name="Ava Lin"><span class="tb-badge">❤️</span>
+        <span class="top2"><span class="av" style="background:#bf5af2">A</span><span><b>Ava Lin（示例）</b><span class="role">个人 agent 创业</span></span></span>
+        <span class="k">你们的交集</span><span class="v">都关心 agent 记忆和凭据隔离</span>
+        <span class="k">她在找</span><span class="v">早期用户和合作方</span></button>
+      <button class="pc" type="button" data-name="陈一帆"><span class="tb-badge">❤️</span>
+        <span class="top2"><span class="av" style="background:#30b0c7">陈</span><span><b>陈一帆（示例）</b><span class="role">机器人数据平台</span></span></span>
+        <span class="k">你们的交集</span><span class="v">都在找机器人数据的存储方案</span>
+        <span class="k">他在找</span><span class="v">做向量数据库的人</span></button>
+    </div>
+    <div class="note">点一下卡片试试</div>
+    <div class="msg in later" id="match-1">收到。已经问 <span id="match-name">周木</span> 的 bot 了，他那边也同意的话我会告诉你。没同意就不会再提。</div>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <div class="msg in later" id="match-2"><span class="subj">🎉 <span id="match-name2">周木</span> 也想认识你</span>你们都标了 11月5日下午那场。要交换名片，还是我在两边帮你们转话？</div>
+    <div class="sub">有 AMB 之后：卡片下面直接给按钮</div>
+    <div class="att"><div class="bd"><div class="hd">上海站 · 可能想聊</div><h4>周木（示例）</h4><p>都在做 agent 沙箱；他在找做评测的人</p></div></div>
+    <div class="qr" role="group" aria-label="快速回复"><button type="button" aria-pressed="false">想聊</button><button type="button" aria-pressed="false">以后再说</button><button type="button" aria-pressed="false">不了</button></div>
+  </section>
+
+  <!-- 7 evidence -->
+  <section class="sec" id="evidence">
+    <div class="sec-h"><span class="sec-t">外部佐证：他说的有没有外部依据</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">周木说他做了 3 年 agent 沙箱，有依据吗？</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="bd"><div class="hd">说法</div><h4>做了 3 年 agent 沙箱</h4><span class="verdict ok">✓ 外部有依据</span></div>
+      <div class="ev"><span class="mini-ic" style="background:#24292f">GH</span><div>sandbox-runner 仓库，最近 90 天 41 次提交<span class="lvl">公开</span><small>GitHub · 截至 2026-10-12</small></div></div>
+      <div class="ev"><span class="mini-ic" style="background:#b31b1b">arX</span><div>一篇沙箱隔离的论文，第二作者<span class="lvl">公开</span><small>arXiv · 2026-03</small></div></div>
+      <div class="ev"><span class="mini-ic" style="background:#0a66c2">in</span><div>Agent Infra 工程师，2023 年起<span class="lvl">本人导入</span><small>LinkedIn 导出的资料</small></div></div>
+      <div class="fine">认人：GitHub 和本人对上了（高）· 示例数据。另外两种结论：<span class="verdict self" style="margin:0 2px">只有本人说法</span><span class="verdict no" style="margin:0 2px">外部有相反内容</span></div>
+    </div>
+  </section>
+
+  <!-- 8 availability -->
+  <section class="sec" id="avail">
+    <div class="sec-h"><span class="sec-t">有空：约个时间</span><span class="tag now">现在可做</span><span class="tag amb">AMB：时间选择器</span></div>
+    <div class="msg out">约周木 20 分钟</div>
+    <div class="msg in">按你们两人在这次会上的日程，都空的时间：
+1　11月5日 15:30–15:50
+2　11月5日 17:10–17:30
+3　11月6日 10:40–11:00
+回数字就行。</div>
+    <div class="msg out">2</div>
+    <div class="msg in">好，发给周木确认了。定下来我把会场位置一起发你。</div>
+    <div class="sub">有 AMB 之后：时间选择器，还会标出和你手机日历的冲突</div>
+    <button class="amb" type="button" data-sheet="time"><span class="bd"><b>和周木聊 20 分钟</b><span>上海虹桥希尔顿酒店</span></span><span class="cta">选一个时间</span></button>
+    <div class="msg out later" id="time-done">11月5日 17:10</div>
+  </section>
+
+  <!-- 9 find people -->
+  <section class="sec" id="find">
+    <div class="sec-h"><span class="sec-t">找人</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">上海站谁在讲 AI 计费和推理成本？</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="contact"><span class="circle" style="background:#5e5ce6">M</span><div><b>Meder Kamalov</b><span>Oimo（前 fal）· 演讲「Token 不是钱：AI 计费基础设施」</span></div></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle" style="background:#34c759">D</span><div><b>Do Tuan Anh</b><span>Techcombank · 演讲「效率曲线：何时租用、订阅或自建大模型推理」</span></div></div>
+      <div class="fine">理由：演讲题目就是这两个话题</div>
+    </div>
+    <div class="note">还有 1 位相关的人在 and.bot 里，但没对你开放</div>
+  </section>
+
+  <!-- 10 messages -->
+  <section class="sec" id="msg">
+    <div class="sec-h"><span class="sec-t">留言：转给本人，不进 bot 的材料</span><span class="tag now">现在可做</span></div>
+    <div class="msg out">给 Ava 留言：会后想请教你们的 agent 记忆方案，方便加个微信吗？</div>
+    <div class="msg in">已经转给 Ava 本人（不是她的 bot）。她回了我告诉你。</div>
+    <div class="quote">给 Ava 留言：会后想请教你们的 agent 记忆方案…</div>
+    <div class="msg in"><span class="subj">Ava Lin（示例）回复</span>好呀，11月5日下午茶歇时找我。</div>
+  </section>
+
+  <!-- 11 annotations -->
+  <section class="sec" id="notes">
+    <div class="sec-h"><span class="sec-t">批注：钉在讲的那一句上</span><span class="tag now">现在可做</span></div>
+    <div class="att" style="width:min(86%,330px)" id="tx-card">
+      <div class="tx">“It holds credentials like AgentVault and can inject those credentials so that <mark>whatever agent software you're using doesn't ever actually see secret values.</mark>”<span class="src">Ryan Dahl · Security Firewall for Agents · 第 78 句</span></div>
+      <button class="notes-btn" type="button" id="notes-btn" aria-expanded="false">✎ 3 条批注</button>
+      <div class="notes" id="notes-list" hidden>
+        <div class="n"><span class="av" style="background:#8e8e93">匿</span><div><b>上海站参会者 4F2A<span class="when">昨天</span></b><br>可以和「智能体身份、访问控制与信任边界」那场对照着听。</div></div>
+        <div class="n"><span class="av" style="background:#ff9f0a">周</span><div><b>周木（示例）<span class="when">昨天</span></b><br>我们也是这样做的：凭据只在代理层注入，agent 进程里拿不到。</div></div>
+        <div class="n reply"><span class="av" style="background:#bf5af2">A</span><div><b>Ava Lin（示例）<span class="when">今天</span></b><br>代理是 sidecar 还是独立服务？</div></div>
+      </div>
+    </div>
+    <div class="quote r">回复：“…doesn't ever actually see secret values.”</div>
+    <div class="msg out">这里的代理挂了的话，agent 会怎么样？</div>
+    <div class="msg in">已经作为批注钉在这一句下面，别的参会者和讲者都看得到。有人回复我告诉你。</div>
+    <div class="note">在 iMessage 里回复某张卡片，就是给那一段加批注；看大家的讨论，点批注进网页</div>
+  </section>
+
+  <!-- 12 real name / anonymous -->
+  <section class="sec" id="name">
+    <div class="sec-h"><span class="sec-t">对外显示：实名或匿名</span><span class="tag now">现在可做</span><span class="tag amb">AMB：按钮</span></div>
+    <div class="att">
+      <div class="bd" style="padding-bottom:0"><div class="hd">在上海站，别人看到的你</div></div>
+      <div class="seg" role="group" aria-label="对外显示"><button type="button" aria-pressed="true" data-mode="real">实名</button><button type="button" aria-pressed="false" data-mode="anon">匿名</button></div>
+      <div class="seen"><span class="av" id="seen-av" style="background:#0a84ff">李</span><div><b id="seen-name" style="font-size:15px">李明（示例）· @liming</b><br><span id="seen-desc" style="font-size:13px;color:var(--muted)">你问别人、匹配卡片、留言和批注上都显示这个</span></div></div>
+      <div class="fine">匿名只对其他人；网络知道是谁，用来处理骚扰。匹配时双方都同意之后，才互相显示实名。也可以直接发“匿名”或“实名”。</div>
+    </div>
+  </section>
+
+  <!-- 13 organizer survey -->
+  <section class="sec" id="survey">
+    <div class="sec-h"><span class="sec-t">会后：主办方问卷和通知</span><span class="tag now">现在可做</span><span class="tag amb">AMB：表单</span></div>
+    <div class="msg in"><span class="subj">AI Engineer 上海 · 会后问卷（1/3）</span>两天里对你最有用的是？回数字：
+1　Agent 基础设施
+2　Physical AI
+3　展区和 demo
+4　和人见面</div>
+    <div class="msg out">4</div>
+    <div class="msg in"><span class="subj">（2/3）</span>明年还来吗？回“来”“不来”或“看情况”。</div>
+    <div class="note">来自主办方 · 回“退订”就不再收到主办方的消息</div>
+    <div class="sub">有 AMB 之后：一张表单填完</div>
+    <form class="form" id="form" novalidate>
+      <div class="q">整体打几分？</div>
+      <div class="stars" id="stars" role="group" aria-label="评分"><button type="button" aria-label="1 分">★</button><button type="button" aria-label="2 分">★</button><button type="button" aria-label="3 分">★</button><button type="button" aria-label="4 分">★</button><button type="button" aria-label="5 分">★</button></div>
+      <div class="q">最有用的是（可多选）</div>
+      <div class="chips2" id="chips2"><button type="button" aria-pressed="false">Agent 基础设施</button><button type="button" aria-pressed="false">Physical AI</button><button type="button" aria-pressed="false">展区</button><button type="button" aria-pressed="false">和人见面</button></div>
+      <label class="q" for="fb">还想说的</label>
+      <textarea id="fb" placeholder="可以不填"></textarea>
+      <button class="send" type="submit" id="form-send">提交</button>
+    </form>
+    <div class="msg out later" id="form-done">已提交问卷</div>
+  </section>
+
+
+  <!-- 15 interest badges -->
+  <section class="sec" id="badges">
+    <div class="sec-h"><span class="sec-t">兴趣徽章：生活和工作里的具体记录</span><span class="tag now">现在可做 · 截图和录屏</span></div>
+    <div class="msg in">周木的资料里有 14 个兴趣，我只挑和你相关的两条：你们都是 NTRP 3.5；他的歌单里有你常听的万能青年旅店。</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd" style="padding-bottom:6px"><div class="hd">周木（示例）的兴趣</div></div>
+      <div class="badges">
+        <div class="badge"><span class="what">网球</span><span class="lv">NTRP 3.5</span><span class="how self">自述</span></div>
+        <div class="badge"><span class="what">全马最好成绩</span><span class="lv">3:28:41</span><span class="how api">官方成绩</span></div>
+        <div class="badge"><span class="what">Strava · 2026 年跑量</span><span class="lv">1,240 公里</span><span class="how api">平台确认</span></div>
+        <div class="badge"><span class="what">雀魂</span><span class="lv">雀豪 2</span><span class="how rec">录屏</span></div>
+        <div class="badge"><span class="what">微信读书</span><span class="lv">连续 312 天</span><span class="how shot">截图</span></div>
+        <div class="badge"><span class="what">豆瓣 · 2026 读过</span><span class="lv">31 本</span><span class="how shot">截图</span></div>
+        <div class="badge"><span class="what">手冲咖啡</span><span class="lv">自己烘豆，三年</span><span class="how self">自述</span></div>
+        <div class="badge"><span class="what">MBTI</span><span class="lv">INTJ</span><span class="how self">自述 · 只当开场话题</span></div>
+      </div>
+      <div class="fine">截至 10月17日 · 每个徽章单独设谁能看 · 不做排行榜</div>
+    </div>
+    <div class="sub">用到时才问一句：一个都不填也能用</div>
+    <div class="msg in">你打网球吗？上海站有 3 个 NTRP 3.5 左右的人想明早约球。回水平就行，比如 3.0、3.5；不打就回“不打”，以后不再问。</div>
+    <div class="msg out">3.5</div>
+    <div class="msg in">记下了（自述）。要约的话我帮你凑一场。</div>
+    <div class="sub">agent 先认出来，你只点显示或不显示</div>
+    <div class="msg in">从你给过我的论文、仓库和演讲里认出了这几枚，要显示哪些？</div>
+    <div class="att" style="width:min(88%,340px)" id="suggest">
+      <div class="ev" style="border-top:0;grid-template-columns:1fr auto;align-items:center"><div><b>一作论文 3 篇</b><small>来自你的材料 · 3 份 PDF</small></div><button type="button" class="pick" aria-pressed="true">显示</button></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>公开演讲 2 场</b><small>来自你的材料 · 2 段录像</small></div><button type="button" class="pick" aria-pressed="true">显示</button></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>100 星以上的开源仓库 5 个</b><small>GitHub · 平台确认</small></div><button type="button" class="pick" aria-pressed="false">不显示</button></div>
+      <div class="fine">点一下切换；你确认之前，别人看不到</div>
+    </div>
+    <div class="sub">你自己想多放一些时</div>
+    <div class="msg out">怎么让 and.bot 更懂我？</div>
+    <div class="msg in">发我能代表你的数字或记录就行：比赛成绩、读书的连续天数、网球水平、MBTI，或者一个作品文件夹。一张年度报告长图就能认出好几条。我不做你的数字分身，只是给你的 agent 多一些触点，让别人的 agent 找到你们真正的交集。</div>
+    <div class="sub">加一个徽章：录屏验证</div>
+    <div class="msg out">我想加一个 Duolingo 徽章</div>
+    <div class="msg in">录一段 10 秒左右的屏：先在 Duolingo 的搜索框里输入 <b>7Q4K</b>，再进个人页往下滑。这个码 10 分钟内有效。</div>
+    <div class="vid" role="img" aria-label="录屏，12 秒"><span class="code">7Q4K</span><span class="play"><svg width="14" height="16" viewBox="0 0 14 16" fill="#0b0b0d"><path d="M1 1.5v13l12-6.5Z"/></svg></span><span class="dur">0:12</span></div>
+    <div class="msg in">通过了：Duolingo · 日语 · 连续 205 天（截至 10月17日）。录屏已删除，只留数字。
+谁能看到？回 1 所有人，2 上海站的人，3 只给匹配上的人。</div>
+    <div class="msg out">2</div>
+    <div class="sub">歌单</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="pl"><span class="cover" aria-hidden="true"><i style="background:#ff375f"></i><i style="background:#ff9f0a"></i><i style="background:#5e5ce6"></i><i style="background:#30b0c7"></i></span>
+        <span><b>写代码时循环的</b><small>周木（示例）· 42 首 · 网易云音乐</small><small>创建者名字和本人对上了</small></span></div>
+      <div class="artists"><span class="same">万能青年旅店</span><span class="same">Radiohead</span><span>草东没有派对</span><span>坂本龙一</span><span>Bonobo</span></div>
+      <div class="fine">蓝色的是你也常听的（你在 Spotify，他在网易云，按歌名和艺人对齐）</div>
+    </div>
+  </section>
+
+  <!-- 14 bridge -->
+  <section class="sec" id="bridge">
+    <div class="sec-h"><span class="sec-t">跨渠道：同一次匹配，两个人的手机</span><span class="tag wx">微信要服务号</span><span class="tag now">iMessage 现在可做</span></div>
+    <div class="bridge">
+      <div class="ph wx" aria-label="微信里的样子">
+        <div class="bar">and.bot · 服务号</div>
+        <div class="body">
+          <div class="wxm"><span class="av">🐙</span><div class="b">上海站有一位和你有交集的人：
+            <div class="minicard"><b>Daniel Park（示例）</b><br>从首尔来 · 做 agent 评测<br>交集：都标了 Ivan Burazin 那场</div>
+            <div class="menu"><a href="#bridge">想聊</a><a href="#bridge">以后再说</a><a href="#bridge">不了</a></div></div></div>
+          <div class="wxm me"><span class="av" style="background:#c7c7cc;font-family:var(--font);font-size:12px;color:#fff">我</span><div class="b">想聊</div></div>
+          <div class="wxm"><span class="av">🐙</span><div class="b">他也想认识你。我会把你的话翻成英文发给他，他的回复翻成中文给你。</div></div>
+        </div>
+      </div>
+      <div class="ph im" aria-label="iMessage 里的样子">
+        <div class="bar">and.bot</div>
+        <div class="body">
+          <div class="m">Someone at AIE Shanghai you may want to meet. Tap ❤️ on the card if so.</div>
+          <div class="minicard"><span class="heart">❤️</span><b>Li Ming (example)</b><br>Shanghai · agent sandboxes<br>You both marked Ivan Burazin's talk</div>
+          <div class="m">You both want to meet. Li Ming writes in Chinese; I'll translate both ways.</div>
+          <div class="m o">Great, say hi for me!</div>
+        </div>
+      </div>
+    </div>
+    <div class="hub">
+      <div class="flow"><span>微信</span>⇄<span class="mid">and.bot</span>⇄<span>iMessage · WhatsApp</span></div>
+      <ul>
+        <li>每个人在自己的 app 里，用自己的语言；and.bot 在中间转话、翻译。</li>
+        <li>每边只看到对方开放给自己的内容；联系方式等双方都同意才交换。</li>
+        <li>选择的形态各不相同：微信用消息里的可点选项，iMessage 用 ❤️，WhatsApp 回数字。</li>
+        <li>各渠道能不能主动发不一样：微信客服消息要在用户上次互动后 48 小时内，WhatsApp 是 24 小时，iMessage 要用户先发起。过了时限就先存着，等他下次来消息再给。</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="dock" aria-hidden="true"><span class="plus"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 2v14M2 9h14"/></svg></span><span class="field">示意页，不能发送</span></div>
+
+<div class="tapbar" id="tapbar" role="menu" aria-label="点表情">
+  <button type="button" role="menuitem" aria-label="爱心">❤️</button><button type="button" role="menuitem" aria-label="赞">👍</button><button type="button" role="menuitem" aria-label="踩">👎</button>
+  <button type="button" role="menuitem" aria-label="哈哈">😂</button><button type="button" role="menuitem" aria-label="强调">‼️</button><button type="button" role="menuitem" aria-label="疑问">❓</button>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <header><b id="sheet-title"></b><button type="button" id="sheet-done">完成</button></header>
+  <div class="body" id="sheet-body"></div>
+</div>
+
+<script>
+(function(){
+  var $ = function(s, r){ return (r || document).querySelector(s); }, $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function show(id){ var e = document.getElementById(id); if (e) e.classList.add('show'); }
+
+  /* matching: tap a card, pick a tapback */
+  var bar = $('#tapbar'), target = null;
+  $$('#deck .pc').forEach(function(c){
+    c.addEventListener('click', function(e){
+      e.stopPropagation(); target = c;
+      var r = c.getBoundingClientRect();
+      bar.classList.add('open');
+      var w = bar.offsetWidth, x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      bar.style.left = x + 'px'; bar.style.top = Math.max(8, r.top - 58) + 'px';
+    });
+  });
+  $$('#tapbar button').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation(); if (!target) return;
+      var em = b.textContent; target.querySelector('.tb-badge').textContent = em; target.classList.add('reacted');
+      bar.classList.remove('open');
+      if (em === '❤️' || em === '👍') {
+        var n = target.getAttribute('data-name');
+        $('#match-name').textContent = n; $('#match-name2').textContent = n;
+        show('match-1');
+        setTimeout(function(){
+          var c = $('#confetti'); c.innerHTML = '';
+          var colors = ['#ff3b30','#ff9f0a','#ffd60a','#34c759','#0a84ff','#bf5af2'];
+          for (var i = 0; i < 26; i++) { var p = document.createElement('i'); p.style.left = (i * 3.8) + '%'; p.style.background = colors[i % colors.length]; p.style.animationDelay = (i % 7) * 60 + 'ms'; c.appendChild(p); }
+          show('match-2');
+        }, 1100);
+      }
+      target = null;
+    });
+  });
+  document.addEventListener('click', function(){ bar.classList.remove('open'); target = null; });
+  window.addEventListener('scroll', function(){ bar.classList.remove('open'); }, { passive: true });
+
+  /* AMB quick replies */
+  $$('.qr').forEach(function(g){ $$('button', g).forEach(function(b){ b.addEventListener('click', function(){ $$('button', g).forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); }); }); });
+
+  /* AMB list picker and time picker sheets */
+  var sheet = $('#sheet'), scrim = $('#scrim'), body = $('#sheet-body'), mode = null;
+  var TALKS = [['I','#5e5ce6','Kubernetes 不是你的沙箱','Ivan Burazin · 11月5日'],['M','#34c759','Token 不是钱：AI 计费基础设施','Meder Kamalov · 11月5日'],['N','#ff9f0a','智能体身份、访问控制与信任边界','Nancy Wang · 1Password'],
+    ['丁','#30b0c7','机器人数据需要一套构建系统','丁皓（Xuanwo）· 11月6日'],['G','#bf5af2','从 3D 生成到世界模型','Gavin Luo · 11月6日'],['X','#ff375f','超越 VLA：重新思考物理 AI','Xinghua Jia · Pegasus Technology']];
+  var SLOTS = { d1: [['15:30–15:50',''],['17:10–17:30','和你日历里的「投资人电话」冲突'],['17:40–18:00','']], d2: [['10:40–11:00',''],['14:00–14:20','']] };
+  function openSheet(m){
+    mode = m; body.innerHTML = '';
+    if (m === 'list') {
+      $('#sheet-title').textContent = '选你想听的场次';
+      TALKS.forEach(function(t, i){
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'li'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', i < 3 ? 'true' : 'false');
+        b.innerHTML = '<span class="av" style="background:' + t[1] + '">' + t[0] + '</span><span><b></b><span></span></span><span class="ck">✓</span>';
+        b.querySelector('b').textContent = t[2]; b.querySelector('span span').textContent = t[3];
+        b.addEventListener('click', function(){ b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); });
+        body.appendChild(b);
+      });
+    } else {
+      $('#sheet-title').textContent = '和周木聊 20 分钟';
+      var days = document.createElement('div'); days.className = 'days';
+      days.innerHTML = '<button type="button" aria-pressed="true" data-d="d1">11月5日 周四</button><button type="button" aria-pressed="false" data-d="d2">11月6日 周五</button>';
+      body.appendChild(days);
+      var list = document.createElement('div'); body.appendChild(list);
+      var loc = document.createElement('div'); loc.className = 'loc'; loc.textContent = '地点：上海虹桥希尔顿酒店。选好后可以加进你的日历，带地址，地图 app 里能直接导航。'; body.appendChild(loc);
+      function fill(d){
+        list.innerHTML = '';
+        SLOTS[d].forEach(function(s){
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'ts'; b.setAttribute('aria-pressed', 'false');
+          b.innerHTML = '<span><span class="tm"></span>' + (s[1] ? '<small></small>' : '') + '</span><span>›</span>';
+          b.querySelector('.tm').textContent = s[0]; if (s[1]) b.querySelector('small').textContent = s[1];
+          b.addEventListener('click', function(){ $$('.ts', list).forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); b.dataset.pick = (d === 'd1' ? '11月5日 ' : '11月6日 ') + s[0].split('–')[0]; });
+          list.appendChild(b);
+        });
+      }
+      $$('button', days).forEach(function(b){ b.addEventListener('click', function(){ $$('button', days).forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); fill(b.dataset.d); }); });
+      fill('d1');
+    }
+    scrim.classList.add('open'); sheet.classList.add('open'); $('#sheet-done').focus();
+  }
+  function closeSheet(done){
+    if (done && mode === 'list') { var n = $$('.li[aria-checked="true"]', body).length; var e = $('#list-done'); e.textContent = n ? '已选 ' + n + ' 场' : '先不选'; e.classList.add('show'); }
+    if (done && mode === 'time') { var p = $('.ts[aria-pressed="true"]', body); if (p) { var t = $('#time-done'); t.textContent = p.dataset.pick + '，加进日历'; t.classList.add('show'); } }
+    scrim.classList.remove('open'); sheet.classList.remove('open'); mode = null;
+  }
+  $$('[data-sheet]').forEach(function(b){ b.addEventListener('click', function(){ openSheet(b.getAttribute('data-sheet')); }); });
+  $('#sheet-done').addEventListener('click', function(){ closeSheet(true); });
+  scrim.addEventListener('click', function(){ closeSheet(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeSheet(false); bar.classList.remove('open'); } });
+
+  /* annotations */
+  var nb = $('#notes-btn'), nl = $('#notes-list');
+  nb.addEventListener('click', function(){ var open = nl.hidden; nl.hidden = !open; nb.setAttribute('aria-expanded', String(open)); nb.textContent = open ? '✎ 收起批注' : '✎ 3 条批注'; });
+
+  /* real name or anonymous */
+  $$('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      $$('.seg button').forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true');
+      var anon = b.getAttribute('data-mode') === 'anon';
+      $('#seen-name').textContent = anon ? '上海站参会者 7C1E' : '李明（示例）· @liming';
+      $('#seen-av').textContent = anon ? '匿' : '李'; $('#seen-av').style.background = anon ? '#8e8e93' : '#0a84ff';
+      $('#seen-desc').textContent = anon ? '这个代号只在上海站用，换个活动是另一个' : '你问别人、匹配卡片、留言和批注上都显示这个';
+    });
+  });
+
+  /* badges suggested from the person's own material */
+  $$('#suggest .pick').forEach(function(b){ b.addEventListener('click', function(){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '显示' : '不显示'; }); });
+
+  /* predictions: vote, then see how others voted */
+  $$('#poll1 button').forEach(function(b){ b.addEventListener('click', function(){ $$('#poll1 button').forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); show('dist1'); show('poll1-why'); }); });
+
+  /* AMB form */
+  var stars = $$('#stars button');
+  stars.forEach(function(s, i){ s.addEventListener('click', function(){ stars.forEach(function(x, j){ x.classList.toggle('on', j <= i); }); }); });
+  stars.forEach(function(x, j){ x.classList.toggle('on', j <= 3); });
+  $$('#chips2 button').forEach(function(b, i){ if (i === 0 || i === 3) b.setAttribute('aria-pressed', 'true'); b.addEventListener('click', function(){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }); });
+  $('#form').addEventListener('submit', function(e){ e.preventDefault(); show('form-done'); $('#form-send').textContent = '已提交'; $('#form-send').disabled = true; });
+})();
+</script>
+
+</body>
+</html>

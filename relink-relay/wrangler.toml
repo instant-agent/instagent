@@ -1,0 +1,31 @@
+# Local development of the legacy TypeScript relay.
+name = "relink-relay-legacy-local"
+main = "src/index.ts"
+compatibility_date = "2026-06-18"
+workers_dev = false
+preview_urls = false
+
+[[durable_objects.bindings]]
+name = "PERSON"
+class_name = "PersonAgent"
+
+[[durable_objects.bindings]]
+name = "CONTACT"
+class_name = "ContactThread"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PersonAgent", "ContactThread"]
+
+# Miniflare uses this literal storage key. Omitting the id allows auto-provisioning.
+[[kv_namespaces]]
+binding = "RL"
+id = "relink-relay-legacy-local-rl"
+remote = false
+
+# Workers AI requires a remote connection. Local LLM calls can use bio-proxy.
+[[services]]
+binding = "BIO_LLM"
+service = "bio-proxy"
+entrypoint = "LLM"
+remote = false

@@ -1,0 +1,64 @@
+name: Production ops
+
+# Production invitations for teammates (scripts/prod-ops.mjs, tests/staging-eval/OPS.md "生产操作"). The key lives only in the
+# "prod-ops" environment's secrets. Only the people in the repository variable PROD_OPS_ACTORS (GitHub logins, comma-separated;
+# unset = the owner, 101Peng) can run it: required reviewers are not on this repository's plan, so the list is the gate.
+# The environment takes runs from main only (deployment branch policy), so a branch that edits this check gets no key.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'invite = a production invitation link (www.neu.rip/i/…)'
+        type: choice
+        options: [invite]
+        default: invite
+        required: true
+      kind:
+        description: 'guest = by name, not in the library; author = library id; attendee = att:<12 hex>; handle = their own address (<handle>.neu.rip)'
+        type: choice
+        options: [guest, author, attendee, handle]
+        default: guest
+        required: true
+      value:
+        description: 'The name, id or handle'
+        type: string
+        required: true
+      fresh:
+        description: 'A new token (the person starts fresh on a new device)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prod-ops
+  cancel-in-progress: false
+
+jobs:
+  ops:
+    environment: prod-ops
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NR_INVITE_KEY: ${{ secrets.NR_INVITE_KEY }}
+    steps:
+      - name: Who may run this
+        env:
+          ACTOR: ${{ github.actor }}
+          ALLOWED: ${{ vars.PROD_OPS_ACTORS || '101Peng' }}
+        run: |
+          case ",$(echo "$ALLOWED" | tr -d ' ')," in *",$ACTOR,"*) echo "ok: $ACTOR";; *) echo "**不行：** $ACTOR 不在 PROD_OPS_ACTORS 里，找负责人加。" >> "$GITHUB_STEP_SUMMARY"; exit 1;; esac
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Invite link
+        if: inputs.action == 'invite'
+        env:
+          KIND: ${{ inputs.kind }}
+          V: ${{ inputs.value }}
+          FRESH: ${{ inputs.fresh && '--fresh' || '' }}
+        run: node scripts/prod-ops.mjs invite "--$KIND" "$V" $FRESH

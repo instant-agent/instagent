@@ -1,0 +1,21 @@
+# The Desk image shares the project's logger. Only its runtime files enter Docker.
+**
+!andbot-join/
+!andbot-join/desk/
+!andbot-join/desk/package.json
+!andbot-join/desk/package-lock.json
+!andbot-join/desk/server.mjs
+!andbot-join/package.json
+!andbot-join/reader-timeout.js
+!andbot-join/read-page.js
+!andbot-join/social-pictures.js
+!andbot-join/social-http.js
+!andbot-join/extract.js
+!andbot-join/sites.js
+!andbot-join/sources.js
+!andbot-join/quality.js
+!relink-relay/
+!relink-relay/live/
+!relink-relay/live/observability.js
+!relink-relay/live/http-routing.js
+!relink-relay/live/rpc-log-contracts.js

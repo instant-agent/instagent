@@ -1,0 +1,23 @@
+{
+ "handle": "graceli",
+ "name": "Grace Li",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Senior Principal Applied AI Engineer, 1Password. Per the official bio, her engineering background spans agentic systems, cloud-native distributed services and technical architecture.",
+ "focus": "Talk to be announced",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/ligrace1/"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry; the page itself could not be read (LinkedIn login wall / 404 to anonymous fetch).",
+  "not_used": "A weekday.works profile under the same LinkedIn handle (ligrace1) describes a U of Toronto PhD in computational biophysics and a Waterloo CS degree; could not be confirmed as the same person from an open page, so not used. No 1Password page or other public profile naming her was found."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Senior Principal Applied AI Engineer, 1Password. Talk: \"Talk to be announced\" (讲题待公布), 2026-11-06 16:25, Main stage. Bio: Grace Li is Senior Principal Applied AI Engineer at 1Password. Her engineering background spans agentic systems, cloud-native distributed services and technical architecture."
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+# lab.and.bot/join: put yourself into and.bot (text, a folder, links). Reached only through the andbot-lab worker
+# (service binding), so it has no address of its own.
+name = "andbot-join"
+keep_vars = true
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+main = "worker.js"
+
+# api.and.bot/join/api/* (11-16, the user: and.bot's APIs under api.and.bot): the same /join/api/* as aie.and.bot and
+# lab.and.bot reach through their service bindings; more specific than bio-proxy's api.and.bot/*.
+[[routes]]
+pattern = "api.and.bot/join/api/*"
+zone_name = "and.bot"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+
+# the review page too (11-30): the worker writes its site's title and preview tags into it (lab.and.bot: and.bot's)
+run_worker_first = ["/join/api/*", "/join/review", "/join/review/", "/join/review.html"]
+
+[ai]
+binding = "AI"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "andbot-join"
+
+[[r2_buckets]]
+binding = "CRAWL"
+bucket_name = "neurips-crawl"
+
+[[d1_databases]]
+binding = "PRIV"
+database_name = "instagent-neurips-private-rnd"
+database_id = "69a91883-4ea2-434a-90a0-919d73b10e2f"
+
+[[durable_objects.bindings]]
+name = "DRAFT"
+class_name = "Draft"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Draft"]
+
+# the cloud desktop (11-01): a headed Chromium on Xvfb in a Container (desk/Dockerfile, class Desk in worker.js), for the
+# sites the headless browser below cannot read well (reader-cf.js DESK_SITES: TikTok). One instance per reader line
+# (11-04, reader-lines.js: "reader" for line a, "reader-b" for line b), each 1 vCPU / 4 GiB, that sleeps 5 minutes
+# after its last read (Desk.sleepAfter). wrangler deploy builds the image (Docker on the CI runner) and
+# pushes it to Cloudflare's registry; the root .dockerignore limits the repository build context to image inputs.
+[[containers]]
+class_name = "Desk"
+image = "./desk/Dockerfile"
+image_build_context = ".."
+max_instances = 2
+instance_type = { vcpu = 1, memory_mib = 4096, disk_mb = 8000 }
+
+[[durable_objects.bindings]]
+name = "DESK"
+class_name = "Desk"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Desk"]
+
+# the model that reads profile screenshots (Claude through bio-proxy, the same entrypoint the relay uses)
+[[services]]
+binding = "BIO_LLM"
+service = "bio-proxy"
+entrypoint = "LLM"
+
+# the logged-in reader on Cloudflare: a headless browser, every 5 minutes, a few pages at a time (reader-cf.js)
+[browser]
+binding = "BROWSER"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# building the bot: the relay's KV (confirmation codes, the directory, owner bindings) and its admin steps
+[[kv_namespaces]]
+binding = "RL"
+id = "17ecd0d6f90d44919d0036ce2a53e9c6"
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay"
+
+[vars]
+LOG_ENV = "production"
+# NeurIPS crawl on production: X only for now. LinkedIn's cloud login is revoked (11-05; the first crawl reads on
+# 11-30 hit the login wall on both lines), so it stays local-only (READER_LOCAL_SITES) until another way is chosen.
+CRAWL_PLATFORMS = "x"
+# an event with a site of its own: its drafts' review page (12-01; staging has had this since 11-29). Without it a
+# production NeurIPS draft linked to lab.and.bot/join/review, which is not public
+REVIEW_URLS = '{"neurips-2026":"https://www.neu.rip/join/review"}'
+# no "Done reading … check how I introduce you" link for these nodes: their own site holds the settings (12-01)
+NO_REVIEW_NOTICE = "neurips-2026"
+# "1" once the relay hands confirmation codes back (POST /join/api/claim); until then the page does not ask for one
+CONFIRM_LIVE = "1"
+# each new bot gets <handle>.and.bot as a Workers custom domain on relink-relay (build step "domain"); the token is the
+# secret CF_API_TOKEN (Zone and.bot > Workers Routes > Write, plus Editor on relink-relay, + DNS read)
+CF_ACCOUNT_ID = "9703892dd87aa43afd6c5ee96cf21c44"
+CF_ZONE_ID = "c9dce9032dca5a58edc1205629b4a6f5"
+
+# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# invocation logs off (ported from PR #4 by QiShaoXuan): they keep every request URL, and some carry credentials
+# (?contact=<phone> on the IM routes, draft ids in paths); console logs stay on, X-Request-Id ties a failure to them
+[observability.logs]
+enabled = true
+invocation_logs = false

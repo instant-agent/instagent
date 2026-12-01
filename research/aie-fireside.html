@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fireside with Sophia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#16110d; --bg2:#201913; --ink:#f3e9dc; --mute:#9c8d7c; --line:#34291f;
+  --ember:#e8833a; --ember-soft:rgba(232,131,58,.14);
+  --t-any:#e8833a; --t-like:#c9a7e0; --t-close:#d98a8a; --warn:#e8c25a; --ok:#7bc39c;
+  --serif:'Instrument Serif',Georgia,serif; --sans:'Inter',-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:radial-gradient(ellipse 80% 40% at 50% 110%,rgba(232,131,58,.18),transparent 70%),var(--bg);background-attachment:fixed}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+textarea,input{font:inherit;color:inherit}
+code{background:#2a2216;padding:2px 6px;border-radius:6px;font-size:12px}
+
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:56px;max-width:1120px;margin:0 auto;padding:32px 24px 260px}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-family:var(--serif);font-size:20px}.brand i{color:var(--ember)}
+.hright{display:flex;gap:10px;align-items:center}
+.endbtn{font-size:12px;color:var(--mute);padding:7px 12px;border:1px solid var(--line);border-radius:99px}
+.endbtn[disabled]{opacity:.35;cursor:default}
+.endbtn.glow{border-color:var(--ember);color:var(--ember)}
+.chat{max-width:620px;width:100%}
+
+.turn{margin:0 0 30px;animation:in .7s ease both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.host{font-family:var(--serif);font-size:26px;line-height:1.38}
+.host small{display:block;font-family:var(--sans);font-size:12px;color:var(--mute);margin-top:10px;line-height:1.55}
+.host.soft{font-size:21px;color:#e4d6c4}
+.ground{font-family:var(--sans);font-size:12px;color:var(--mute);margin:0 0 8px;letter-spacing:.02em}
+.ground i{font-family:var(--serif);font-size:15px;color:#cdbba5}
+.me{display:flex;justify-content:flex-end}
+.me .b{max-width:85%;padding:13px 16px;border-radius:18px 18px 4px 18px;background:var(--bg2);border:1px solid var(--line);font-size:15px;line-height:1.6}
+.me .b .tags{display:flex;flex-wrap:wrap;gap:5px}
+.me .b .tags+span{display:block;margin-top:8px}
+.me .b .tags span{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--ember-soft);color:var(--ember)}
+.me .b .v{font-size:11px;color:var(--mute);margin-top:6px}
+.typing{display:inline-flex;gap:5px;padding:8px 0}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:bl 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.err{font-size:13px;line-height:1.7;color:var(--warn);border:1px solid #4a3b1c;border-radius:12px;padding:12px 14px}
+
+.pick .lab{font-size:12px;color:var(--mute);margin-bottom:10px;display:flex;justify-content:space-between;gap:10px}
+.pick .row{display:flex;flex-wrap:wrap;gap:8px}
+.pick .sub{font-size:12px;color:var(--mute);line-height:1.5;margin-top:10px}
+.spark{padding:10px 15px;border:1px solid var(--line);border-radius:99px;font-size:14px;transition:all .15s;text-align:left}
+.spark:hover{border-color:#5a4632}
+.spark.on{background:var(--ember);border-color:var(--ember);color:#1a120c}
+/* cards: highlights drawn three at a time */
+.deck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hc{display:flex;flex-direction:column;gap:6px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);min-height:128px;transition:all .15s}
+.hc:hover{border-color:#5a4632}
+.hc b{font-family:var(--serif);font-weight:400;font-size:19px;line-height:1.2}
+.hc span{font-size:12.5px;line-height:1.45;color:#d9c9b5}
+.hc em{margin-top:auto;font-style:normal;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.hc.on{border-color:var(--ember);box-shadow:inset 0 0 0 1px var(--ember)}
+.hc.on em{color:var(--ember)}
+.draw{font-size:12px;color:var(--ember)}
+/* depth: how much to say, per topic */
+.dp{padding:10px 0;border-top:1px solid var(--line)}
+.dp .tp{font-family:var(--serif);font-size:19px;margin-bottom:8px}
+.dp .lv{display:flex;flex-wrap:wrap;gap:6px}
+.dp .lv button{font-size:12.5px;padding:7px 11px;border-radius:99px;border:1px solid var(--line);color:#d9c9b5}
+.dp .lv button.on{background:var(--ember);border-color:var(--ember);color:#1a120c}
+
+.composer{position:fixed;left:0;right:0;bottom:0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 32%);z-index:5}
+.cin{max-width:620px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+@media (min-width:900px){.cin{margin-left:max(24px,calc((100vw - 1120px)/2 + 24px))}}
+.live{width:100%;font-family:var(--serif);font-size:20px;line-height:1.45;color:#e4d6c4;text-align:center;max-height:30vh;overflow:auto}
+.live:empty{display:none}
+.live .interim{color:var(--mute)}
+.microw{display:flex;align-items:center;gap:18px}
+.mic{width:76px;height:76px;border-radius:50%;background:var(--ember);color:#1a120c;display:grid;place-items:center;box-shadow:0 10px 40px -10px rgba(232,131,58,.7);transition:transform .15s}
+.mic:active{transform:scale(.96)}
+.mic svg{width:30px;height:30px}
+.mic.on{animation:pulse 1.6s infinite}
+.mic[disabled]{opacity:.35;cursor:default}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(232,131,58,.55)}70%{box-shadow:0 0 0 22px rgba(232,131,58,0)}100%{box-shadow:0 0 0 0 rgba(232,131,58,0)}}
+.side{width:96px;font-size:13px;color:var(--mute);text-align:center}
+.side.send{color:var(--ink);font-weight:500}
+.side[disabled]{opacity:.3;cursor:default}
+.hint{font-size:12px;color:var(--mute);text-align:center}
+.typebox{width:100%;display:none}
+.typebox.open{display:flex}
+.typebox textarea{flex:1;min-height:56px;max-height:160px;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);outline:none;resize:vertical;font-size:15px;line-height:1.5}
+.wave{display:flex;gap:3px;height:18px;align-items:center;justify-content:center}
+.wave i{width:3px;background:var(--ember);border-radius:2px;animation:w 1s infinite ease-in-out}
+@keyframes w{0%,100%{height:4px}50%{height:18px}}
+
+/* the panel: three layers of becoming her agent */
+aside{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;padding-right:4px}
+.ledger h3{font-family:var(--serif);font-weight:400;font-size:22px;margin:0 0 4px}
+.ledger>p{font-size:13px;color:var(--mute);line-height:1.55;margin:0 0 14px}
+.layer{border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px;margin:0 0 12px;transition:border-color .3s}
+.layer.now{border-color:var(--ember)}
+.layer .lh{display:flex;gap:10px;align-items:baseline}
+.layer .no{font-family:var(--serif);font-size:22px;color:var(--mute);line-height:1}
+.layer.now .no{color:var(--ember)}
+.layer .lt{font-size:14px;font-weight:600}
+.layer .ls{font-size:12px;color:var(--mute);line-height:1.45;margin:2px 0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
+.chips span{font-size:11.5px;padding:3px 9px;border-radius:99px;background:var(--ember-soft);color:var(--ember)}
+.kv{font-size:12.5px;line-height:1.45;padding:5px 0;display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line)}
+.kv i{font-style:normal;color:var(--mute);white-space:nowrap}
+.toggle{display:flex;gap:4px;margin:4px 0 8px}
+.toggle button{flex:1;font-size:12px;padding:6px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.toggle button.on{background:var(--ember);border-color:var(--ember);color:#1a120c}
+.tools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.tools span{font-size:11.5px;padding:3px 9px;border-radius:99px;border:1px dashed var(--line);color:var(--mute)}
+.legend{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;font-size:12px;color:var(--mute);line-height:1.45}
+.legend div{display:flex;gap:8px}.legend i{width:8px;height:8px;border-radius:50%;flex:none;margin-top:4px}
+.legend b{color:var(--ink);font-weight:500}
+.mod{margin:0 0 10px}
+.mod .mh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);padding:6px 0;display:flex;justify-content:space-between}
+.item{padding:10px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.45;animation:in .5s ease both}
+.item .k{display:inline-block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:6px}
+.item .k.intent{color:var(--ember);border-color:var(--ember)}
+.item .k.limit{color:var(--warn);border-color:var(--warn)}
+.item .cf{font-size:11px;color:var(--warn);margin-left:4px}
+.seg{display:flex;gap:4px;margin-top:7px;align-items:center}
+.seg button{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.seg button.on[data-t=any]{background:var(--t-any);border-color:var(--t-any);color:#1a120c}
+.seg button.on[data-t=like]{background:var(--t-like);border-color:var(--t-like);color:#1a120c}
+.seg button.on[data-t=close]{background:var(--t-close);border-color:var(--t-close);color:#1a120c}
+.seg .x{margin-left:auto;border:0;font-size:13px}
+.empty{font-size:12px;color:var(--mute);font-style:italic;padding:6px 0}
+.note{font-size:11px;color:var(--mute);line-height:1.55;margin-top:12px}
+details.heard summary{cursor:pointer;font-size:12px;color:var(--mute);padding:6px 0;list-style:none}
+details.heard summary::before{content:'▸ ';}
+details.heard[open] summary::before{content:'▾ ';}
+.pill{display:none}
+
+.card{margin-top:8px;padding:22px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
+.card .nm{font-family:var(--serif);font-size:28px}
+.card .says{font-family:var(--serif);font-size:19px;line-height:1.5;margin:10px 0 0;color:#e4d6c4}
+.card h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500;margin:22px 0 8px}
+.cfm{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.5;flex-wrap:wrap}
+.cfm .tx{flex:1;min-width:180px}
+.cfm input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.cfm .acts{display:flex;gap:4px;flex:none;flex-wrap:wrap}
+.cfm .acts button{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.cfm .acts button.on{background:var(--ok);border-color:var(--ok);color:#14110d}
+.exn{font-size:13px;color:var(--mute);margin:0 0 4px;line-height:1.5}
+.exq{font-family:var(--serif);font-size:18px;line-height:1.4}
+.exd{font-size:12px;color:var(--mute);margin-top:3px}
+.intent-line{font-size:14px;line-height:1.5;padding:6px 0 6px 12px;border-left:2px solid var(--ember);margin-bottom:6px}
+.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.btn{padding:13px 20px;border-radius:12px;background:var(--ember);color:#1a120c;font-weight:600;font-size:14px}
+.btn[disabled]{opacity:.35;cursor:default}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500}
+/* mock: one question, two ways of answering */
+.reh{margin:6px 0 12px;font-family:var(--sans)}
+.reh .who{font-size:12px;color:var(--mute);margin-bottom:4px}
+.reh .rq{font-family:var(--serif);font-size:19px;font-style:italic;color:#cdbba5;margin-bottom:12px}
+.ab{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ab>div{padding:14px 16px;border-radius:14px;border:1px dashed #5a4632;min-width:0}
+.ab .tag{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ember);margin-bottom:6px}
+.ab .ra{font-family:var(--serif);font-size:18px;line-height:1.45;color:var(--ink)}
+.ab ul{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+.cov .row{padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}
+.cov .row .q{display:flex;gap:8px;align-items:flex-start}
+.cov .dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:5px;border:1px solid var(--mute)}
+.cov .dot.partial{background:linear-gradient(90deg,var(--ember) 50%,transparent 50%);border-color:var(--ember)}
+.cov .dot.answered{background:var(--ember);border-color:var(--ember)}
+.cov .a{color:var(--mute);font-size:12px;margin:4px 0 0 16px;font-style:italic}
+.ledger h5{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:500;margin:10px 0 4px}
+.foot{grid-column:1/-1;font-size:11px;color:var(--mute);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
+
+@media (max-width:899px){
+  .wrap{grid-template-columns:1fr;padding:20px 16px 270px;gap:0}
+  .host{font-size:23px}.host.soft{font-size:19px}
+  .deck{grid-template-columns:1fr}.hc{min-height:0}
+  .ab{grid-template-columns:1fr}
+  aside{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:80vh;overflow:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 16px 40px;z-index:10;transform:translateY(105%);transition:transform .35s ease}
+  aside.open{transform:none}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:7px 12px;border:1px solid var(--line);border-radius:99px;color:var(--mute)}
+  .pill b{color:var(--ember)}
+  .foot{margin-top:20px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="brand">Likewise<i>.</i> <span style="color:var(--mute);font-size:15px">fireside</span></div>
+    <div class="hright"><button class="pill" id="pill">Your agent <b id="pn">1/3</b></button><button class="endbtn" id="endBtn" disabled>That’s enough for tonight</button></div></header>
+  <main class="chat" id="chat"></main>
+  <aside class="ledger" id="ledger"></aside>
+  <div class="foot">Prototype. The voice inviting her is a live Claude model, streamed through the fireside-llm Worker, reading only Sophia’s own public pages (research/fireside/sophia.json); Jev decides each turn. Run <code>node research/fireside/server.mjs</code> and open http://localhost:8790. Without mic permission the mic falls back to typing.</div>
+</div>
+
+<div class="composer" id="composer">
+  <div class="cin">
+    <div class="live" id="live"></div>
+    <div class="typebox" id="typebox"><textarea id="typed" placeholder="Add anything, your way…"></textarea></div>
+    <div class="microw">
+      <button class="side" id="typeBtn">Type instead</button>
+      <button class="mic" id="mic" aria-label="Talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
+      <button class="side send" id="send" disabled>Done</button>
+    </div>
+    <div class="hint" id="hint">Tap what fits. Add anything by voice.</div>
+  </div>
+</div>
+
+<script>
+const PERSON = new URLSearchParams(location.search).get('p') || 'sophia';
+const TIERS = [
+  ['any','Bring it up','Mentioned to anyone who asks about you.','var(--t-any)'],
+  ['like','Only for people likewise','Only with someone who has lived the same thing, after they’ve shared theirs.','var(--t-like)'],
+  ['close','Only for people close to you','Never volunteered. Only for people you’ve marked close.','var(--t-close)'],
+];
+const LAYERS = [
+  ['Calibrate','What you want me for, what people should hear first, and how much to say.'],
+  ['Tune the tone','I try answering for you, two ways. You say which is closer. Or keep it searchable only.'],
+  ['Interest & intent','What you want to happen, and when I should reach out to people for you.'],
+];
+const LEVELS = [['off','Leave it out'],['mention','Just mention it'],['story','Tell the story'],['ask','Ask me first']];
+
+const S = {log:[], transcript:[], items:[], modules:[], cur:null, sel:new Set(), busy:false, err:null, failed:null,
+           rec:false, text:'', interim:'', focus:[], purposes:[], mode:'voice', closing:null, live:null, nid:0, coverage:{}, needs:[],
+           stage:1, highlights:[], depth:{}, depthSel:{}, deck:0, answerMode:null, mocks:[], reach:[]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// The server streams newline-delimited JSON: meta, plan (what this turn is), delta (text as the host writes it),
+// field (a finished line), done (the whole turn, with what was filed), error.
+async function stream(path, onEv){
+  const ledger = S.items.map(({text,module,need,kind,tier,confirm})=>({text,module,need,kind,tier,confirm}));
+  let r;
+  try{ r = await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({person:PERSON,transcript:S.transcript,ledger,coverage:S.coverage,focus:S.focus})}); }
+  catch(_){ throw new Error('not reachable'); }
+  if (!r.ok || !r.body) throw new Error('HTTP '+r.status);
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf='';
+  for(;;){
+    const {value,done} = await rd.read();
+    if (value) buf += dec.decode(value,{stream:true});
+    let i;
+    while((i=buf.indexOf('\n'))>=0){
+      const line = buf.slice(0,i); buf = buf.slice(i+1);
+      if (!line.trim()) continue;
+      const ev = JSON.parse(line);
+      if (ev.t==='meta'){ S.modules=ev.modules; S.needs=ev.needs; }
+      else if (ev.t==='error') throw new Error(ev.error);
+      else if (ev.t==='done') return ev.out;
+      else if (ev.t==='jev') continue;
+      else onEv(ev);
+    }
+    if (done) throw new Error('the reply broke off');
+  }
+}
+const parts = x => x.split('||').map(s=>s.trim());
+// Collect streamed lines into a partial turn: deltas grow a field, a finished line replaces it.
+function collect(st){
+  return ev=>{
+    if (ev.t==='plan'){ st.plan=ev.plan; st.kind=ev.plan.kind; S.stage=ev.plan.stage; }
+    else if (ev.t==='delta') st[ev.k]=(st[ev.k]||'')+ev.v;
+    else if (ev.k==='spark'){ if(ev.v) (st.spark=st.spark||[]).push(parts(ev.v)[0]); }
+    else if (ev.k==='card'){ if(ev.v){ const [title,line='',module=''] = parts(ev.v); (st.card=st.card||[]).push({title,line,module}); } }
+    else if (ev.k==='topic'){ if(ev.v) (st.topic=st.topic||[]).push(ev.v); }
+    else st[ev.k]=ev.v;
+    paint();
+  };
+}
+// What she can tap, from a partial or finished turn.
+function tapsOf(st){
+  const fixed = st.plan?.fixed||[];
+  const own = st.spark||[];
+  return {kind:st.kind||'choice', sparks_label:st.sparks_label,
+    sparks: st.kind==='reach' ? [...own,...fixed] : fixed.length ? fixed : own,
+    cards: st.card||[], topics: st.topic||[]};
+}
+// The host's words for a turn, partial or finished, in the same shape either way so nothing jumps when it lands.
+function hostBlocks(j){
+  const out=[];
+  if (j.reflect) out.push({who:'host',html:esc(j.reflect),soft:j.kind!=='purpose'});
+  if (j.kind==='mock'){
+    if (j.asker||j.rq||j.a_mine||j.a_info){
+      const pts = (j.a_info||'').split('•').map(s=>s.trim()).filter(Boolean);
+      out.push({who:'host',html:`<div class="reh"><div class="who">${esc(j.asker||'')} asks me</div>${j.rq?`<div class="rq">“${esc(j.rq)}”</div>`:''}<div class="ab"><div><div class="tag">A · your way</div><div class="ra">${esc(j.a_mine||'')}</div></div><div><div class="tag">B · just the points</div>${pts.length?`<ul>${pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}</div></div></div>${esc(j.question||'')}`});
+    }
+  } else if (j.question){
+    const [gm,...gq] = (j.ground||'').split('|'); const quote = gq.join('|').trim().replace(/^["“]|["”]$/g,'');
+    out.push({who:'host',html:(quote?`<div class="ground">from ${esc(modLabel(gm.trim()))} · <i>“${esc(quote)}”</i></div>`:'')+esc(j.question)});
+  }
+  return out;
+}
+
+async function turn(){
+  S.busy=true; S.err=null; S.st={}; render();
+  try{
+    const st = S.st, see = collect(st);
+    const j = await stream('/api/turn', ev=>{
+      see(ev);
+      // She can start answering as soon as the question is written; filing what she said finishes behind it.
+      if (ev.t==='field' && ['question','spark','sparks_label','card','topic'].includes(ev.k)) S.cur = tapsOf(st);
+    });
+    S.st=null;
+    const r = j.rehearsal||{}, pl = j.plan||{};
+    hostBlocks({...j, kind:pl.kind, ground:`${j.grounding?.module||''}|${j.grounding?.quote||''}`, asker:r.asker, rq:r.question, a_mine:r.mine, a_info:r.info}).forEach(b=>S.log.push(b));
+    if (j.reflect) S.transcript.push({role:'host',text:j.reflect});
+    const said = pl.kind==='mock' ? `[${r.asker} asks: "${r.question}" — A: "${r.mine}" — B: "${r.info}"] ${j.question}`
+      : pl.kind==='cards' ? `${j.question} [cards: ${(j.cards||[]).map(c=>c.title).join(' | ')}]`
+      : pl.kind==='depth' ? `${j.question} [topics: ${(j.topics||[]).join(' | ')}]` : j.question;
+    S.transcript.push({role:'host',text:said,q:true,need:j.need,stage:pl.stage,kind:pl.kind,move:pl.move});
+    if (pl.kind==='purpose') S.purposes = j.purposes||[];
+    S.stage = pl.stage||S.stage;
+    (j.items||[]).forEach(x=>S.items.push({...x,id:'i'+(S.nid++),done:!x.confirm}));
+    (j.coverage||[]).forEach(c=>{ S.coverage[c.need]={status:c.status,answer:c.answer}; });
+    S.cur = {...j, kind:pl.kind}; S.deck=0; S.depthSel={}; S.wrap = pl.kind==='wrap';
+  }catch(e){ S.st=null; S.cur=null; S.err = e.message; S.failed = 'turn'; }
+  S.busy=false; render();
+  if (S.queued){ S.queued=false; submit(); }
+}
+function modLabel(id){ const m=S.modules.find(m=>m.id===id); return m?m.label:(id==='talk'?'This conversation':id); }
+const levelLabel = v => (LEVELS.find(l=>l[0]===v)||[])[1]||v;
+
+function submit(){
+  if (!S.cur) return;
+  // Still filing her last answer: hold this one and send it the moment the turn lands.
+  if (S.busy){ S.queued=true; stopRec(); render(); return; }
+  stopRec();
+  const text = (S.mode==='type' ? $('#typed').value : S.text).trim();
+  const kind = S.cur.kind;
+  const sparks = kind==='depth' ? Object.entries(S.depthSel).map(([t,v])=>`${t}: ${levelLabel(v)}`) : [...S.sel];
+  if (!text && !sparks.length) return;
+  // What she taps also sets up her agent directly, beside what the host files.
+  if (kind==='purpose') S.focus = S.purposes.filter(p=>sparks.includes(p.label));
+  if (kind==='cards') (S.cur.cards||[]).filter(c=>sparks.includes(c.title)).forEach(c=>S.highlights.push(c));
+  if (kind==='depth') Object.assign(S.depth, S.depthSel);
+  if (kind==='gate') S.answerMode = sparks.includes('Searchable only') ? 'search' : 'answer';
+  if (kind==='mock') S.mocks.push({need:S.cur.need, pick:sparks[0]||'', said:text});
+  if (kind==='reach') S.reach = sparks;
+  const entry = {who:'me',text,tags:sparks,voice:S.mode==='voice'&&!!text};
+  const said = {role:'her',text,sparks,voice:S.mode==='voice'};
+  S.log.push(entry); S.transcript.push(said);
+  S.sel=new Set(); S.depthSel={}; S.text=''; S.interim=''; $('#typed').value=''; S.cur=null;
+  if (kind==='wrap' && sparks.includes('Hand over now')){ closeUp(); return; }
+  if (entry.voice) cleanThen(entry, said); else turn();
+}
+
+// Spoken answers go through a cheap clean-up (fillers and restarts out, her words kept) before anyone reads them.
+async function cleanThen(entry, said){
+  entry.cleaning = true; S.busy = true; render();
+  try{
+    const r = await fetch('/api/clean',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:said.text})});
+    const j = await r.json();
+    if (j.cleaned){ said.raw = said.text; said.text = j.clean; entry.text = j.clean; }
+  }catch(_){}
+  entry.cleaning = false; turn();
+}
+
+async function closeUp(){
+  if (S.busy) return; stopRec();
+  if (!S.transcript.some(t=>t.role==='her')){ S.cur=null; S.closing={handover:'Another time, then. The fire’s not going anywhere.',empty:true}; render(); return; }
+  S.cur=null; S.busy=true; S.err=null; S.st={}; render();
+  try{ S.closing = await stream('/api/close', collect(S.st)); }catch(e){ S.err=e.message; S.failed='close'; }
+  S.st=null; S.busy=false; render();
+}
+
+// What she can tap this turn: options, cards drawn three at a time, or a scale per topic.
+function pickUI(){
+  if (!S.cur || S.closing || S.queued) return '';
+  const c = S.cur;
+  if (c.kind==='cards'){
+    const n = c.cards.length, show = n<=3 ? c.cards : [0,1,2].map(i=>c.cards[(S.deck*3+i)%n]);
+    const kept = [...S.sel].length;
+    return `<div class="turn pick"><div class="lab"><span>${esc(c.sparks_label||'Keep any')}${kept?` · ${kept} kept`:''}</span>${n>3?`<button class="draw" data-act="draw">Draw 3 more ↻</button>`:''}</div>
+      <div class="deck">${show.map(x=>`<button class="hc ${S.sel.has(x.title)?'on':''}" data-card="${esc(x.title)}"><b>${esc(x.title)}</b><span>${esc(x.line)}</span><em>${S.sel.has(x.title)?'✓ kept':esc(modLabel(x.module))}</em></button>`).join('')}</div></div>`;
+  }
+  if (c.kind==='depth'){
+    return `<div class="turn pick"><div class="lab"><span>${esc(c.sparks_label||'How much should I say?')}</span></div>
+      ${c.topics.map((t,i)=>`<div class="dp"><div class="tp">${esc(t)}</div><div class="lv">${LEVELS.map(([v,l])=>`<button class="${S.depthSel[t]===v?'on':''}" data-depth="${i}:${v}">${l}</button>`).join('')}</div></div>`).join('')}</div>`;
+  }
+  const sub = c.kind==='gate' ? 'Searchable only: what you told me becomes a profile people can look up. I won’t answer for you.' : c.kind==='mock' ? 'Or say what you’d change. Your correction is what I learn most from.' : '';
+  return `<div class="turn pick"><div class="lab"><span>${esc(c.kind==='mock'||c.kind==='gate'||c.kind==='wrap'?'':c.sparks_label||'Tap any')}</span></div><div class="row">${(c.sparks||[]).map((l,i)=>`<button class="spark ${S.sel.has(l)?'on':''}" data-spark="${i}">${esc(l)}</button>`).join('')}</div>${sub?`<div class="sub">${sub}</div>`:''}</div>`;
+}
+function closeUI(){
+  if (!S.closing) return '';
+  if (S.closing.empty) return `<div class="turn host soft">${esc(S.closing.handover)}</div>`;
+  const toConfirm = S.items.filter(x=>x.confirm);
+  const intents = S.items.filter(x=>x.kind==='intent');
+  const ready = toConfirm.every(x=>x.done);
+  const ex = S.closing.expressions||[];
+  const search = S.answerMode==='search';
+  const unknown = (S.closing.still_unknown||[]).map(id=>(S.needs.find(n=>n.id===id)||{asks:id}).asks);
+  return `<div class="turn host">${esc(S.closing.handover)}</div>
+  <div class="card"><div class="nm">Sophia X. Hu</div>
+    <h4>${search?'What people will find when they look you up':'How I’ll introduce you'}</h4><p class="says">${esc(S.closing.intro)}</p>
+    ${unknown.length?`<h4>What I still can’t answer — I’ll ask you when it matters</h4>${unknown.map(q=>`<div class="intent-line" style="border-color:var(--line);color:var(--mute)">${esc(q)}</div>`).join('')}`:''}
+    ${ex.length?`<h4>How I could say things for you</h4><p class="exn">Not to imitate you. Only the ways of saying things you find clear, warm or fun. Your call on each.</p>${ex.map((x,i)=>`<div class="cfm"><div class="tx"><div class="exq">“${esc(x.example)}”</div><div class="exd">${esc(x.text)} · ${x.from==='written'?'from your writing':x.from==='both'?'tonight and in your writing':'said tonight'}</div></div><div class="acts">
+        <button class="${x.pick==='use'?'on':''}" data-ex="${i}:use">Use it for me</button><button class="${x.pick==='mine'?'on':''}" data-ex="${i}:mine">That’s me, keep it mine</button><button class="${x.pick==='no'?'on':''}" data-ex="${i}:no">Not me</button></div></div>`).join('')}`:''}
+    ${intents.length||S.reach.length?`<h4>What you want, and when I reach out</h4>${intents.map(x=>`<div class="intent-line">${esc(x.text)}</div>`).join('')}${S.reach.map(x=>`<div class="intent-line" style="border-color:var(--t-like)">${esc(x)}</div>`).join('')}`:''}
+    ${toConfirm.length?`<h4>Lines you drew — confirm before anyone hears from me</h4>${toConfirm.map(x=>`<div class="cfm"><div class="tx">${x.editing?`<input data-edit="${x.id}" value="${esc(x.text)}">`:esc(x.text)}</div><div class="acts">
+        <button class="${x.done?'on':''}" data-ok="${x.id}">${x.done?'✓ Right':'That’s right'}</button><button data-ed="${x.id}">${x.editing?'Save':'Edit'}</button><button data-forget="${x.id}">Drop</button></div></div>`).join('')}`:''}
+    <div class="actions"><button class="btn" data-act="live" ${ready?'':'disabled'}>${search?'Make me searchable':'Let people meet me'}</button><button class="btn ghost" data-act="later">Keep it between us</button>
+      ${ready?'':`<span style="font-size:12px;color:var(--mute)">Confirm the lines above first.</span>`}</div>
+  </div>${S.live?`<div class="turn host soft" style="margin-top:24px">${esc(S.live)}</div>`:''}`;
+}
+
+// Streaming repaints at most once a frame.
+let painting=false;
+function paint(){ if(painting) return; painting=true; requestAnimationFrame(()=>{ painting=false; render(); }); }
+
+const shown={};
+function setHTML(sel,html){ if(shown[sel]===html) return; shown[sel]=html; $(sel).innerHTML=html; }
+
+// The panel: her agent in three layers; the one we're in is lit.
+function panel(){
+  const groups = {};
+  S.items.forEach(x=>{ (groups[x.module]=groups[x.module]||[]).push(x); });
+  const order = [...S.modules.map(m=>m.id),'talk',...Object.keys(groups)].filter((v,i,a)=>a.indexOf(v)===i && groups[v]);
+  const heard = order.length ? order.map(m=>`<div class="mod"><div class="mh"><span>${esc(modLabel(m))}</span><span>${groups[m].length}</span></div>${groups[m].map(x=>`<div class="item"><span class="k ${esc(x.kind)}">${esc(x.kind)}</span>${esc(x.text)}${x.confirm&&!x.done?'<span class="cf">· to confirm</span>':''}
+      <div class="seg">${TIERS.map(t=>`<button data-tier="${x.id}:${t[0]}" data-t="${t[0]}" class="${x.tier===t[0]?'on':''}">${t[0]==='any'?'Anyone':t[0]==='like'?'Likewise':'Close'}</button>`).join('')}<button class="x" data-forget="${x.id}" title="Forget">×</button></div></div>`).join('')}</div>`).join('') : `<div class="empty">Nothing yet. I’ll write down what I hear.</div>`;
+  const depth = Object.entries(S.depth);
+  const l1 = `${S.highlights.length?`<h5>Lead with</h5><div class="chips">${S.highlights.map(h=>`<span>${esc(h.title)}</span>`).join('')}</div>`:''}
+    ${depth.length?`<h5>How much to say</h5>${depth.map(([t,v])=>`<div class="kv"><span>${esc(t)}</span><i>${esc(levelLabel(v))}</i></div>`).join('')}`:''}
+    <details class="heard" ${S.items.length&&S.items.length<=6?'open':''}><summary>What I’m hearing (${S.items.length})</summary>
+      <div class="legend">${TIERS.map(t=>`<div><i style="background:${t[3]}"></i><span><b>${t[1]}</b> — ${t[2]}</span></div>`).join('')}</div>${heard}</details>`;
+  const cov = S.needs.filter(n=>S.coverage[n.id]);
+  const l2 = `<div class="toggle"><button data-amode="answer" class="${S.answerMode==='answer'?'on':''}">Answer for me</button><button data-amode="search" class="${S.answerMode==='search'?'on':''}">Searchable only</button></div>
+    ${S.mocks.length?`<h5>Your calls on my tries</h5>${S.mocks.map(m=>`<div class="kv"><span>${esc((S.needs.find(n=>n.id===m.need)||{asks:m.need}).asks)}</span><i>${esc(m.pick||'corrected')}</i></div>`).join('')}`:''}
+    <div class="cov"><h5>When people ask me about you</h5>${cov.length?cov.map(n=>{const c=S.coverage[n.id];return `<div class="row"><div class="q"><span class="dot ${c.status}"></span><span>${esc(n.asks)}</span></div><div class="a">${esc(c.answer)}</div></div>`;}).join(''):`<div class="empty">Nothing I can answer yet.</div>`}</div>`;
+  const intents = S.items.filter(x=>x.kind==='intent');
+  const l3 = `${S.focus.length?`<h5>You want me for</h5><div class="chips">${S.focus.map(f=>`<span>${esc(f.label)}</span>`).join('')}</div>`:''}
+    ${intents.length?`<h5>What you said you want</h5>${intents.map(x=>`<div class="kv"><span>${esc(x.text)}</span></div>`).join('')}`:''}
+    ${S.reach.length?`<h5>When I reach out</h5>${S.reach.map(x=>`<div class="kv"><span>${esc(x)}</span></div>`).join('')}`:''}
+    <h5>Tools</h5><div class="tools"><span>Calendar</span><span>Email</span><span>LinkedIn</span></div><div class="empty">Not connected yet. Connecting lets me reach out, not only answer.</div>`;
+  return `<h3>Becoming your agent</h3><p>Three layers. What you tap and say tonight lands here; the colour on each item decides who hears it.</p>
+    ${[l1,l2,l3].map((body,i)=>`<div class="layer ${S.stage===i+1&&!S.closing?'now':''}"><div class="lh"><span class="no">${i+1}</span><span class="lt">${LAYERS[i][0]}</span></div><div class="ls">${LAYERS[i][1]}</div>${body}</div>`).join('')}
+    <div class="note">Sources are only her own public pages and this conversation — never other people’s posts about her.</div>`;
+}
+
+function render(){
+  const near = innerHeight + scrollY > document.documentElement.scrollHeight - 320;
+  const live = S.st ? (S.closing===null && !S.cur && S.st.handover!=null ? [{who:'host',html:esc(S.st.handover)}] : hostBlocks(S.st)) : [];
+  const writing = S.st && !live.length;
+  // Only touch the DOM when something changed, so a card she is tapping is not swapped out mid-click.
+  setHTML('#chat', [...S.log, ...live].map(l=> l.who==='host'
+      ? `<div class="turn host ${l.soft?'soft':''}">${l.html}</div>`
+      : `<div class="turn me"><div class="b">${l.tags.length?`<div class="tags">${l.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}${l.text?`<span>${esc(l.text)}</span>`:''}${l.voice?`<div class="v">🎙 spoken${l.cleaning?' · tidying…':''}</div>`:''}</div></div>`).join('')
+    + (writing || (S.busy && !S.st) || S.queued?`<div class="turn"><span class="typing"><i></i><i></i><i></i></span></div>`:'')
+    + (S.err?`<div class="turn err">The host couldn’t answer: ${esc(S.err)}<br>Is the server running? <code>node research/fireside/server.mjs</code>, then open <code>http://localhost:8790</code>. <button data-act="retry" style="text-decoration:underline">Try again</button></div>`:'')
+    + pickUI() + closeUI());
+  const open = !!S.cur && !S.closing && !S.queued;
+  const chosen = S.sel.size || Object.keys(S.depthSel).length;
+  $('#composer').style.display = S.closing ? 'none' : '';
+  $('#live').innerHTML = S.mode==='voice' ? (S.rec && !S.text && !S.interim ? `<div class="wave">${Array.from({length:9},(_,i)=>`<i style="animation-delay:${i*.08}s"></i>`).join('')}</div>` : esc(S.text)+(S.interim?` <span class="interim">${esc(S.interim)}</span>`:'')) : '';
+  $('#typebox').classList.toggle('open', S.mode==='type');
+  $('#typeBtn').textContent = S.mode==='type' ? 'Talk instead' : 'Type instead';
+  $('#mic').classList.toggle('on', S.rec);
+  $('#mic').style.display = S.mode==='type' ? 'none' : '';
+  $('#mic').disabled = !open;
+  $('#send').disabled = !open || !(S.text || chosen || (S.mode==='type' && $('#typed').value.trim()));
+  $('#hint').textContent = S.queued ? 'Got it — one moment.' : S.busy && !S.cur ? 'Thinking…' : S.rec ? 'Listening… tap again to pause.' : 'Tap what fits. Add anything by voice.';
+  $('#endBtn').disabled = S.busy || !!S.closing || !S.cur;
+  $('#endBtn').classList.toggle('glow', !!S.wrap && !S.closing);
+  setHTML('#ledger', panel());
+  $('#pn').textContent = `${S.stage}/3`;
+  const last = $('#chat').lastElementChild; if (last && S.log.length>1 && near) last.scrollIntoView({behavior:S.st?'auto':'smooth',block:'end'});
+}
+
+/* voice: Chrome speech recognition; without mic permission, switch to typing */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function startRec(){
+  if (!SR){ fallback(); return; }
+  S.rec = true; let heard=false;
+  rec = new SR(); rec.lang = navigator.language || 'en-US'; rec.continuous=true; rec.interimResults=true;
+  rec.onaudiostart = ()=>{ heard=true; };
+  rec.onresult = e=>{ let fin='',inter=''; for(let i=e.resultIndex;i<e.results.length;i++){ e.results[i].isFinal ? (fin+=e.results[i][0].transcript) : (inter+=e.results[i][0].transcript); } if(fin) S.text=(S.text+' '+fin).trim(); S.interim=inter; render(); };
+  rec.onerror = ()=>{ if (!heard) fallback(); };
+  rec.onend = ()=>{ if (S.rec && rec){ try{rec.start();}catch(_){} } };
+  try{ rec.start(); }catch(_){ fallback(); return; }
+  setTimeout(()=>{ if (S.rec && rec && !heard) fallback(); }, 3000);
+  render();
+}
+function fallback(){ stopRec(); S.mode='type'; render(); $('#typed').focus(); $('#hint').textContent='No microphone here — type instead.'; }
+function stopRec(){ S.rec=false; S.interim=''; if(rec){ const r=rec; rec=null; try{r.abort();}catch(_){} } }
+
+$('#mic').onclick = ()=>{ if (S.rec){ stopRec(); render(); } else startRec(); };
+$('#send').onclick = submit;
+$('#typeBtn').onclick = ()=>{ stopRec(); S.mode = S.mode==='type'?'voice':'type'; render(); if(S.mode==='type') $('#typed').focus(); };
+$('#typed').addEventListener('input', ()=>{ $('#send').disabled = !S.cur || S.queued || !($('#typed').value.trim()||S.sel.size||Object.keys(S.depthSel).length); });
+$('#pill').onclick = ()=> $('#ledger').classList.toggle('open');
+$('#endBtn').onclick = closeUp;
+document.addEventListener('click',e=>{
+  const b = e.target.closest('button'); if(!b) return; const d=b.dataset;
+  const find = id => S.items.find(x=>x.id===id);
+  // Gate, mock and wrap options are one choice; everything else is multi-select.
+  if (d.spark!=null){ const l=S.cur.sparks[+d.spark]; const one=['gate','mock','wrap'].includes(S.cur.kind); if(S.sel.has(l)) S.sel.delete(l); else { if(one) S.sel.clear(); S.sel.add(l); } render(); return; }
+  if (d.card!=null){ S.sel.has(d.card)?S.sel.delete(d.card):S.sel.add(d.card); render(); return; }
+  if (d.depth){ const [i,v]=d.depth.split(':'); const t=S.cur.topics[+i]; S.depthSel[t]===v ? delete S.depthSel[t] : (S.depthSel[t]=v); render(); return; }
+  if (d.amode){ S.answerMode = S.answerMode===d.amode?null:d.amode; render(); return; }
+  if (d.tier){ const [id,t]=d.tier.split(':'); const x=find(id); if(x) x.tier=t; render(); return; }
+  if (d.forget){ S.items = S.items.filter(x=>x.id!==d.forget); render(); return; }
+  if (d.ex){ const [i,v]=d.ex.split(':'); const x=(S.closing.expressions||[])[+i]; if(x) x.pick = x.pick===v?null:v; render(); return; }
+  if (d.ok){ const x=find(d.ok); if(x) x.done=!x.done; render(); return; }
+  if (d.ed){ const x=find(d.ed); if(!x) return; if(x.editing){ const v=document.querySelector(`[data-edit="${x.id}"]`).value.trim(); if(v) x.text=v; x.editing=false; x.done=true; } else x.editing=true; render(); return; }
+  if (d.act==='draw'){ S.deck++; render(); return; }
+  if (d.act==='retry'){ S.failed==='close' ? closeUp() : turn(); return; }
+  if (d.act==='live'){ S.live = S.answerMode==='search' ? 'Done. People can look you up now; I won’t answer for you, and I’ll check with you before anything new.' : 'From here on I speak for you — only what’s orange, the rest the way you set it. And I’ll check with you before anything new.'; render(); return; }
+  if (d.act==='later'){ S.live='Of course. It stays between us. Come back whenever — the fire’s not going anywhere.'; render(); return; }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) submit(); });
+
+render();
+turn();
+</script>
+</body>
+</html>

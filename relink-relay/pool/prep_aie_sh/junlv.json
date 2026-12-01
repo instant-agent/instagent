@@ -1,0 +1,48 @@
+{
+ "handle": "junlv",
+ "name": "Jun Lv",
+ "name_alt": "吕峻",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Head of Models, Noematrix (穹彻智能), a Shanghai embodied-AI company founded in November 2023. PhD (2025) and bachelor's (2020) from Shanghai Jiao Tong University, advised by Prof. Cewu Lu; research in embodied AI and robot learning (6-PACK, ArtiBoost, AirExo-2).",
+ "focus": "Noe-0: A World Action Model Built on Real-World Human Experience",
+ "links": {
+  "site": "https://lyuj1998.github.io",
+  "scholar": "https://scholar.google.com/citations?user=DtaiAjwAAAAJ&hl=en",
+  "github": "https://github.com/LyuJ1998",
+  "x": "https://twitter.com/JunLv98",
+  "company": "https://www.noematrix.ai"
+ },
+ "verification": {
+  "site": "Official programme link; page says research scientist at Noematrix, SJTU PhD under Cewu Lu.",
+  "scholar": "Linked from his homepage; profile shows verified email at noematrix.cn, interests Embodied AI / Robot Learning.",
+  "github": "Linked from his homepage; GitHub profile links back to lyuj1998.github.io.",
+  "x": "Linked from his homepage; not opened.",
+  "not_used": "None."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Head of Models, Noematrix. Talk (Nov 6, 15:50, Main stage): Noe-0, a World Action Model that jointly predicts future video and robot actions; 'Full-chain Zero-Teleop' using RoboPocket to collect real-world human manipulation data for pretraining and post-training."
+  },
+  {
+   "id": "S2",
+   "label": "Personal homepage",
+   "url": "https://lyuj1998.github.io",
+   "text": "Jun Lv (吕峻), research scientist at Noematrix; Ph.D. SJTU 2025 and B.S. SJTU 2020, advised by Prof. Cewu Lu."
+  },
+  {
+   "id": "S3",
+   "label": "Google Scholar",
+   "url": "https://scholar.google.com/citations?user=DtaiAjwAAAAJ&hl=en",
+   "text": "Affiliation Noematrix; interests Embodied AI, Robot Learning. Top papers: 6-PACK category-level 6D pose tracker (ICRA 2020), ArtiBoost (CVPR 2022), demonstration generation with Gaussian splatting (2025), AirExo-2 low-cost exoskeleton imitation learning (2025), SAM-RL (IJRR 2023)."
+  },
+  {
+   "id": "S4",
+   "label": "News18 report on Noe-0",
+   "url": "https://english.news18a.com/news/english_290768.html",
+   "text": "Aug 2026: 穹彻智能 released a technical preview of Noe-0, an embodied world model unifying environment-dynamics modelling and robot action generation, trained on egocentric data from its RoboPocket wearable capture device."
+  }
+ ]
+}

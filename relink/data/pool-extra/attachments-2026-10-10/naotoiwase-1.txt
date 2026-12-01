@@ -1,0 +1,53 @@
+Curriculum vitae of Naoto Iwase (PhD student, Nagoya University). Linked from https://iwase.dev/cv/. Contact details (phone, email, address) removed.
+
+Naoto Iwase
+Nagoya, Japan [email removed] · iwase.dev · Google Scholar
+RESEARCH INTERESTS
+Reliable LLM reasoning; statistical inference and decision-making for test-time computation; biomedical AI.
+EDUCATION
+Nagoya University 2021 – 2027 (expected)
+School of Medicine · Six-year medical program
+• Incoming Student Representative and Address, Nagoya University Matriculation Ceremony (top score among
+admitted applicants to the Medical Program, the university’s most selective undergraduate program).
+PUBLICATIONS
+Reliable Chain-of-Thought via Prefix Consistency NeurIPS 2026
+Naoto Iwase, Yuki Ichihara, Mohammad Atif Quamar, and Junpei Komiyama
+Accepted as a poster. Scores reasoning traces by answer stability under prefix regeneration, reducing tokens to plateau accuracy
+by up to 21×.
+CITE: Anytime-Valid Statistical Inference in LLM Self-Consistency NeurIPS 2026
+Hirofumi Ota, Naoto Iwase, Yuki Ichihara, Junpei Komiyama, and Masaaki Imaizumi
+Accepted as a poster. Certifies a prespecified answer as the unique mode under adaptive stopping with anytime-valid error
+control, without knowing the response set in advance.
+MedRECT: A Medical Reasoning Benchmark for Error Correction in Clinical Texts EMNLP 2026 Workshop
+Naoto Iwase, Hiroki Okuyama, and Junichiro Iwasawa
+Accepted to the ORACLE Workshop. Introduces a bilingual benchmark for detecting and correcting errors in clinical text and
+shows a strong advantage for reasoning models.
+RESEARCH EXPERIENCE
+Incoming Visiting Student Jan 2026 – Present
+Mohamed bin Zayed University of Artificial Intelligence
+• Conducting research with Prof. Junpei Komiyama on reliable LLM reasoning, including prefix-consistency
+evaluation and anytime-valid statistical inference for self-consistency.
+Part-time Engineer Jul 2025 – Jun 2026
+Preferred Networks, Inc.
+• Developed MedRECT, a bilingual benchmark for detecting and correcting errors in clinical records.
+• Prototyped LLM agents for pharmaceutical R&D workflows.
+Technical Assistant Oct 2023 – Jun 2025
+Institute of Science Tokyo · Computational Systems Biology Laboratory
+• Developed multimodal pathology models combining GATv2, Transformers, and GigaPath, improving cell niche
+classification accuracy from 72.5% to 86.0%.
+• Developed hierarchical VAE-based cell-state representations and multi-task models across more than 600 TCGA
+pathology slides.
+AWARDS & HONORS
+Excellent Poster Presentation Award Jun 2026
+8th Annual Meeting of the Japanese Association for Medical Artificial Intelligence
+Grade Pre-1 — Pass with Distinction (S) Jan 2025
+Japan Statistical Society Certificate
+Student Presentation Award (Oral) May 2024
+38th Annual Meeting of the Japanese Society of Computational Statistics
+SELECTED PRESENTATION
+A Deep Learning Model to Estimate Cell Niches from gEd Pathological Images ECCB2024
+Naoto Iwase, Shuto Hayashi, and Teppei Shimamura
+TECHNICAL SKILLS
+Programming & ML: Python; PyTorch, Transformers, TRL/PEFT, vLLM
+Systems: Docker, Kubernetes, Argo Workflows, Git, Linux
+Last updated: 2026-09-29

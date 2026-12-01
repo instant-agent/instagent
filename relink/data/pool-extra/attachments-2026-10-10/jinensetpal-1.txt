@@ -1,0 +1,219 @@
+Curriculum vitae of Jinen Setpal (PhD student, ECE, Purdue University), updated January 8, 2026. Linked from his homepage https://jinen.setpal.net/. Contact details removed.
+
+Updated: January 8, 2026
+Jinen Setpal
+ [phone removed] |[email removed] |jinen.setpal.net |github.com/jinensetpal |dagshub.com/jinensetpal
+Education
+Purdue UniversityAug. 2024 – Present
+Doctor of Philosophy, Electrical & Computer Engineering West Lafayette, IN, USA
+Relevant Coursework:Optimization for Deep Learning, Machine Learning Theory, Computational Optimal Transport
+& Deep Generative Models, Real Analysis & Measure Theory, Numerical Linear Algebra, Random Variables & Signals,
+Trustworthy ML, Modern Differential Geometry
+Purdue UniversityAug. 2021 – May 2024
+Bachelor of Science in Data Science West Lafayette, IN, USA
+Relevant Coursework:
+• Graduate Level:Deep Learning, Advanced Topics in Reasoning with Large Language Models, Applied
+Regression Analysis, System Security
+• Undergraduate Level:Data Mining & Machine Learning, Large Scale Data Analysis, Intro to AR/VR,
+Embedded Systems, Data Structures & Algorithms, Linear Algebra, Statistical Theory, Multivariate Calculus,
+Probability, Statistical Programming
+Publications
+Improving Feature Alignment in ConvNets using ContrastiveCAMs
+and Core-Focused Cross-Entropy Sep. 2025
+Under peer review. Purdue University, USA
+• DerivedContrastiveCAMs, an approach for computing feature attribution maps with strong theoretical correctness
+guarantees in convnets.
+• Spurious Correlations observed with ContrastiveCAMs motivated an alignment-motivated constraint to ERM,
+calledCore-Constrained Risk Minimization– this enforces only target-relevant regions (e.g., foreground from
+semantic segmentation) being used to inform predictions.
+• Developed a classification-calibrated modification to cross-entropy as a surrogate for solving the constrained
+optimization objective, which learns to suppress non-target regions while extracting predictive performance.
+• Reported state-of-the-art performance on robustness datasets: Hard-ImageNet, Spawrious; notable alignment
+improvements for general binary, multiclass & multilabel settings: Oxford IIIT-Pets, PASCAL VOC; as well as
+improvements as a pre-training backbone in downstream segmentation tasks.
+BoilerBot: A Reliable Task-Oriented Chatbot Enhanced
+with Large Language Models Oct. 2023
+2nd Proceedings of Alexa Prize TaskBot (Alexa Prize 2023). Hu,Setpal, et al. Purdue University, USA
+• Fine-tuned 8-bit quantized large language models using LoRA for downstream tasks such as task title augmentation
+and patching failures within speech recognition.
+• First-author on the grant proposal; earned$250,000 in funding and an A WS account with unrestricted compute.
+• Extended Amazon’s COBOT (Conversational Bot) Toolkit, integrating custom APLs and logic modules for
+constraint-based state management.
+CutLang V2: Advances in a runtime-interpreted analysis description
+language for HEP data Jul. 2021
+Frontiers in Big Data, 4, 27. ¨Unel, Sekmen et al. CERN, Switzerland
+• Developed Interpreter Functions through lexical analysis using Flex & Bison (.cpp).
+• Setup CI/CD Scripts w/ Automated Email Delivery using GitHub Actions & SendGrid.
+ArchiMeDe @ DankMemes: A New Model Architecture for Meme DetectionDec. 2020
+7th Evaluation Campaign, Final Workshop, EV ALITA 2020.Setpal, Sarti Turin, Italy
+• Achieved.7664 F1-Score on test dataset (+.2466 baseline) w/ Video Presentation during final workshop.
+• Built a multimodal ensemble using transfer learning by fine-tuning AlexNet, DenseNet & ResNet.
+
+Updated: January 8, 2026
+Employment
+Machine Learning EngineerJun. 2022 – Aug. 2024
+DagsHub Tel Aviv, Israel
+• Built generalized auto-labelling workflows integrating Label Studio with MLflow, which automates inference from
+any model registered on DagsHub enabling easy setup of active-learning pipelines.
+• Developed intelligent prefetching, automatic path-column and datatype detection, data streaming and automated
+tensorization to enable training on data indexed within the Data Engine .
+• Developed and deployed cos : a conversational agent that enables users to interact with DagsHub documentation,
+and debug machine learning projects incorporating tools integrated within the DagsHub stack.
+• Developed a data streaming client by monkeypatching Python’sopen()and extending FUSE to lazily pull files
+from a specified remote using DagsHub’s web APIs.
+• Built trainer integrations (automatic data, model, experiment and artifact logging) with the PyCaret framework,
+HuggingFace’s Transformers library, and YOLOv8, to simplify adding observability to training workflows.
+• Implemented and deployed open-source data science projects reproducing and extending past research.
+Examples: CheXNet , Panoptic Deeplab, YOLOv6.
+Systems DeveloperSep. 2020 – Jul. 2021
+Teachiq AB / exam.net Stockholm, Sweden
+• Packaged custom security implementations by forking open source xmodmap(.c) utility to a node.js module for
+exam.net’s linux-based exam-delivery kiosk application.
+• Reproducibly exploited the assessment kiosk on exam.net’s web client and recommended mitigations.
+Funded Research
+Drone Video Object RecognitionJan. 2022 – May 2023
+NSF Award 21204301 – PI: Prof. Yung-Hsiang Lu Purdue University, USA
+• Team lead over the Spring 2023 Semester. Our team attempted to leverage Gazebo, ROS2 & the previous year’s
+scoring function to develop a multi-agent reinforcement learning approach to the sample solution. Won 2nd Place
+for theUndergraduate Research Expo Awardunder Purdue College of Science.
+• Developed an architecture for split-confidence resolution, achieving.9937 test accuracy as part of the reference
+solution made for the IEEE international autonomous UA V competition. Bootloader patching and setup for
+linux-based drones with OpenVINO accelerated IoT.
+A Systematic Study of Cryptographic Function
+Identification Approaches in Binaries Aug. 2021 – Dec. 2022
+NSF Award 2047991 – PI: Prof. Christina Garman Purdue University, USA
+• Employed rudimentary techniques within NLP to establish a baseline approach for reconstructing cryptographic
+functions from disassembler code used to generate corresponding binaries.
+• Evaluated current state-of-art classification tools against rigorous benchmark scripts. Currently under peer-review.
+Trade Secrets
+Semi-Supervised Class Activation Mappings for Target Localization &
+Super-Resolution Sep. 2021 – Apr. 2022
+Final Presentation, TE AI Cup 2022.Setpal, et al. TE Corporate, UK
+• Won theBest Innovation Award, developing subclassed TensorFlow layers for accurate, efficient prediction over
+classes with minute differences.
+• By evaluating feature vectors from the model’s penultimate convolutional layer over a dynamic weight threshold, we
+generate a bounding box to localize the region of the image critical to the final classification.
+Leveraging Latent Features for Modular Multiclass ClassificationSep. 2021 – Apr. 2022
+Final Presentation, TE AI Cup 2022.Setpal, et al. TE Corporate, UK
+• Designed & developed a novel modular, scalable architecture for classification achieving.99846 real-data
+classification accuracy over a +.2466 baseline.
+• Implemented a latent feature aggregator network to enable minimal re-training for appending and removing target
+connectors from the multi-class classifer.
+
+Updated: January 8, 2026
+Conference Presentations
+The Machine Learning Angle for Open Source Science 25th Oct. 2023
+The Linux Foundation Member Summit (LFMS) 2023 Monterey, CA, USA
+Interpretability Tools as Feedback Loops 30th Nov. 2022
+Toronto Machine Learning Summit (TMLS) 2022 Toronto, Canada
+Projects
+Optimizedtorch.cdistKernel using T ritonJun. 2025
+Independent Lafayette, IN, USA
+• Developed a Triton Kernel with an identical API totorch.cdist, leveraging similiarities with matmul operation
+semantics to signficantly reduce both memory and runtime.
+• Includes a backward kernel with correctness checks to facilitate training NNs; compatible withtorch.compile.
+[Re] Graph R-CNN for Scene Graph GenerationSep. 2023 – Nov. 2023
+DagsHub×ML@Purdue Hackathon Fall 2023 West Lafayette, IN, USA
+• Reproduced the Graph R-CNN for Scene Graph Generation paper as the template repository for the Scene Graph
+Generation Challenge in the beginner section of the DagsHub×ML@Purdue Hackathon.
+• Included functions for model training, inference, registration and data processing for the VisualGenome dataset.
+Time-Series Modelling for Outbreak PredictionOct. 2021
+CERN’s The Port Hackathon West Lafayette, IN, USA
+• Predictedoidiumoutbreaks within vineyards in Germany.
+• Achieved test accuracy of 0.995 (±0.0025) when predicting outbreak risk, trained on daily data from 2013 - 2020.
+Embedded Realtime Semantic SegmentationFeb. 2021 – Apr. 2021
+Independent Mumbai, India
+• Embedded DeeplabV3+ with a MobileNetsv3 backbone to an android application.
+• Established a data conversion pipeline (NV21→YUV 420 888→JPEG→Bitmap→TensorImage), with an
+inference framerate of≈25f pson a Qualcomm SM8150 Snapdragon 855 (7 nm) processor.
+Technical Skills
+Languages: Python, C, C++, Triton, x86 Assembly, Java, Kotlin, Bash, JavaScript, MATLAB, R, SQL, ROS2
+F rameworks: PyTorch, JAX, TensorFlow, Keras, Pandas, Pillow, ROOT, Matplotlib, FUSE, Node.js, Express.js
+T ools: Git, MLFlow, DVC, Docker, Radare2, Ghidra, TravisCI, GitGuardian, Kubernetes, Gazebo
+Cloud Utilities: Google Cloud Console (Compute, Networking, Storage), Amazon Web Services (Redshift, ECR, ECS,
+S3, Sagemaker, CodePipeline, CodeCommit, CloudWatch, CloudFormation, Lambda), Azure Pipeline, GitHub Actions
+Teaching
+Graduate T eaching AssistantAug. 2025 – May 2026
+ECE 57000 – Artificial Intelligence @ Purdue University West Lafayette, IN, USA
+• Developed questions for the course midterms and final, as well as programming and presentation-based
+assignments. Held office hours. Enrollment:∼300 students.
+• Developed a web application for LLM-based assignment grading, with a submission gallery and a ranking system.
+Course InstructorAug. 2022/2023 – Dec. 2022/2023
+CS 39000 – Web Application Development @ Purdue University West Lafayette, IN, USA
+• Curriculum design and course instructor for a two-credit course. Net enrollment: 100 students.
+• Covered HTML/CSS, JavaScript, React, Node.js, Express.js, MongoDB, Web Security & Cloud Hosting.
+Undergraduate T eaching AssistantFeb. 2022 – May 2022
+STAT 190 – Topics in Statistics for Undergraduates @ Purdue University West Lafayette, IN, USA
+• Lab instructor for Purdue’s Corporate Partner MISO, developing industry solutions using Data Science.
+• Graded assignments, held office hours, conducted code review. Taught classes on git, CI/CD & Data Mining.
+
+Updated: January 8, 2026
+Technical Presentations
+Sliced W asserstein Distance, W asserstein GANs17 th Apr. 2025
+ML@Purdue Reading Group West Lafayette, IN, US
+Introduction to Optimal T ransport10 th Apr. 2025
+ML@Purdue Reading Group West Lafayette, IN, US
+Neural T angent Kernel6 th Mar. 2025
+ML@Purdue Reading Group West Lafayette, IN, US
+Sparse AutoEncoders13 th Feb. 2025
+ML@Purdue Reading Group West Lafayette, IN, US
+Deepseek R1 30th Jan. 2025
+ML@Purdue Reading Group West Lafayette, IN, US
+Average Gradient Outer Product as a Mechanism for Deep Neural Collapse24 th Oct. 2024
+ML@Purdue Reading Group West Lafayette, IN, US
+Deep Neural Collapse10 th Oct. 2024
+ML@Purdue Reading Group West Lafayette, IN, US
+Group T ransformation Invariance & Equivariance in CNNs & MLPs26 th Sep. 2024
+ML@Purdue Reading Group West Lafayette, IN, US
+Attention is All Y ou Need3 rd Sep. 2024
+ML@Purdue Reading Group West Lafayette, IN, US
+Omnipredictors 25th Apr. 2024
+ECE ML Reading Group West Lafayette, IN, USA
+Direct Preference Optimization28 th Mar. 2024
+ML@Purdue Reading Group West Lafayette, IN, USA
+T owards Monosemanticity (SAEs)8 th Feb. 2024
+ML@Purdue Reading Group West Lafayette, IN, USA
+A Mathematical F ramework for T ransformer Circuits1 st Feb. 2024
+ML@Purdue Reading Group West Lafayette, IN, USA
+Deduplicating T raining Data Makes Language Models Better2 nd Nov. 2023
+CS 592-LLM — Advanced Topics in Reasoning with Large Language Models West Lafayette, IN, USA
+Groups, Rings & Fields25 th Oct. 2023
+ML@Purdue Reading Group West Lafayette, IN, USA
+OOD Generalization via Risk Extrapolation28 th Mar. 2023
+ML@Purdue Reading Group West Lafayette, IN, USA
+Enforcing Group-T ransformation Invariance in MLPs24 th Feb. 2023
+ML@Purdue Reading Group West Lafayette, IN, USA
+Interpretability T ools as F eedback Loops21 st Jan. 2023
+Boilermake X West Lafayette, IN, USA
+AlphaT ensor 15th Nov. 2022
+SIGAI Reading Group West Lafayette, IN, USA
+Workshops
+BlueDot’s AI Alignment F undamentals13 th Sep. 2024 – 12 th Nov. 2024
+AI Safety Purdue West Lafayette, IN, USA
+Utilizing gob with SLURM31 st Mar. 2024
+Catapult Hacks West Lafayette, IN, USA
+Parameter-Efficient LLM Fine-T uning9 th Nov. 2023
+Purdue Hackers×ML@Purdue West Lafayette, IN, USA
+Intro to Data Engine21 st Oct. 2023
+DagsHub×ML@Purdue Hackathon Fall 2023 West Lafayette, IN, USA
+Intro to DagsHub14 th Oct. 2023
+DagsHub×ML@Purdue Hackathon Fall 2023 West Lafayette, IN, USA
+
+Updated: January 8, 2026
+T raining W ord Embeddings14 th Sep. 2023
+Purdue Hackers×ML@Purdue West Lafayette, IN, USA
+Model Registry and Deployment with MLFlow6 th Apr. 2023
+DagsHub West Lafayette, IN, USA
+Experiment T racking for Machine Learning with MLFlow24 th Mar. 2023
+DagsHub West Lafayette, IN, USA
+Linear Regression 8th Mar. 2023
+ML@Purdue Spring 2023 Workshops West Lafayette, IN, USA
+MLOps for Research Reproducibility6 th Oct. 2022
+SIGAI Fall 2022 Workshops West Lafayette, IN, USA
+Outreach
+Peer Reviewer Sep. 2025
+NeurReps Workshop @ NeurIPS 2025 San Diego, CA, USA
+Program ChairOct. 2023 – Nov. 2023
+DagsHub×Purdue Hackathon Fall 2023 West Lafayette, IN, USA
+T echnical Advisor, OfficerJan. 2022 – Present
+ML@Purdue / SIGAI West Lafayette, IN, USA

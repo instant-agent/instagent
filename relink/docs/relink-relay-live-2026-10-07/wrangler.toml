@@ -1,0 +1,35 @@
+name = "relink-relay"
+main = "index.js"
+compatibility_date = "2026-09-01"
+workers_dev = true
+no_bundle = true
+
+# and.bot 上的入口：*.workers.dev 在中国大陆网络不可达，网页聊天走这个域名
+[[routes]]
+pattern = "relay.and.bot"
+custom_domain = true
+
+[ai]
+binding = "AI"
+
+[[services]]
+binding = "RENDER"
+service = "card-render"
+entrypoint = "Render"
+
+[[services]]
+binding = "BIO_LLM"
+service = "bio-proxy"
+entrypoint = "LLM"
+
+[[durable_objects.bindings]]
+name = "CONTACT"
+class_name = "ContactThread"
+
+[[durable_objects.bindings]]
+name = "PERSON"
+class_name = "PersonAgent"
+
+[[kv_namespaces]]
+binding = "RL"
+id = "17ecd0d6f90d44919d0036ce2a53e9c6"

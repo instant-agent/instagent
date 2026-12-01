@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{subject}}</title>
+<!--
+  Gmail-safe: everything that matters is inline and single-column, so the layout holds when a client drops this
+  <style> block (the Gmail app may). No gradients, no rgba. The LoRA card is a picture of the real card on the
+  person's page, so its colours survive dark modes that invert HTML colours (Gmail iOS).
+  This block only adds: dark colours for Apple Mail / iOS Mail, and tighter padding on phones.
+-->
+<style>
+  :root{color-scheme:light dark;supported-color-schemes:light dark;}
+  @media (prefers-color-scheme:dark){
+    .bg{background:#161616 !important;}
+    .bub{background:#1f1f1f !important;border-color:#2e2e2e !important;}
+    .me{background:#2c2c2c !important;border-color:#454545 !important;}
+    .chip{border-color:#454545 !important;}
+    .ink{color:#f0f0f0 !important;}
+    .muted{color:#a3a3a3 !important;}
+    .line{border-color:#2e2e2e !important;}
+    .green{color:#8fd0a8 !important;}
+    .linkbox{background:#14281c !important;border-color:#8fd0a8 !important;}
+  }
+  @media (max-width:520px){
+    .outer{padding:8px 0 !important;}
+    .inner{padding-left:12px !important;padding-right:12px !important;}
+  }
+</style>
+</head>
+<body class="bg" style="margin:0;padding:0;background:#ffffff;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">{{preheader}}</div>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" style="background:#ffffff;">
+<tr><td align="center" class="outer" style="padding:16px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#111111;">
+<tr><td class="inner" style="padding:0 16px;">
+
+  <!-- 1 · the agent's greeting, the three numbers, the chat apps; plain text, no box (12-01, the user: "最开头的那两段话…不要加外框了…免得全是框") -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;"><tr>
+    <td style="padding:2px 4px 4px 4px;">
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111111;">{{#hero_first}}<div style="margin:0 0 12px 0;">{{pre}}<strong style="font-weight:700;">{{name}}</strong>{{text}}{{#top_link}} <a href="{{url}}" style="color:#1f5a3a;text-decoration:underline;">{{text}}</a>{{/top_link}}</div>{{/hero_first}}{{#hero_me}}<div style="margin:0 0 10px 0;"><a href="{{url}}" style="color:#1f5a3a;text-decoration:underline;">{{name}}</a>{{tail}}. {{rest}}</div>{{/hero_me}}{{#hero_paras}}<div style="margin:0 0 10px 0;">{{text}}</div>{{/hero_paras}}{{#hero_bullets}}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 6px 0;"><tr><td valign="top" style="width:16px;padding:0 0 0 2px;color:#6b6b6b;">&#8226;</td><td>{{text}}</td></tr></table>{{/hero_bullets}}</div>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="line" style="margin:12px 0 0 0;border:1px solid #e6e6e6;border-radius:10px;"><tr>
+        {{#stats}}
+        <td align="center" valign="top" width="33%" class="line" style="width:33%;padding:0;{{sep}}">
+          <a href="{{url}}" style="display:block;padding:10px 2px;text-decoration:none;color:#111111;">
+            <span class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:17px;line-height:1.3;color:#111111;">{{number}}</span>
+            <span class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:12px;line-height:1.4;color:#6b6b6b;">{{label}}</span>
+            <span class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:12px;line-height:1.4;color:#6b6b6b;">{{sub}}</span>
+          </a>
+        </td>
+        {{/stats}}
+      </tr></table>
+
+    </td>
+  </tr></table>
+
+  <!-- 2 · the LoRA card: a picture of the card on their page, links to it -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:10px;">
+      {{#lora_title}}<div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;padding:4px 4px 12px 4px;font-size:18px;font-weight:700;line-height:1.3;color:#111111;">{{text}}</div>{{/lora_title}}{{#lora_note}}<div class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;padding:2px 4px 10px 4px;font-size:12.5px;line-height:1.6;color:#6b6b6b;">{{a}}<span class="green" style="color:#1f5a3a;">{{green}}</span>{{c}}<span class="green" style="color:#1f5a3a;">{{green2}}</span>{{d}}</div>{{/lora_note}}
+      <a href="{{lora_url}}" style="display:block;text-decoration:none;"><img src="{{lora_img_url}}" width="546" alt="{{lora_alt}}" style="display:block;width:100%;max-width:546px;height:auto;border:0;border-radius:12px;"></a>{{#lora_cta}}{{#has_ims}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 10px 0;"><tr>{{#ims_main}}<td width="50%" style="width:50%;padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" class="{{cls}}" style="background:{{bg}};border:1px solid #1f5a3a;border-radius:12px;"><a href="{{url}}" class="{{tcls}}" style="display:block;padding:12px 8px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:16px;font-weight:700;line-height:1.2;color:{{fg}};text-decoration:none;text-align:center;"><img src="{{icon_url}}" width="22" height="22" alt="" style="vertical-align:-5px;border:0;border-radius:5px;margin-right:8px;">{{name}}</a></td></tr></table></td>{{/ims_main}}</tr></table>{{/has_ims}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:0 4px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="linkbox" style="background:#eaf5ee;border:1px solid #1f5a3a;border-radius:12px;padding:0;text-align:center;"><a href="{{url}}" style="display:block;padding:10px 12px;text-decoration:none;text-align:center;">{{#browser_icons}}<img src="{{u}}" width="20" height="20" alt="{{n}}" style="vertical-align:-5px;border:2px solid #eaf5ee;border-radius:50%;background:#eaf5ee;margin-right:-7px;">{{/browser_icons}}<span style="display:inline-block;width:6px;"></span><span style="display:inline-block;width:6px;"></span><span class="green" style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:13px;font-weight:700;line-height:1.4;color:#1f5a3a;word-break:break-all;-webkit-user-select:all;user-select:all;">{{copy}}</span></a></td></tr></table></td></tr></table><div class="green" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;padding:7px 4px 0 4px;font-size:13px;font-weight:600;line-height:1.5;color:#1f5a3a;text-align:center;">{{note}}</div>{{/lora_cta}}{{#card_line}}<div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;padding:12px 4px 2px 4px;font-size:14px;line-height:1.6;color:#111111;"><a href="{{url}}" style="color:#1f5a3a;text-decoration:underline;">{{name}}</a>{{tail}}. {{rest}}</div>{{/card_line}}
+    </td>
+  </tr></table>
+
+  <!-- 2b · their paper(s) at NeurIPS (11-30): where and when they present, and how many authors here share its topic -->
+  {{#paper_block}}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px 0;"><tr>
+    <td class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#6b6b6b;">{{paper_head}}</td>
+  </tr></table>
+  {{#papers}}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 10px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:12px 14px;">
+      <a href="{{url}}" class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:14px;line-height:1.45;color:#111111;text-decoration:none;">{{title}}</a>
+      <div class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;padding:4px 0 0 0;font-size:12.5px;line-height:1.5;color:#6b6b6b;">{{meta}}</div>
+      <div class="green" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;padding:4px 0 0 0;font-size:12.5px;line-height:1.5;color:#1f5a3a;">{{interest}}</div>
+    </td>
+  </tr></table>
+  {{/papers}}
+  {{/paper_block}}
+
+
+  <!-- 3 · vibe you might like: sessions, people, parties, then suggestions to set up -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px 0;"><tr>
+    <td class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#6b6b6b;">{{vibe_title}}</td>
+    <td class="muted" align="right" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;color:#6b6b6b;white-space:nowrap;">{{vibe_meta}}</td>
+  </tr></table>
+  <!-- first in Vibe: the people here worth meeting, as their scene pictures, no names (12-01, the user: the old 8-people picture showed avatars; "换成现在的背景图…加一下在 Vibe You might like 的第一个") -->
+  {{#people_vibe}}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;">
+      <a href="{{url}}" style="display:block;padding:12px 16px 14px 16px;text-decoration:none;color:#111111;">
+        {{#qs}}<span class="qbub" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;margin:0 0 10px 48px;padding:10px 14px;background:#f1f2f1;border:1px solid #dcdedc;border-radius:12px;font-size:15px;line-height:1.45;color:#111111;">{{q}}</span>{{/qs}}
+        {{#ts}}<span class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:12px;line-height:1.5;color:#6b6b6b;">People to meet</span>
+        <span class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:15px;font-weight:600;line-height:1.45;color:#111111;margin:2px 0 10px 0;">{{title}}</span>{{/ts}}
+        <img src="{{img_url}}" width="536" alt="" style="display:block;width:100%;max-width:536px;height:auto;border:0;border-radius:8px;">
+      </a></td></tr></table>{{/people_vibe}}
+  {{#vibe}}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;">
+      <a href="{{url}}" style="display:block;padding:12px 16px;text-decoration:none;color:#111111;">
+        <span class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:12px;line-height:1.5;color:#6b6b6b;">{{kind}}{{when}}</span>
+        <span class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:14px;line-height:1.6;color:#111111;">{{title}}</span>
+        <span class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;font-size:12px;line-height:1.5;color:#6b6b6b;">{{where}}</span>
+      </a>
+    </td>
+  </tr></table>
+  {{/vibe}}
+  {{#prompts}}
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px dashed #c8c8c8;border-radius:10px;">
+      <a href="{{url}}" class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;padding:10px 16px;font-size:14px;line-height:1.5;color:#111111;text-decoration:none;">{{text}}</a>
+    </td>
+  </tr></table>
+  {{/prompts}}
+
+
+  <!-- 4 · wherever you are: messengers and agents (the page's own icons) -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 8px 0;"><tr>
+    <td class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#6b6b6b;">{{im_title}}</td>
+  </tr></table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:14px 16px 8px 16px;">
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:0 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">{{im_stay}}</div>
+      <div>{{#ims}}<a href="{{url}}" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="{{icon_url}}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">{{name}}</span></a>{{/ims}}</div>
+      {{#im_code}}<div class="green" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:2px 0 4px 0;font-size:13px;font-weight:600;line-height:1.5;color:#1f5a3a;">On Feishu or DingTalk, send <span style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;-webkit-user-select:all;user-select:all;">{{code}}</span> to the a network account to get connected.</div>{{/im_code}}
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:10px 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">{{im_start}}</div>
+      <div>{{#agents}}<a href="{{url}}" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="{{icon_url}}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">{{name}}</span></a>{{/agents}}</div>
+    </td>
+  </tr></table>
+
+  <!-- 4b · AI search and connectors (11-30, the user: small icons, like "wherever you prefer", not a picture) -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 8px 0;"><tr>
+    <td class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#6b6b6b;">{{conn_title}}</td>
+  </tr></table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:14px 16px 8px 16px;">
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:0 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">{{conn_search}}</div>
+      <div>{{#searches}}<a href="{{url}}" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="{{icon_url}}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">{{name}}</span></a>{{/searches}}</div>
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:10px 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">{{conn_connect}}</div>
+      <div>{{#connectors}}<a href="{{url}}" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="{{icon_url}}" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">{{name}}</span></a>{{/connectors}}</div>
+    </td>
+  </tr></table>
+
+  <!-- 5 · the input bar: one tap opens the chat -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bub" style="margin:14px 0 0 0;background:#ffffff;border:1px solid #d2d2d2;border-radius:8px;"><tr>
+    <td width="36" style="width:36px;padding:6px 0 6px 8px;"><a href="{{page_url}}"><img src="https://www.neu.rip/icons/a-network-48.png" width="28" height="28" alt="" style="display:block;border:0;border-radius:14px;"></a></td>
+    <td><a href="{{page_url}}" class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;padding:9px 8px;font-size:14px;line-height:1.4;color:#6b6b6b;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{input_hint}}</a></td>
+    <td width="40" style="width:40px;padding:4px 6px 4px 0;"><a href="{{page_url}}" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:block;width:32px;height:32px;background:#111111;border-radius:7px;font-size:16px;line-height:32px;color:#ffffff;text-align:center;text-decoration:none;">&#8593;</a></td>
+  </tr></table>
+
+  <div class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:18px 0 6px 0;font-size:16px;line-height:1.4;color:#1f5a3a;font-weight:700;text-align:center;" class="green">{{copy_hint}}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 6px 0;"><tr>
+    <td class="linkbox" style="background:#eaf5ee;border:1px solid #1f5a3a;border-radius:8px;padding:10px 12px;text-align:center;"><span class="green" style="font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;font-size:13px;font-weight:700;line-height:1.5;color:#1f5a3a;word-break:break-all;-webkit-user-select:all;user-select:all;">{{copy_text}}</span></td>
+  </tr></table>
+  <div class="green" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;margin:0 0 6px 0;font-size:13px;font-weight:600;line-height:1.5;color:#1f5a3a;text-align:center;">{{copy_note}}</div>
+
+  <div class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;padding:18px 0 4px 0;font-size:12px;line-height:1.7;color:#6b6b6b;text-align:center;">
+    {{#footer_data}}{{text}}<br><br>{{/footer_data}}{{#footer_by}}neu.rip is an open project by NeurIPS 26 Attendees.<br>{{/footer_by}}{{footer_why}}{{#footer_why_br}}<br>{{/footer_why_br}}
+    neu.rip is an independent project and is not affiliated with the NeurIPS Foundation.<br>
+    <a href="{{unsubscribe_url}}" class="muted" style="color:#6b6b6b;">Unsubscribe</a> · {{postal}}
+  </div>
+
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+ "handle": "ailingteng",
+ "name": "Ailing Teng",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "General Manager, Developer Business, Product and Ecosystem, StepFun (阶跃星辰). Based in Shanghai; works on StepFun's model products, developer platform and ecosystem, including the Step 5 Preview model and the open-source Step Code agent harness.",
+ "focus": "From Model Intelligence to Agent Harness: Enabling Long-Horizon Agents",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/ailingteng/",
+  "x": "https://x.com/EileenTal"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry; search index shows it as Ailing Teng at StepFun, Shanghai, posting as GM of Developer Business.",
+  "x": "Search index shows @EileenTal display name 'Ailing Teng' with title GM, Model Product, Platform and Ecosystem at StepFun, posting about the Step 5 Preview release and a May 2026 talk at BEYOND ClawCon Macao. The X page itself could not be fetched (402/bot wall), so this rests on the indexed profile: name + StepFun + Step 5 match.",
+  "not_used": "ZoomInfo record 'Ailing Teng, Director Product Management, OceanBase' (may be an earlier role of the same person, but not confirmed; not used as background). No Chinese name found (searched 滕爱玲 with 阶跃星辰: nothing), so name_alt left empty."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "General Manager, Developer Business, Product and Ecosystem, StepFun (阶跃星辰). No bio. Talk 'From Model Intelligence to Agent Harness: Enabling Long-Horizon Agents', 5 Nov 2026 13:45, Main stage: Step 5 Preview (StepFun's flagship foundation model) and Step Code (open-source agent harness), how model and harness keep long-horizon agents on track."
+  },
+  {
+   "id": "S2",
+   "label": "LinkedIn (search index snippet)",
+   "url": "https://www.linkedin.com/in/ailingteng/",
+   "text": "Indexed profile: Ailing Teng, StepFun, Shanghai; AI, product and developer-ecosystem strategy; a post describes her as GM of Developer Business. Page not opened (login wall)."
+  },
+  {
+   "id": "S3",
+   "label": "X @EileenTal (search index snippet)",
+   "url": "https://x.com/EileenTal",
+   "text": "Indexed profile: Ailing Teng, GM, Model Product, Platform and Ecosystem at StepFun; posts on the Step 5 Preview release and a May 2026 BEYOND ClawCon Macao talk on AI agents."
+  }
+ ]
+}

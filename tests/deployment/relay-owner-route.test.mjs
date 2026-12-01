@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { runRoute } from '../../relink-relay/live/http-routing.js';
+import { matchAdminHttpRoute } from '../../relink-relay/live/admin-http-routes.js';
+import { contactOwner, buildOwnerCheck } from '../../andbot-join/contact-owner.js';
+
+// 11-30 (NeurIPS phone test, B1): andbot-join asks the relay which bot a chat contact owns before it builds one or opens
+// "my page" (GET /admin/owner, the relay's ownerOf). Contacts and handles are made up.
+const json = (value, status = 200) => Response.json(value, { status });
+const call = async (path, ownerOf, { admin = true, method = 'GET' } = {}) => {
+  const req = new Request('https://relay' + path, { method }), url = new URL(req.url), match = matchAdminHttpRoute(req, url, {});
+  if (!match) return null;
+  let asked = 0;
+  const res = await runRoute(match, req, url, { env: {}, json, ownerOf: async (env, c) => { asked++; return ownerOf(c); } }, { admin: () => admin ? null : json({ error: 'unauthorized' }, 401) });
+  return { id: match.route.id, status: res.status, body: await res.json(), asked };
+};
+
+test('GET /admin/owner answers who owns a contact, by ownerOf, behind the admin key', async () => {
+  const owners = { 'web-fixture0b1a': 'presetbot' };
+  const r = await call('/admin/owner?contact=WEB-fixture0b1a', (c) => owners[c.toLowerCase()] || null);
+  assert.equal(r.id, 'admin.owner.get');
+  assert.deepEqual([r.status, r.body], [200, { contact: 'web-fixture0b1a', handle: 'presetbot' }]);
+  assert.deepEqual((await call('/admin/owner?contact=web-nobody01', () => null)).body, { contact: 'web-nobody01', handle: null });
+  // refused before anything is read
+  const denied = await call('/admin/owner?contact=web-fixture0b1a', () => 'presetbot', { admin: false });
+  assert.equal(denied.status, 401); assert.equal(denied.asked, 0);
+  assert.equal((await call('/admin/owner', () => null)).status, 400);
+  // a registry that cannot be read is 503, never "nobody"
+  const down = await call('/admin/owner?contact=web-fixture0b1a', () => { throw new Error('identity lookup unavailable'); });
+  assert.deepEqual([down.status, down.body], [503, { error: 'identity_unavailable' }]);
+  // GET only
+  assert.equal(await call('/admin/owner?contact=x', () => null, { method: 'POST' }), null);
+});
+
+test('andbot-join reads the route, and holds a build when it cannot', async () => {
+  const relay = (answer) => ({ OPS_KEY: 'k', RL: { get: async () => null }, RELAY: { fetch: async (req) => {
+    assert.equal(new URL(req.url).pathname, '/admin/owner'); assert.equal(req.headers.get('x-relay-key'), 'k');
+    const r = await call(new URL(req.url).pathname + new URL(req.url).search, answer);
+    return json(r.body, r.status);
+  } } });
+  assert.deepEqual(await contactOwner(relay(() => 'presetbot'), 'web-fixture0b1a'), { handle: 'presetbot' });
+  assert.deepEqual(await contactOwner(relay(() => null), 'web-fixture0b1a'), { handle: null });
+  assert.deepEqual(await contactOwner(relay(() => { throw new Error('down'); }), 'web-fixture0b1a'), { error: 'identity_unavailable' });
+  // a relay from before the route: told apart from a failed lookup
+  const old = { RELAY: { fetch: async () => json({ error: 'not found' }, 404) } };
+  assert.deepEqual(await contactOwner(old, 'web-fixture0b1a'), { legacy: true, handle: null });
+  assert.equal((await buildOwnerCheck(old, 'web-fixture0b1a', 'secondbot')).error, 'identity_unavailable');
+  assert.equal((await buildOwnerCheck(relay(() => 'presetbot'), 'web-fixture0b1a', 'secondbot')).handle, 'presetbot');
+  assert.equal(await buildOwnerCheck(relay(() => 'presetbot'), 'web-fixture0b1a', 'presetbot'), null);
+  assert.equal(await buildOwnerCheck(relay(() => null), 'web-fixture0b1a', 'firstbot'), null);
+  // an operator build with no contact binds no one
+  assert.equal(await buildOwnerCheck({}, '', 'opsbot'), null);
+});

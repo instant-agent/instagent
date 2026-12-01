@@ -1,0 +1,229 @@
+Poster by Seokeon Choi (first author) et al. (Qualcomm AI Research), "Progressive Random Convolutions for Single Domain Generalization", CVPR 2023. Linked from his homepage https://seokeon-choi-homepage.web.app/.
+
+[slide 1] Progressive Random Convolutions for Single Domain Generalization
+Seokeon Choi, Debasmit Das, Sungha Choi, Seunghan Yang, Hyunsin Park, Sungrack Yun
+Qualcomm AI Research
+Overview
+Single domain generalization
+Progressive random convolution (Pro-RandConv)
+Background and motivation
+Random convolutions [𝟏] (ICLR’21)
+Experimental Results
+Digit recognition
+Object recognition
+Semantic segmentation
+*Qualcomm AI Research is an initiative of Qualcomm Technologies, Inc.
+[1] Xu, Zhenlin, et al. "Robust and Generalizable Visual
+Representation Learning via Random Convolutions." ICLR’21
+Conv k: 𝑤 ∈ ℝ𝑘×𝑘×𝐶𝑖𝑛×𝐶𝑜𝑢𝑡
+𝑘 ∈ {1, 3, 5, . . }
+Input image
+[𝐶𝑖𝑛 × 32 × 32]
+Augmented image
+[𝐶𝑜𝑢𝑡 × 32 × 32]
+conv 𝑘
+𝑋 𝑋′
+𝑤 ~ 𝑁 0, 1𝑘2𝐶𝑖𝑛
+GT
+[Cityscapes]
+RandConv
+[ICLR’21]
+(mIoU 35.38%)
+RobustNet
+[CVPR’21]
+(mIoU 39.72%)
+Ours
+[CVPR’23]
+(mIoU 42.36%)
+Unseen images
+[Cityscapes]
+Baseline
+[DeepLabV3]
+(mIoU 35.10%)
+• We propose a progressive approach of recursively stacking small-scale random
+convolutions to improve the style diversity while preserving object semantics.
+• We develop a random convolution layer with deformable offsets and affine
+transformation to promote texture and contrast diversity for augmented images.
+• We perform comprehensive evaluation and analyses of our method on single and
+multi DG benchmarks on which we produce significant improvement in
+recognition performance compared to other methods.
+Augmented set: 𝑿𝒂𝒖𝒈
+<Test set: A>
+32.5%
+<Test set: B>
+42.3%
+Classification accuracy
+when learning with 𝑿𝒕𝒓𝒂𝒊𝒏 & 𝑿𝒂𝒖𝒈
+32.5+37.2% 42.3+37.5%
+Out-of-distribution data
+Training set: 𝑿𝒕𝒓𝒂𝒊𝒏
+Classification accuracy
+when learning with 𝑿𝒕𝒓𝒂𝒊𝒏
+Domain generalization
+Pro-RandConv
+Augmentation style
+• Similar global shapes
+• Random local textures
+Limitation
+• Limited options to
+diversify images
+Images augmented by RandConv
+𝑘=1 𝑘=3 𝑘=5 𝑘=7 𝑘=9 𝑘=11 𝑘=13 𝑘=15 𝑘=17 𝑘=19
+Increase kernel size
+(Each pixel has a
+different influence)
+Art(A) Augmented
+Cartoon(C) Augmented
+Photo(P) Augmented
+Sketch(S) Augmented
+SVHN MNIST-M
+SYN USPS
+MNIST (Original + Augment)
+• Single DG aims to train a generalizable model with only one source domain.
+• Image augmentation is a promising solution to enhance generalization capability
+• A single convolution layer (randomly initialized) ➔ Structural limitations
+Randomly initialized
+Single convolution layer
+Different kernel size
+Semantic
+distortion
+Proposed Method
+Progressive approach
+Random convolution blocks
+Theoretical
+receptive fields
+𝟏𝟏 × 𝟏𝟏
+Theoretical
+receptive fields
+𝟐𝟏 × 𝟐𝟏
+Theoretical
+receptive fields
+𝟒𝟏 × 𝟒𝟏
+𝐶𝑜𝑛𝑣3 𝑘𝟓𝐶𝑜𝑛𝑣3 𝑘𝟏𝟎𝐶𝑜𝑛𝑣3 𝑘𝟐𝟎
+Trial 1 Trial 2 Trial 3
+Progressive (different weights)
+𝐶𝑜𝑛𝑣3 𝟓𝐶𝑜𝑛𝑣3 𝟏𝟎𝐶𝑜𝑛𝑣3 𝟐𝟎
+Trial 1 Trial 2 Trial 3
+Progressive (same weights)
+Trial 1 Trial 2 Trial 3
+{𝐶𝑜𝑛𝑣𝟏𝟏}{𝐶𝑜𝑛𝑣𝟐𝟏}{𝐶𝑜𝑛𝑣𝟒𝟏}
+RandConv (ICLR’21)
+Observation 1: In the progressive approach,
+the effective receptive field [𝟐] occupies only
+a fraction of the full theoretical receptive field.
+Observation 2: Different 𝒘 vs. Same 𝒘
+• Different 𝑤: irregular patterns (∴ artificial patterns)
+• Same 𝑤: more regular patterns (Gaussian, Gabor, …)
+Gaussian-like Gabor-like
+Effective Receptive Fields (ERF) [𝟐]: how much
+each input pixel can influence one output pixel
+[2] Luo, Wenjie, et al. "Understanding the effective receptive field in deep convolutional neural networks." NeurIPS’16
+Distortion scale of deformable offsets
+𝜎Δ = 0.2
+𝜎Δ = 0.1
+𝜎Δ → 0
+𝜎Δ = 0.5
+𝜎Δ = 1.0
+Increase the number of repetitions
+𝑤: Convolution weights ➔ w ~ 𝑁(0, 𝜎w2 )
+∆𝑝: Deformable offsets ➔ 𝛥𝑝 ~ 𝑁(0, 𝜎𝛥2)
+Relaxing constraints
+𝜎𝛾 = 0.50
+𝜎𝛾 = 0.25
+𝜎𝛾 = 1.00
+𝜎𝛾 = 2.50
+𝜎𝛾 = 0.10
+Affine transformation (𝛾)
+Increase the number of repetitions
+𝜎𝛽 = 0.50
+𝜎𝛽 = 1.00
+𝜎𝛽 = 2.50
+𝜎𝛽 = 0.25
+𝜎𝛽 = 0.10
+Affine transformation (𝛽)
+Increase the number of repetitions
+𝛾: Affine transformation ➔ 𝛾 ~ 𝑁(0, 𝜎𝛾2)
+𝛽: Affine transformation ➔ 𝛽 ~ 𝑁(0, 𝜎𝛽2)
+Deform conv
+Standardization
+Affine transform
+Tanh
+𝑤
+𝛽Δ𝑝
+𝛾
+Random Convolution (RC) Block
+𝑋𝑙 𝑋𝑙+1
+𝑤 Δ𝑝 𝛾 𝛽 : initialized randomly
+Deform conv
+Standardization
+Affine transform
+Tanh
+𝑤
+𝛽Δ𝑝
+𝛾
+Random Convolution (RC) Block
+𝑋𝑙 𝑋𝑙+1
+𝑤 Δ𝑝 𝛾 𝛽 : initialized randomly
+2) Contrast diversification by random style transfer (Randomized AdaIN)
+1) Texture diversificationby random deformable convolution (generalized version)
+Gaussian-like
+Network design
+Progressive random convolutions
+Training pipeline
+conv3
+conv3
+conv3
+conv3
+conv3
+conv3
+conv3
+block
+conv3
+block
+conv3
+block
+Different weight Same weight
+Same weight
+𝐿 layers
+conv 𝑘
+𝐿 layers 𝐿 layers
+Conv k: 𝑤 ∈ ℝ𝑘×𝑘×𝐶𝑖𝑛×𝐶𝑜𝑢𝑡
+Randomly initialized each mini-batch
+𝑋 𝑋′
+Different
+kernel size
+𝑘 ∈ {1, 3, 5, . . }
+Theoretical receptive field increases
+k=3 k=5 k=7 k=11 k=13 k=15 k=17
+L=1 L=2 L=3 L=4 L=5 L=6 L=7
+Kernel size:
+Repetitions:
+Deform conv
+Standardization
+Affine transform
+Tanh
+𝑤
+𝛽Δ𝑝
+𝛾
+Random Convolution (RC) Block
+𝑋𝑙 𝑋𝑙+1
+𝑤 Δ𝑝 𝛾 𝛽 : initialized randomly
+RC Block
+RC Block
+RC Block
+RC Block
+Progressive Augmentation
+Images augmented by Pro-RandConv
+𝐿=1 𝐿=2 𝐿=3 𝐿=4 𝐿=5 𝐿=6 𝐿=7 𝐿=8 𝐿=9 𝐿=10
+Increase the number of repetitions
+Fine-grained control
+Less
+distorted
+• Simple and easy to implement
+RandConv (ICLR’21) Progressive network (Ours)
+• RandConv (ICLR’21) < RC layer (diff) < RC layer (same) < RC block (same)
+• Effective and stable image augmentation
+Irregular
+Our final structure
+Our final structure
+Not require any additional loss or complex pipelines

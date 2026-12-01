@@ -1,0 +1,38 @@
+{
+ "name": "Hanwen Liu",
+ "affiliation": "New York University",
+ "city": "Sydney",
+ "session": "Sydney Poster Session 1 · 2026-12-07T15:00",
+ "focus": "DAGent: Evaluate-then-Grow Planning for Deep Research Agents",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/150664",
+  "arxiv": "https://arxiv.org/abs/2609.39154v1",
+  "github": "https://github.com/hanwenliu6825"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://arxiv.org/abs/2609.39154v1",
+   "text": "DAGent: Evaluate-then-Grow Planning for Deep Research Agents\n\nDeep research tasks require agents to navigate large knowledge spaces, synthesize evidence across many sources, and adapt their plans as findings emerge. Directed acyclic graph (DAG)-based multi-agent systems suit this setting because they support parallel execution and isolate each sub-task within a focused dependency context. Yet existing DAG-based agents instantiate a task-level plan before execution and repair the graph only after failures or missing evidence are observed. This Plan-then-Patch strategy is brittle for deep research: the system commits most strongly when its evidence is weakest, and later revisions waste computation on branches that should not have been planned. We propose DAGent, a DAG-based multi-agent framework with Evaluate-then-Grow incremental planning: an Orchestrator grows the task graph one batch at a time, conditioning each expansion on confidence and uncertainty signals from completed nodes. A hierarchical context layer propagates compact QueryDocs by default while preserving full execution traces for on-demand recall. The recorded DAG topology admits structural RL signals that outcome-only recipes cannot define; DAGRPO, a GRPO adaptation, injects topology-conditioned credit on Executor rollouts and a structural compliance regularization on Orchestrator plans. Across BrowseComp-Plus, GAIA, and xbench-DeepSearch, DAGent surpasses the strongest open-source baseline by 5.3 / 5.8 / 2.0 points at the Qwen3-235B-A22B scale, and the lead replicates across four open-source backbones and extends to GPT-5 at 327K context. At the Qwen3-8B scale, DAGRPO improves over a same-budget outcome-only GRPO baseline by 3.0 average Pass@1 points. A same-architecture comparison shows that evidence-conditioned planning reaches higher accuracy at lower per-task token, tool-call, and step footprints than its Plan-then-Patch counterpart. Code: https://github.com/hanwenliu6825/DAGent\n\nPresented at NeurIPS 2026, Sydney Poster Session 1.",
+   "id": "S1"
+  },
+  {
+   "label": "GitHub profile",
+   "url": "https://github.com/hanwenliu6825",
+   "text": "Hanwen Liu · New York University · \nBio: \nTop repositories:\n- MSGM (★5): [Frontiers in Neuroscience 2026] Official implementation of MSGM: A Multi-Scale Spatiotemporal Graph Mamba for EEG Emotion Recognition\n- DAGent (★2): Code for NeurIPS'26 paper \"DAGent: Evaluate-then-Grow Planning for Deep Research Agents\".",
+   "id": "S2"
+  },
+  {
+   "label": "Paper code README (hanwenliu6825/DAGent)",
+   "url": "https://github.com/hanwenliu6825/DAGent",
+   "text": "DAGent: Evaluate-then-Grow Planning  \n  for Deep Research Agents\n \n\n \n   \n     \n   \n   \n     \n   \n   \n     \n   \n \n\n \n   Overview  •\n   News  •\n   Installation  •\n   Repository Layout  •\n   Training  •\n   Evaluation  •\n   Citation  •\n   Acknowledgments  •\n   License \n \n\n \n   \n \n\n## 📖 Overview\n\nDeep research tasks require an agent to search many sources, combine the evidence, and revise its plan as findings come in. Existing DAG-based agents commit to a full plan before execution and patch it after failures. This Plan-then-Patch strategy commits most when the agent knows least, and the patches spend computation on branches that should never have been planned.\n\nDAGent replaces this with **Evaluate-then-Grow** incremental planning: an Orchestrator grows the task DAG one batch at a time, conditioning each expansion on the confidence and uncertainty reported by completed nodes. A hierarchical context layer passes compact **QueryDocs** between nodes by default and exposes a node's full **InteractionTranscript** through a `recall` tool only on demand. The append-only graph also records a topology that defines structural RL signals; **DAGRPO** uses it for topology-conditioned credit on Executor rollouts and a structural compliance regularization on Orchestrator plans.\n\nOn BrowseComp-Plus, GAIA, and xbench-DeepSearch, DAGent beats the strongest open-source baseline by 5.3 / 5.8 / 2.0 points at the Qwen3-235B-A22B scale, holds the lead across four open-source backbones and GPT-5 at 327K context, and costs less per task than its Plan-then-Patch counterpart. DAGRPO adds 3.0 points on average over same-budget GRPO at the Qwen3-8B scale.\n\n## 🔥 News\n\n- **[2026-09]** 📄 The paper is on arXiv: [arXiv:2609.39154](https://arxiv.org/abs/2609.39154).\n- **[2026-09]** 🎉 DAGent is accepted at **NeurIPS 2026** as a poster.\n- **[2026-09]** 🧩 Initial code release: DAGent, DAGRPO, and the training and evaluation scripts. More code is coming soon. ⭐\n\n## ⚙️ Installation\n\nThe paper used Python 3.12, PyTorch 2.8.0 (CUDA 12.8), vLLM 0.11.0, and FlashAttention 2.8.3. Training also needs our verl fork (coming soon); `verl/trainer/ppo/core_algos.py` replaces the same file there.\n\n```bash\nconda create -n dagent python=3.12 -y\nconda activate dagent\n\npip install vllm==0.11.0\npip install transformers datasets accelerate safetensors \\\n    openai tiktoken httpx aiohttp requests \\\n    pandas \"pyarrow>=19.0.0\" omegaconf hydra-core pydantic \\\n    \"ray[default]\" \"tensordict>=0.8.0,<=0.10.0,!=0.9.0\" torchdata \\\n    peft dill codetiming filelock psutil tqdm cachetools wandb\npip install https://github.com/Dao-AILab/flash-attention/releases/download/v2.8.3/flash_attn-2.8.3+cu12torch2.8cxx11abiFALSE-cp312-cp312-linux_x86_64.whl\n```\n\n## 📁 Repository Layout\n\n```text\nDAGent/\n├── LICENSE\n├── README.md\n├── figs/\n│   └── figure2.png\n├── agents/\n│   ├── dagent.py               # Orchestrator + TaskDAG / QueryDoc / RecallTool + structural validator + reward shaping\n│   ├── prompts.py              # Orchestrator, ReAct Executor, and Recall prompts\n│   └── tool_spec.py            # QueryDoc finish schema, plan tool, and recall tool\n├── verl/\n│   └── trainer/ppo/core_algos.py   # DAGRPO advantage estimator (Eq. 5 of the paper)\n└── scripts/\n    ├── eval.py                 # Training-free evaluation entry (all benchmarks and workflows)\n    └── train_bc_qwen3_8b.sh    # Training launcher for the five RL workflows of Table 1\n```\n\n## 🚀 Training\n\n**1. Start the search server**\n\nStart the search server (co",
+   "id": "S3"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), first author",
+  "arxiv": "title match + first author in arXiv author list",
+  "github": "owns the code repo linked from the paper"
+ },
+ "handle": "hanwenliu"
+}

@@ -1,0 +1,9 @@
+# Hand-deployed (not a CI target). The Analytics SQL binding requires Wrangler 4.145.0 or later.
+name = "neurip-dashboard"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+routes = [{ pattern = "instagent.network/dashboard*", zone_name = "instagent.network" }]
+
+[analytics]
+binding = "ANALYTICS_SQL"

@@ -1,0 +1,31 @@
+# project-hub-mcp: MCP server for the project hub agent (DingTalk DEAP). Hand deployed: ./deploy.sh
+name = "project-hub-mcp"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+account_id = "9703892dd87aa43afd6c5ee96cf21c44"
+workers_dev = false
+routes = [{ pattern = "hub.and.bot", custom_domain = true }]
+
+[observability]
+enabled = true
+
+[[kv_namespaces]]
+binding = "HUB"
+id = "d5b4b246f472473d8d2ffcdbc475ed84"
+
+# report pictures (render_report_image): card-render draws the page, the hub keeps and serves the PNG
+[[services]]
+binding = "RENDER"
+service = "card-render"
+entrypoint = "Render"
+
+[vars]
+CF_ACCOUNT_ID = "9703892dd87aa43afd6c5ee96cf21c44"
+GH_REPO = "instant-agent/Intercontext"
+HEALTH_URLS = "https://relay.and.bot/dingtalk/status https://aie.and.bot/ https://www.neu.rip/ https://connect.instagent.network/ https://mail.neu.rip/ https://search.neu.rip/ https://instagent.network/ https://i.and.bot/ https://lab.and.bot/join"
+ALERT_NEEDLES = "SPEND ALERT|alarm loop|rate limit|quota exceeded|circuit open"
+
+# secrets (wrangler secret put): HUB_KEY (the API key DingTalk sends), GH_TOKEN (read-only GitHub), CF_API_TOKEN (read-only Cloudflare)
+
+[triggers]
+crons = ["*/3 * * * *"]

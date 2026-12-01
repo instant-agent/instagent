@@ -1,0 +1,37 @@
+{
+ "handle": "joeywang",
+ "name": "Joey Wang",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Engineering Lead, Harvey. Builds background agents for coding and professional services at Harvey; previously founding engineer of Harvey's Vault and lead of its Mobile & Voice initiative; before Harvey, nearly a decade of mobile engineering at Figma and Uber, starting at Google.",
+ "focus": "Trust Your Own Evals, Not the Leaderboard: What 10k+ Internal Agent PRs Taught Us About Adopting Open Models",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/zongziwang",
+  "company": "https://www.harvey.ai/blog/author/joey-wang"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry.",
+  "company": "Harvey's own blog author page for Joey Wang (Engineering Lead); his post 'Building Spectre' is about the internal cloud agent platform that the talk abstract describes.",
+  "not_used": "No personal X/GitHub found that ties to him; Harvey company social accounts in the page footer are not his."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Engineering Lead (工程负责人), Harvey. Talk 'Trust Your Own Evals, Not the Leaderboard', AI applications breakout, 2026-11-05 14:05: Harvey's cloud agent platform went to its own engineers first and drove 10k+ merged PRs; that internal deployment became the eval set for moving to open models. Covers durable runs, per-user agent identity, information boundaries/ethical walls, and a case where adding context made agents worse."
+  },
+  {
+   "id": "S2",
+   "label": "Harvey blog author page: Joey Wang",
+   "url": "https://www.harvey.ai/blog/author/joey-wang",
+   "text": "Engineering Lead at Harvey, building background agents for coding and professional services. Previously founding engineer of Vault and led Harvey's Mobile & Voice initiative. Nearly a decade in mobile engineering at Figma and Uber; started his career at Google."
+  },
+  {
+   "id": "S3",
+   "label": "Harvey blog: Building Spectre",
+   "url": "https://www.harvey.ai/blog/building-spectre-internal-collaborative-cloud-agent-platform",
+   "text": "By Joey Wang and Gabe Pereyra, 2026-04-07. Spectre is Harvey's internal cloud platform for collaborative agent work: requests from Slack, the web app or automations become durable runs in isolated sandboxes, connected to GitHub, Datadog and Linear, producing summaries, diffs, branches and pull requests."
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+Poster by Han Bao, Gang Niu and Masashi Sugiyama, "Classification from Pairwise Similarity and Unlabeled Data" (ICML 2018 paper), presented at the 1st Japan-Israel Machine Learning Meeting (JIML-2018), Tel-Aviv, 2018-11-19/20; it won the best poster award. Linked from https://hermite.jp/talk/.
+
+[slide 1] Classification from Pairwise Similarity and Unlabeled Data
+Han Bao†‡Gang Niu‡Masashi Sugiyama‡†
+The University of Tokyo
+RIKEN AIP
+Abstract
+Introduction
+References
+Pairwise Data in Classification
+Experiments
+Unbiased Risk Estimator
+Relationship between
+# of data and error
+Supervised classification requires vast amount of
+labeled data, which is costly. In order to mitigate this
+bottleneck, we proposed a classification problem
+where only pairwise similarity (two examples belong
+to the same class) and unlabeled data points are
+needed.
+Strong assumption on datasets
+e.g., cluster assumption, manifold assumption
+Setting
+[2] Mendelson, S. Lower bounds for the empirical minimization
+algorithm. IEEE Transactions on Information Theory, 2008.
+•linear-in-input model with squared loss
+•regularization parameter ∈{10-1, 10-4, 10-7}
+(chosen by cross-validation)
+•# of S data = 200
+•# of U data ∈{200, 400, 800, 1600}
+•true class-prior ∈{0.1, 0.4, 0.7}
+Result
+Comparison with Baselines
+Setting
+•loss: squared / double-hinge loss
+•# of S data = # of U data = 500
+•true class-prior = 0.7
+•（model, regularization are the same with the above）
+Results
+Classification accuracies for each dataset （with standard errors）．
+Bold-faces are outperforming methods chosen by 5% t-test．
+Baselines
+•rdq`ogzR|
+clustering with semi-supervised metric learning
+•RrlhbzS|
+semi-supervised clustering
+with information maximization
+•DirtyIMC[5]
+clustering by matrix completion
+Prop. 1: Error →0 asymptotically
+R(ˆf) R(f⇤)=Op
+✓1p2nS+1pnU◆
+Estimation Error Bound
+Estimation error of risk
+of empirical minimizer
+Prop. 2: Reduced to
+convex optimization
+`(z) `( z)= z
+TheoremIf satisfies
+then the optimization of with the classifier
+and the L2 regularization becomes convex.
+ExampleSquared loss, Double-hinge loss
+★Empirical risk can be minimized
+without explicitly labeled data
+★Estimation error converges to 0
+in the optimal rate[2]w/o strong assumption
+★Computationally efficient to optimize
+/ Unique global optimum
+Similar and Unlabeled Data
+★Classify data using pairwise information
+w/o strong assumption
+Example: classification of sensitive matters
+(e.g., politics, religion, opinion on racial issue)
+⇒“Which person do you share the same belief as?”
+S(imilar) Data Pairs
+U(nlabeled) Data Points
+{xU,i}nUi=1⇠p(x)
+Empirical Risk Minimization
+Supervised classification = Minimize misclassification rate
+[1] Klein, D., Kamvar, S. D., and Manning, C. D. From instance-
+level constraints to space-level constraints: Making the most of
+prior knowledge in data clustering. In ICML, 2002.
+[3] Niu, G., Dai, B., Yamada, M., and Sugiyama, M. Information-
+theoretic semi-supervised metric learning via entropy
+regularization. In ICML, 2012.
+[4] Calandriello, D., Niu, G., and Sugiyama, M. Semi-
+supervised information-maximization clustering. Neural
+Networks, 2014.
+[5] Chiang, K.-Y., Hsieh, C.-J., and Dhillon, I. S. Matrix
+completion with noisy side information. In NIPS, 2015.
+#S data #U data
+Supervised classification:
+Explicit labels might be
+difficult to obtain...
+Instead,
+Related Work:
+Semi-supervised Clustering[1]
+Problem
+Clustering with
+•Similar pair (must-link)
+•Dissimilar pair (cannot-link)
+Goal of This Work

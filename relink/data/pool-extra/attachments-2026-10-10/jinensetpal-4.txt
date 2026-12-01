@@ -1,0 +1,199 @@
+Slides by Jinen Setpal, "A Practical Guide to Mechanistic Interpretability: Demystifying black boxes with Sparse AutoEncoders", Machine Learning @ Purdue, 2025-02-13. Linked from https://jinen.setpal.net/.
+
+[slide 1] A Practical Guide to Mechanistic Interpretability:
+Demistifying black boxes with Sparse AutoEncoders 123
+J. Setpal
+February 13, 2025
+MACHINE LEARNING
+@ PURDUE
+1https://transformer-circuits.pub/2023/monosemantic-features/
+2https://arxiv.org/abs/2404.16014
+3https://www.arena.education/
+Machine Learning @ Purdue Mechanistic Interpretability February 13, 2025 1 / 22
+
+[slide 2] Outline
+1 Background & Intuition
+2 Sparse AutoEncoders
+3 Applications & Practical Detail
+
+[slide 3] What is Interpretability?
+Interpretability within Machine
+Learning is the degree to which we
+can understand the cause of a
+decision, and use it to consistently
+predict the model’s prediction .
+This is easy for shallow learning. For
+deep learning however, it is a lot
+harder.
+Today, we will interpret deep neural
+networks (transformers).
+
+[slide 4] What is Interpretability?
+Interpretability within Machine
+Learning is the degree to which we
+can understand the cause of a
+decision, and use it to consistently
+predict the model’s prediction .
+This is easy for shallow learning.
+For
+deep learning however, it is a lot
+harder.
+Today, we will interpret deep neural
+networks (transformers).
+
+[slide 5] What is Interpretability?
+Interpretability within Machine
+Learning is the degree to which we
+can understand the cause of a
+decision, and use it to consistently
+predict the model’s prediction .
+This is easy for shallow learning. For
+deep learning however, it is a lot
+harder.
+Today, we will interpret deep neural
+networks (transformers).
+
+[slide 6] What is Mechanistic Interpretability?
+Most of interpretability seeks to extract representations from weights:
+Mechanistic Interpretability is a subset of interpretability, that places a
+focus on reverse engineering neural networks .
+It seeks to understand functions that individual neurons play in the
+inference of a neural network.
+This can subsequently be used to offer high-level explanations for
+decisions, as well as guarantees during inference.
+
+[slide 7] Outline
+1 Background & Intuition
+2 Sparse AutoEncoders
+3 Applications & Practical Detail
+
+[slide 8] Transformers Mini-Review
+Crucial Aside: Treat residual connections as “memory”; all other layers
+“read from”, “process”, and “write-to” memory!
+
+[slide 9] Problem Setup
+Q: Now, given the framework we just discussed, what stops from directly
+analyzing MLP activations?
+A: Enter polysemanticity & superposition.
+When we perform an indvidual
+analysis of neurons, we observe
+it fires for unrelated concepts .
+This is polysemanticity.
+We observe learning compresses
+larger models to smaller footprints
+using denser parameters .
+This is superposition.
+
+[slide 10] Analytical Setup
+We will explore the following setup:
+
+[slide 11] Training Setup
+Transformer Sparse Autoencoder
+Layers 1 Attention Block1 MLP Block 1 ReLU1 Linear
+MLP Size 512 512 × f ∈ {1, . . . ,256}4
+Dataset The Pile (100B tokens) Activations (8B samples)
+Loss Autoregressive Log-Likelihood L2 ReconstructionL1 on hidden-layer activation
+Objective: polysemantic activations Tr→ monosemantic features .
+The sparse, overcomplete autoencoder is trained against this objective.
+1. Sparse because we constrain activations (L1 penalty).
+2. Overcomplete because the hidden layer exceeds the input dimension.
+4f = 8 for our analysis
+
+[slide 12] Sparse Dictionary Learning
+Given X := {x j }Kj=1; xi ∈ Rd , we wish to find D ∈ Rd×n, R ∈ Rn s.t:
+||X − DR||2F ≈ 0 (1)
+We can motivate our objective transformation by linear factorization:
+x j ≈ bD + X
+i
+fi (x j )di (2)
+fi = σReLU (WE (x − bD) + bE ) (3)
+where di is the ‘feature direction’ represented as columns of the WD.
+Some interesting implementation notes:
+a. Training data ∝ n(interpretable features).
+b. Tying bD before the encoder and after the decoder
+improves performance.
+c. Dead neurons are periodically resampled to improve feature
+representations.
+
+[slide 13] Evaluating Interpretability
+Reliable evaluations on interpretability were scored based on a rubric:
+Features were found to be interpretable when score > 8.
+
+[slide 14] Analyzing Arabic Features
+Let’s analyze feature A/1/3450, that fires on Arabic Script .
+This is effectively invisible when viewed through the polysemantic model!
+We can evaluate each token using the log-likelihood ratio:
+LL(t) = log (P(t|Arabic)/P(t)) (4)
+Despite representing
+0.13% of training
+data, arabic script
+makes up 81% of
+active tokens:
+
+[slide 15] Pinned Feature Sampling
+They can be used to steer generation.
+Approach: Set high values of features demonstrating desired behaviors,
+and then sample from the model.
+We observe that interpreted features are actively used by the model .
+
+[slide 16] Finite State Automaton
+A unique feature of features is their role as finite state automaton .
+Unlike circuits, these work by daisy chaining features that increase the
+probability of another feature firing in a loop-like fashion.
+These present partial explanations of memorizations within transformers:
+
+[slide 17] Modern (Gated) SAEs (1/2)
+Quick review of the structure of the original SAE:
+f (x) := σReLU(WE (x − bD) + bE ) (5)
+ˆx(f (x)) := WDf (x) + bD (6)
+min
+WE ,WD ,bD ,be
+L(x) = min
+WE ,WD ,bD ,be
+∥x − ˆx(f (x))∥22| {z }
+reconstruction error
++ λ∥f (x)∥1| {z }
+sparsity penalty
+(7)
+We evaluate the SAE by how much loss increases when activations are
+substituted with the reconstructions during forward pass.
+Observation: ∥ · ∥1 motivates shrinkage – minimizing sparsity is “easier”
+than reconstructing sparse features, and motivates under-activation of
+reconstructed features.
+
+[slide 18] Modern (Gated) SAEs (2/2)
+Idea: Let’s disentangle feature importance with feature existance:
+Magnitude
+Path
+Gating
+Path
+scale
+shift
+shift
+binarize
+Encoder
+Decoder
+ReLU
+For this, the authors also define the following loss function:
+L(x) := ∥x − ˆx(f (x))∥22 + λ∥σReLU(fg (x))∥1| {z }
+fg := pre-activation
++∥x − ˆx(σReLU(fg (x)))∥22
+Finally, they also use weight-tying to reduce parameter explosion.
+
+[slide 19] Outline
+1 Background & Intuition
+2 Sparse AutoEncoders
+3 Applications & Practical Detail
+
+[slide 20] Training SAEs
+If you can view this screen, I am making a mistake.
+
+[slide 21] Dashboard Interpretation
+If you can view this screen, I am making a mistake.
+
+[slide 22] Feature Steering with SAEs
+If you can view this screen, I am making a mistake.
+
+[slide 23] Thank you!
+Have an awesome rest of your day!
+Slides: https://jinen.setpal.net/slides/sae.pdf

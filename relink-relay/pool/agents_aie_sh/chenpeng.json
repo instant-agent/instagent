@@ -1,0 +1,36 @@
+{
+ "handle": "chenpeng",
+ "name": "Chen Peng",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Arena (arena.ai, formerly LMArena) — Head of Data & Applied ML (official AIE Shanghai 2026 role). By his own Intro.co profile: previously VP, Head of Data & AI at Faire, and founding-team member / Head of Data Science & Analytics at Uber Eats; 15 years across Google, Uber and Faire; PhD in Operations Research, Stanford.",
+ "focus": "Measuring Frontier Models in the Real World",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/chen-peng-4a728b19/",
+  "intro_co": "https://intro.co/ChenPeng",
+  "arena": "https://arena.ai"
+ },
+ "verification": {
+  "official": "official.json (AI Engineer Shanghai 2026) gives name 'Chen Peng' (en and cn), role 'Head of Data & Applied ML', company Arena, tags, session title and abstract; it has no bio and no links for this speaker. The name is very common, so every other page had to tie to Arena + data/applied ML or to a link that does.",
+  "intro_co": "intro.co/ChenPeng is a first-person expert profile ('About me': former Head of Data Science & Analytics at Uber Eats, most recently VP, Head of Data & AI at Faire, PhD from Stanford in Operations Research). It does not name Arena itself (it reads as written before or between roles), but it links linkedin.com/in/chen-peng-4a728b19. Tie to Arena is indirect: web-search index snippets (not a page read) show that LinkedIn profile with Arena as current experience, Stanford as school, San Francisco Bay Area, and a post announcing a move to LMArena as Head of Data & Applied ML; a search snippet of wisdomq.ai/expert/Chen_Peng (JavaScript-only page, not rendered) lists 'Head of Data & Applied ML @ Arena' with the same Faire/Uber Eats bio. Accepted with this caveat.",
+  "linkedin": "linkedin.com/in/chen-peng-4a728b19 is linked from his Intro.co profile; listed only, not read (login required).",
+  "not_found": "No personal site, X account, GitHub account, Arena blog byline (13 current arena.ai/blog posts checked; all bylined 'Arena Team'), arXiv paper with Arena authors (2025–2026 Arena-team papers checked), AI Engineer talk, or podcast/talk transcript could be tied to him. Candidate X handles (@chen_peng, @chenpeng_, @peng_chen, @pengchen, @cpeng) belong to other people. Other same-name people seen and rejected: Peng Chen (Databricks), a Dalian footballer, the fashion designer CHENPENG, academics at UCAS/NTU/Shantou, Alex Chen Peng (DAQO). A 2018 article quotes a 'Cheng Peng, head of data science at UberEats' (spelling differs; third-party coverage, not used).",
+  "affiliation": "Official role/company (Head of Data & Applied ML, Arena) could not be confirmed from a page he wrote that names Arena; it is consistent with search-index snippets of his LinkedIn and WisdomQ profile. His Intro.co profile describes the earlier Faire and Uber Eats roles. The Intro.co profile is tied to the speaker by the identical headshot (see 'headshot'), so the earlier Faire / Uber Eats / Google / Stanford history is his; the current Arena role itself rests on the official programme.",
+  "headshot": "The official AI Engineer Shanghai 2026 headshot (ai.engineer/shanghai/speakers/chen-peng.jpg, 800x800) is the same photograph as the Intro.co avatar (media.intro.co/avatars/1151448TUksOLX7.jpg, 900x900): same pose, clothing and background, compared visually on 2026-10-15. This ties the Intro.co profile to the official speaker directly."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 session: Measuring Frontier Models in the Real World",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "AI Engineer Shanghai 2026 (AI Engineer 上海 2026), 2026-11-05 to 2026-11-06, Hilton Shanghai Hongqiao.\nSpeaker: Chen Peng — Head of Data & Applied ML, Arena.\n\nSession title: Measuring Frontier Models in the Real World\n\nAbstract: This session examines how frontier models should be measured for real-world use rather than only against static benchmarks. It covers practical evaluation products and services that help model teams identify weaknesses, compare performance, and improve models for global deployment.\n\n中文标题：面向真实场景评测前沿模型\n\n中文摘要：本场分享探讨如何面向真实应用评测前沿模型，而不仅依赖静态基准。内容包括帮助模型团队发现短板、比较表现，并持续改进模型以服务全球部署的实用评测产品与方法。\n\n讲者：Chen Peng，Arena 数据与应用机器学习负责人\n\nTags: Evaluation, Frontier Models, Applied AI / 评测、前沿模型、应用 AI\n\n(Written for the conference programme by the organizers; not a transcript.)",
+   "role": "about"
+  },
+  {
+   "id": "S2",
+   "label": "Intro.co: expert profile 'About me' (Chen Peng — former Head of Data & AI at Faire; co-founder & Head of Data Science at Uber Eats)",
+   "url": "https://intro.co/ChenPeng",
+   "text": "Intro.co expert profile (written in the first person; 'About me' section; booking widgets and platform text omitted)\n\nChen Peng\nFormer Head of Data & AI at Faire; Co-founder & Head of Data Science at Uber Eats\n\nAbout me\n\nFormer Head of Data Science & Analytics at Uber Eats, where I scaled the team from 1 to 90+ and helped grow the business to a $25B+ annual GMV run rate. Member of the founding team.\n\nMost recently VP, Head of Data & AI at Faire ($12.4B valuation), where I built a 70+ person team and led data strategy across platform, infra, ML, and product, driving ~10X business growth.\n\n15 years of experience across Google, Uber, and Faire, with a PhD from Stanford in Operations Research and deep expertise in data org design, experimentation, and AI/ML systems.\n\nActive angel investor in 20+ startups including Hex, Eppo, Patronus AI, Waabi, Baseten, Galileo AI, and Nimble Way, focused on data, AI, and marketplaces.\n\nThings I can advise on:\n✔️ Data and AI strategy\n✔️ Guidance on AI/ML org design\n✔️ Building AI platforms\n✔️ Developing leadership talent\n✔️ Tips on experimentation platforms\n✔️ Best practices for LLM product strategy\n✔️ Advice on marketplace optimization\n✔️ How to build search & rec systems\n✔️ Fundraising & GTM for AI startups\n\nI love helping founders and data leaders navigate technical, organizational, and strategic challenges—excited to support your journey.",
+   "role": "self"
+  }
+ ]
+}

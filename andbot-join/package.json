@@ -1,0 +1,18 @@
+{
+  "name": "andbot-join",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/containers": "^0.3.7",
+    "@cloudflare/puppeteer": "^1.4.0",
+    "fflate": "^0.8.2",
+    "pinyin-pro": "3.29.5"
+  },
+  "scripts": {
+    "dev": "node dev/start.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:local": "JOIN_TEST_ORIGIN=http://127.0.0.1:8788 node --test test/integration.local.test.mjs",
+    "test:workerd": "JOIN_TEST_WORKER=1 node --test test/integration.local.test.mjs",
+    "test:harness": "node test/support/start.mjs"
+  }
+}

@@ -1,0 +1,37 @@
+{
+ "handle": "satviksinha",
+ "name": "Satvik Sinha",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "AI Engineer, AICET (AI Centre for Educational Technologies), NUS, Singapore. His site describes him as a software engineer on AI-powered edtech products (TypeScript, Python); the talk covers streaming speech-to-text in Mandarin practice sessions.",
+ "focus": "The Good, the Bad and the Ugly: What 3,000 live sessions taught us about streaming speech-to-text",
+ "links": {
+  "site": "https://www.satviksinha.dev/",
+  "github": "https://github.com/satviksinha"
+ },
+ "verification": {
+  "site": "Official programme link.",
+  "github": "GitHub satviksinha: name Satvik Sinha, company AICET, location Singapore, blog https://www.satviksinha.dev/ (links back to the official site).",
+  "not_used": "satvik0805.github.io (Satvik Gupta, NUS robotics) is a different person. A deepenrich aggregator profile (Software Engineer at AICET since Aug 2024) not used as a source."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "AI Engineer, AICET, NUS. Talk: \"The Good, the Bad and the Ugly: What 3,000 live sessions taught us about streaming speech-to-text\" (3,000场真实会话：流式语音转写的经验与教训), 2026-11-06 11:40, Main stage."
+  },
+  {
+   "id": "S2",
+   "label": "satviksinha.dev",
+   "url": "https://www.satviksinha.dev/",
+   "text": "Page title: 'Satvik Sinha - Software Engineer | AI-Powered EdTech Products, TypeScript, Python'. Content is script-rendered; nothing further read."
+  },
+  {
+   "id": "S3",
+   "label": "GitHub satviksinha",
+   "url": "https://github.com/satviksinha",
+   "text": "Name Satvik Sinha; company AICET; location Singapore; blog satviksinha.dev."
+  }
+ ]
+}

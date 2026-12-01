@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Relink 起点场景</title>
+<style>
+:root{
+  --bg:#faf8f5;--card:#fff;--t1:#1c1a17;--t2:#5d5850;--t3:#8f897f;--line:#e7e2da;
+  --coral:#e2553f;--coral-bg:#fdeee9;--blue:#0a66c2;--blue-bg:#e8f1fb;--green:#2f8a4f;--green-bg:#e7f4ec;--amber:#a86b00;--amber-bg:#fbf1dc;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151413;--card:#1e1c1a;--t1:#efebe5;--t2:#b3ada3;--t3:#80796f;--line:#33302c;
+  --coral:#ff7a63;--coral-bg:#3a201a;--blue:#70b5f9;--blue-bg:#16263a;--green:#6cc58b;--green-bg:#17291e;--amber:#e6b450;--amber-bg:#30260f;
+}}
+:root[data-theme="dark"]{
+  --bg:#151413;--card:#1e1c1a;--t1:#efebe5;--t2:#b3ada3;--t3:#80796f;--line:#33302c;
+  --coral:#ff7a63;--coral-bg:#3a201a;--blue:#70b5f9;--blue-bg:#16263a;--green:#6cc58b;--green-bg:#17291e;--amber:#e6b450;--amber-bg:#30260f;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:15px/1.7 -apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:48px 20px 96px}
+h1{font-size:2rem;line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
+h1 em{font-style:normal;color:var(--coral)}
+.sub{color:var(--t2);margin:0 0 36px}
+h2{font-size:1.3rem;margin:56px 0 6px}
+h2 .en{display:block;font-size:.72em;color:var(--t3);font-weight:400}
+p{margin:10px 0}
+.thesis{font-size:1.12rem;border-left:3px solid var(--coral);padding:4px 0 4px 16px;margin:28px 0}
+.meta{color:var(--t3);font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 18px 14px}
+.card h3{margin:0 0 4px;font-size:1.05rem}
+.card .when{font-size:.85rem;color:var(--t2)}
+.card ul{margin:8px 0 0;padding-left:18px;color:var(--t2);font-size:.9rem}
+.tag{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:99px;margin-right:4px;vertical-align:2px;font-weight:500}
+.us{background:var(--blue-bg);color:var(--blue)}
+.cn{background:var(--coral-bg);color:var(--coral)}
+.ok{background:var(--green-bg);color:var(--green)}
+.est{background:var(--amber-bg);color:var(--amber)}
+.timeline{margin-top:16px;border-left:2px solid var(--line);padding-left:18px}
+.tl{position:relative;padding:8px 0}
+.tl::before{content:"";position:absolute;left:-24px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--line)}
+.tl.hot::before{background:var(--coral)}
+.tl b{display:inline-block;min-width:118px}
+.tl .why{color:var(--t2);font-size:.88rem}
+.tbl{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:820px;font-size:.86rem}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--t3);font-weight:500;font-size:.78rem;background:var(--bg)}
+tr:last-child td{border-bottom:none}
+td.fit{font-weight:600;color:var(--coral);white-space:nowrap}
+.quote{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0;color:var(--t2)}
+.quote b{color:var(--t1)}
+ol li,ul li{margin:4px 0}
+a{color:var(--blue)}
+footer{margin-top:56px;color:var(--t3);font-size:.8rem}
+@media(max-width:640px){h1{font-size:1.55rem}.wrap{padding:32px 16px 64px}.tl b{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Relink 从哪个场子<em>点火</em></h1>
+<p class="sub">中美两地 2026 年 10 月 – 2027 年 1 月的候选场景，附历史社交强度与资产记录 · 2026-10-05</p>
+
+<p class="thesis"><b>起点不是一个人群，而是一个事件。</b>要找的是「即将见面的陌生人 + 时间压力 + 封闭边界 + 作品已经是文件」四样同时具备的场子。中美各扫了 20 个左右，真正四样全中的不到五个。</p>
+
+<p>先说一个好消息：<b>主办方自己已经在补这个洞了。</b>Cal Hacks 办会前组队 social，Cathay Hackathon 专门做了个人组队匹配平台，苏客松把「个人报名 + 组队匹配」写进了规则。他们都在用笨办法解决「陌生人怎么快速了解彼此」——这本身就是 Relink 的需求证据。</p>
+
+<div class="quote">AdventureX 参赛者博客里有一段很说明问题的对比：2024 届约 100 人时，<b>「几乎能加所有人微信」</b>；2025 届 800 人时，面对飞书消息轰炸，<b>「已经没有心力加人」</b>。<br>规模一上来，人和人之间的 context 交换就断了。这句话可以直接放进 pitch。
+<div class="meta" style="margin-top:6px">来源：<a href="https://skywt.cn/blog/advx-2025-in-my-pov">skywt.cn</a> · <a href="https://sspai.com/post/97139">少数派</a></div></div>
+
+<h2>我的推荐：两条腿走<span class="en">One field you control, one field that brings scale</span></h2>
+<div class="grid">
+  <div class="card">
+    <h3>小场 · 格式由你定</h3>
+    <p class="meta">真正的实验场</p>
+    <ul>
+      <li><span class="tag cn">中</span>10 月：周周黑客松先内测，打磨「问 bot」体验</li>
+      <li><span class="tag us">美</span>11–12 月：和 AGI House / Cerebral Valley 合办一场 100–150 人的小黑客松，<b>把 Relink profile 设成报名条件</b></li>
+      <li>只有自己定规则的场，才能做到 50% 以上装载，网络效应才看得见</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>大场 · 借别人的密度</h3>
+    <p class="meta">验证能不能带出来自然传播</p>
+    <ul>
+      <li><span class="tag us">美</span>Cal Hacks 13.0（10/23–25）——历史最厚，但只剩 18 天</li>
+      <li><span class="tag cn">中</span>苏客松（10/30–11/1）——组队机制最贴合，但首届、零往绩</li>
+      <li><span class="tag us">美</span>NeurIPS Atlanta（12/8–13）——办一场「先问我的 bot 再约我」side event</li>
+    </ul>
+  </div>
+</div>
+<p>我自己的判断是，<b>小场是主菜，大场是验证。</b>大场你只能做赞助和 workshop，装载率很难过 20%，更适合看一件事：没被你拉进来的人，会不会因为收到别人的 bot 链接而自己来建。</p>
+
+<h2>时间线<span class="en">Oct 2026 – Jan 2027 · both countries</span></h2>
+<div class="timeline">
+  <div class="tl"><b>10/16–17</b><span class="tag cn">中</span>GOSIM 深圳 · 2000+ 开发者、4 场黑客松 <div class="why">人群完美，只剩 11 天，赶不上</div></div>
+  <div class="tl hot"><b>10/23–25</b><span class="tag us">美</span>Cal Hacks 13.0 · 旧金山 <div class="why">美国最大的大学生黑客松，现场组队；赞助要这周谈</div></div>
+  <div class="tl hot"><b>10/30–11/1</b><span class="tag cn">中</span>苏客松 SU2026 · 苏州 <div class="why">个人报名 + 组队匹配，3 天 2 夜；报名 10/26 截止</div></div>
+  <div class="tl"><b>11/7–8</b><span class="tag us">美</span>Cerebral Valley Festiverse · 旧金山</div>
+  <div class="tl"><b>11/13–15</b><span class="tag us">美</span>HackPrinceton · <span class="tag cn">中</span>蚂蚁灵波具身真机黑客松 · 上海 <div class="why">一个是赞助门槛低的老牌校赛，一个是「作品即文件」最纯的研究者</div></div>
+  <div class="tl"><b>11/14–15</b><span class="tag cn">港</span>Cathay Hackathon · 有官方个人组队平台，报名已截止</div>
+  <div class="tl"><b>12/2</b><span class="tag us">美</span>YC F26 Demo Day</div>
+  <div class="tl hot"><b>12 月初</b><span class="tag cn">中</span>奇绩路演日（推估）· 极客公园 IF（推估）<div class="why">投资人见创始人前先问 bot；IF 有「AI 产品快闪」可以争取上台</div></div>
+  <div class="tl hot"><b>12/8–13</b><span class="tag us">美</span>NeurIPS Atlanta 卫星会场 <div class="why">每个人都有论文和 repo，side event 成本低</div></div>
+  <div class="tl"><b>1 月</b><span class="tag us">美</span>YC W27 开营 · <span class="tag cn">中</span>北大新青年极客松（推估）<div class="why">两个都是纯粹的封闭陌生人场，前者难进，后者可以通过北大极客实验室接入</div></div>
+  <div class="tl"><b>1/22–24</b><span class="tag cn">中</span>雾客松 · 重庆 <div class="why">唯一能从报名阶段嵌入组队流程的；但主办方背景查不到，要先摸底</div></div>
+  <div class="tl"><b>1 月底</b><span class="tag us">美</span>a16z speedrun SR008 开营（推估）</div>
+</div>
+
+<h2>历史最厚的几个场子<span class="en">Social intensity × asset record</span></h2>
+<p>你问到历史记录，这里要诚实说一句：<b>组队最贴合的场，往往历史最薄；历史最厚的场，又不一定逼人组队。</b>苏客松、雾客松、蚂蚁决赛都是「无往绩」。有扎实记录的是下面这些。</p>
+<div class="tbl"><table>
+<tr><th>场子</th><th>规模（最近一届）</th><th>社交强度证据</th><th>资产记录</th><th>适配</th></tr>
+<tr><td><span class="tag us">美</span><b>Cal Hacks</b><br><span class="meta">10/23–25 <span class="tag ok">已确认</span></span></td><td>2025：约 3,000 人、695 个项目；2026 预期 2,000+</td><td>欢迎单人报名；现场 + 会前 social 组队；队伍最多 4 人；会前一整个月 Hack Month</td><td>2025 奖金约 $200K；2023 AI 黑客松前 4 名拿到 SkyDeck $50K 投资意向；Claude 是 2025 联合主办</td><td class="fit">5</td></tr>
+<tr><td><span class="tag cn">中</span><b>奇绩创坛</b><br><span class="meta">营期 9–12 月；路演日 12 月初 <span class="tag est">推估</span></span></td><td>每期 54–56 家，录取率 1%</td><td>营内同期互动；路演日 1000+ 投资人</td><td>2025 秋 54 家（Agent 31 家、具身 16 家）；研究型创始人 42–45%</td><td class="fit">4</td></tr>
+<tr><td><span class="tag us">美</span><b>NeurIPS Atlanta</b><br><span class="meta">12/8–13 <span class="tag ok">已确认</span></span></td><td>约 8,000（聚合站数字）；2025 圣地亚哥 24,500 人</td><td>2025：8 场官方 social、9+ affinity workshop、约 155 场 side party</td><td>头号招聘场，没有活动级融资数据</td><td class="fit">4</td></tr>
+<tr><td><span class="tag us">美</span><b>AGI House / Cerebral Valley</b><br><span class="meta">滚动举办</span></td><td>AGI House 每场 100–150 人；CV 一场 13,000 人申请、500 人入选</td><td>精选制、多倍超额报名</td><td>Pika、Lamini 等被归功于此（二手来源，未核实）</td><td class="fit">4</td></tr>
+<tr><td><span class="tag us">美</span><b>HackPrinceton</b><br><span class="meta">11/13–15 <span class="tag ok">已确认</span></span></td><td>2025：596 人；2026 预期 800+、400+ 所学校</td><td>「不需要带队来」，现场组队</td><td>奖金 $15–17K，赞助有 Amazon、Capital One、D. E. Shaw——赞助门槛低</td><td class="fit">4</td></tr>
+<tr><td><span class="tag cn">中</span><b>北大新青年极客松</b><br><span class="meta">约 2027 年 1 月 <span class="tag est">推估</span></span></td><td>2026 届 100 人，96 小时</td><td>全国高校跨校组队</td><td>31 个原型；腾讯云、昇腾支持</td><td class="fit">4</td></tr>
+<tr><td><span class="tag cn">港</span><b>Cathay Hackathon</b><br><span class="meta">11/14–15 <span class="tag ok">已确认</span></span></td><td>2025：1,900+ 学生申请，36 支学生队</td><td><b>官方匹配平台帮个人组 3–5 人队</b></td><td>2025 创参与纪录；企业主导</td><td class="fit">3</td></tr>
+<tr><td><span class="tag us">美</span><b>YC W27 / speedrun SR008</b><br><span class="meta">2027 年 1 月 <span class="tag est">推估</span></span></td><td>YC 约 150 家；speedrun 50–70 家，录取率 0.4%</td><td>封闭 cohort，创始人互相评估</td><td>YC 5,600+ 公司；speedrun 投出 $180M+（均为二手）</td><td class="fit">3</td></tr>
+<tr><td><span class="tag cn">中</span><b>周周黑客松</b><br><span class="meta">常年每周</span></td><td>社区 1,000+ 开发者</td><td>200+ 场活动；深圳半年 500+ 人</td><td>自报孵化 100+ 项目</td><td class="fit">3</td></tr>
+</table></div>
+
+<h2>组队最贴合、但历史最薄的<span class="en">Best mechanics, thinnest record</span></h2>
+<div class="tbl"><table>
+<tr><th>场子</th><th>日期</th><th>为什么贴合</th><th>风险</th><th>适配</th></tr>
+<tr><td><span class="tag cn">中</span><b>苏客松 SU2026</b></td><td>10/30–11/1 <span class="tag ok">已确认</span></td><td>个人报名 + 组队匹配；100+ 队；founder open mic、投资人对接；首届主办方最需要外部工具，合作筹码大</td><td>零往绩。奖池 50 万+，冠军 5 万</td><td class="fit">5</td></tr>
+<tr><td><span class="tag cn">中</span><b>蚂蚁灵波具身挑战赛</b></td><td>11/13–15 <span class="tag ok">已确认</span></td><td>研究者和工程师为主，作品就是模型、代码、论文；魔搭 / 天池可以谈 workshop</td><td>决赛队数、奖金无数据</td><td class="fit">4</td></tr>
+<tr><td><span class="tag cn">中</span><b>雾客松 Wakeathon</b></td><td>1/22–24 <span class="tag ok">已确认</span></td><td>报名开到 11/30，可以把 Relink 嵌进组队流程</td><td>只有一个聚合站来源，主办方查不到，先确认是真活动</td><td class="fit">4</td></tr>
+</table></div>
+
+<h2>不在窗口里，但要记住的<span class="en">Out of window</span></h2>
+<p><b>AdventureX</b> 才是中国这边真正的大目标，下一届在 2027 年 7 月。2025 届 5,000+ 报名、800+ 入选、200+ 项目、43 个赛道；2024 届项目估值超 7,000 万元，2 个项目拿到天使轮；2026 届奖池 100 万元。美国这边 <b>TreeHacks</b> 在 2027 年 2 月 12–14 日，也刚好在窗口外。</p>
+<p>所以这四个月更像<b>彩排</b>：在中小场把「问 bot 组队」的流程跑通，拿到装载率和「会后还在问」的数据，再带着数据去谈明年的大场。</p>
+
+<h2>已经错过的<span class="en">Already gone</span></h2>
+<p class="meta">HackMIT（9/19–20）、HackGT（9/25–27）、MHacks（10/3–4）、a16z speedrun SR007 Demo Day（10/6）、SF Tech Week（10/5–11）、KubeCon China（9 月）、WAIC（7 月）、AdventureX 2026（7/22–26）、知乎黑客松校园季（9/19 收官）。智谱、Kimi、MiniMax 在窗口内没查到线下黑客松；真格、混沌、青腾的创业营没有公开日程。</p>
+
+<h2>数据有多可靠<span class="en">Caveats</span></h2>
+<ul>
+  <li>标「推估」的日期，是按往届推出来的，官方还没公布。</li>
+  <li>不少规模数字来自聚合站或二手报道，比如 NeurIPS Atlanta 的 8,000、AGI House 孵出 Pika 的说法、YC 和 speedrun 的批次规模。<b>拿去 pitch 前要再核一遍。</b></li>
+  <li>「单人到场比例」中美都没查到任何一手数据，MLH 只说单人来是「常态」。这个数可能得自己在第一场里测出来。</li>
+  <li>查不到的都写了「无数据」，没有补数。</li>
+</ul>
+
+<footer>中美两路检索合成 · 主要来源：calhacks.io、neurips.cc、hackprinceton.com、ycombinator.com、miracleplus.com、hackertrip.space、qbitai.com、sie.pku.edu.cn、swirepacific.com、gosim.org · Relink / relink.and.bot</footer>
+</div>
+</body>
+</html>

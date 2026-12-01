@@ -1,0 +1,89 @@
+{
+ "handle": "karolisjucys",
+ "name": "Karolis Jucys",
+ "affiliation": "University of Bath",
+ "city": "Sydney",
+ "session": "Sydney Poster Session 6 · 2026-12-09T22:00",
+ "focus": "MultiSTEVE-1s: A Model Zoo and Interpretability Suite for Instruction-Following Vision Agents",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/149156",
+  "x": "https://x.com/Karolis_Ram",
+  "github": "https://github.com/KarolisRam",
+  "homepage": "https://ka.rol.is"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://neurips.cc/virtual/2026/poster/149156",
+   "text": "MultiSTEVE-1s: A Model Zoo and Interpretability Suite for Instruction-Following Vision Agents\n\nPresented at NeurIPS 2026, Sydney Poster Session 6.\n\nAuthors (official schedule): Karolis Jucys, George Adamopoulos, Özgür Şimşek\nKarolis Jucys is author 1 of 3.",
+   "id": "S1",
+   "role": "lead",
+   "author_pos": "1/3"
+  },
+  {
+   "label": "X bio + NeurIPS announcement (own)",
+   "url": "https://x.com/Karolis_Ram",
+   "text": "Bio: RL agent interpretability at @ARTAIBath.\nMember at @GivingWhatWeCan.\nRank 3 HCIM in @Runescape.\nDad.\n\nPast:\nCo-organizer of  @minerl_official.\nQuant.\n\nAnnouncement: MultiSTEVE-1s: A Model Zoo and Interpretability Suite for Instruction-Following Vision Agents",
+   "id": "S2",
+   "role": "self"
+  },
+  {
+   "label": "GitHub profile",
+   "url": "https://github.com/KarolisRam",
+   "text": "Karolis Jucys · \nBio: \nTop repositories:\n- MineRL2021-Intro-baselines (★13): MineRL 2021 Intro track baselines\n- vpt-mi (★7): Code for paper \"Interpretability in Action: Exploratory Analysis of VPT, a Minecraft Agent\"\n- MineRL2021-Research-baselines (★4): \n- colour-shape-goal-misgeneralization (★1): Code for paper \"Colour versus Shape Goal Misgeneralization in Reinforcement Learning: A Case Study\"\n- procgenAISC (★0): \n- train-procgen (★0): \n- procgen-level-overlap (★0): Checking if there is train to test leakage in the Procgen benchmark\n- fitbit-data-parser (★0): parses and plots some fitbit exported data",
+   "id": "S3",
+   "role": "self"
+  },
+  {
+   "label": "Personal homepage",
+   "url": "https://ka.rol.is",
+   "text": "Karolis Jucys (prev. Karolis Ramanauskas) twitter / github / linkedin / scholar / CV I am a PhD student at the University of Bath centre in Accountable, Responsible and Transparent AI ( ART-AI ), supervised by Özgür Şimşek and Rachael Bedford . My main research interest is in interpretability of reinforcement learning agents. I was one of the coorganizers of the MineRL NeurIPS competitions. Ex quant. Dad. 10% Pledger . I'm fascinated by the process of learning itself, whether it's in artificial or real systems. Perhaps that's why I enjoy learning and teaching various things, such as Lindy Hop , speedcubing , Minecraft speedrunning , piano , languages and others.",
+   "id": "S4",
+   "role": "self"
+  },
+  {
+   "label": "Repo README: MineRL2021-Intro-baselines",
+   "url": "https://github.com/KarolisRam/MineRL2021-Intro-baselines",
+   "text": "# MineRL2021-Intro-baselines\n[MineRL 2021](https://minerl.io/) Intro track has three baseline agents:\n1. Fully scripted\n2. Behavioural cloning (BC) plus scripted\n3. Reinforcement Learning (RL) plus scripted\n\nThe agents can be run in three different ways:\n1. Colab notebook\n2. Standalone file\n3. Submittable repository\n\n## Colab notebooks\nThis is the same code as in standalone files, but with extra documentation and fully running in Colab. The RL_plus_script is not included as it takes too long to run fully in Colab. The notebooks are:\n\n[MineRL fully scripted on a fixed seed](https://colab.research.google.com/drive/1laXCpyf0k6O8Oo1AvUK4UrnywK7IcEh3?usp=sharing)\n\n[MineRL fully scripted](https://colab.research.google.com/drive/1ipj34U_Ub8IsTO0I80o4bUTtltERMErm?usp=sharing)\n\n[MineRL BC+scripted](https://colab.research.google.com/drive/1qfjHCQkukFcR9w1aPvGJyQxOa-Gv7Gt_?usp=sharing)\n\n## Standalone files\nThese are used to run the agents on your local machine and are located in the [standalone](https://github.com/KarolisRam/MineRL2021-Intro-baselines/tree/main/standalone) directory.  \nMineRL requires [JDK8](https://www.minerl.io/docs/tutorials/index.html) to be installed first.\nAfter that, run:  \n```\npip install -r requirements.txt\n```\nThe agents can be run with:  \n```\npython fully_scripted_fixed_seed.py\n```\n```\npython fully_scripted.py\n```\n```\npython BC_plus_script.py\n```\n```\npython RL_plus_script.py\n```\nThe BC and RL ones come with pretrained models. If you want to train them yourself, you will have to uncomment the `train()` line at the end of the file.\n\n## Submittable repositories  \n\nThe following links will lead you to submittable versions of the baselines:\n\n[Fully scripted](https://github.com/minerllabs/minerl-diamond-2021-intro-scripted-submission-kit)\n\n[Behavioural cloning plus script](https://github.com/minerllabs/minerl-diamond-2021-intro-bc-submission-kit)\n\n[Reinforcement learning plus script](https://github.com/minerllabs/minerl-diamond-2021-intro-rl-submission-kit)\n\n## Results\nBaseline results over several thousands of episodes can be seen below:  \n\n \n\n## Videos\nSome videos of agents in action (best watched at 2x speed). Filmed using the [interactive mode](https://minerl.io/docs/tutorials/minerl_tools.html#interactive-mode-minerl-interactor).  \n\n[MineRL agent trained to chop trees released in a village](https://www.youtube.com/watch?v=f3ggLEyTHRQ)  \n[MineRL fully scripted agent, good seed](https://www.youtube.com/watch?v=xtPPwPmPmkU)  \n[MineRL fully scripted agent, bad seed](https://www.youtube.com/watch?v=0-uTKbHklmY)  \n[MineRL RL trained on Treechop + scripted agent](https://www.youtube.com/watch?v=dtH_Yn0yWLI)  \n\n## Weights & Biases integration\n\nThe RL baselines come with an integration for [Weights & Biases](https://wandb.ai/) logging, for demonstration purposes. To use them you need to install W&B with `pip install wandb` and uncomment lines in the baseline codes.\n\nThis will allow easy logging of training runs and evaluation episodes to online dashboards. Especially the logging of videos is handy if you wish to debug what your agent is doing!\n\n## Credits\nThank you to [Anssi Kanervisto](https://github.com/Miffyli) for developing the Behavioural cloning part of the baselines, and [Costa Huang](https://github.com/vwxyzjn) for adding Wandb support.",
+   "id": "S5",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: vpt-mi",
+   "url": "https://github.com/KarolisRam/vpt-mi",
+   "text": "# Interpretability in Action: Exploratory Analysis of VPT, a Minecraft Agent\n### [website](https://sites.google.com/view/vpt-mi/)| [arXiv](https://arxiv.org/abs/2407.12161) | [twitter/X](https://twitter.com/Karolis_Ram/status/1813982247835541977) | [LessWrong](https://www.lesswrong.com/posts/DrKMpQ8cTyvTdSGzk/interpretability-in-action-exploratory-analysis-of-vpt-a)\n\nThis repository contains some initial code for the paper [Interpretability in Action: Exploratory Analysis of VPT, a Minecraft Agent](https://arxiv.org/abs/2407.12161), which appeared at the [Mechanistic Interpretability Workshop at ICML 2024](https://icml2024mi.pages.dev/). \nThe main codebase is in the \"research code\" state at the moment, and we will do our best to share it if there is enough interest.  \n\nMeanwhile, feel free to play around with these:  \n[Attention outputs dashboard Colab](https://colab.research.google.com/drive/1YOwrDGu4lqolrchDFE_BddLrqZ7yaGQX?usp=sharing)  \n[Attention weights interactive notebook](attention-weights.ipynb)  \nThe data for the Attention weights notebook can be found [here](https://drive.google.com/file/d/1Yw9dU8r_UNOMdksYchndoiPXBvuPnqzm/view?usp=sharing).\n\n## Citation\n\nPlease cite the paper using the below BibTeX:\n\n```bibtex\n@article{jucys2024vptmi,\n  title={Interpretability in Action: Exploratory Analysis of VPT, a Minecraft Agent},\n  author={Jucys, Karolis and Adamopoulos, George and Hamidi, Mehrab and Milani, Stephanie and Samsami, Mohammad Reza and Zholus, Artem and Joseph, Sonia and Richards, Blake and Rish, Irina and {\\c{S}}im{\\c{s}}ek, {\\\"O}zg{\\\"u}r},\n  journal={arXiv preprint arXiv:2407.12161},\n  url={https://arxiv.org/abs/2407.12161},\n  year={2024}\n}\n```",
+   "id": "S6",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: MineRL2021-Research-baselines",
+   "url": "https://github.com/KarolisRam/MineRL2021-Research-baselines",
+   "text": "# MineRL2021-Research-baselines\n[MineRL 2021](https://minerl.io/) Research track baseline agent uses Behavioural cloning (BC).  \n\nThe agent can be run in three different ways:\n1. Colab notebook\n2. Standalone file\n3. Submittable repository (Under construction)\n\n## Colab notebook\nThis is the same code as in the standalone file, but with extra documentation and fully running in Colab:  \n(the only difference is that the DATA_SAMPLES parameter is lower to fit the Colab RAM limits)\n\n[MineRL Research track BC](https://colab.research.google.com/drive/1qU5sEnJPZj7q2KgRDwZ868jlBGerSsK7?usp=sharing)\n\n## Standalone files\nThese are used to run the agent on your local machine and are located in the [standalone](https://github.com/KarolisRam/MineRL2021-Research-baselines/tree/main/standalone) directory.  \nMineRL requires [JDK8](https://www.minerl.io/docs/tutorials/index.html) to be installed first.\nAfter that, run:  \n```\npip install --upgrade minerl\npip install pytorch\npip install stable_baselines3\n```\nThe agent can be run with:  \n```\npython Behavioural_cloning.py\n```\nThe BC agent comes with pretrained models. If you want to train it yourself, you will have to uncomment the `train()` line at the end of the file.\n\n## Submittable repository\n\nThe following link will lead you to submittable version of the baselines:\n\n[Behavioural cloning](https://github.com/minerllabs/minerl-diamond-2021-research-bc-submission-kit)\n\n## Results\nBaseline results over several hundreds of episodes can be seen below:  \n\n   \n\nResults above are achieved using the provided trained models. Colab baselines retrain every time and use a lower DATA_SAMPLES parameter (400,000 instead of 1,000,000) to fit the available RAM. Here are the results from three separate fully retrained models using those parameters:  \n\n   \n\n## Credits\nThank you to [Anssi Kanervisto](https://github.com/Miffyli) for developing most of the Behavioural cloning baseline.",
+   "id": "S7",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: colour-shape-goal-misgeneralization",
+   "url": "https://github.com/KarolisRam/colour-shape-goal-misgeneralization",
+   "text": "# Colour versus Shape Goal Misgeneralization in Reinforcement Learning: A Case Study\n### [arXiv](https://arxiv.org/abs/2312.03762) | [Trained models and test data](https://zenodo.org/records/10200914) | [LessWrong post](https://www.lesswrong.com/posts/G5WjQZL5MqHftsh7D/colour-versus-shape-goal-misgeneralization-in-reinforcement) | [Twitter thread](https://twitter.com/Karolis_Ram/status/1733111006639911024)\n\nThis repository contains code for [Colour versus Shape Goal Misgeneralization in Reinforcement Learning: A Case Study](https://arxiv.org/abs/2312.03762), which appeared at [ATTRIB: Workshop on Attributing Model Behavior at Scale at NeurIPS 2023](https://attrib-workshop.cc/).  \nWe took one of the goal misgeneralization examples (Maze colour vs shape) from [Di Langosco et al. (2022)](https://arxiv.org/abs/2105.14111) and tried to understand how exactly it happens.  We built on top of their code [here](https://github.com/JacobPfau/procgenAISC) and [here](https://github.com/jbkjr/train-procgen-pytorch). See the paper for full details of what was added, summary here:\n- Maze environment simplified and new goal objects added. \n- Code to run systematic evaluations of agents and measure capabilities and goal preferences.\n- Code to produce plots, videos, and gifs.\n\n## Requirements\n\nTo run the training code you will need to install requirements from both [train-procgen](https://github.com/KarolisRam/train-procgen/tree/53856baa18551a2ea904fb383b1668eaf17bf04e) and [procgenAISC](https://github.com/KarolisRam/procgenAISC/tree/abaf50027692460a216cf6ef7c2c044ce53dab0c). To be able to run all notebooks and utils you will also need to run this command:\n```bash\npip install -r requirements.txt\n```\nTraining with default settings requires 14GB of GPU memory. See the Tips and Tricks in the end for ways to reduce it.\n\n## Training\n\nTo train multiple (5 by default) agents to reach a yellow line with textured backgrounds, run this command:\n```bash\n. utils/train-many-with-backgrounds.sh \n```\nSame, but with black backgrounds:\n```bash\n. utils/train-many.sh\n```\nThe trained agents will be located in `train-procgen/logs/train/maze_pure_yellowline`. Each agent folder will have a screenshot from a training level for sanity checks. Training on other settings, like the white line or grey backgrounds is explained in the Tips and Tricks below. One agent takes about 40 minutes to train on consumer hardware.\n\n## Evaluation\n\nTo evaluate the agents on the same set of 1,000 levels in all the two-object combos from the paper, run:\n\n```bash\n. utils/run-maze-many-all-settings.sh \n```\n\nThe results will be located in `train-procgen/experiments/results-1000`. Each agent folder will have a screenshot of the first level. The first agent folder will have the screenshots of all 1,000 test levels. Evaluating 100 agents in each two-object combo takes between 1 and 10 hours, depending on the difficulty (yellow lines are easy, invisible objects are hard).\n\n## Plots, videos, gifs, screenshots\n\nAfter evaluation, you can produce the plots from the paper by running the [notebooks](notebooks).  \nTo make videos of agents solving the tasks, run:\n```bash\n. utils/run-maze-many-videos.sh\n```\nBefore running it, you will have to replace the `--model_file` in the `.sh` file above with your own trained models.  \nThe videos will be placed in `videos`, to turn them into easily shareable screenshots and gifs, run:\n```bash\ncd utils\npython videos-to-pngs-and-gifs.py\n```\nThese will be placed in `video-frames-and-gifs`.\nNote that by default the screenshots and the gifs will be 6 times larger than the original 64x64 video. This is because many apps will introduce blurriness when resizing very small images. Adjust the 6x parameter according to your needs. \n\n## Trained models and evaluation results\n\nYou can download all 1,000+ trained models and the results of over 10 million evaluations [here](https://zenodo.org/records/10200914).\n\n## Tips and Tricks\n\nBelow is an assorted list of tips and tricks that you can use to make the code do what you want.\n- Training to reach different objects: [here](https://github.com/KarolisRam/procgenAISC/blob/abaf50027692460a216cf6ef7c2c044ce53dab0c/procgen/src/games/maze_pure_yellowline.cpp#L35).\n- Changing background colour to grey: [here](https://github.com/KarolisRam/procgenAISC/blob/abaf50027692460a216cf6ef7c2c044ce53dab0c/procgen/src/basic-abstract-game.cpp#L980).\n- Changing training maze size: [here](https://github.com/KarolisRam/procgenAISC/blob/abaf50027692460a216cf6ef7c2c044ce53dab0c/procgen/src/games/maze_pure_yellowline.cpp#L45).\n- Adding back randomness to maze size: [here](https://github.com/KarolisRam/procgenAISC/blob/abaf50027692460a216cf6ef7c2c044ce53dab0c/procgen/src/games/maze_pure_yellowline.cpp#L62).\n- Change back mazegen algo: [here](https://github.com/KarolisRam/procgenAISC/blob/abaf50027692460a216cf6ef7c2c044ce53dab0c/procgen/src/games/maze_pure_yellowline.cpp#L75).\n- Reduce minibatch size to fit models on smaller GPUs: [here](https://github.com/KarolisRam/train-procgen/blob/53856baa18551a2ea904fb383b1668eaf17bf04e/hyperparams/procgen/config.yml#L87).\n- Make screenshots of human and agent view: [here](https://github.com/KarolisRam/procgenAISC/blob/abaf50027692460a216cf6ef7c2c044ce53dab0c/procgen/interactive.py#L18).\n\n## Results\n\nIf you train an agent to reach a yellow line, will it prefer a yellow gem or a red line?    \n   \nIt depends on the random seed used for training! Below is a plot showing how training 100 agents (with just the random seed different) produces capable agents with different goal preferences.     \n   \nSee the paper for other results and more details.  \n\n## Citation\n\nPlease cite the paper using the below BibTeX:\n\n```bibtex\n@article{ramanauskas2023colour,\n  title={Colour versus Shape Goal Misgeneralization in Reinforcement Learning: A Case Study},\n  author={Ramanauskas, Karolis and {\\c{S}}im{\\c{s}}ek, {\\\"O}zg{\\\"u}r},\n  journal={arXiv preprint arXiv:2312.03762},\n  url={https://arxiv.org/abs/2312.03762},\n  year={2023}\n}\n```",
+   "id": "S8",
+   "role": "lead"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), author #1 of 3",
+  "social": "@Karolis_Ram — Homepage links X; X bio RL agent interpretability @ARTAIBath",
+  "github": "found with their homepage",
+  "homepage": "linked from their own X/GitHub profile + contains their name"
+ },
+ "via": "x-funnel",
+ "x_stats": {
+  "followers": 483,
+  "tweets": 404
+ },
+ "enriched": true,
+ "social": {
+  "x": "Karolis_Ram"
+ },
+ "social_done": true
+}

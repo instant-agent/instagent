@@ -1,0 +1,283 @@
+Paper by Saaduddin Mahmud, Mason Nakamura and Shlomo Zilberstein (UMass Amherst), "MAPLE: A Framework for Active Preference Learning Guided by Large Language Models". Linked from his homepage https://www.masonnakamura.com/.
+
+MAPLE: A Framework for Active Preference Learning
+Guided by Large Language Models
+Saaduddin Mahmud, Mason Nakamura, Shlomo Zilberstein
+Manning College of Information and Computer Sciences
+University of Massachusetts Amherst
+[emails removed]
+Abstract
+The advent of large language models (LLMs) has sparked
+significant interest in using natural language for prefer-
+ence learning. However, existing methods often suffer from
+high computational burdens, taxing human supervision, and
+lack of interpretability. To address these issues, we in-
+troduce MAPLE, a framework for large language model-
+guided Bayesian active preference learning. MAPLE lever-
+ages LLMs to model the distribution over preference func-
+tions, conditioning it on both natural language feedback and
+conventional preference learning feedback, such as pairwise
+trajectory rankings. MAPLE employs active learning to sys-
+tematically reduce uncertainty in this distribution and incor-
+porates a language-conditioned active query selection mecha-
+nism to identify informative and easy-to-answer queries, thus
+reducing the burden on humans. We evaluate MAPLE’s sam-
+ple efficiency and preference inference quality across two
+benchmarks, including a real-world vehicle route planning
+benchmark using OpenStreetMap data. Our results demon-
+strate that MAPLE accelerates the learning process and ef-
+fectively improves humans’ ability to answer queries.
+Introduction
+With recent advances in artificial intelligence, autonomous
+agents are being increasingly deployed in real-world ap-
+plications to address complex tasks (Zilberstein 2015; Di-
+etterich 2017). A prominent method for efficiently align-
+ing these agents with human preferences is Active Learning
+from Demonstration (Active LfD) (Biyik 2022). Preference-
+based Active LfD, a variant of LfD, aims to infer a pref-
+erence function from human-generated rankings over a set
+of observed behaviors using a Bayesian active learning ap-
+proach.
+Recent advancements in natural language processing have
+inspired many researchers to leverage language-based ab-
+straction for learning human preferences (Soni et al. 2022;
+Guan, Sreedharan, and Kambhampati 2022). This approach
+offers a more flexible and interpretable way of learning pref-
+erences compared to conventional methods (Sadigh et al.
+2017; Brown, Goo, and Niekum 2019; Brown et al. 2019).
+More recent work (Y u et al. 2023; Ma et al. 2023) has fo-
+cused on utilizing large language models (LLMs), such as
+Copyright © 2025, Association for the Advancement of Artificial
+Intelligence (www.aaai.org). All rights reserved.
+ChatGPT (Achiam et al. 2023), with prompting-based ap-
+proaches to learn preferences from natural language instruc-
+tions. However, these methods often require significant com-
+putational resources and taxing human supervision, as they
+lack a systematic querying approach.
+To address these challenges, we introduce a novel frame-
+work: MAPLE (Model-guidedActive Preference Learning).
+MAPLE begins by utilizing a large language model (LLM)
+to interpret the natural language instructions from humans
+and to estimate an initial distribution over preference func-
+tions. Then, it applies an active learning approach to system-
+atically reduce uncertainty on the correct preference func-
+tion. This is achieved through standard Bayesian posterior
+updates, conditioned on both conventional preference learn-
+ing feedback, such as pairwise trajectory rankings, and lin-
+guistic feedback such as clarification or explanations of the
+cause behind the preference. By integrating Bayesian infer-
+ence with LLMs, MAPLE achieves higher preference in-
+ference accuracy than a general-purpose pre-trained LLM
+while offering greater sample efficiency and flexibility than
+purely Bayesian methods.
+To further ease human effort, MAPLE incorporates a
+language-conditioned in-context (Dong et al. 2024) active
+query selection mechanism that takes advantage of feedback
+on the difficulty of previous queries to choose future queries
+that are informative and easier to answer. MAPLE repre-
+sents preference functions as a linear combination of ab-
+stract language concepts, providing a modular structure that
+enables the framework to acquire new concepts over time
+and enhance sample efficiency for future instructions. More-
+over, this interpretable structure allows for human auditing
+of the learning process, facilitating human-guided valida-
+tion (Mahmud, Saisubramanian, and Zilberstein 2023) be-
+fore applying the preference function to optimize behavior.
+In our experiments, we evaluate the efficacy of MAPLE
+in terms of sample efficiency during learning, as well as
+the quality of the final preference function. We use an envi-
+ronment based on the popular Minigrid (Chevalier-Boisvert
+et al. 2023) and introduce a new realistic vehicle routing
+benchmark based on OpenStreetMap (OpenStreetMap Con-
+tributors 2017) data, which includes text descriptions of the
+road network of different cities in the USA. Our evalua-
+tion shows the effectiveness of MAPLE on preference infer-
+ence while improving the human’s ability to answer queries.
+The Thirty-Ninth AAAI Conference on Artificial Intelligence (AAAI-25)
+27518
+
+Our contributions are threefold:
+• We propose a Bayesian preference learning framework
+that leverages task-independent pre-trained LLMs and
+natural language explanations to reduce uncertainty over
+preference functions.
+• We provide a language-conditioned in-context active
+query selection approach to reduce human burden.
+• We perform extensive evaluations, including the design
+of a realistic new benchmark that can be used for future
+research in this area.
+Related Work
+Learning from demonstration Most Learning from
+Demonstration (LfD) algorithms learn a reward function us-
+ing expert trajectories (Ng and Russell 2000; Abbeel and
+Ng 2004; Ziebart et al. 2008). Some of these approaches uti-
+lize a Bayesian framework to learn the reward or preference
+function (Ramachandran and Amir 2007; Brown et al. 2020;
+Mahmud, Saisubramanian, and Zilberstein 2023), and some
+pair it with active learning to reduce the number of human
+queries (Sadigh et al. 2017; Basu, Singhal, and Dragan 2018;
+Biyik 2022). However, these methods are unable to utilize
+natural language abstraction during Learning from Demon-
+strations, whereas our method can use both. In addition, we
+employ language-conditioned active learning to reduce user
+burden, an approach not previously explored in this context.
+A related method in this area, REVEALE (Mahmud,
+Saisubramanian, and Zilberstein 2023), uses explanations
+to detect misalignment and infer a distribution over pref-
+erences. However, while REVEALE relies on feature
+attribution-based explanation methods and incorporates hu-
+man selection or random sampling for the learning and au-
+diting process, our approach utilizes natural language expla-
+nations and integrates active learning to enhance efficiency
+for preference learning.
+Natural language in intention communication With the
+advent of natural language processing, several works have
+focused on directly communicating abstract concepts to
+agents (Tevet et al. 2022; Guo et al. 2022; Lin et al. 2022;
+Wang et al. 2024; Sontakke et al. 2024; Tien et al. 2024;
+Lou et al. 2024). The key difference is that this line of work
+directly conditions behavior in natural language, whereas
+we learn a language-abstracted preference function. This ap-
+proach offers several advantages, including increased trans-
+parency, more fine-grained trade-offs between concepts, and
+enhanced transferability. The work most closely related to
+ours is (Lin et al. 2022), which infers rewards from language
+but restricts them to stepwise decision making.
+Other lines of work (Y u et al. 2023; Ma et al. 2023) aim to
+learn reward functions directly by prompting LLMs. How-
+ever, these methods often struggle with identifying tempo-
+rally extended abstract behaviors. Furthermore, these ap-
+proaches cannot utilize conventional preference feedback,
+whereas MAPLE can utilize both. In addition, they either
+lack a systematic way of acquiring human feedback or rely
+on data-hungry evolutionary algorithms. In contrast, our ap-
+proach employs more efficient Bayesian active learning.
+Abstraction in reward learning Abstraction in reward
+learning helps simplify complex objectives, improves gen-
+eralization, and facilitates interaction between AI systems
+and humans. Several prior research efforts leverage abstract
+concepts to learn reward functions (Lyu et al. 2019; Il-
+lanes et al. 2020; Guan et al. 2021; Bobu et al. 2021; Icarte
+et al. 2022; Guan, V almeekam, and Kambhampati 2022;
+Soni et al. 2022; Guan, Sreedharan, and Kambhampati 2022;
+Silver et al. 2022; Zhang et al. 2022; Bucker et al. 2023; Cui
+et al. 2023). Two methods closely related to our work are
+PRESCA (Soni et al. 2022) and RBA (Guan, V almeekam,
+and Kambhampati 2022). PRESCA learns state-based ab-
+stract concepts to be avoided, while RBA learns tempo-
+rally extended concepts with two variants: global (eliciting
+preference weights directly from humans) and local (tuning
+weights using binary search). Our approach also leverages
+temporally extended concepts but learns preference func-
+tions from natural language feedback using active learning.
+Unlike RBA, which relies on direct preference weights from
+humans or binary search, our method uses LLM-guided ac-
+tive learning for more expressive and informative preference
+elicitation while reducing human effort.
+Some works use offline behavior datasets or demonstra-
+tions to learn various skills (Lee and Popovi ´c 2010; Wang
+et al. 2017; Zhou and Dragan 2018; Peng et al. 2018; Luo
+et al. 2020; Chebotar et al. 2021; Peng et al. 2021), which
+complement our approach. While MAPLE may also utilize
+such datasets in pre-training, the main purpose of MAPLE
+is to encode human preferences using natural language.
+Active learning Previous works have explored different
+acquisition functions for active learning, typically focus-
+ing on selecting queries that maximize certain uncertainty
+quantization metrics. These metrics include predictive en-
+tropy (Gal, Islam, and Ghahramani 2017), uncertainty vol-
+ume reduction (Sadigh et al. 2017), uncertainty weighted
+density score (Wray and Zilberstein 2016), mutual informa-
+tion maximization (Biyik et al. 2019), and maximizing the
+variation ratio (Gal, Islam, and Ghahramani 2017). Our ap-
+proach complements these methods by integrating language-
+conditioned query selection to reduce the user burden. Al-
+though any of these methods can be paired with MAPLE,
+we opt for the variation ratio because of its ease of calcula-
+tion and high effectiveness.
+LLMs and Probabilistic Reasoning Many previous and
+contemporary research has examined the integration of
+probabilistic reasoning with large language models (LLMs)
+for active querying in classification and preference learning
+tasks (Rao and Daum´e III 2018; Y u et al. 2020; Piriyakulkij,
+Kuleshov, and Ellis 2023; Grand et al. 2024; Andukuri et al.
+2024). Among these, the work of Piriyakulkij, Kuleshov,
+and Ellis (2023) is particularly relevant, as it focuses on ac-
+tively learning a binary preference function for single-step
+decision-making problems by combining LLMs and prob-
+abilistic reasoning. However, there are two key differences
+from our approach: their method does not leverage linguis-
+tic explanations for preference learning (relying solely on
+yes/no feedback) and does not utilize in-context learning for
+query selection to reduce user burden.
+27519
+
+“I prefer routes that are safe, have minimal
+turns, and small changes in elevation. I have no
+preference for drive duration.”
+Scenerio 1: A B. Explanation: “A looks safer and has
+less curves. I am indifferent about the drive duration”
+Scenerio 2: “I’m unable to rank the trajectories as they
+are very similar in terms of safety.”
+MAPLE
+BA
+Do you prefer
+route A or B?
+Prior Posterior
+Aligned
+Route
+Planner
+Figure 1: Application of MAPLE to the Natural Language V ehicle Routing Task.
+Background
+Markov decision process (MDP) A Markov Decision
+Process (MDP) M is represented by the tuple M =
+(S, A, T, S0, R, γ), where S is the set of states, A is the set
+of actions, T : S × A × S → [0, 1] is the transition func-
+tion, S0 is the initial state distribution, and γ ∈ [0, 1) is the
+discount factor. A history ht is a sequence of states up to
+time t, (s0, . . . , st)1. The reward function R : H × A →
+[−Rmax, Rmax] maps histories and actions to rewards. For
+some problems, a goal function G : H → [0, 1] is provided
+that maps histories to goal achievements. In such problems,
+the reward function is typically R : H × A → [−Rmax, 0]
+and R(ht ∪ sg, a) = 0 for G(ht ∪ sg) = 1. A policy
+π : H × A → [0, 1] is a mapping from histories to a dis-
+tribution over actions. The policyπ induces a value function
+V π : S → R, which represents the expected cumulative
+return V π(s) that the agent can achieve from state s when
+following policy π. An optimal policy π∗ maximizes the ex-
+pected cumulative return V ∗(s) from any state s, particu-
+larly from the initial state s0.
+Bayesian Preference Learning A preference function ω
+maps a trajectory τ to a real number representing how well
+the trajectory aligns with a human’s objectives. The goal
+of preference learning is to infer this function from human
+feedback, enabling it to be directly used as the reward func-
+tion in a Markov Decision Process (MDP) or to construct a
+reward function (discussed further in later sections).
+One common approach is to learn this function from a
+
+[...]
+
+Conclusion
+We introduce MAPLE, a novel framework for active pref-
+erence learning guided by large language models (LLMs).
+By combining the capabilities of LLMs with language-
+conditioned query selection mechanisms, MAPLE system-
+atically reduces uncertainty in inferred user preferences
+while simultaneously minimizing the burden on human
+feedback. Through experiments in two domains, includ-
+ing a real-world vehicle route planning task using Open-
+StreetMap data, we demonstrated the superior sample effi-
+ciency and high-quality preference inference of the frame-
+work. These results highlight the potential of integrating ac-
+tive learning with LLM-guided mechanisms in preference-
+driven decision-making systems.
+Our study reveals key areas for further exploration. Al-
+though MAPLE effectively identifies and prioritizes infor-
+mative queries, its performance can be constrained in set-
+tings where user feedback is ambiguous or noisy. In future
+work, we plan to extend MAPLE to more complex environ-
+ments and tasks, explore different types of linguistic feed-
+back, and conduct user studies to evaluate its usability and
+effectiveness. We are also interested in leveraging multi-

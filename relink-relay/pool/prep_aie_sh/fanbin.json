@@ -1,0 +1,25 @@
+{
+ "handle": "fanbin",
+ "name": "Fan Bin",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Agent Engineer Lead, Manus AI. No further background verified beyond the official programme.",
+ "focus": "AI-Native Work at Manus: One Monorepo, Open Tasks",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/bin-fan-789a0419a/",
+  "company": "https://manus.im/"
+ },
+ "verification": {
+  "linkedin": "Given by the official programme entry; the page itself is behind LinkedIn's login wall (HTTP 999), so its contents were not read.",
+  "company": "Manus is the company named in the official entry.",
+  "not_used": "A ZoomInfo 'Bin Fan' record (Manus full-stack engineer, ex-Tencent) is an aggregator entry not tied to him by any official link; not used. No other public page found that names him."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Agent Engineer Lead, Manus AI. Talk (Nov 5, 15:10, Main stage): Manus keeps all repos, team rules and agent skills in one shared workspace ('Manus mono') connected to almost every company service, so anyone (engineers, PMs, designers, ops) can open a PR; every task is visible to everyone, decoupling a task from the person who started it."
+  }
+ ]
+}

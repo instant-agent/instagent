@@ -1,0 +1,202 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据库与表关系图（2026-11-29）</title><style>
+:root{--bg:#f7f6f3;--card:#fff;--ink:#1d1c1a;--mute:#6f6a62;--line:#e4e0d8;--pii:#c2412d;--fk:#3d6fb6;--copy:#2f8f5b;--handle:#8a5cc2;--id:#b07d12;--name:#9a9a9a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.5 -apple-system,"PingFang SC","Helvetica Neue",sans-serif}
+.wrap{max-width:1680px;margin:0 auto;padding:24px 28px 60px}h1{font-size:20px;margin:0 0 4px}.sub{color:var(--mute);margin:0 0 16px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 18px;color:var(--mute)}.legend span{display:inline-flex;align-items:center;gap:6px}
+.k{display:inline-block;width:22px;height:0;border-top:2px solid}.k-fk{border-color:var(--fk)}.k-copy{border-color:var(--copy);border-top-style:dashed}.k-handle{border-color:var(--handle);border-top-style:dotted;border-top-width:3px}.k-id{border-color:var(--id)}.k-name{border-color:var(--name);border-top-style:dashed}
+.dot{width:10px;height:10px;border-radius:2px;background:var(--pii);display:inline-block}
+#board{position:relative}#wires{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.cols{display:grid;grid-template-columns:1fr 1.25fr 1fr 1fr;gap:56px;align-items:start}.row2{display:grid;grid-template-columns:repeat(4,1fr);gap:56px;margin-top:48px;align-items:start}
+.db{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 10px 8px;position:relative;z-index:1}.db.pii{border-color:#efc9c1}
+.db header{display:flex;flex-direction:column;gap:1px;padding:2px 4px 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.db header b{font-size:14px}.db header code{font-size:11.5px;color:var(--mute)}.db header small{color:var(--mute)}
+h4{margin:10px 4px 3px;font-size:11px;letter-spacing:.04em;color:var(--mute);font-weight:600}
+.row{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:3px 6px;border-radius:6px;cursor:default}.row:hover,.row.on{background:#f1eee8}
+.tn{font-family:ui-monospace,Menlo,monospace;font-size:12px}.n{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px}.tnote{flex-basis:100%;color:var(--mute);font-size:11.5px}
+.piirow .tn::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:var(--pii);margin-right:6px;vertical-align:1px}.copyrow .tn{color:var(--copy)}
+path.w{fill:none;stroke-width:1.4;opacity:.55}path.w.fk{stroke:var(--fk)}path.w.copy{stroke:var(--copy);stroke-dasharray:6 4}path.w.handle{stroke:var(--handle);stroke-dasharray:2 3;stroke-width:2}path.w.id{stroke:var(--id)}path.w.name{stroke:var(--name);stroke-dasharray:5 4}
+#board.focus path.w{opacity:.08}#board.focus path.w.hot{opacity:1;stroke-width:2.2}
+.panel{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;margin-top:44px}.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.box h3{margin:0 0 8px;font-size:14px}
+table{border-collapse:collapse;width:100%}td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:top}tr.hot td{background:#fbf3df}td:first-child{width:30px}
+.other td:first-child{width:auto;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}.other td:nth-child(2){width:70px;color:var(--mute);white-space:nowrap}
+ul{margin:0;padding-left:18px}li{margin:3px 0}
+</style></head><body><div class="wrap">
+<h1>数据库与表关系图</h1>
+<p class="sub">2026-11-29 只读核对：账号内 15 个 D1 库。行数为当天计数；Relay 持久对象（PersonAgent）按 bot 各一个，不计行数。鼠标停在某张表上，只显示它的关系。</p>
+<div class="legend"><span><i class="k k-fk"></i>键关联（外键式）</span><span><i class="k k-copy"></i>复制或生成</span><span><i class="k k-handle"></i>通过 bot handle</span><span><i class="k k-id"></i>同一编号跨库</span><span><i class="k k-name"></i>按姓名，不可靠</span><span><i class="dot"></i>含邮箱或电话</span></div>
+<div id="board"><svg id="wires"></svg>
+<div class="cols"><section class="db pii" id="db-R"><header><b>search 库</b><code>neurip-search-rd</code><small>search.neu.rip 的 R&amp;D 库；衣鹏机器上的 build_*.py 写入</small></header>
+<h4>招聘门户与 CV</h4>
+<div class="row piirow" id="t-R-jobseeker" data-t="R:jobseeker"><span class="tn">jobseeker</span><span class="n">7,114</span><span class="tnote">id = 邮箱 SHA-1 前 12 位</span></div>
+<div class="row" id="t-R-cv" data-t="R:cv"><span class="tn">cv</span><span class="n">4,681</span></div>
+<div class="row piirow" id="t-R-cv_phone" data-t="R:cv_phone"><span class="tn">cv_phone</span><span class="n">2,352</span><span class="tnote">CV 中的电话</span></div>
+<div class="row piirow" id="t-R-contact" data-t="R:contact"><span class="tn">contact</span><span class="n">14,167</span><span class="tnote">按姓名存的邮箱</span></div>
+<div class="row" id="t-R-js_paper" data-t="R:js_paper"><span class="tn">js_paper</span><span class="n">3,497</span></div>
+<h4>周边活动与社交</h4>
+<div class="row" id="t-R-side_event" data-t="R:side_event"><span class="tn">side_event</span><span class="n">121</span></div>
+<div class="row" id="t-R-side_event_person" data-t="R:side_event_person"><span class="tn">side_event_person</span><span class="n">577</span></div>
+<div class="row" id="t-R-event_person_link" data-t="R:event_person_link"><span class="tn">event_person_link</span><span class="n">37</span></div>
+<div class="row" id="t-R-social" data-t="R:social"><span class="tn">social</span><span class="n">2,215</span></div>
+<h4>公开库每日副本</h4>
+<div class="row copyrow" id="t-R-person___paper___authorship___session___session_item___link___org" data-t="R:person · paper · authorship · session · session_item · link · org"><span class="tn">person · paper · authorship · session · session_item · link · org</span><span class="tnote">从公开库每天复制</span></div>
+<h4>运营记录</h4>
+<div class="row" id="t-R-viewer___usage___seen___ask_log" data-t="R:viewer · usage · seen · ask_log"><span class="tn">viewer · usage · seen · ask_log</span><span class="tnote">search 自己的访问与配额</span></div>
+</section><section class="db" id="db-P"><header><b>公开库</b><code>instagent-neurips-public-context</code><small>Relay、neu.rip、search 只读；不含邮箱和电话</small></header>
+<h4>官方日程</h4>
+<div class="row" id="t-P-session" data-t="P:session"><span class="tn">session</span><span class="n">291</span></div>
+<div class="row" id="t-P-session_item" data-t="P:session_item"><span class="tn">session_item</span><span class="n">9,791</span></div>
+<div class="row" id="t-P-sponsor" data-t="P:sponsor"><span class="tn">sponsor</span><span class="n">230</span></div>
+<div class="row" id="t-P-source" data-t="P:source"><span class="tn">source</span><span class="n">9</span></div>
+<h4>论文与作者</h4>
+<div class="row" id="t-P-paper" data-t="P:paper"><span class="tn">paper</span><span class="n">9,274</span></div>
+<div class="row" id="t-P-authorship" data-t="P:authorship"><span class="tn">authorship</span><span class="n">50,694</span></div>
+<div class="row" id="t-P-person" data-t="P:person"><span class="tn">person</span><span class="n">37,210</span></div>
+<div class="row" id="t-P-person_graph" data-t="P:person_graph"><span class="tn">person_graph</span><span class="n">37,210</span></div>
+<div class="row" id="t-P-edge" data-t="P:edge"><span class="tn">edge</span><span class="n">514,049</span><span class="tnote">合著 / 报告 / 组织</span></div>
+<div class="row" id="t-P-possible_same" data-t="P:possible_same"><span class="tn">possible_same</span><span class="n">66</span></div>
+<div class="row" id="t-P-org" data-t="P:org"><span class="tn">org</span><span class="n">1,261</span></div>
+<div class="row" id="t-P-org_alias" data-t="P:org_alias"><span class="tn">org_alias</span><span class="n">2,702</span></div>
+<div class="row" id="t-P-link" data-t="P:link"><span class="tn">link</span><span class="n">774</span></div>
+<h4>卡片</h4>
+<div class="row" id="t-P-person_draft" data-t="P:person_draft"><span class="tn">person_draft</span><span class="n">604</span><span class="tnote">src → bot handle</span></div>
+<h4>采集进度（qi_enrich）</h4>
+<div class="row" id="t-P-progress_author" data-t="P:progress_author"><span class="tn">progress_author</span><span class="n">37,218</span></div>
+<div class="row" id="t-P-progress_cv" data-t="P:progress_cv"><span class="tn">progress_cv</span><span class="n">4,671</span></div>
+<div class="row" id="t-P-or_profile" data-t="P:or_profile"><span class="tn">or_profile</span><span class="n">36,525</span></div>
+<div class="row" id="t-P-or_homepage" data-t="P:or_homepage"><span class="tn">or_homepage</span><span class="n">23,018</span></div>
+<div class="row" id="t-P-pdf_paper" data-t="P:pdf_paper"><span class="tn">pdf_paper</span><span class="n">9,211</span></div>
+<h4>维度图（来源脚本不在仓库）</h4>
+<div class="row" id="t-P-dim_node" data-t="P:dim_node"><span class="tn">dim_node</span><span class="n">39,170</span></div>
+<div class="row" id="t-P-dim_edge" data-t="P:dim_edge"><span class="tn">dim_edge</span><span class="n">181,721</span></div>
+<h4>参会人与活动</h4>
+<div class="row" id="t-P-attendee" data-t="P:attendee"><span class="tn">attendee</span><span class="n">7,116</span><span class="tnote">无邮箱；src = job-portal / attendee-list</span></div>
+<div class="row" id="t-P-side_event" data-t="P:side_event"><span class="tn">side_event</span><span class="n">121</span></div>
+<div class="row" id="t-P-side_event_person" data-t="P:side_event_person"><span class="tn">side_event_person</span><span class="n">577</span></div>
+<div class="row" id="t-P-event_person_link" data-t="P:event_person_link"><span class="tn">event_person_link</span><span class="n">27</span></div>
+<div class="row" id="t-P-social" data-t="P:social"><span class="tn">social</span><span class="n">2,215</span></div>
+<h4>全文索引</h4>
+<div class="row" id="t-P-paper_fts___item_fts" data-t="P:paper_fts · item_fts"><span class="tn">paper_fts · item_fts</span></div>
+</section><section class="db pii" id="db-V"><header><b>私有库</b><code>instagent-neurips-private-rnd</code><small>只绑定 instagent-neurips-contacts；含邮箱、电话</small></header>
+<h4>受邀人</h4>
+<div class="row piirow" id="t-V-invitee" data-t="V:invitee"><span class="tn">invitee</span><span class="n">20,858</span><span class="tnote">p&lt;作者&gt; / a&lt;门户&gt; / h&lt;handle&gt;</span></div>
+<div class="row piirow" id="t-V-contact_candidate" data-t="V:contact_candidate"><span class="tn">contact_candidate</span><span class="n">30,435</span><span class="tnote">一行一个值</span></div>
+<div class="row" id="t-V-contact_decision" data-t="V:contact_decision"><span class="tn">contact_decision</span><span class="n">1</span><span class="tnote">本人的确认</span></div>
+<div class="row" id="t-V-contact_access" data-t="V:contact_access"><span class="tn">contact_access</span><span class="n">2</span><span class="tnote">只记操作</span></div>
+<h4>作者联系方式（qi_enrich）</h4>
+<div class="row piirow" id="t-V-author_contact" data-t="V:author_contact"><span class="tn">author_contact</span><span class="n">37,218</span><span class="tnote">受邀人生成的来源</span></div>
+</section><section class="db pii" id="db-A"><header><b>每个 bot 的存储</b><code>PersonAgent（Relay 持久对象）</code><small>按 handle 一个；SQLite + KV</small></header>
+<h4>资料</h4>
+<div class="row" id="t-A-chunks___srctext___figs" data-t="A:chunks · srctext · figs"><span class="tn">chunks · srctext · figs</span><span class="tnote">检索片段、原文、图库</span></div>
+<div class="row" id="t-A-kv__catalog___digest___persona___contacts_v1" data-t="A:kv: catalog · digest · persona · contacts:v1"><span class="tn">kv: catalog · digest · persona · contacts:v1</span></div>
+<h4>授权（PR #196）</h4>
+<div class="row" id="t-A-share" data-t="A:share"><span class="tn">share</span></div>
+<div class="row" id="t-A-share_ok" data-t="A:share_ok"><span class="tn">share_ok</span></div>
+<div class="row" id="t-A-share_req" data-t="A:share_req"><span class="tn">share_req</span></div>
+<h4>联系方式</h4>
+<div class="row piirow" id="t-A-contact_seed" data-t="A:contact_seed"><span class="tn">contact_seed</span><span class="tnote">邀请带来的联系方式</span></div>
+</section></div>
+<div class="row2"><section class="db" id="db-I"><header><b>人物索引（staging）</b><code>people-index-staging</code><small>生产库 people-index 同结构，目前为空</small></header>
+<div class="row" id="t-I-people_items" data-t="I:people_items"><span class="tn">people_items</span><span class="n">29,517</span></div>
+<div class="row" id="t-I-people_status" data-t="I:people_status"><span class="tn">people_status</span><span class="n">1,517</span></div>
+<div class="row" id="t-I-people_withdrawals" data-t="I:people_withdrawals"><span class="tn">people_withdrawals</span><span class="n">1,384</span></div>
+<div class="row" id="t-I-people_membership_revisions" data-t="I:people_membership_revisions"><span class="tn">people_membership_revisions</span><span class="n">17</span></div>
+<div class="row" id="t-I-people_pending___people_vector__" data-t="I:people_pending · people_vector_*"><span class="tn">people_pending · people_vector_*</span><span class="n">0</span></div>
+<div class="row" id="t-I-people_dir_fts___people_items_fts" data-t="I:people_dir_fts · people_items_fts"><span class="tn">people_dir_fts · people_items_fts</span></div>
+</section><section class="db" id="db-O"><header><b>邀请打开记录</b><code>neurips-invite-opens</code><small>neu.rip 写入</small></header>
+<div class="row" id="t-O-invite_opens" data-t="O:invite_opens"><span class="tn">invite_opens</span><span class="n">76</span><span class="tnote">tok = 邀请链接的摘要</span></div>
+</section><section class="db pii" id="db-M"><header><b>邀请邮件</b><code>neurip-mail</code><small>neurip-mail Worker</small></header>
+<div class="row piirow" id="t-M-invitee" data-t="M:invitee"><span class="tn">invitee</span><span class="n">8</span><span class="tnote">handle、邮箱</span></div>
+<div class="row piirow" id="t-M-send" data-t="M:send"><span class="tn">send</span><span class="n">9</span></div>
+<div class="row" id="t-M-event" data-t="M:event"><span class="tn">event</span><span class="n">17</span></div>
+<div class="row piirow" id="t-M-suppress" data-t="M:suppress"><span class="tn">suppress</span><span class="n">0</span></div>
+</section><section class="db" id="db-B"><header><b>模型网关日志</b><code>bio-logs</code><small>bio-proxy；与其他库无关联</small></header>
+<div class="row" id="t-B-usage_log" data-t="B:usage_log"><span class="tn">usage_log</span><span class="n">163,076</span></div>
+<div class="row" id="t-B-ama_logs" data-t="B:ama_logs"><span class="tn">ama_logs</span><span class="n">1,619</span></div>
+<div class="row" id="t-B-spend_or___spend_cap___spend_alert" data-t="B:spend_or · spend_cap · spend_alert"><span class="tn">spend_or · spend_cap · spend_alert</span><span class="n">290</span></div>
+<div class="row" id="t-B-zhdata___usage_log_bak_1109" data-t="B:zhdata · usage_log_bak_1109"><span class="tn">zhdata · usage_log_bak_1109</span><span class="n">1,467</span></div>
+</section></div>
+</div>
+<div class="panel"><div class="box"><h3>全部关系（51 条）</h3><table id="rels"><tr data-a="t-R-cv" data-b="t-R-jobseeker"><td><span class="k k-fk"></span></td><td>cv.jobseeker_id → jobseeker.id</td></tr>
+<tr data-a="t-R-cv_phone" data-b="t-R-cv"><td><span class="k k-fk"></span></td><td>cv_phone.cv_id → cv.cv_id</td></tr>
+<tr data-a="t-R-jobseeker" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>jobseeker.author_id → person.id</td></tr>
+<tr data-a="t-R-cv" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>cv.author_id → person.id</td></tr>
+<tr data-a="t-R-js_paper" data-b="t-P-paper"><td><span class="k k-fk"></span></td><td>js_paper.paper_id → paper.id（及 author_id → person.id）</td></tr>
+<tr data-a="t-R-event_person_link" data-b="t-R-side_event"><td><span class="k k-fk"></span></td><td>slug → side_event.slug（jobseeker_id → jobseeker.id）</td></tr>
+<tr data-a="t-R-side_event_person" data-b="t-R-side_event"><td><span class="k k-fk"></span></td><td>slug → side_event.slug</td></tr>
+<tr data-a="t-R-contact" data-b="t-P-person"><td><span class="k k-name"></span></td><td>contact.name_key ≈ person.name（按姓名，同名会合并）</td></tr>
+<tr data-a="t-P-person" data-b="t-R-person___paper___authorship___session___session_item___link___org"><td><span class="k k-copy"></span></td><td>公开库表每天复制到 search 库</td></tr>
+<tr data-a="t-R-side_event" data-b="t-P-side_event"><td><span class="k k-copy"></span></td><td>pubctx_from_search.mjs 整表复制</td></tr>
+<tr data-a="t-R-social" data-b="t-P-social"><td><span class="k k-copy"></span></td><td>pubctx_from_search.mjs 整表复制</td></tr>
+<tr data-a="t-R-jobseeker" data-b="t-P-attendee"><td><span class="k k-copy"></span></td><td>pubctx_attendee_public.mjs 生成（去掉邮箱）；attendee.id = att:&lt;jobseeker.id&gt;</td></tr>
+<tr data-a="t-P-authorship" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>authorship.person_id → person.id</td></tr>
+<tr data-a="t-P-authorship" data-b="t-P-paper"><td><span class="k k-fk"></span></td><td>authorship.paper_id → paper.id</td></tr>
+<tr data-a="t-P-session_item" data-b="t-P-session"><td><span class="k k-fk"></span></td><td>session_item.session_id → session.id</td></tr>
+<tr data-a="t-P-edge" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>edge.src / dst → person.id（dst 也可是 session.id）</td></tr>
+<tr data-a="t-P-person_graph" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>person_graph.person_id → person.id</td></tr>
+<tr data-a="t-P-possible_same" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>possible_same.a / b → person.id</td></tr>
+<tr data-a="t-P-person" data-b="t-P-org"><td><span class="k k-fk"></span></td><td>person.ror_id → org.ror_id</td></tr>
+<tr data-a="t-P-org_alias" data-b="t-P-org"><td><span class="k k-fk"></span></td><td>org_alias.ror_id → org.ror_id（raw = 机构原文）</td></tr>
+<tr data-a="t-P-link" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>link.person_id → person.id</td></tr>
+<tr data-a="t-P-social" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>social.person_id → person.id</td></tr>
+<tr data-a="t-P-person_draft" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>person_draft.person_id → person.id 或 attendee.id</td></tr>
+<tr data-a="t-P-progress_author" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>progress_author.author_id → person.id</td></tr>
+<tr data-a="t-P-progress_author" data-b="t-P-or_profile"><td><span class="k k-fk"></span></td><td>progress_author.openreview_profile → or_profile.id</td></tr>
+<tr data-a="t-P-or_homepage" data-b="t-P-or_profile"><td><span class="k k-fk"></span></td><td>or_homepage.id → or_profile.id</td></tr>
+<tr data-a="t-P-progress_cv" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>progress_cv.author_id → person.id</td></tr>
+<tr data-a="t-P-progress_cv" data-b="t-R-cv"><td><span class="k k-id"></span></td><td>progress_cv.cv_file_id = cv.cv_id</td></tr>
+<tr data-a="t-P-pdf_paper" data-b="t-P-paper"><td><span class="k k-fk"></span></td><td>pdf_paper.paper_id → paper.id</td></tr>
+<tr data-a="t-P-dim_edge" data-b="t-P-dim_node"><td><span class="k k-fk"></span></td><td>dim_edge.src / dst → dim_node.id</td></tr>
+<tr data-a="t-P-dim_node" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>dim_node.id → person.id（cv 类为 h:&lt;handle&gt;）</td></tr>
+<tr data-a="t-P-attendee" data-b="t-P-org"><td><span class="k k-fk"></span></td><td>attendee.ror_id → org.ror_id</td></tr>
+<tr data-a="t-P-side_event_person" data-b="t-P-side_event"><td><span class="k k-fk"></span></td><td>slug → side_event.slug</td></tr>
+<tr data-a="t-P-event_person_link" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>event_person_link.author_id → person.id（slug → side_event）</td></tr>
+<tr data-a="t-V-invitee" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>invitee.author_ids → person.id（p&lt;author_id&gt;）</td></tr>
+<tr data-a="t-V-invitee" data-b="t-R-jobseeker"><td><span class="k k-fk"></span></td><td>invitee.jobseeker_id → jobseeker.id（a&lt;jobseeker_id&gt;）</td></tr>
+<tr data-a="t-V-contact_candidate" data-b="t-V-invitee"><td><span class="k k-fk"></span></td><td>contact_candidate.invitee_id → invitee.invitee_id</td></tr>
+<tr data-a="t-V-contact_decision" data-b="t-V-invitee"><td><span class="k k-fk"></span></td><td>contact_decision.invitee_id → invitee.invitee_id</td></tr>
+<tr data-a="t-V-contact_access" data-b="t-V-invitee"><td><span class="k k-fk"></span></td><td>contact_access.invitee_id → invitee.invitee_id</td></tr>
+<tr data-a="t-V-author_contact" data-b="t-P-person"><td><span class="k k-fk"></span></td><td>author_contact.author_id → person.id</td></tr>
+<tr data-a="t-V-author_contact" data-b="t-V-invitee"><td><span class="k k-copy"></span></td><td>invitee_build.mjs 由它（本地 CSV）生成受邀人</td></tr>
+<tr data-a="t-R-jobseeker" data-b="t-V-invitee"><td><span class="k k-copy"></span></td><td>invitee_build.mjs 由门户名单生成受邀人</td></tr>
+<tr data-a="t-V-invitee" data-b="t-A-contact_seed"><td><span class="k k-handle"></span></td><td>接受邀请时：contact_candidate → contact_seed（key 相同）</td></tr>
+<tr data-a="t-V-contact_candidate" data-b="t-A-contact_seed"><td><span class="k k-id"></span></td><td>contact_candidate.key = contact_seed.key</td></tr>
+<tr data-a="t-A-share" data-b="t-A-contact_seed"><td><span class="k k-fk"></span></td><td>share / share_ok / share_req.key = contact_seed.key 或资料地址</td></tr>
+<tr data-a="t-P-person_draft" data-b="t-A-chunks___srctext___figs"><td><span class="k k-handle"></span></td><td>person_draft.src = agents/&lt;handle&gt;.json · cv:&lt;handle&gt; · relay:&lt;handle&gt;</td></tr>
+<tr data-a="t-P-progress_cv" data-b="t-A-chunks___srctext___figs"><td><span class="k k-handle"></span></td><td>progress_cv.prebuilt_handle → 预建 bot</td></tr>
+<tr data-a="t-I-people_items" data-b="t-A-chunks___srctext___figs"><td><span class="k k-handle"></span></td><td>people_*.handle = bot handle（由 bot 资料抽取）</td></tr>
+<tr data-a="t-O-invite_opens" data-b="t-A-chunks___srctext___figs"><td><span class="k k-handle"></span></td><td>invite_opens.handle = bot handle</td></tr>
+<tr data-a="t-M-invitee" data-b="t-V-invitee"><td><span class="k k-handle"></span></td><td>neurip-mail.invitee.handle = 私有库 h&lt;handle&gt;</td></tr>
+<tr data-a="t-M-send" data-b="t-M-invitee"><td><span class="k k-fk"></span></td><td>send.handle → invitee.handle；event.send_id → send.id</td></tr></table></div>
+<div><div class="box"><h3>Worker 与库的绑定</h3><ul><li><b>relink-relay / relink-relay-staging</b>：P（PC_NEURIPS，只读）· people-index / people-index-staging（PEOPLE_DB）· PersonAgent（PERSON）</li><li><b>instagent-neurips-agent（neu.rip）</b>：P（PC）· neurips-invite-opens（OPENS）· 经 CONTACTS 调联系方式服务</li><li><b>instagent-neurips-contacts</b>：私有库（PRIV），只开放 RPC</li><li><b>neurip-search（search.neu.rip）</b>：P（PUB）· search 库（RD）</li><li><b>neurip-mail</b>：neurip-mail（DB）</li><li><b>bio-proxy</b>：bio-logs（DB）</li><li><b>离线脚本</b>：pubctx_build.py / pubctx_attendee_public.mjs / pubctx_from_search.mjs → 公开库；qi_enrich.py → 公开库、私有库；invitee_build.mjs → 私有库；neurip-search/build_*.py（衣鹏）→ search 库</li></ul></div>
+<div class="box" style="margin-top:20px"><h3>其他项目的库（本仓库没有任何代码引用）</h3><table class="other"><tr><td>tabbit-transcripts</td><td>1.35 GB</td><td>accounts 20,135 · identities 44,907 · items · item_chunks · transcripts · blocks · signups 等 16 张表</td></tr><tr><td>tabbit-transcripts-staging</td><td>32 MB</td><td>accounts · identities · items 404 · item_chunks 7,912 · transcripts 等 7 张表</td></tr><tr><td>tabbit-mailer</td><td>20 MB</td><td>recipient 4,051 · outbox 6,046 · email_event 14,751 · click · suppression · state</td></tr><tr><td>cambly-diagnosis</td><td>19 MB</td><td>findings 9,563</td></tr><tr><td>bot-factory-db</td><td>0.2 MB</td><td>creators · bots · conversations · messages · files · pricing_tiers · subscriptions</td></tr><tr><td>open-connector</td><td>0.2 MB</td><td>connections · connection_requests · runs · oauth_* · runtime_* 等 11 张表</td></tr><tr><td>instagent-aiesh-public-context</td><td>0.1 MB</td><td>与公开库同结构的 AIE 上海版本（person · paper · authorship · org …），全部为空</td></tr></table></div>
+<div class="box" style="margin-top:20px"><h3>说明</h3><ul>
+<li>邮箱、电话只出现在红点标记的表里：search 库、私有库、neurip-mail，以及每个 bot 自己的 contact_seed。公开库没有。</li>
+<li>11-29 已删除：公开库 event、私有库 attendee 与 contact_email（备份在本机 ~/intercontext-backups/neurips-retire-1129/）。</li>
+<li>dim_node / dim_edge 的生成脚本不在仓库里；people-index（生产）目前为空，数据在 staging。</li>
+<li>详细的写入方、读取方见仓库 docs/NEURIPS-D1.md。</li></ul></div></div></div>
+</div><script>
+const RELS = [{"a": "t-R-cv", "b": "t-R-jobseeker", "label": "cv.jobseeker_id → jobseeker.id", "kind": "fk"}, {"a": "t-R-cv_phone", "b": "t-R-cv", "label": "cv_phone.cv_id → cv.cv_id", "kind": "fk"}, {"a": "t-R-jobseeker", "b": "t-P-person", "label": "jobseeker.author_id → person.id", "kind": "fk"}, {"a": "t-R-cv", "b": "t-P-person", "label": "cv.author_id → person.id", "kind": "fk"}, {"a": "t-R-js_paper", "b": "t-P-paper", "label": "js_paper.paper_id → paper.id（及 author_id → person.id）", "kind": "fk"}, {"a": "t-R-event_person_link", "b": "t-R-side_event", "label": "slug → side_event.slug（jobseeker_id → jobseeker.id）", "kind": "fk"}, {"a": "t-R-side_event_person", "b": "t-R-side_event", "label": "slug → side_event.slug", "kind": "fk"}, {"a": "t-R-contact", "b": "t-P-person", "label": "contact.name_key ≈ person.name（按姓名，同名会合并）", "kind": "name"}, {"a": "t-P-person", "b": "t-R-person___paper___authorship___session___session_item___link___org", "label": "公开库表每天复制到 search 库", "kind": "copy"}, {"a": "t-R-side_event", "b": "t-P-side_event", "label": "pubctx_from_search.mjs 整表复制", "kind": "copy"}, {"a": "t-R-social", "b": "t-P-social", "label": "pubctx_from_search.mjs 整表复制", "kind": "copy"}, {"a": "t-R-jobseeker", "b": "t-P-attendee", "label": "pubctx_attendee_public.mjs 生成（去掉邮箱）；attendee.id = att:&lt;jobseeker.id&gt;", "kind": "copy"}, {"a": "t-P-authorship", "b": "t-P-person", "label": "authorship.person_id → person.id", "kind": "fk"}, {"a": "t-P-authorship", "b": "t-P-paper", "label": "authorship.paper_id → paper.id", "kind": "fk"}, {"a": "t-P-session_item", "b": "t-P-session", "label": "session_item.session_id → session.id", "kind": "fk"}, {"a": "t-P-edge", "b": "t-P-person", "label": "edge.src / dst → person.id（dst 也可是 session.id）", "kind": "fk"}, {"a": "t-P-person_graph", "b": "t-P-person", "label": "person_graph.person_id → person.id", "kind": "fk"}, {"a": "t-P-possible_same", "b": "t-P-person", "label": "possible_same.a / b → person.id", "kind": "fk"}, {"a": "t-P-person", "b": "t-P-org", "label": "person.ror_id → org.ror_id", "kind": "fk"}, {"a": "t-P-org_alias", "b": "t-P-org", "label": "org_alias.ror_id → org.ror_id（raw = 机构原文）", "kind": "fk"}, {"a": "t-P-link", "b": "t-P-person", "label": "link.person_id → person.id", "kind": "fk"}, {"a": "t-P-social", "b": "t-P-person", "label": "social.person_id → person.id", "kind": "fk"}, {"a": "t-P-person_draft", "b": "t-P-person", "label": "person_draft.person_id → person.id 或 attendee.id", "kind": "fk"}, {"a": "t-P-progress_author", "b": "t-P-person", "label": "progress_author.author_id → person.id", "kind": "fk"}, {"a": "t-P-progress_author", "b": "t-P-or_profile", "label": "progress_author.openreview_profile → or_profile.id", "kind": "fk"}, {"a": "t-P-or_homepage", "b": "t-P-or_profile", "label": "or_homepage.id → or_profile.id", "kind": "fk"}, {"a": "t-P-progress_cv", "b": "t-P-person", "label": "progress_cv.author_id → person.id", "kind": "fk"}, {"a": "t-P-progress_cv", "b": "t-R-cv", "label": "progress_cv.cv_file_id = cv.cv_id", "kind": "id"}, {"a": "t-P-pdf_paper", "b": "t-P-paper", "label": "pdf_paper.paper_id → paper.id", "kind": "fk"}, {"a": "t-P-dim_edge", "b": "t-P-dim_node", "label": "dim_edge.src / dst → dim_node.id", "kind": "fk"}, {"a": "t-P-dim_node", "b": "t-P-person", "label": "dim_node.id → person.id（cv 类为 h:&lt;handle&gt;）", "kind": "fk"}, {"a": "t-P-attendee", "b": "t-P-org", "label": "attendee.ror_id → org.ror_id", "kind": "fk"}, {"a": "t-P-side_event_person", "b": "t-P-side_event", "label": "slug → side_event.slug", "kind": "fk"}, {"a": "t-P-event_person_link", "b": "t-P-person", "label": "event_person_link.author_id → person.id（slug → side_event）", "kind": "fk"}, {"a": "t-V-invitee", "b": "t-P-person", "label": "invitee.author_ids → person.id（p&lt;author_id&gt;）", "kind": "fk"}, {"a": "t-V-invitee", "b": "t-R-jobseeker", "label": "invitee.jobseeker_id → jobseeker.id（a&lt;jobseeker_id&gt;）", "kind": "fk"}, {"a": "t-V-contact_candidate", "b": "t-V-invitee", "label": "contact_candidate.invitee_id → invitee.invitee_id", "kind": "fk"}, {"a": "t-V-contact_decision", "b": "t-V-invitee", "label": "contact_decision.invitee_id → invitee.invitee_id", "kind": "fk"}, {"a": "t-V-contact_access", "b": "t-V-invitee", "label": "contact_access.invitee_id → invitee.invitee_id", "kind": "fk"}, {"a": "t-V-author_contact", "b": "t-P-person", "label": "author_contact.author_id → person.id", "kind": "fk"}, {"a": "t-V-author_contact", "b": "t-V-invitee", "label": "invitee_build.mjs 由它（本地 CSV）生成受邀人", "kind": "copy"}, {"a": "t-R-jobseeker", "b": "t-V-invitee", "label": "invitee_build.mjs 由门户名单生成受邀人", "kind": "copy"}, {"a": "t-V-invitee", "b": "t-A-contact_seed", "label": "接受邀请时：contact_candidate → contact_seed（key 相同）", "kind": "handle"}, {"a": "t-V-contact_candidate", "b": "t-A-contact_seed", "label": "contact_candidate.key = contact_seed.key", "kind": "id"}, {"a": "t-A-share", "b": "t-A-contact_seed", "label": "share / share_ok / share_req.key = contact_seed.key 或资料地址", "kind": "fk"}, {"a": "t-P-person_draft", "b": "t-A-chunks___srctext___figs", "label": "person_draft.src = agents/&lt;handle&gt;.json · cv:&lt;handle&gt; · relay:&lt;handle&gt;", "kind": "handle"}, {"a": "t-P-progress_cv", "b": "t-A-chunks___srctext___figs", "label": "progress_cv.prebuilt_handle → 预建 bot", "kind": "handle"}, {"a": "t-I-people_items", "b": "t-A-chunks___srctext___figs", "label": "people_*.handle = bot handle（由 bot 资料抽取）", "kind": "handle"}, {"a": "t-O-invite_opens", "b": "t-A-chunks___srctext___figs", "label": "invite_opens.handle = bot handle", "kind": "handle"}, {"a": "t-M-invitee", "b": "t-V-invitee", "label": "neurip-mail.invitee.handle = 私有库 h&lt;handle&gt;", "kind": "handle"}, {"a": "t-M-send", "b": "t-M-invitee", "label": "send.handle → invitee.handle；event.send_id → send.id", "kind": "fk"}];
+const board = document.getElementById('board'), svg = document.getElementById('wires');
+function draw(){
+  const b = board.getBoundingClientRect(); svg.setAttribute('width', b.width); svg.setAttribute('height', b.height);
+  svg.innerHTML = '';
+  RELS.forEach((r, i) => {
+    const A = document.getElementById(r.a), B = document.getElementById(r.b); if (!A || !B) return;
+    const a = A.getBoundingClientRect(), c = B.getBoundingClientRect();
+    const ay = a.top + a.height / 2 - b.top, cy = c.top + c.height / 2 - b.top;
+    let ax, cx, bend;
+    if (A.closest('.db') === B.closest('.db')) { ax = a.right - b.left - 4; cx = c.right - b.left - 4; bend = 28 + (i % 5) * 7; var d = `M${ax},${ay} C${ax + bend},${ay} ${cx + bend},${cy} ${cx},${cy}`; }
+    else { const lr = a.left < c.left; ax = (lr ? a.right : a.left) - b.left; cx = (lr ? c.left : c.right) - b.left; const m = (ax + cx) / 2; var d = `M${ax},${ay} C${m},${ay} ${m},${cy} ${cx},${cy}`; }
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); p.setAttribute('class', 'w ' + r.kind); p.dataset.a = r.a; p.dataset.b = r.b; svg.appendChild(p);
+  });
+}
+function focus(id){
+  board.classList.toggle('focus', !!id);
+  svg.querySelectorAll('path').forEach((p) => p.classList.toggle('hot', !!id && (p.dataset.a === id || p.dataset.b === id)));
+  document.querySelectorAll('#rels tr').forEach((tr) => tr.classList.toggle('hot', !!id && (tr.dataset.a === id || tr.dataset.b === id)));
+  document.querySelectorAll('.row').forEach((r) => r.classList.toggle('on', r.id === id));
+}
+document.querySelectorAll('.row').forEach((r) => { r.addEventListener('mouseenter', () => focus(r.id)); r.addEventListener('mouseleave', () => focus('')); });
+document.querySelectorAll('#rels tr').forEach((tr) => { tr.addEventListener('mouseenter', () => { focus(tr.dataset.a); svg.querySelectorAll('path').forEach((p) => p.classList.toggle('hot', p.dataset.a === tr.dataset.a && p.dataset.b === tr.dataset.b)); }); tr.addEventListener('mouseleave', () => focus('')); });
+addEventListener('resize', draw); addEventListener('load', draw); draw();
+</script></body></html>

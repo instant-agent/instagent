@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>and.bot</title>
+<meta name="description" content="and.bot：活动里每个人的 bot 都在这里，想找谁、想问什么，直接说。">
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1e25" media="(prefers-color-scheme: dark)">
+<!-- 加到主屏幕后像 app 一样全屏打开（没有地址栏）；地址里的 ?c= 一起保留 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="and.bot">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<style>
+/* Native counterparts of Beautiful UI Chat, Streaming Text, Prompt Bar and
+   Tool Chips. Keep real chat state and request/stream handlers below intact. */
+:root{
+  --bg:#f5f6f8;--card:#fff;--inset:#f8f9fb;--ink:#252933;--muted:#626b7b;
+  --hair:#e2e6ec;--line-strong:#cdd3dc;--accent:#2767d9;--accent-hover:#1e54b5;
+  --accent-bg:#edf3ff;--ok:#21804b;--ok-bg:#edf8f1;--bad:#be3543;
+  --shadow:0 1px 2px #19243b05,0 3px 8px #19243b04;
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif;
+  --phone-bg:var(--bg);--bubble-out:var(--accent);--dot:var(--muted);--placeholder:var(--muted);
+  color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1b1e25;--card:#232730;--inset:#1f232b;--ink:#edf0f6;--muted:#a6afc0;
+  --hair:#353c48;--line-strong:#4c5769;--accent:#86b0ff;--accent-hover:#a6c5ff;
+  --accent-bg:#293b59;--ok:#82d5a2;--ok-bg:#243e32;--bad:#ff9ca7;
+  --shadow:0 1px 2px #0003,0 3px 8px #0002;color-scheme:dark;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--font-ui);-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+html.lb-open,html.lb-open body{overflow:hidden}
+a,button,input{-webkit-tap-highlight-color:transparent}
+a{color:var(--accent);text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.app{position:relative;max-width:1200px;margin:0 auto;min-height:100lvh;background:var(--bg);font-size:14px;line-height:1.7}
+.status,.island,.home,.device,.nav>.back,.nav>.video{display:none}
+.top{position:fixed;left:0;right:0;top:var(--vt,0px);max-width:1200px;margin:auto;z-index:3;padding:calc(env(safe-area-inset-top,0px) + 20px) 28px 16px;background:var(--bg);border-bottom:1px solid var(--hair)}
+.nav{min-height:44px;display:flex;align-items:center;gap:20px}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.avatar{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--hair);border-radius:10px;background:var(--card);font-size:27px;line-height:1}
+.name{margin:0;display:flex;align-items:center;gap:6px;font-size:19px;font-weight:600;letter-spacing:-.025em;white-space:nowrap}
+.name svg{display:none}
+.chat-links{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.chat-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--hair);border-radius:8px;background:var(--card);color:var(--ink);font-size:12px;text-decoration:none;box-shadow:var(--shadow)}
+.log{min-height:calc(100lvh + 1px);overflow-x:clip;padding:calc(var(--top,90px) + 20px) 28px calc(var(--dock,82px) + var(--chips,90px) + 24px);display:flex;flex-direction:column;gap:12px}
+.home-guidance{flex:none;padding:20px;border:1px solid var(--hair);border-radius:10px;background:var(--card);box-shadow:var(--shadow)}
+.home-guidance h2{margin:0 0 8px;font-size:18px;line-height:1.5}.home-guidance p{margin:0 0 12px;color:var(--muted)}
+.guidance-actions{display:flex;flex-wrap:wrap;gap:8px}.guidance-actions a,.guidance-retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 14px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;text-decoration:none;cursor:pointer}
+.guidance-actions a:first-child{background:var(--accent);border-color:var(--accent);color:var(--card)}
+.guidance-status:empty{display:none}.guidance-retry:disabled{opacity:.5;cursor:default}
+.msg{position:relative;max-width:min(82%,780px);padding:14px 18px;border:1px solid var(--hair);border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:var(--shadow)}
+.msg.in{align-self:flex-start;background:var(--card);color:var(--ink)}
+.msg.out{align-self:flex-end;background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 22%,var(--hair));color:var(--ink)}
+.msg.typing{display:flex;align-items:center;gap:5px;padding:18px}
+.msg.typing i{width:6px;height:6px;border-radius:50%;background:var(--dot);opacity:.4;animation:blink 1.3s infinite}
+.msg.typing i:nth-child(2){animation-delay:.18s}.msg.typing i:nth-child(3){animation-delay:.36s}
+@keyframes blink{0%,60%,100%{opacity:.35}30%{opacity:1}}
+.msg.typing.said{display:block;padding:12px 16px;color:var(--muted);font-size:13px}
+.receipt{align-self:flex-end;font-size:11px;line-height:1.5;color:var(--muted);margin:-6px 2px 0}
+.msg.note{align-self:center;max-width:100%;background:var(--inset);color:var(--muted);font-size:12px;text-align:center;padding:8px 12px;box-shadow:none}
+.msg.pic{padding:8px;max-width:300px}.msg.pic img{display:block;width:100%;height:auto;border-radius:6px}
+.msg.pic .cap,.msg.pics .cap{font-size:12px;line-height:1.6;color:var(--muted);padding:8px 4px 2px}
+.msg.in.pics{padding:0;background:none;border:0;box-shadow:none;max-width:100%;width:100%;white-space:normal;display:flex;flex-direction:column;gap:4px;border-radius:0}
+.pics-row{display:flex;gap:12px;padding:0 0 8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.pics-row img{flex:0 0 min(66%,360px);width:min(66%,360px);height:auto;border:1px solid var(--hair);border-radius:10px;scroll-snap-align:start;cursor:zoom-in;background:var(--inset)}
+img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .2s ease-out}@keyframes picIn{from{opacity:0}}
+.reach{align-self:flex-start;display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 4px}
+.reach a{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:8px;text-decoration:none;font-size:12px;font-weight:550;color:var(--ink);background:var(--card)}
+.reach a svg{width:15px;height:15px;flex:none}.reach .wa{color:var(--ok);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 25%,var(--hair))}
+.chips{position:fixed;left:0;right:0;max-width:1200px;margin:auto;bottom:calc(var(--kb,0px) + var(--dock,82px));z-index:2;overflow-x:auto;padding:10px 28px;background:var(--bg);scrollbar-width:thin;touch-action:pan-x;overscroll-behavior-x:contain}
+.chip-rows{display:flex;flex-direction:column;gap:8px;width:max-content}.chip-row{display:flex;gap:8px;width:max-content}
+.chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:1px solid var(--hair);border-radius:6px;cursor:pointer;padding:7px 11px;font:inherit;font-size:12px;line-height:18px;color:var(--muted);background:var(--card);box-shadow:var(--shadow)}
+.chip svg{flex:none}.chip.more{color:var(--accent)}.app.expanded .chips{visibility:hidden}
+.sheet{position:fixed;inset:0;z-index:40;display:none;background:#19243b50}.sheet.open{display:block}
+.sheet-list{position:absolute;left:16px;right:16px;bottom:calc(var(--kb,0px) + var(--dock,82px) + 12px);max-width:720px;margin:auto;max-height:min(64%,560px);overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:16px;border:1px solid var(--hair);border-radius:14px;background:var(--card);box-shadow:0 12px 32px #19243b20}
+.sheet-list .chip{flex:none;max-width:100%;white-space:normal;text-align:left;font-size:13px;padding:10px 12px;box-shadow:none}.sheet-list .chip.less{color:var(--accent)}
+.bar{position:fixed;left:0;right:0;max-width:1200px;margin:auto;bottom:var(--kb,0px);z-index:2;display:flex;align-items:center;gap:12px;padding:16px 28px max(16px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--hair)}
+.field{flex:1;min-width:0;display:flex;align-items:center;min-height:48px;border:1px solid var(--line-strong);border-radius:8px;padding:4px 6px 4px 14px;background:var(--card);box-shadow:var(--shadow)}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
+.field input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);padding:8px 0;font:inherit;outline:none}.field input:focus-visible{outline:none}.field input::placeholder{color:var(--placeholder)}
+.field button{display:none;flex:none;width:36px;height:36px;margin-left:8px;border-radius:6px;border:0;cursor:pointer;background:var(--accent);color:var(--card);align-items:center;justify-content:center;padding:0}.field.has button{display:flex}
+.field button:disabled{opacity:.45;cursor:default}.field button svg{width:16px;height:16px}
+.lightbox{position:fixed;inset:0;z-index:50;display:none;background:#101319f5}.lightbox.open{display:block}
+.lb-row{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lb-row::-webkit-scrollbar{display:none}
+.lb-row figure{flex:0 0 100%;width:100%;height:100%;margin:0;display:flex;overflow-y:auto;overscroll-behavior:contain;scroll-snap-align:center;scroll-snap-stop:always;padding:calc(env(safe-area-inset-top,0px) + 64px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+.lb-row img{display:block;width:auto;max-width:min(100%,720px);height:auto;margin:auto;border-radius:10px}
+.lb-top{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 8px);height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none}.lb-n{color:#edf0f6;font-size:13px;font-variant-numeric:tabular-nums}
+.lb-x,.lb-go{border:1px solid #4c5769;padding:0;cursor:pointer;width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#edf0f6;background:#232730}
+.lb-x{position:absolute;right:16px;top:0;pointer-events:auto}.lb-go{display:none;position:absolute;top:50%;margin-top:-22px}.lb-go.prev{left:16px}.lb-go.next{right:16px}
+@media(hover:hover) and (pointer:fine){.lb-go{display:flex}.chat-links a:hover,.chip:hover,.reach a:hover{background:var(--inset);border-color:var(--line-strong)}.field button:not(:disabled):hover{background:var(--accent-hover)}}
+/* Retain the existing desktop scroll/keyboard contract without a fake device frame. */
+@media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
+  html,body{height:100%;overflow:hidden}.app{position:fixed;left:50%;top:24px;width:calc(100% - 48px);max-width:1200px;height:calc(100dvh - 48px);min-height:0;margin:0;transform:translateX(-50%);display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--hair);border-radius:14px;box-shadow:var(--shadow)}
+  .top,.chips,.bar{position:absolute;max-width:none}.top{top:0;padding-top:20px}.chips{bottom:var(--dock,82px)}.bar{bottom:0}.log{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+}
+@media(max-width:639px){.top{padding:calc(env(safe-area-inset-top,0px) + 16px) 16px 12px}.nav{gap:12px;flex-wrap:wrap}.chat-links{width:100%;margin-left:0;justify-content:flex-start}.name{font-size:17px}.avatar{width:36px;height:36px;font-size:24px}.chat-links{gap:6px}.chat-links a{padding:7px 9px;font-size:11px}.log{padding-left:16px;padding-right:16px}.msg{max-width:92%;padding:12px 14px}.chips{padding-inline:16px}.chip{min-height:36px}.bar{padding:12px 16px max(12px,env(safe-area-inset-bottom,0px));gap:8px}.field input{font-size:16px}.field button{width:40px;height:40px}.reach a{min-height:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="device" aria-hidden="true"><i class="k1"></i><i class="k2"></i><i class="k3"></i><i class="k4"></i></div>
+<div class="app" id="app">
+  <div class="island" aria-hidden="true"></div>
+  <header class="top" id="top">
+    <div class="status" aria-hidden="true">
+      <span class="clock" id="clock"></span>
+      <span class="sicons">
+        <svg width="19" height="12" viewBox="0 0 19 12" fill="currentColor"><rect x="0" y="7.6" width="3.2" height="4.4" rx="1"/><rect x="5.1" y="5.4" width="3.2" height="6.6" rx="1"/><rect x="10.2" y="2.9" width="3.2" height="9.1" rx="1"/><rect x="15.3" y="0" width="3.2" height="12" rx="1" opacity=".3"/></svg>
+        <svg width="17" height="12" viewBox="0 0 17 12" fill="currentColor" stroke="currentColor" stroke-width=".6" stroke-linejoin="round"><path d="M8.5 11 5.95 8.45a3.6 3.6 0 0 1 5.1 0Z"/><path d="M3.13 5.63a7.6 7.6 0 0 1 10.74 0l-1.55 1.55a5.4 5.4 0 0 0-7.64 0Z"/><path d="M.3 2.8a11.6 11.6 0 0 1 16.4 0l-1.55 1.55a9.4 9.4 0 0 0-13.3 0Z"/></svg>
+        <span class="batt"><b>100</b></span>
+      </span>
+    </div>
+    <div class="nav">
+      <span class="glass round back"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg></span>
+      <div class="who">
+        <div class="avatar" aria-hidden="true">🐙</div>
+        <h1 class="name">and.bot<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 5.5 6l-4 4.5"/></svg></h1>
+      </div>
+      <nav class="chat-links" aria-label="页面导航"><a href="/join/" id="my-bot-link">我的 bot 与资料</a><a href="/join/review" id="review-profile-link">资料确认</a><a href="/bind/" id="manage-binding-link">绑定入口</a></nav>
+      <span class="glass round video"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="1.5" y="2.5" width="18" height="15" rx="4"/><path d="M19.5 8.3 27.2 4.2v11.6l-7.7-4.1"/></svg></span>
+    </div>
+  </header>
+  <main class="log" id="log" aria-live="polite"><section class="home-guidance" id="home-guidance" aria-label="开始使用你的 bot" hidden>
+    <div id="guidance-new" hidden><h2 id="guidance-title"></h2><p id="guidance-description"></p><div class="guidance-actions"><a href="/join/" id="guidance-join"></a><a href="/bind/" id="guidance-bind"></a></div></div>
+    <p class="guidance-status" id="guidance-status" role="status"></p><button class="guidance-retry" id="guidance-retry" type="button" hidden></button>
+  </section></main>
+  <div class="chips" id="chips"></div>
+  <form class="bar" id="form" autocomplete="off">
+    <div class="field glass" id="field">
+      <input id="q" type="text" enterkeyhint="send" aria-label="输入问题">
+      <button type="submit" id="send" aria-label="发送"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M3.5 7.5 8 3l4.5 4.5"/></svg></button>
+    </div>
+  </form>
+  <div class="sheet" id="sheet" role="dialog" aria-label="全部问题">
+    <div class="sheet-list" id="sheet-grid"></div>
+  </div>
+  <div class="home" aria-hidden="true"></div>
+</div>
+<div class="lightbox" id="lightbox" role="dialog" aria-label="卡片">
+  <div class="lb-row" id="lbrow"></div>
+  <div class="lb-top"><span class="lb-n" id="lbn"></span><button type="button" class="lb-x" aria-label="关闭"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></div>
+  <button type="button" class="lb-go prev" aria-label="上一张"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg></button>
+  <button type="button" class="lb-go next" aria-label="下一张"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></button>
+</div>
+<div id="probe" aria-hidden="true" style="position:fixed;left:0;bottom:0;width:0;height:0;pointer-events:none"></div>
+<script>
+(function(){
+  var RELAY = '/api';   // 同域转给中继：*.workers.dev 在中国大陆打不开
+  var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  var zh = /^zh/i.test(nav) || !nav;
+  // the browser's language as the relay reads it (Traditional for Hong Kong, Macau, Taiwan)
+  var lang = !/^zh/i.test(nav) ? 'en' : /hans/i.test(nav) ? 'zh-Hans-CN' : /-tw/i.test(nav) ? 'zh-Hant-TW' : /-mo/i.test(nav) ? 'zh-Hant-MO' : /hant|-hk/i.test(nav) ? 'zh-Hant-HK' : 'zh-Hans-CN';
+  var L = zh ? { im: 'iMessage', wa: 'WhatsApp', via: '也可以在 iMessage 或 WhatsApp 上直接找我：', ph: '输入任何问题', busy: '正在问网络里的 bot…',
+      fast: '问得有点快，歇一会儿再来，或者用 iMessage 问。', fail: '没连上，稍后再试，或者用 iMessage 问。', sent: '已送达', more: '更多', less: '收起' }
+    : { im: 'iMessage', wa: 'WhatsApp', via: 'You can also contact me via:', ph: 'Ask anything', busy: 'Asking the bots…',
+      fast: 'Too many messages for now. Try again later, or use iMessage.', fail: "Couldn't connect. Try again, or use iMessage.", sent: 'Delivered', more: 'More', less: 'Less' };
+
+  // The events this page offers. NeurIPS needs no code (it is the default network); every other event is entered
+  // with its code, which goes into the prefilled opt-in line. A ?c=<code> not listed here is looked up and added.
+  // (AIE Shanghai is not one of them since 11-03: it has aie.and.bot, and the worker sends ?c=AIESH26 there)
+  var EVENTS = [
+    { key: 'neurips', code: '', node: '', label: 'NeurIPS 2026',
+      hello: zh ? '嗨，我是 and.bot。NeurIPS 2026 里 108 位研究者的 bot 都在这里。想找谁、想问什么，直接说。' : "Hi, I'm and.bot. Bots for 108 NeurIPS 2026 researchers are here. Ask for anyone, or anything.",
+      asks: zh ? ["谁懂企业上下文？|有没有对企业上下文有深入研究的人？", "谁招 agent RL infra？|谁在招做 agent RL infra 的人？", "悉尼谁一起海边夜跑？|在悉尼那周，晚上想找人一起去海边跑步或者吃海鲜", "@sethkarten 的宝可梦发现|详细讲讲 @sethkarten 的宝可梦锦标赛有什么发现？", "哪些 agent 创业者在融资？|有没有正在融资的 agent 创业者？我想看看投资机会", "谁来网吧电竞局？|喜欢在网吧玩游戏、适合参加我们晚上电竞聚会的人", "@jiachenliu：论文还靠人写吗？|@jiachenliu 觉得以后论文还是人写的吗？", "谁做 diffusion 加速？|谁在做 diffusion 模型的训练或推理加速？", "亚特兰大约饭喝一杯？|在亚特兰大参会的人里，谁想晚上一起去吃饭或者喝一杯？", "@shashwatgoel：METR 图能被 game？|@shashwatgoel 为什么说 METR 那张图能被 game？", "谁常驻新加坡？|常驻新加坡的研究者有哪些？", "巴黎谁一起逛博物馆？|在巴黎那周，谁想一起逛博物馆或者找家咖啡馆坐坐？", "研究之外的 @hanbao|@hanbao 研究之外是个什么样的人？", "谁待过 DeepMind / Meta？|谁在 Google DeepMind 或 Meta 工作过？", "谁做机器人和具身智能？|有没有做机器人或具身智能的人？", "@chenguolin vs @haizhang|让 @chenguolin 和 @haizhang 比较一下各自的 world model 方法", "谁能做美洲的 FDE？|想找几个能面向北美和拉美客户做 FDE 的人", "谁用过千问？|在研究中使用了千问模型、有可能对加入千问感兴趣的人", "还有谁做 AI scientist？|刚听完一场讲 AI scientist agent 的报告，还有谁在做类似方向、值得会后约一下？", "今年哪些论文会火？|今年哪几篇论文最可能成为热点？"]
+        : ["Enterprise context experts?|Anyone who has gone deep on enterprise context?", "Hiring for agent RL infra?|Who is hiring for agent RL infra?", "Beach run in Sydney?|In Sydney that week, who wants to run by the beach or get seafood in the evening?", "@sethkarten's Pokémon findings|Tell me more about what @sethkarten's Pokémon tournament found.", "Agent founders raising?|Any agent founders raising right now? I'm looking at deals.", "Esports night, anyone?|People who love gaming at internet cafes, for our esports night.", "@jiachenliu: will humans write papers?|Does @jiachenliu think people will still write papers?", "Who speeds up diffusion?|Who works on speeding up diffusion training or inference?", "Dinner and drinks in Atlanta?|Among people at the Atlanta venue, who wants to get dinner or a drink in the evening?", "@shashwatgoel: METR can be gamed?|Why does @shashwatgoel say the METR plot can be gamed?", "Based in Singapore?|Which researchers are based in Singapore?", "Museums or cafés in Paris?|In Paris that week, who wants to visit a museum or sit in a café?", "@hanbao outside research|Who is @hanbao outside research?", "Ex-DeepMind or Meta?|Who has worked at Google DeepMind or Meta?", "Robots and embodied AI?|Anyone working on robotics or embodied AI?", "@chenguolin vs @haizhang|Have @chenguolin and @haizhang compare their world-model approaches.", "FDEs for the Americas?|I need a few people who can be FDEs for North and Latin American customers.", "Who has used Qwen?|People who used Qwen in their research and might want to join Qwen.", "Who else builds AI scientists?|Just heard a talk on AI scientist agents: who else works on this and is worth meeting after?", "Hot papers this year?|Which papers this year are most likely to become hot topics?"] },
+  ];
+  function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+
+  var log = document.getElementById('log'), q = document.getElementById('q'), send = document.getElementById('send'), form = document.getElementById('form');
+  var homeGuidance = document.getElementById('home-guidance');
+  var app = document.getElementById('app'), top = document.getElementById('top'), chips = document.getElementById('chips'), field = document.getElementById('field');
+  // Desktop scrolls within its chat panel; phones keep normal page scrolling.
+  var frame = window.matchMedia('(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine)');
+  // bring the newest message into view above the chips; on a phone only scroll when it is actually hidden
+  function down(){
+    if (frame.matches) { log.scrollTop = log.scrollHeight; return; }
+    var last = log.lastElementChild, v = window.visualViewport;
+    if (!last) return;
+    var limit = (v ? v.offsetTop + v.height : window.innerHeight) - form.offsetHeight - chips.offsetHeight - 10;
+    var need = last.getBoundingClientRect().bottom - limit;
+    if (need > 1) window.scrollBy(0, need);
+  }
+  q.placeholder = L.ph;
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  if (!zh) { document.getElementById('my-bot-link').textContent = 'My bot and material'; document.getElementById('review-profile-link').textContent = 'Review profile'; document.getElementById('manage-binding-link').textContent = 'Manage bindings'; }
+  var IM_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.7 1.4 5.12 3.6 6.73-.13 1.06-.6 2.33-1.68 3.27 2.08-.06 3.83-.92 4.92-1.83 1 .27 2.06.41 3.16.41 5.52 0 10-3.92 10-8.75S17.52 3 12 3Z"/></svg>', WA_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.09c-.24.68-1.4 1.3-1.93 1.36-.5.06-1.12.08-1.8-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.17-1.55-1.17-2.96 0-1.41.74-2.1 1-2.39.26-.28.57-.35.76-.35h.55c.18 0 .42-.07.65.5.24.57.81 1.98.88 2.12.07.14.12.31.02.5-.1.19-.14.31-.28.48-.14.17-.3.37-.43.5-.14.14-.29.3-.12.58.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.29 1.41.28.14.45.12.62-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.66.78 1.94.92.28.14.47.21.54.33.07.12.07.68-.17 1.36Z"/></svg>';
+
+  /* ---------- 状态栏的时间、对话开头的“今天 20:54”：照浏览器的 12/24 小时制 ---------- */
+  var h12 = !zh && (function(){ try { var c = new Intl.DateTimeFormat(nav || undefined, { hour: 'numeric' }).resolvedOptions(); return c.hourCycle ? /h1[12]/.test(c.hourCycle) : !!c.hour12; } catch (e) { return true; } })();
+  function hm(d){
+    var h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2);
+    return h12 ? ((h % 12) || 12) + ':' + m : ('0' + h).slice(-2) + ':' + m;
+  }
+  var clock = document.getElementById('clock');
+  function clockTick(){ clock.textContent = hm(new Date()); }
+  clockTick(); setInterval(clockTick, 15000);
+
+  /* ---------- 第一条消息下面的两个按钮：这位访客专属的 opt-in，带手机语言和这个活动的码；要不到就用固定消息（码照样写进去） ---------- */
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function setSms(to, b){ document.getElementById('sms').href = 'sms:' + to + (ios ? '&' : '?') + 'body=' + encodeURIComponent(b); }
+  function setWa(to, b){ document.getElementById('wa').href = 'https://wa.me/' + to.replace(/\D/g, '') + '?text=' + encodeURIComponent(b); }
+  function optin(ev){
+    var fixed = "I'm in!" + (ev.code ? ' ' + ev.code : '') + "\n\n\"!gwSa\"";
+    ['sms', 'whatsapp'].forEach(function(ch){
+      fetch(RELAY + '/optin?channel=' + ch + '&lang=' + encodeURIComponent(nav) + (ev.code ? '&code=' + ev.code : ''))
+        .then(function(r){ return r.json(); })
+        .then(function(d){ if (!d || !d.phone || cur !== ev) return; var b = d.body || fixed; return ch === 'sms' ? setSms(d.phone, b) : setWa(d.phone, b); })
+        .catch(function(){});
+    });
+  }
+
+  /* ---------- 对话（每个活动各自一段，互不混在一起） ---------- */
+  function bubble(cls, text){ var d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; log.appendChild(d); down(); return d; }
+  // the "typing" bubble: three dots, or a line of status text once the relay says what it is doing
+  function dots(){ var d = bubble('in typing', ''); d.innerHTML = '<i></i><i></i><i></i>'; return d; }
+  function say(el, text){ el.classList.add('said'); el.textContent = text; }
+  // Pictures show only once fully downloaded (10-16): a light placeholder holds their place, and they appear in
+  // order, so the first card appears whole instead of eight cards painting top-down together.
+  var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', picQ = Promise.resolve();
+  function loadPic(im, src, ratio){
+    im.className = 'ld'; im.style.aspectRatio = ratio; im.src = BLANK;
+    // all download at once (one at a time was slow on long-distance links); each is shown whole, in order,
+    // and one that stalls holds the next back for at most 8 s
+    var pre = new Image(), ready = new Promise(function(ok){
+      pre.onload = function(){ (pre.decode ? pre.decode() : Promise.resolve()).catch(function(){}).then(function(){ ok(true); }); };
+      pre.onerror = function(){ ok(false); };
+    });
+    pre.src = src;
+    picQ = Promise.race([picQ, new Promise(function(r){ setTimeout(r, 8000); })]).then(function(){ return ready; }).then(function(ok){
+      if (!ok) { im.remove(); return; }
+      im.src = src; im.style.aspectRatio = ''; im.className = 'shown';
+    });
+  }
+  function picBubble(src, cap){
+    var d = document.createElement('div'); d.className = 'msg in pic';
+    var prog = /^\/program\//.test(src);
+    var im = new Image(); im.alt = cap || ''; im.onload = function(){ down(); }; loadPic(im, prog ? 'https://aie.and.bot' + src : src, /\/api\/d\//.test(src) ? '400/866' : prog ? 'auto' : '1/1'); d.appendChild(im);
+    if (cap) {
+      var c = document.createElement('div'); c.className = 'cap';
+      // the caption's link (the official programme) can be opened
+      cap.split(/(https?:\/\/\S+)/).forEach(function(x, i){ if (i % 2) { var a = document.createElement('a'); a.href = x; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x; c.appendChild(a); } else if (x) c.appendChild(document.createTextNode(x)); });
+      d.appendChild(c);
+    }
+    log.appendChild(d); down(); return d;
+  }
+  var decks = {};
+  function deckCard(id, src, cap){
+    var g = decks[id];
+    if (!g || !g.isConnected) {
+      g = decks[id] = document.createElement('div'); g.className = 'msg in pics';
+      var row = document.createElement('div'); row.className = 'pics-row'; g.appendChild(row);
+      if (cap) { var c = document.createElement('div'); c.className = 'cap'; c.textContent = cap; g.appendChild(c); }
+      log.appendChild(g);
+    }
+    var im = new Image(); im.alt = ''; im.onload = function(){ down(); }; loadPic(im, src, '400/866');
+    g.firstChild.appendChild(im); down(); return g;
+  }
+  var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  // a programme session's picture (11-02) lives on aie.and.bot: /program/<en|zh>/<id>.jpg
+  var IMG = /^\[\[img:(\/api\/p\/[a-f0-9]{16,32}\.jpg|\/api\/d\/[a-f0-9]{10,24}\/c\d+\.jpg|\/program\/(?:en|zh)\/[a-z0-9-]{2,80}\.jpg)\]\]\s*([\s\S]*)$/;
+  async function showReply(text, current){
+    var parts = (text || '').replace(/^[ \t]+/gm, '').split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(Boolean);
+    for (var i = 0; i < parts.length; i++) {
+      if (current && !current()) return;
+      var pm = parts[i].match(IMG), dm = pm && pm[1].match(/^\/api\/d\/([a-f0-9]{10,24})\//);
+      if (i && !(dm && decks[dm[1]] && decks[dm[1]].isConnected)) { var t = dots(); await sleep(420); t.remove(); }
+      if (current && !current()) return;
+      if (dm) deckCard(dm[1], pm[1], pm[2]); else if (pm) picBubble(pm[1], pm[2]); else bubble('in', parts[i]);
+    }
+  }
+  var CHAT_COPY = zh ? {
+    identity: '暂时没能确认聊天身份。请稍后重新编辑问题再发送，仍不成功时刷新页面。',
+    network: '连接中断了，暂时无法确认这次是否处理完成。已收到的回答保留在上方，请检查后再决定是否重新发送。',
+    timeout: '等待回复超时了。已收到的回答保留在上方，请稍后重新编辑问题再发送。',
+    interrupted: '这次回答没有完整收到。已有内容保留在上方，可以继续提问，或重新编辑原问题再发送。',
+    server: '这次没能完成回答。已有内容保留在上方，请稍后重新编辑问题再发送。',
+    invalid: '这条问题没有发出。请检查内容，重新编辑后再发送。',
+    restore: '重新编辑原问题', restored: '原问题已放回输入框，请检查后再发送。',
+    occupied: '输入框里有新内容，已为你保留。原问题仍在上方，可复制后再编辑。',
+    reference: '排查编号：', copy: '复制编号', copied: '编号已复制', select: '编号已选中，请复制'
+  } : {
+    identity: 'Your chat identity could not be confirmed. Edit the question and try later. Refresh the page if this continues.',
+    network: 'The connection was lost, so this request may still have been processed. Any answer received remains above. Check it before sending again.',
+    timeout: 'The reply took too long. Any answer received remains above. Edit the question before trying again later.',
+    interrupted: 'The reply did not finish arriving. The content above is kept. Ask a follow-up, or edit the original question before sending again.',
+    server: 'This reply could not be completed. The content above is kept. Edit the question before trying again later.',
+    invalid: 'This question was not sent. Check the content and edit it before sending again.',
+    restore: 'Edit original question', restored: 'The question is back in the input. Review it before sending.',
+    occupied: 'Your new input is kept. The original question is still above; copy it if you want to edit it.',
+    reference: 'Reference: ', copy: 'Copy reference', copied: 'Reference copied', select: 'Reference selected; copy it'
+  };
+  function chatFailure(kind){ var error = new Error('chat_' + kind); error.chatKind = kind; return error; }
+  function chatReference(value){ return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value) ? value : ''; }
+  function chatErrorKind(value){ return value === 'rate_limited' ? 'rate' : value === 'session_required' || value === 'forbidden' ? 'identity' : 'server'; }
+  function chatErrorBubble(kind, reference, text){
+    var note = bubble('note', kind === 'rate' ? L.fast : CHAT_COPY[kind] || CHAT_COPY.server);
+    note.setAttribute('role', 'alert');
+    var action = document.createElement('button'); action.type = 'button'; action.className = 'guidance-retry'; action.textContent = CHAT_COPY.restore;
+    action.addEventListener('click', function(){
+      if (busy || chatLeaving) return;
+      if (q.value.trim()) { action.textContent = CHAT_COPY.occupied; return; }
+      q.value = text; syncSend(); q.focus(); action.textContent = CHAT_COPY.restored;
+    });
+    note.appendChild(document.createElement('br')); note.appendChild(action);
+    if (reference) {
+      var code = document.createElement('code'); code.textContent = reference;
+      var label = document.createElement('span'); label.textContent = CHAT_COPY.reference;
+      var copy = document.createElement('button'); copy.type = 'button'; copy.className = 'chip'; copy.textContent = CHAT_COPY.copy;
+      copy.addEventListener('click', async function(){
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('clipboard_unavailable');
+          await navigator.clipboard.writeText(reference); copy.textContent = CHAT_COPY.copied;
+        } catch (error) {
+          var selection = window.getSelection && window.getSelection();
+          if (selection && document.createRange) { var range = document.createRange(); range.selectNodeContents(code); selection.removeAllRanges(); selection.addRange(range); copy.textContent = CHAT_COPY.select; }
+        }
+      });
+      note.appendChild(document.createElement('br')); note.appendChild(label); note.appendChild(code); note.appendChild(copy);
+    }
+    down();
+  }
+  function chatDeadline(turn, work, ms, kind){
+    return new Promise(function(resolve, reject){
+      var timer, settled = false;
+      function finish(callback, value){ if (settled) return; settled = true; clearTimeout(timer); turn.controller.signal.removeEventListener('abort', aborted); callback(value); }
+      function aborted(){ finish(reject, chatFailure(turn.timeoutKind || 'cancelled')); }
+      timer = setTimeout(function(){
+        turn.timeoutKind = kind; finish(reject, chatFailure(kind)); turn.controller.abort();
+        if (turn.reader) Promise.resolve(turn.reader.cancel()).catch(function(){});
+      }, ms);
+      turn.controller.signal.addEventListener('abort', aborted, { once: true });
+      if (turn.controller.signal.aborted) { aborted(); return; }
+      Promise.resolve().then(work).then(function(value){ finish(resolve, value); }, function(error){ finish(reject, error); });
+    });
+  }
+  async function contactFor(turn){
+    return chatDeadline(turn, async function(){
+      var r = await fetch(RELAY + '/identity/session', { method: 'POST', credentials: 'same-origin', signal: turn.controller.signal, headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: '{}' });
+      turn.reference = chatReference(r.headers.get('x-request-id'));
+      var session; try { session = await r.json(); } catch (error) { throw chatFailure('identity'); }
+      turn.reference = turn.reference || chatReference(session && session.request_id);
+      if (!r.ok || !session || !session.ok || !session.principal || typeof session.principal.contact !== 'string' || !/^web-[a-z0-9]{6,16}$/.test(session.principal.contact)) throw chatFailure('identity');
+      return session.principal.contact;
+    }, 15000, 'identity').catch(function(error){ throw error && error.chatKind === 'cancelled' ? error : chatFailure('identity'); });
+  }
+  function syncSend(){ field.classList.toggle('has', !!q.value.trim()); }
+  q.addEventListener('input', syncSend);
+  q.addEventListener('focus', function(){ setTimeout(down, 350); });
+
+  var cur = null, busy = false, activeChat = null, chatLeaving = false;
+  window.addEventListener('pagehide', function(){
+    chatLeaving = true;
+    if (activeChat) {
+      var old = activeChat; activeChat = null; old.controller.abort(); old.cleanup();
+      if (old.reader) Promise.resolve(old.reader.cancel()).catch(function(){});
+    }
+    busy = false; send.disabled = false;
+  });
+  window.addEventListener('pageshow', function(){ chatLeaving = false; });
+  async function ask(text){
+    text = (text || '').trim();
+    if (!text || busy || chatLeaving) return;
+    var ev = cur, turn = { controller: new AbortController(), reference: '', reader: null, timeoutKind: '' };
+    activeChat = turn; busy = true;
+    var mine = bubble('out', text), rc = null; q.value = ''; syncSend(); send.disabled = true;
+    var wait = dots(), t0 = Date.now(), gotStatus = false, more = null, shown = 0, partQ = Promise.resolve();
+    function current(){ return activeChat === turn && cur === ev && !chatLeaving; }
+    var tick = setInterval(function(){ if (current() && !gotStatus && !shown && Date.now() - t0 > 6000) say(wait, L.busy); }, 1000);
+    // Heartbeats refresh the idle timeout, but cannot keep an unfinished turn busy forever.
+    var maxTimer = setTimeout(function(){
+      if (!current()) return;
+      turn.timeoutKind = 'timeout'; turn.controller.abort();
+      if (turn.reader) Promise.resolve(turn.reader.cancel()).catch(function(){});
+    }, 300000);
+    function delivered(){ if (rc || !mine.isConnected || !current()) return; rc = document.createElement('div'); rc.className = 'receipt'; rc.textContent = L.sent; mine.after(rc); }
+    function answered(){ if (rc) { rc.remove(); rc = null; } }
+    function cleanup(){ clearInterval(tick); clearTimeout(maxTimer); wait.remove(); answered(); if (more) { more.remove(); more = null; } }
+    turn.cleanup = cleanup;
+    var reply = null, streamFailure = null;
+    try {
+      var b = { contact: await contactFor(turn), text: text, stream: true, lang: lang };
+      if (!current()) return;
+      if (ev && ev.node) b.node = ev.node;
+      // The identity request has its own reference; a chat failure must not display that older ID.
+      turn.reference = '';
+      var r = await chatDeadline(turn, function(){ return fetch(RELAY + '/chat', { method: 'POST', credentials: 'same-origin', signal: turn.controller.signal, headers: { 'content-type': 'application/json', 'accept': 'application/x-ndjson', 'x-andbot-request': '1' }, body: JSON.stringify(b) }); }, 60000, 'timeout');
+      if (!current()) return;
+      turn.reference = chatReference(r.headers.get('x-request-id'));
+      if (!r.ok) {
+        var failureKind = r.status === 429 ? 'rate' : r.status === 401 || r.status === 403 ? 'identity' : r.status >= 400 && r.status < 500 ? 'invalid' : 'server';
+        try { var detail = await chatDeadline(turn, function(){ return r.json(); }, 15000, failureKind); turn.reference = turn.reference || chatReference(detail && detail.request_id); } catch (error) {}
+        throw chatFailure(failureKind);
+      }
+      delivered();
+      if (r.body && (r.headers.get('content-type') || '').indexOf('ndjson') >= 0) {
+        turn.reader = r.body.getReader(); var dec = new TextDecoder(), buf = '';
+        function line(value){
+          if (!value.trim() || !current()) return;
+          var m; try { m = JSON.parse(value); } catch (error) { throw chatFailure('interrupted'); }
+          if (!m || typeof m !== 'object') throw chatFailure('interrupted');
+          turn.reference = turn.reference || chatReference(m.request_id);
+          if (m.type === 'error') { streamFailure = chatFailure(chatErrorKind(m.error)); return; }
+          if (streamFailure) return;
+          if (m.type === 'part' && typeof m.text === 'string' && m.text.trim()) {
+            if (!shown) { clearInterval(tick); wait.remove(); answered(); }
+            var txt = m.text;
+            partQ = partQ.then(async function(){
+              if (!current()) return;
+              if (more) { more.remove(); more = null; }
+              await showReply(txt, current);
+              if (current()) more = dots();
+            }).catch(function(){ streamFailure = chatFailure('server'); });
+            shown++;
+          } else if (m.type === 'status') {
+            gotStatus = true;
+            if (!shown) say(wait, L.busy); else partQ = partQ.then(function(){ if (current() && more) say(more, L.busy); });
+          } else if (m.type === 'reply') {
+            if (typeof m.reply !== 'string') throw chatFailure('interrupted');
+            reply = m.reply;
+          }
+        }
+        while (current()) {
+          var chunk = await chatDeadline(turn, function(){ return turn.reader.read(); }, 45000, 'timeout');
+          if (!current()) return;
+          if (chunk.done) { buf += dec.decode(); if (buf.trim()) line(buf); break; }
+          buf += dec.decode(chunk.value, { stream: true });
+          var lines = buf.split('\n'); buf = lines.pop();
+          for (var i = 0; i < lines.length; i++) line(lines[i]);
+          if (streamFailure) break;
+        }
+      } else {
+        var data = await chatDeadline(turn, function(){ return r.json(); }, 60000, 'timeout');
+        if (!current()) return;
+        turn.reference = turn.reference || chatReference(data && data.request_id);
+        if (data && data.error != null) throw chatFailure(chatErrorKind(data.error));
+        reply = data && data.reply;
+      }
+      await partQ;
+      if (!current()) return;
+      if (turn.timeoutKind) throw chatFailure(turn.timeoutKind);
+      if (streamFailure) throw streamFailure;
+      if (typeof reply !== 'string' || !reply.trim()) throw chatFailure('interrupted');
+      cleanup();
+      if (!shown) await showReply(reply, current);
+      else {
+        var rest = reply.replace(/^[ \t]+/gm, '').split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(Boolean).slice(shown);
+        if (rest.length) await showReply(rest.join('\n\n'), current);
+      }
+    } catch (error) {
+      turn.failed = true;
+      await partQ;
+      if (current()) { cleanup(); chatErrorBubble(error && error.chatKind || 'network', turn.reference, text); }
+    } finally {
+      cleanup();
+      if (turn.reader) { if (turn.controller.signal.aborted || turn.failed || streamFailure || reply == null) Promise.resolve(turn.reader.cancel()).catch(function(){}); try { turn.reader.releaseLock(); } catch (error) {} }
+      if (activeChat === turn) { activeChat = null; busy = false; send.disabled = false; syncSend(); down(); }
+    }
+  }
+  form.addEventListener('submit', function(e){ e.preventDefault(); ask(q.value); });
+
+  /* ---------- 提问胶囊；“更多”打开的全部问题 ---------- */
+  var FEW = 6, sheet = document.getElementById('sheet'), sgrid = document.getElementById('sheet-grid');
+  function chip(a, then){
+    var p = a.split('|'), c = document.createElement('button');
+    c.type = 'button'; c.className = 'chip'; c.textContent = p[0];
+    c.addEventListener('click', function(){ if (then) then(); ask(p[1] || p[0]); });
+    return c;
+  }
+  function openSheet(asks){
+    sgrid.innerHTML = '';
+    asks.forEach(function(a, i){ var c = chip(a, closeSheet); c.style.animationDelay = Math.min(i, 20) * 14 + 'ms'; sgrid.appendChild(c); });
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'chip less';
+    x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg><span></span>';
+    x.querySelector('span').textContent = L.less; x.addEventListener('click', closeSheet); sgrid.appendChild(x);
+    lock(); sheet.classList.add('open'); app.classList.add('expanded'); sgrid.scrollTop = 0;
+  }
+  function closeSheet(){ if (!sheet.classList.contains('open')) return; sheet.classList.remove('open'); app.classList.remove('expanded'); unlock(); }
+  // a tap on the see-through part (anywhere but a chip) folds the questions back
+  sheet.addEventListener('click', function(e){ if (e.target === sheet || e.target === sgrid) closeSheet(); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
+  // while a viewer or the sheet is open the page under it stays put (and comes back to the same place)
+  var lockY = 0;
+  function lock(){ lockY = window.scrollY; document.documentElement.classList.add('lb-open'); }
+  function unlock(){ document.documentElement.classList.remove('lb-open'); if (!frame.matches) window.scrollTo(0, lockY); }
+
+  /* ---------- 这个页面的活动（链接定的）：欢迎语、提问胶囊、opt-in ---------- */
+  function choose(ev){
+    cur = ev;
+    log.innerHTML = ''; decks = {};
+    log.appendChild(homeGuidance);
+    bubble('in', ev.hello + '\n\n' + L.via);
+    // the two ways into the real chat, right under the first message
+    var row = document.createElement('div'); row.className = 'reach';
+    row.innerHTML = '<a class="im" id="sms" href="sms:+16034518941">' + IM_SVG + '<span></span></a>' +
+      '<a class="wa" id="wa" href="https://wa.me/16034518941" target="_blank" rel="noopener">' + WA_SVG + '<span></span></a>';
+    row.querySelector('.im span').textContent = L.im; row.querySelector('.wa span').textContent = L.wa;
+    log.appendChild(row);
+    // two rows of three above the input, then "more", which lays every question out
+    chips.innerHTML = '';
+    var asks = ev.asks || [], two = document.createElement('div');
+    two.className = 'chip-rows'; chips.appendChild(two);
+    var rows = [document.createElement('div'), document.createElement('div')];
+    rows.forEach(function(r){ r.className = 'chip-row'; two.appendChild(r); });
+    asks.slice(0, FEW).forEach(function(a, i){ rows[i % 2].appendChild(chip(a)); });
+    if (asks.length > FEW) {
+      var m = document.createElement('button'); m.type = 'button'; m.className = 'chip more';
+      m.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="5" height="5" rx="1.4"/><rect x="7" y="0" width="5" height="5" rx="1.4"/><rect x="0" y="7" width="5" height="5" rx="1.4"/><rect x="7" y="7" width="5" height="5" rx="1.4"/></svg><span></span>';
+      m.querySelector('span').textContent = L.more;
+      m.addEventListener('click', function(){ openSheet(asks); });
+      (rows[0].offsetWidth <= rows[1].offsetWidth ? rows[0] : rows[1]).appendChild(m);
+    }
+    optin(ev); fit();
+  }
+  // the link's code, else NeurIPS (nothing remembered from an earlier visit)
+  var want = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+  store('rl-event-code', '');
+  function start(){
+    var pick = want && EVENTS.filter(function(e){ return e.code === want; })[0] || EVENTS[0];
+    choose(pick);
+  }
+  // a code this page does not list yet: look it up and offer that event too
+  if (/^[A-Z0-9-]{4,16}$/.test(want) && !EVENTS.some(function(e){ return e.code === want; })) {
+    fetch(RELAY + '/code/' + want).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if (d && d.node) EVENTS.push({ key: d.node, code: want, node: d.node, label: zh && d.name_cn ? d.name_cn : d.name,
+        hello: zh ? '嗨，我是 and.bot。' + (d.name_cn || d.name) + ' 的 bot 都在这里。想找谁、想问什么，直接说。' : "Hi, I'm and.bot. The bots of " + d.name + ' are here. Ask for anyone, or anything.', asks: [] });
+    }).catch(function(){}).then(start);
+  } else start();
+
+  /* ---------- 点卡片放大：这段对话里的图全排进去，从点的那张开始，左右滑看别的 ---------- */
+  var lb = document.getElementById('lightbox'), lbrow = document.getElementById('lbrow'), lbn = document.getElementById('lbn');
+  var PICS = '.pics-row img:not(.ld), .msg.pic img:not(.ld)';
+  function lbAt(){ return Math.round(lbrow.scrollLeft / Math.max(1, lbrow.clientWidth)); }
+  function lbShow(){
+    var n = lbrow.children.length, i = lbAt();
+    lbn.textContent = n > 1 ? (i + 1) + ' / ' + n : '';
+    lb.querySelector('.prev').hidden = i <= 0; lb.querySelector('.next').hidden = i >= n - 1;
+  }
+  function lbGo(i){ lbrow.scrollTo({ left: Math.max(0, i) * lbrow.clientWidth, behavior: 'smooth' }); }
+  function lbClose(){ lb.classList.remove('open'); lbrow.innerHTML = ''; unlock(); }
+  log.addEventListener('click', function(e){
+    var im = e.target.closest && e.target.closest(PICS);
+    if (!im) return;
+    var all = Array.prototype.slice.call(log.querySelectorAll(PICS));
+    lbrow.innerHTML = '';
+    all.forEach(function(x){ var f = document.createElement('figure'), i = new Image(); i.alt = x.alt || ''; i.src = x.src; f.appendChild(i); lbrow.appendChild(f); });
+    lock(); lb.classList.add('open');
+    lbrow.scrollLeft = all.indexOf(im) * lbrow.clientWidth; lbShow();
+  });
+  lbrow.addEventListener('scroll', lbShow, { passive: true });
+  // a tap closes (a swipe is not a tap); the arrows on a computer turn the page
+  lb.addEventListener('click', function(e){ var g = e.target.closest('.lb-go'); if (g) return lbGo(lbAt() + (g.classList.contains('next') ? 1 : -1)); lbClose(); });
+  document.addEventListener('keydown', function(e){
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') lbClose(); else if (e.key === 'ArrowRight') lbGo(lbAt() + 1); else if (e.key === 'ArrowLeft') lbGo(lbAt() - 1);
+  });
+
+  /* ---------- 安卓的浏览器允许点一下之后全屏；iPhone 的 Safari 不允许网页自己全屏 ---------- */
+  if (!ios && !frame.matches && window.matchMedia('(pointer:coarse)').matches && document.fullscreenEnabled) {
+    document.addEventListener('click', function full(){
+      document.removeEventListener('click', full, true);
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(function(){});
+    }, true);
+  }
+
+  /* ---------- 位置：页面高度跟着可见区域（键盘、Safari 工具栏），胶囊贴着输入框，消息从顶栏下面开始 ---------- */
+  // --vt / --kb: how far the visible area (keyboard, zoom) sits from the top and bottom of the page's fixed frame
+  function fit(){
+    var v = window.visualViewport, vt = 0, kb = 0, probe = document.getElementById('probe');
+    if (v && !frame.matches) { vt = Math.max(0, v.offsetTop); kb = Math.max(0, probe.getBoundingClientRect().top - (v.offsetTop + v.height)); }
+    app.style.setProperty('--vt', Math.round(vt) + 'px');
+    app.style.setProperty('--kb', Math.round(kb) + 'px');
+    app.style.setProperty('--top', (top.offsetHeight + 2) + 'px');
+    app.style.setProperty('--dock', form.offsetHeight + 'px');
+    app.style.setProperty('--chips', chips.offsetHeight + 'px');
+  }
+  if (window.ResizeObserver) { var ro = new ResizeObserver(fit); try { ro.observe(form, { box: 'border-box' }); } catch (e) { ro.observe(form); } ro.observe(top); ro.observe(chips); }
+  window.addEventListener('resize', fit);
+  if (frame.addEventListener) frame.addEventListener('change', fit);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
+  fit();
+})();
+</script>
+<script type="module">import { mountHomeGuidance } from '/home-guidance.mjs'; mountHomeGuidance({ document, window, navigator });</script>
+</body>
+</html>

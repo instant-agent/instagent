@@ -1,0 +1,132 @@
+Slides by Kale-ab Tessera for his NeurIPS 2025 paper "HyperMARL: Adaptive Hypernetworks for Multi-Agent RL" (with Arrasy Rahman, Amos Storkey and Stefano V. Albrecht). Linked from https://www.kaleabtessera.com/.
+
+[slide 1] HyperMARL: Adaptive
+Hypernetworks for Multi-Agent RL
+Kale-ab Abebe Tessera, Arrasy Rahman, Amos Storkey, Stefano V. Albrecht
+
+[slide 2] Setting: Cooperative MARL - Dec-POMDP
+2
+Goal:
+
+[slide 3] Adaptivity: Individual Specialisation vs Shared Behaviours
+Source: Google Football, Search and Rescue, Robots, Birds, Fish.
+3
+Specialisation Shared Behaviours
+
+[slide 4] Efficient Adaptivity in MARL
+4
+ID
+=[1,0,0]
+No Parameter Sharing (NoPS) Full Parameter Sharing (FuPS)
+Diverse Behaviour
+Sample Inefficient
+Scalable
+Sample efficient
+Diverse behaviours – specialisation.
+
+[slide 5] Challenges: Parameter Sharing + Specialisation
+5
+Specialisation Game
+Avg. Evaluation Reward Avg. Grad Conflict
+Coupling
+agent-IDs and
+observations
+= (correlates)
+higher
+gradient
+interference
+
+[slide 6] Study Adaptivity in MARL - HyperMARL
+6
+FuPS HyperMARL
+Does not:
+change the learning
+objective.
+knowing the optimal
+diversity level.
+require sequential
+updates.
+
+[slide 7] HyperMARL: Gradient Decoupling
+7
+❖ Agent-conditioned: deterministic wrt to mini-batch samples, separating agent
+identity from traj noise.
+❖ Observation-conditioned: averages trajectory noise per agent.
+Weights of the hypernetwork:
+
+[slide 8] Environments - Specialisation, Homogenous
+Behaviours, Mixed - 22 scenarios, 6 baselines
+8
+Dispersion,
+Navigation - Up
+to 8 agents
+Multi-Agent
+Mujoco - Up to 17
+agents
+SMAX
+(Starcraft) - Up
+to 20 agents
+Blind-Particle
+Spread - Up to
+30 agents
+
+[slide 9] Results: 1. Competitive to NoPS and Baselines in
+Specialised Tasks
+9
+Actor Grad. Variance DiversityMean Return
+
+[slide 10] Results: 2. Adaptive Tasks
+10
+a) Different Goals
+b) Same Goals
+c) Mixed Goals
+
+[slide 11] Results: 3. Large Scale - Humanoid-v2 17x1
+11
+
+[slide 12] Ablations - Decoupled Grads
+12
+HyperMARL
+HyperMARL w/o
+decoupled grads
+
+[slide 13] Ablations - Decoupled Grads + Initialisation
+13
+Dispersion Humanoid MAMuJoCo
+* Gradient decoupling and initialisation is important.
+
+[slide 14] Ablations - Agent Embeddings - Match Goal
+14
+
+[slide 15] Challenges and Future Work - Num. of Params
+15
+*More efficient
+hypernet
+architecture like
+chunked
+hypernetworks.
+* When parameter
+count is matched,
+HyperMARL > FuPS
+
+[slide 16] Takeaway & Thanks
+16
+● Simple Idea:
+○ 💡
+Gradient decoupling is a key ingredient in mitigating cross-agent
+interference & obs-ID coupling – correlates with a lower grad variance.
+● Instantiation of this gradient decoupling:
+○ 💭
+HyperMARL - Agent-conditioned Hypernetworks can achieve
+gradient decoupling – possible to learn adaptive behaviour, across
+diverse tasks, without altering the learning objective, preset diversity
+levels or sequential updates.
+● Future work and challenges:
+○ 🔍
+Number of params -> chunked hypernets or low-rank approximations.
+
+[slide 17] Thank you!
+17
+Email: [email removed]
+Paper
+Code

@@ -1,0 +1,36 @@
+{
+ "handle": "davindong",
+ "name": "Davin YC Dong",
+ "name_alt": "董有超",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Founder & CEO, Cookiy Labs (Cookiy AI). Previously an early Instagram engineer (growth science), GM at TikTok (Pangle / Global Emerging Business), director at Tencent and CPO of MeetSocial. Cookiy runs AI-moderated voice interviews for user research; announced a $7M+ pre-seed in October 2025.",
+ "focus": "Agentic Harness: Real-Time Audio and Video AI Interviews",
+ "links": {
+  "company": "https://cookiy.ai",
+  "cookiy_labs": "https://cookiylabs.com"
+ },
+ "verification": {
+  "company": "Press release (AI Insider, 2025-10-15) names Davin YC Dong as founder and CEO of Cookiy AI with the Instagram/TikTok background matching the official bio; cookiy.ai links to Cookiy Labs ('from the team behind').",
+  "not_used": "No LinkedIn/X could be tied from an open page. A Village.ai 'Davin (yc) D.' profile (TikTok Pangle GM, MeetSocial CPO, Marvy) matches but is an aggregator page; not linked. Hong Kong recipe app 'Cooki' is unrelated."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Founder & CEO, Cookiy Labs. Talk: \"Agentic Harness: Real-Time Audio and Video AI Interviews\" (Agentic Harness: 实时音视频 AI 访谈), 2026-11-05 15:10, AI applications breakout. Bio: Davin YC Dong is Founder and CEO of Cookiy Labs. He was an early employee at Instagram, a GM at TikTok, a Director at Tencent, and Chief Product Officer at MeetSocial. Cookiy Labs aims to be the Human Layer in the AI era, turning human perspectives, experience and data into value for brands and frontier AI."
+  },
+  {
+   "id": "S2",
+   "label": "AI Insider: Cookiy AI closes $7M+ to transform consumer insights with agentic voice AI (2025-10-15)",
+   "url": "https://theaiinsider.tech/2025/10/15/cookiy-ai-closes-7m-in-funding-to-transform-consumer-insights-with-agentic-voice-ai/",
+   "text": "Founder and CEO Davin YC Dong: one of the first 100 engineers at Instagram, led growth science; led Pangle and the Global Emerging Business at TikTok; earlier launched Marvy, an agentic AI for growth marketing. Cookiy (Palo Alto) builds 'Agentic Voice AI' for consumer interviews; $7M+ pre-seed."
+  },
+  {
+   "id": "S3",
+   "label": "cookiy.ai",
+   "url": "https://cookiy.ai",
+   "text": "AI user research platform: recruits participants, AI moderator runs interviews with live observation, analysis of themes, tone and emotion; agent skill and CLI for Claude/Codex/Cursor. Cookiy Labs supplies AI labs with expert judgment, real conversations and recorded sessions."
+  }
+ ]
+}

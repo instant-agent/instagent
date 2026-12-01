@@ -1,0 +1,313 @@
+Paper by Jingdong Zhang (first author) et al., "Multi-Task Label Discovery via Hierarchical Task Tokens for Partially Annotated Dense Predictions", ACM Multimedia. PDF hosted on his homepage http://evergreen0929.github.io. Excerpt from the start of the paper and its conclusion.
+
+Multi-Task Label Discovery via Hierarchical Task Tokens for
+Partially Annotated Dense Predictions
+Jingdong Zhang
+Texas A&M University
+College Station, Texas, USA
+[email removed]
+Hanrong Ye
+Hong Kong University of Science and
+Technology
+Hong Kong, China
+[email removed]
+Xin Li
+Texas A&M University
+College Station, Texas, USA
+[email removed]
+Wenping Wang∗
+Texas A&M University
+College Station, Texas, USA
+[email removed]
+Dan Xu
+Hong Kong University of Science and
+Technology
+Hong Kong, China
+[email removed]
+Abstract
+In recent years, simultaneous learning of multiple dense prediction
+tasks with partially annotated label data has emerged as an impor-
+tant research area. Previous works primarily focus on leveraging
+cross-task relations or conducting adversarial training for extra reg-
+ularization, which achieve promising performance improvements,
+while still suffering from the lack of direct pixel-wise supervision
+and extra training of heavy mapping networks. To effectively tackle
+this challenge, we propose a novel approach to optimize a set of
+compact learnable hierarchical task tokens, including global and
+fine-grained ones, to discover consistent pixel-wise supervision
+signals in both feature and prediction levels. Specifically, the global
+task tokens are designed for effective cross-task feature interactions
+in a global context. Then, a group of fine-grained task-specific spa-
+tial tokens for each task is learned from the corresponding global
+task tokens. It is embedded to have dense interactions with each
+task-specific feature map. The learned global and local fine-grained
+task tokens are further used to discover pseudo task-specific dense
+labels at different levels of granularity, and they can be utilized
+to directly supervise the learning of the multi-task dense predic-
+tion framework. Extensive experimental results on challenging
+NYUD-v2, Cityscapes, and PASCAL Context datasets demonstrate
+significant improvements over existing state-of-the-art methods
+for partially annotated multi-task dense prediction.
+CCS Concepts
+• Computing methodologies→ Computer vision tasks.
+∗Corresponding author.
+Permission to make digital or hard copies of all or part of this work for personal or
+classroom use is granted without fee provided that copies are not made or distributed
+for profit or commercial advantage and that copies bear this notice and the full citation
+on the first page. Copyrights for components of this work owned by others than the
+author(s) must be honored. Abstracting with credit is permitted. To copy otherwise, or
+republish, to post on servers or to redistribute to lists, requires prior specific permission
+and/or a fee. Request permissions from [email removed].
+MM ’25, Dublin, Ireland
+© 2025 Copyright held by the owner/author(s). Publication rights licensed to ACM.
+ACM ISBN 979-8-4007-2035-2/2025/10
+https://doi.org/10.1145/3746027.3755727
+Keywords
+Multi-task Partially Annotated Dense Prediction, Multi-task Learn-
+ing, Label Discovery
+ACM Reference Format:
+Jingdong Zhang, Hanrong Ye, Xin Li, Wenping Wang, and Dan Xu. 2025.
+Multi-Task Label Discovery via Hierarchical Task Tokens for Partially An-
+notated Dense Predictions. In Proceedings of the 33rd ACM International
+Conference on Multimedia (MM ’25), October 27–31, 2025, Dublin, Ireland.
+ACM, New York, NY, USA, 22 pages. https://doi.org/10.1145/3746027.3755727
+1 Introduction
+With the rapid development of supervised learning with deep neu-
+ral networks, various pixel-wise dense prediction tasks with highly
+complementary properties such as semantic segmentation and
+depth estimation have achieved great success in multi-task learning
+(MTL) in recent years [40, 57, 66, 71, 80]. Researchers pursue the
+learning of them simultaneously in a unified framework, which
+can effectively model cross-task correlations and achieve superior
+results in terms of model training costs and performances.
+However, in real-world scenarios, obtaining pixel-level annota-
+tions is prohibitively expensive, especially when dealing with a
+set of distinct dense prediction tasks. Each image has to be anno-
+tated with pixel labels for all the tasks. Thus, existing works have
+delved into the problem of multi-task learning with only partially
+annotated dense labels [ 28, 36, 41, 62, 74, 75, 77]. Specifically, as
+illustrated in Fig. 1 (a), given an input image, for𝑇 dense prediction
+tasks, the task labels are provided partially, i.e. for at least one task
+and at most𝑇− 1 tasks. Learning a multi-task model under this
+setting is particularly challenging since every input image lacks
+some of the task supervision signals, and the performance typically
+drops significantly if compared to the same model trained with full
+task label supervisions [28].
+Previous works have been focusing on excavating cross-task
+relations by training heavy extra mapping networks [28, 41], how-
+ever, simply applying regularization in compact latent spaces fails
+to address the lack of dense pixel supervision and limits the per-
+formance. On the contrary, directly discovering pseudo task labels
+in prediction spaces can alleviate this problem to a certain extent,
+while still suffering from the following two severe limitations: (i)
+Simply discovering task labels in the prediction spaces separately
+arXiv:2411.18823v2 [cs.CV] 31 Jul 2025
+
+MM ’25, October 27–31, 2025, Dublin, Ireland Zhang et al.
+Task 1 Task T…
+Ground-Truth
+Label Supervision
+Task 1 Task T…
+Task 1 Task T…
+Ground-Truth
+Label Supervision
+Ground-Truth
+Label Supervision
+Ground-Truth
+Label Supervision
+Feature
+Space
+Prediction
+Space
+Feature
+Supervision
+Discovery
+Label
+Supervision
+Discovery
+(a) (b)
+Global Task
+Tokens
+Fine-grained
+Task Tokens
+Figure 1: (a) Illustration of partially annotated multi-task dense prediction setting. Each input image only has partial task labels
+from all the tasks. (b) Illustration of the learning of Hierarchical Task Tokens, including global task tokens and fine-grained
+task tokens, by conducting feature-token interactions in feature and prediction spaces separately. The well-learned hierarchical
+task tokens can achieve both feature supervision discovery and task label discovery.
+ignores the highly relevant task relations, thus leading to trivial per-
+formance under multitask scenarios. (ii) Solely discovering labels in
+prediction spaces cannot take advantage of the abundant task repre-
+sentations in feature space. For each specific task, the distributions
+of the task features and predictions should be consistent. Since the
+encoder parameters are shared among tasks, thus the produced rich
+task-generic features are beneficial for building cross-task relations
+and discovering supervision signals effectively. Therefore, it is crit-
+ically important to involve hierarchical cross-task representations
+from feature space to prediction space to consistently boost the
+task label discovery process.
+To effectively tackle the aforementioned challenges, we propose
+a novel approach that performs task label discovery from both the
+feature and prediction spaces via an effective design of learnable
+Hierarchical Task Tokens (HiTTs). HiTTs are sets of compact pa-
+rameters that are learned in a hierarchical manner to model global
+inter-task relationships and local fine-grained intra-task relation-
+ships, which allows for discovering pixel-wise task pseudo labels
+straightforwardly in both feature and prediction spaces consis-
+tently. More specifically, as depicted in Fig. 1 (b), we apply HiTTs
+during the multi-task decoding stage and jointly optimize them
+with the multi-task learning network. The HiTTs consist of two
+hierarchies. The first hierarchy is a set of global task tokens. The
+global task tokens are randomly initialized and can perform cross-
+task feature-token interactions with different task feature maps
+based on self-attention. These learned task tokens can be used to
+discover feature-level pseudo supervision by selecting highly acti-
+vated pixel features correlated to each task. The second hierarchy is
+the fine-grained task tokens. These tokens are directly derived from
+the global task tokens with learnable projection layers to inherent
+beneficial task representations. They are subsequently utilized to
+perform interactions within each task-specific feature map at a
+finer granularity. As the fine-grained task tokens can learn pixel-
+to-pixel correlation with each task feature map, they thus benefit
+the discovery of dense spatial labels for each task. Compared with
+naive pseudo labeling process [26], the HiTTs can bridge effective
+information from supervised tasks so as to encourage highly confi-
+dent predictions on unsupervised tasks. We learn both hierarchies
+of tokens simultaneously in an end-to-end manner incorporating
+the multi-task baseline network, and exploit both levels of super-
+vision signals discovered from the two hierarchies, for optimizing
+multi-task dense predictions on partially annotated datasets.
+In summary, the contribution of this work is three-fold:
+• Instead of discovering cross-task regularization by extra heavy
+mapping networks, we propose to utilize cross-task relations
+for high-quality task label discovery, which serves as pixel-level
+dense pseudo supervision under the multi-task partially super-
+vised setting.
+• We propose a novel design of Hierarchical Task Tokens (HiTTs),
+which can learn hierarchical multi-task representations for high-
+quality pseudo label discovery consistently in both the feature
+and the prediction levels.
+• Our proposed method significantly outperforms existing state-
+of-the-art competitors on multi-task partially annotated bench-
+marks, including PASCAL-Context, NYUD-v2 and Cityscapes,
+and demonstrates clear effectiveness on challenging dense pre-
+diction tasks with limited annotations, including segmentation,
+depth estimation, normal estimation and edge detection, etc.
+Code is released at https://github.com/Evergreen0929/EEMTL.
+2 Related Work
+Multi-task Dense Prediction. Dense prediction tasks aim to pro-
+duce pixel-wise predictions for each image. Common tasks includ-
+ing semantic segmentation, depth estimation, and surface normal
+estimation exhibit high cross-task correlations. For instance, depth
+discontinuity is usually aligned with semantic boundaries [57], and
+surface normal distributions are aligned with spatial derivatives of
+the depth maps [35]. Thus, a number of works have been focusing
+on multi-task dense predictions [6, 7, 18, 33, 34, 40, 53, 55, 57, 66, 69–
+73, 78–81]. They leverage parameters sharing to conduct cross-task
+interactions by effective attention mechanisms for task feature
+
+Multi-Task Label Discovery via Hierarchical Task Tokens for Partially Annotated Dense Predictions MM ’25, October 27–31, 2025, Dublin, Ireland
+Shared
+Backbone
+Input
+e.g. only annotated
+on Task 1
+Global Token
+Learning
+Feature
+Supervision
+Discovery
+Global
+Task Tokens
+𝜃1
+𝜃𝑇
+𝜑𝑇
+Fine-grained
+Task Features
+𝜑1
+Ground-Truth
+Label
+Label
+Supervision
+Discovery
+ℒ𝑝
+ℒ𝑠
+𝑇
+Task
+Features
+𝑇
+Updated
+Tokens & Features
+… 𝑇
+𝑇
+Fine-grained
+Tokens & Features
+Fine-grained
+Token Learning
+Prediction 1
+Prediction T
+Task 2
+Task
+T
+ℒ𝑓
+Token &
+Feature
+Projection
+Task
+T
+Task 2
+Ground-Truth
+Label
+Figure 2: Illustration of our method. HiTTs consist of both global and fine-grained task tokens which learn discriminative task
+representations by conducting feature-token interactions with attentions in corresponding multi-task decoding stages. The
+global task tokens 𝜽𝒊 discover feature-level pseudo supervisionL𝑓 , while the fine-grained task tokens 𝝋𝒊 inherit the knowledge
+from global task tokens and directly discover pixel labels for supervision L𝑝 . The supervision from ground-truth label is
+denoted asL𝑠 .
+selection [33], and multi-modal distillation [66], multi-scale cross-
+task interactions [57], global pixel and task interactions [71] and
+multi-task bridge features [79]. However, these works focus on fully-
+supervised settings. In contrast, our work addresses the challenge
+of insufficient supervision signals in each task.
+Semi-supervised learning. Obtaining pseudo labels for semi-
+supervised learning is a popular research direction, with several
+deep learning works published on the topic [23, 26, 29, 47, 49, 54,
+65, 84, 85]. Among them, [26] aims at picking up the class which
+has the maximum predicted confidence. The graph-based label
+propagation method [ 23] is also used to infer pseudo-labels for
+unlabeled data. [47] provides a confidence level for each unlabeled
+sample to reduce influences from outliers and uncertain samples,
+and uses MMF regularization at feature levels to make images with
+the same label close to each other in the feature space. [ 65] uses
+accurate pseudo labels produced by the teacher model on clean un-
+labeled data to train the student model with noise injected. For semi-
+supervised dense prediction tasks [ 21, 37, 43, 44, 67, 68], such as
+semantic segmentation, several works focus on assigning pixel-wise
+pseudo annotations from high-confidence predictions [29, 84, 85].
+However, these works target single-task learning setups. Despite
+pseudo labeling, discovering consistency for regularization is also a
+popular direction for unlabeled data [28, 36, 52, 77]. [28, 36, 77] fo-
+cus on building cross-task consistency, while [52] uses image-level
+feature similarities to find important samples for semi-supervised
+learning. Differently, our work targets pixel-level task supervision
+discovery by hierarchical task tokens containing multi-level multi-
+task representations for partially annotated dense predictions.
+Multi-task Partially Supervised Learning. As discussed in the
+introduction, obtaining pixel-level annotations for every task on
+images is prohibitively expensive. Therefore, some recent works
+focus on partially annotated settings for multi-task learning [ 22,
+28, 32, 35, 36, 41, 62, 74, 75, 77]. Since directly recovering labels
+from other tasks is an ill-posed problem [ 28], enforcing consis-
+tency among tasks is usually adopted. For instance, constructing
+a common feature space to align predictions and impose regular-
+ization [28], and leveraging intrinsic connections of different task
+pairs between predictions of different tasks on unlabeled data in a
+
+[...]
+
+5 Conclusion
+In this work, we propose to learn Hierarchical Task Tokens (HiTTs)
+for both pseudo feature supervision and label discovery under
+Multi-Task Partially Supervised Learning. The global task tokens
+are exploited for feature-token cross-task interactions and provide
+feature-level supervision, while the fine-grained tokens inherit
+knowledge from global tokens and excavate pixel pseudo labels. Ex-
+tensive experimental results on partially annotated multi-task dense

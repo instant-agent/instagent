@@ -1,0 +1,35 @@
+{
+ "handle": "aj",
+ "name": "AJ",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Founder, WaytoAGI (通往AGI之路), an open AI knowledge community that began as a shared Feishu knowledge base launched 2023-04-26 and grew by word of mouth (reported ~9 million users, monthly meetups in 30+ cities). Before that a product manager at a Hangzhou internet company, earlier on Tmall marketing and membership systems; led the WaytoAGI Global AI Conference in Tokyo (June 2025).",
+ "focus": "Community in the AI era",
+ "links": {
+  "community": "https://www.waytoagi.com"
+ },
+ "verification": {
+  "community": "waytoagi.com is WaytoAGI's own site; 36Kr Japan and the 36Kr interview name AJ as founder.",
+  "not_used": "No personal X/LinkedIn found. A podcast titled 对谈西琦AJ may refer to her/him but the full name is not confirmed, so name_alt left empty. A WaytoAGI site Q&A answer naming 'Purz' as founder contradicts other sources; not used. Stanford/Lu.ma pages on 'agentive AI to AGI' (Jad Tarifi) are unrelated."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Founder, WaytoAGI. Talk: \"Community in the AI era\" (AI时代的社区), 2026-11-05 13:00, Main stage. Listed as panelist."
+  },
+  {
+   "id": "S2",
+   "label": "新浪财经 / 36氪出海: 900万人，全球最大AI社区和它的地下教主：独家对话「通往AGI之路」AJ (2025-08-05)",
+   "url": "https://finance.sina.com.cn/stock/t/2025-08-05/doc-infiwxky9491083.shtml",
+   "text": "AJ's first interview. Started collecting AI tools after ChatGPT 3.5 in late 2022; tried Yuque and Notion, then a Feishu doc launched 2023-04-26 with a questionnaire inviting co-building. Former product manager at a Hangzhou internet company, earlier Tmall marketing/membership. \"我属于那种超级加速主义者\"; \"我们就是那批已经跳上去的人，一边学，一边造，一边玩。\""
+  },
+  {
+   "id": "S3",
+   "label": "36Kr Japan: WaytoAGI Global AI Conference 2025 (Tokyo, 2025-06-07/08)",
+   "url": "https://36kr.jp/347253/",
+   "text": "Names AJ as WaytoAGI founder; describes WaytoAGI as China's largest open-source AI knowledge community; AJ: Tokyo chosen as the first priority city of an international strategy. Site https://www.waytoagi.com/ja."
+  }
+ ]
+}

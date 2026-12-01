@@ -1,0 +1,2901 @@
+{
+ "_meta": {
+  "date": "2026-10-10",
+  "relay": "https://relink-relay.luckily-app.workers.dev",
+  "people_with_new_sources": 78,
+  "sources_added": 123,
+  "by_type": {
+   "slides": 17,
+   "poster": 5,
+   "paper": 78,
+   "cv": 17,
+   "other": 5,
+   "thesis": 1
+  },
+  "neurips_2026_paper_excerpts": 57,
+  "chars_total": 1435189,
+  "notes": "Text files <handle>-<n>.txt in this folder are exactly what was POSTed. Emails removed from all texts; phones/addresses/office locations removed from CVs. arXiv papers taken from the arXiv HTML render (title, authors, abstract, intro, section openings, conclusion)."
+ },
+ "alirezasalemi": {
+  "name": "Alireza Salemi",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): LLM-Based Multi-Agent Blackboard System for Information Discovery in D... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2510.01285",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14639,
+    "file": "alirezasalemi-1.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "antoniawust": {
+  "name": "Antonia Wüst",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Playing ZendoWorld (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2607.08233",
+    "role": "contrib",
+    "author_pos": "2/8",
+    "type": "paper",
+    "chars": 12297,
+    "file": "antoniawust-1.txt",
+    "ids": "S7"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 15
+   }
+  ]
+ },
+ "antonisantoniades": {
+  "name": "Antonis Antoniades",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://a-antoniades.github.io/assets/pdf/Antonis_Antoniades_CV.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 4522,
+    "file": "antonisantoniades-1.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 6
+   }
+  ]
+ },
+ "arminbazarjani": {
+  "name": "Armin Bazarjani",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "boxuanzhang": {
+  "name": "Boxuan Zhang",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://zbox1005.github.io/files/Boxuan_Zhang_CV.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 6283,
+    "file": "boxuanzhang-1.txt",
+    "ids": "S12"
+   },
+   {
+    "label": "Paper (intro+conclusion): AgentForesight (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.08715",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13946,
+    "file": "boxuanzhang-2.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 24
+   }
+  ]
+ },
+ "chenguolin": {
+  "name": "Chenguo Lin",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "chenyuzhang": {
+  "name": "Chenyu Zhang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Network Intervention by Polling Strategic Agents (NeurIPS 2026)",
+    "url": "https://arxiv.org/pdf/2610.08347",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14951,
+    "file": "chenyuzhang-1.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "daeunlee": {
+  "name": "Daeun Lee",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): StreamGaze (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2512.01707",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14579,
+    "file": "daeunlee-1.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "davidschmotz": {
+  "name": "David Schmotz",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Skill-Inject (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.20156",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14708,
+    "file": "davidschmotz-1.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "fangwu": {
+  "name": "Fang Wu",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "farhanishmam": {
+  "name": "Farhan Ishmam",
+  "added": [],
+  "skipped": [
+   {
+    "url": "https://arxiv.org/abs/2603.04949",
+    "reason": "arXiv PDF has 70 pages (>60) and no arXiv HTML render"
+   },
+   {
+    "url": "https://drive.google.com/file/d/1IqWWnOjGb71I6X0CRYpSBFqS9e4UNJHc/view",
+    "reason": "fetch error: Google Drive returned 404 (poster)"
+   },
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   }
+  ]
+ },
+ "gilleslouppe": {
+  "name": "Gilles Louppe",
+  "added": [
+   {
+    "label": "Research programme: Mosaic, foundation models for the physical sciences (PDF)",
+    "url": "https://glouppe.github.io/assets/pdf/mosaic-call.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "other",
+    "chars": 6200,
+    "file": "gilleslouppe-1.txt",
+    "ids": "S12"
+   },
+   {
+    "label": "MSc thesis topics he supervises (2026-2027)",
+    "url": "https://glouppe.github.io/msc-thesis/",
+    "role": "self",
+    "author_pos": null,
+    "type": "other",
+    "chars": 14974,
+    "file": "gilleslouppe-2.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2601.21033 not linked from own homepage/subpages, so not added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 23
+   }
+  ]
+ },
+ "guangzhixiong": {
+  "name": "Guangzhi Xiong",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://gzxiong.github.io/files/Guangzhi_Xiong_CV.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 9795,
+    "file": "guangzhixiong-1.txt",
+    "ids": "S5"
+   },
+   {
+    "label": "Paper (intro+conclusion): Rethinking Visual Attribution for Chest X-ray Reasoning in Large Visio... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.20158",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14335,
+    "file": "guangzhixiong-2.txt",
+    "ids": "S6"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 29
+   }
+  ]
+ },
+ "haizhang": {
+  "name": "Hai Zhang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Sparse Video Generation Propels Real-World Beyond-the-View Vision-Lang... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.05827",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13574,
+    "file": "haizhang-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 16
+   }
+  ]
+ },
+ "hanangani": {
+  "name": "Hanan Gani",
+  "added": [
+   {
+    "label": "Slides: LLM Blueprint (ICLR 2024)",
+    "url": "https://iclr.cc/media/iclr-2024/Slides/17895_UdDSF8r.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 8034,
+    "file": "hanangani-1.txt",
+    "ids": "S15"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://bmvc2022.mpi-inf.mpg.de/0731_poster.pdf",
+    "reason": "fetch error: empty response"
+   },
+   {
+    "url": "https://bmvc2022.mpi-inf.mpg.de/0731.pdf",
+    "reason": "fetch error: HTML instead of PDF"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 10
+   }
+  ]
+ },
+ "hanbao": {
+  "name": "Han Bao",
+  "added": [
+   {
+    "label": "Slides: Self-attention Networks Localize When QK-eigenspectrum Concentrates (Tohoku, 2024)",
+    "url": "https://hermite.jp/slides/202406_MiCS.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 10482,
+    "file": "hanbao-1.txt",
+    "ids": "S20"
+   },
+   {
+    "label": "Slides: Proper Losses, Moduli of Convexity, and Surrogate Regret Bounds (Bristol, 2023)",
+    "url": "https://hermite.jp/slides/202310_UoB.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 12843,
+    "file": "hanbao-2.txt",
+    "ids": "S21"
+   },
+   {
+    "label": "Slides: Sparse Regularized Optimal Transport with Deformed q-Entropy (Workshop OT 2023)",
+    "url": "http://webpark2072.sakura.ne.jp/otworkshop/slide_han.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 6697,
+    "file": "hanbao-3.txt",
+    "ids": "S22"
+   },
+   {
+    "label": "Poster: Classification from Pairwise Similarity and Unlabeled Data (JIML 2018, best poster)",
+    "url": "https://hermite.jp/posters/201811_JIML.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "poster",
+    "chars": 3487,
+    "file": "hanbao-4.txt",
+    "ids": "S23"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://hermite.jp/slides/202603_FIMI.pdf",
+    "reason": "73 pages (>60)"
+   },
+   {
+    "url": "https://hermite.jp/slides/202503_FIMI.pdf",
+    "reason": "64 pages (>60)"
+   },
+   {
+    "url": "https://hermite.jp/slides/202301_SOMA.pdf",
+    "reason": "150 pages (>60)"
+   },
+   {
+    "url": "https://hermite.jp/file/cv.pdf",
+    "reason": "CV already indexed live"
+   },
+   {
+    "url": "https://hermite.jp/slides/ (older 2019-2020 decks)",
+    "reason": "cap of 4 new sources per person"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 4,
+    "chunks": 36
+   }
+  ]
+ },
+ "hanluo": {
+  "name": "Han Luo",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Agentic Abstention (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.28733",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14426,
+    "file": "hanluo-1.txt",
+    "ids": "S14"
+   },
+   {
+    "label": "Paper: SPASM, stable persona-driven agent simulation (Findings of ACL 2026)",
+    "url": "https://lhannnn.github.io/assets/pdf/SPASM.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14931,
+    "file": "hanluo-2.txt",
+    "ids": "S15"
+   },
+   {
+    "label": "Paper: DialogGuard, psychosocial safety evaluation interface (ACL 2026 Demo)",
+    "url": "https://lhannnn.github.io/assets/pdf/DialogGuard.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14974,
+    "file": "hanluo-3.txt",
+    "ids": "S16"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 51
+   }
+  ]
+ },
+ "haoqiangkang": {
+  "name": "Haoqiang Kang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): SimWorld Studio (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.09423",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14173,
+    "file": "haoqiangkang-1.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 16
+   }
+  ]
+ },
+ "haoranluo": {
+  "name": "Haoran Luo",
+  "added": [
+   {
+    "label": "CV (PDF, Oct 2026)",
+    "url": "https://lhrlab.github.io/HaoranLuo.CV.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 14964,
+    "file": "haoranluo-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "haoyangsu": {
+  "name": "Haoyang Su",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Learning CLI Agents with Structured Action Credit under Selective Obse... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.08013",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 10873,
+    "file": "haoyangsu-1.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 13
+   }
+  ]
+ },
+ "haozewu": {
+  "name": "Haoze Wu",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Beyond Outcome Rewards (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2608.12764",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14613,
+    "file": "haozewu-1.txt",
+    "ids": "S6"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "haozhenzhang": {
+  "name": "Haozhen Zhang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): MemSkill (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.02474",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13013,
+    "file": "haozhenzhang-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 15
+   }
+  ]
+ },
+ "harshvardhantakawale": {
+  "name": "Harshvardhan Takawale",
+  "added": [],
+  "skipped": [
+   {
+    "url": "https://docs.google.com/presentation/d/1_H65xqQB8R9YibrXkFEFT7atbzGCCAit/edit?usp=sharing",
+    "reason": "slides export has 72 pages (>60)"
+   },
+   {
+    "url": "https://harshvardhan-takawale.github.io/assets/pdf/Harshvardhan_Takawale_CV.pdf",
+    "reason": "CV already indexed live as Homepage: cv (HTML)"
+   },
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "hidenoritanaka": {
+  "name": "Hidenori Tanaka",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "hongjianzhou": {
+  "name": "Hongjian Zhou",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "howardxiao": {
+  "name": "Howard Xiao",
+  "added": [
+   {
+    "label": "CV (PDF, Sept 2026)",
+    "url": "http://howardxiao.ca/data/Howard's CV - Sept 2026.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 2471,
+    "file": "howardxiao-1.txt",
+    "ids": "S12"
+   },
+   {
+    "label": "Paper (intro+conclusion): Spectral Progressive Diffusion for Efficient Image and Video Generatio... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.18736",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 11786,
+    "file": "howardxiao-2.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "http://howardxiao.ca/data/analysis.pdf",
+    "reason": "personal math study notes, not about him"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 18
+   }
+  ]
+ },
+ "hyunjilee": {
+  "name": "Hyunji Lee",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "ishanjindal": {
+  "name": "Ishan Jindal",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "jiachengmiao": {
+  "name": "Jiacheng Miao",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Fisher-R1 (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2608.07437",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14985,
+    "file": "jiachengmiao-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "jiachenliu": {
+  "name": "Jiachen Liu",
+  "added": [
+   {
+    "label": "Paper: Fluid, resource-aware hyperparameter tuning engine (MLSys 2021)",
+    "url": "https://amberljc.github.io/documents/scaleml-mlsys21.pdf",
+    "role": "contrib",
+    "author_pos": "2/3",
+    "type": "paper",
+    "chars": 14953,
+    "file": "jiachenliu-1.txt",
+    "ids": "S19"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://amberljc.github.io/documents/phd-dissertation.pdf",
+    "reason": "PhD dissertation has 136 pages (>60)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "jianingzhu": {
+  "name": "Jianing Zhu",
+  "added": [],
+  "skipped": [
+   {
+    "url": "https://github.com/tmlr-group/Co-Reward/blob/main/CoReward-paper.pdf",
+    "reason": "fetch error: 404 in repo"
+   },
+   {
+    "url": "https://www.comp.hkbu.edu.hk/v1/file/course/*.pdf",
+    "reason": "course syllabi, not his own documents"
+   },
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "jianxie": {
+  "name": "Jian Xie",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): QUEST (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.24218",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14375,
+    "file": "jianxie-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "jiatongli": {
+  "name": "Jiatong Li",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Multi-Head Recurrent Memory Agents (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2607.01523",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14767,
+    "file": "jiatongli-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://drive.google.com/file/d/1WDZ8HNhX5B9dEVxgM_-AxRWwuHV91AGi/view?usp=sharing",
+    "reason": "CV already indexed live as Homepage: cv (HTML)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "jiayizhang": {
+  "name": "Jiayi Zhang",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.13821 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "jinensetpal": {
+  "name": "Jinen Setpal",
+  "added": [
+   {
+    "label": "CV (PDF, Jan 2026)",
+    "url": "https://jinen.setpal.net/cv.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 13882,
+    "file": "jinensetpal-1.txt",
+    "ids": "S8"
+   },
+   {
+    "label": "Research statement (PDF)",
+    "url": "https://jinen.setpal.net/research-statement.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "other",
+    "chars": 2586,
+    "file": "jinensetpal-2.txt",
+    "ids": "S9"
+   },
+   {
+    "label": "Slides: Interpretability Tools as Feedback Loops (TMLS 2022)",
+    "url": "https://jinen.setpal.net/slides/tmls.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 4107,
+    "file": "jinensetpal-3.txt",
+    "ids": "S10"
+   },
+   {
+    "label": "Slides: A Practical Guide to Mechanistic Interpretability with Sparse AutoEncoders (2025)",
+    "url": "https://jinen.setpal.net/slides/sae.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 6602,
+    "file": "jinensetpal-4.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://jinen.setpal.net/resume.pdf",
+    "reason": "1-page resume, content is a subset of the CV"
+   },
+   {
+    "url": "https://jinen.setpal.net/slides/lfms.pdf",
+    "reason": "70 pages (>60)"
+   },
+   {
+    "url": "https://jinen.setpal.net/slides/ (ot, dsr1 and ~40 reading-group/teaching decks)",
+    "reason": "cap of 4 new sources per person"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 4,
+    "chunks": 32
+   }
+  ]
+ },
+ "jingdongzhang": {
+  "name": "Jingdong Zhang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Beyond Thinking (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.09146",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 12358,
+    "file": "jingdongzhang-1.txt",
+    "ids": "S18"
+   },
+   {
+    "label": "Paper: SPGen (SIGGRAPH Asia)",
+    "url": "http://evergreen0929.github.io/papers/SPGen_SIG_Asia.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14997,
+    "file": "jingdongzhang-2.txt",
+    "ids": "S19"
+   },
+   {
+    "label": "Paper: Hierarchical Task Tokens (HiTTs) (ACM Multimedia)",
+    "url": "http://evergreen0929.github.io/papers/HiTTs_ACMMM.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14972,
+    "file": "jingdongzhang-3.txt",
+    "ids": "S20"
+   },
+   {
+    "label": "Paper: BridgeNet (IEEE TPAMI)",
+    "url": "http://evergreen0929.github.io/papers/BridgeNet_TPAMI.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14974,
+    "file": "jingdongzhang-4.txt",
+    "ids": "S21"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 4,
+    "chunks": 67
+   }
+  ]
+ },
+ "jishnunair": {
+  "name": "Jishnu S Nair",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Do Enterprise Systems Need Learned World Models? The Importance of Con... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.12178",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14413,
+    "file": "jishnunair-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "jundewu": {
+  "name": "Junde Wu",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no personal homepage in pool (homepage link is Google Scholar); nothing qualifying found"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2508.00031 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "junhonglin": {
+  "name": "Junhong Lin",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2509.26383 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "kaleabtessera": {
+  "name": "Kale-ab Tessera",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Benchmarking Open-Ended Multi-Agent Coordination in Language Agents (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.08340",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 12248,
+    "file": "kaleabtessera-1.txt",
+    "ids": "S15"
+   },
+   {
+    "label": "Slides: Benchmarking Open-Ended Multi-Agent Coordination in Language Agents (London, June 2026)",
+    "url": "https://www.kaleabtessera.com/assets/slides/bench_2026_open_ma_london_june.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 10316,
+    "file": "kaleabtessera-2.txt",
+    "ids": "S16"
+   },
+   {
+    "label": "Slides: HyperMARL, adaptive hypernetworks for multi-agent RL (NeurIPS 2025)",
+    "url": "https://kaleabtessera.com/assets/slides/HyperMARL_neurips_slides_2025.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 3010,
+    "file": "kaleabtessera-3.txt",
+    "ids": "S17"
+   },
+   {
+    "label": "Poster: Remembering the Markov Property in Cooperative MARL (RLC 2025, best poster)",
+    "url": "https://kaleabtessera.com/assets/posters/rlc_2025_remembering_markov.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "poster",
+    "chars": 3716,
+    "file": "kaleabtessera-4.txt",
+    "ids": "S18"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://kaleabtessera.com/assets/posters/Probing_2026_AAMAS_Poster.pdf",
+    "reason": "cap of 4 new sources per person"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 4,
+    "chunks": 32
+   }
+  ]
+ },
+ "karenhambardzumyan": {
+  "name": "Karen Hambardzumyan",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://drive.google.com/file/d/1cooFz8jBUaG9j4SfPWWS_XfB96XcHnxP/view?usp=sharing",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 13944,
+    "file": "karenhambardzumyan-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 16
+   }
+  ]
+ },
+ "karolisjucys": {
+  "name": "Karolis Jucys",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://ka.rol.is/CV.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 5476,
+    "file": "karolisjucys-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 7
+   }
+  ]
+ },
+ "kavanavenkatesh": {
+  "name": "Kavana Venkatesh",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no personal homepage in pool (homepage link is LinkedIn); nothing qualifying found"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.19240 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "kentonishi": {
+  "name": "Kento Nishi",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Mechanisms of Misgeneralization in Physical Sequence Modeling (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.20299",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13908,
+    "file": "kentonishi-1.txt",
+    "ids": "S15"
+   },
+   {
+    "label": "Paper: LLM-powered stylometric de-identification and CS1050's Chatham House policy",
+    "url": "https://kentonishi.com/stylometry.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14953,
+    "file": "kentonishi-2.txt",
+    "ids": "S16"
+   },
+   {
+    "label": "Essay: Browser Extension Standards, how Google monopolized the web browser industry (2022)",
+    "url": "https://kentonishi.com/extensions.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "other",
+    "chars": 14932,
+    "file": "kentonishi-3.txt",
+    "ids": "S17"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 52
+   }
+  ]
+ },
+ "kevinslote": {
+  "name": "Kevin Slote",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.06000 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "langfeng": {
+  "name": "Lang Feng",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Dr. MAS (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.08847",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 12291,
+    "file": "langfeng-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://lf3-static.bytednsdoc.com/.../Seed2_1_Model_Card.pdf",
+    "reason": "large-team model card; not clearly his own document"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 14
+   }
+  ]
+ },
+ "liangmingpan": {
+  "name": "Liangming Pan",
+  "added": [
+   {
+    "label": "CV (PDF, Sept 2025)",
+    "url": "http://liangmingpan.bio/assets/pdf/LiangmingPan_CV_20250911.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 14955,
+    "file": "liangmingpan-1.txt",
+    "ids": "S15"
+   },
+   {
+    "label": "Paper (intro+conclusion): Do Latent-CoT Models Think Step-by-Step? A Mechanistic Study on Sequen... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.00449",
+    "role": "contrib",
+    "author_pos": "2/2",
+    "type": "paper",
+    "chars": 14578,
+    "file": "liangmingpan-2.txt",
+    "ids": "S16"
+   },
+   {
+    "label": "Slides: Combating Misinformation in the Age of LLMs (NUS, Dec 2023)",
+    "url": "https://speakerdeck.com/teacherpeterpan/combating-misinformation-in-the-age-of-llms",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 14085,
+    "file": "liangmingpan-3.txt",
+    "ids": "S17"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 51
+   }
+  ]
+ },
+ "lingzhiyuan": {
+  "name": "Lingzhi Yuan",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): FlowBank (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.11290",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14371,
+    "file": "lingzhiyuan-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 16
+   }
+  ]
+ },
+ "lokali": {
+  "name": "Loka Li",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): BioXArena (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.15766",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14737,
+    "file": "lokali-1.txt",
+    "ids": "S9"
+   },
+   {
+    "label": "Paper (intro+conclusion): CausalBind (protein-molecule virtual screening)",
+    "url": "https://arxiv.org/html/2610.07340",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14484,
+    "file": "lokali-2.txt",
+    "ids": "S10"
+   },
+   {
+    "label": "Paper (intro+conclusion): PersonaX multimodal datasets",
+    "url": "https://arxiv.org/html/2509.11362",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14501,
+    "file": "lokali-3.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://lokali.github.io",
+    "reason": "no CV, slides, poster or thesis linked from homepage or GitHub profile (no profile README)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 51
+   }
+  ]
+ },
+ "masonnakamura": {
+  "name": "Mason Nakamura",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Colosseum (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.15198",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14382,
+    "file": "masonnakamura-1.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Paper: MAPLE, active preference learning guided by LLMs",
+    "url": "https://drive.google.com/file/d/1Q7mAsLHMsUebMpcYfxO-Z2T5MdYP3fUc/view?usp=sharing",
+    "role": "contrib",
+    "author_pos": "2/3",
+    "type": "paper",
+    "chars": 14986,
+    "file": "masonnakamura-2.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 33
+   }
+  ]
+ },
+ "matthewho": {
+  "name": "Matthew Ho",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://matt-seb-ho.github.io/msho.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 2575,
+    "file": "matthewho-1.txt",
+    "ids": "S9"
+   },
+   {
+    "label": "Paper: ArcMemo, abstract reasoning composition with lifelong LLM memory",
+    "url": "https://github.com/matt-seb-ho/arc_memo/blob/main/arcmemo_preprint.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14948,
+    "file": "matthewho-2.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 21
+   }
+  ]
+ },
+ "mehrdadsaberi": {
+  "name": "Mehrdad Saberi",
+  "added": [],
+  "skipped": [
+   {
+    "url": "https://eprint.iacr.org/2024/855.pdf",
+    "reason": "large multi-author policy report; not clearly his own"
+   },
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.21965 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "mertcemri": {
+  "name": "Mert Cemri",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2609.30456 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "mingzhong": {
+  "name": "Ming Zhong",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "minhungchen": {
+  "name": "Min-Hung Chen",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://minhungchen.netlify.app/files/cv.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 8767,
+    "file": "minhungchen-1.txt",
+    "ids": "S13"
+   },
+   {
+    "label": "Slides: Temporal Attentive Alignment for Large-Scale Video Domain Adaptation (ICCV 2019 oral)",
+    "url": "https://www.dropbox.com/s/7p1u8yro9hqseac/Oral_TA3N_ICCV_2019_mute.pdf?dl=0",
+    "role": "lead",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 6146,
+    "file": "minhungchen-2.txt",
+    "ids": "S14"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://www.dropbox.com/s/dykm1c8zb8vnm1k/Talk_Academia-Sinica_05032021.pptx?dl=0",
+    "reason": "fetch error: Dropbox 403"
+   },
+   {
+    "url": "https://www.dropbox.com/s/wpnmk000f7k9r5c/Talk_NCTU_01072020.pptx?dl=0",
+    "reason": "fetch error: Dropbox 403"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 18
+   }
+  ]
+ },
+ "minkikang": {
+  "name": "Minki Kang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): PREPING (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.13880",
+    "role": "contrib",
+    "author_pos": "3/5",
+    "type": "paper",
+    "chars": 13376,
+    "file": "minkikang-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 16
+   }
+  ]
+ },
+ "minttualakuijala": {
+  "name": "Minttu Alakuijala",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Memento No More (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2502.01562",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14941,
+    "file": "minttualakuijala-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://hal.science/tel-04001370",
+    "reason": "thesis: HAL is behind an anti-bot proof-of-work page; not bypassed"
+   },
+   {
+    "url": "https://drive.google.com/file/d/18FfUR6R2EM5YWhUWiYEO4LcFbzGEz8on/view",
+    "reason": "link is a video, not a document"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "moritzwillig": {
+  "name": "Moritz Willig",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "nandakrishna": {
+  "name": "Nanda H Krishna",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2607.14086 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "nanjiang": {
+  "name": "Nan Jiang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Q-MMR (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.06474",
+    "role": "contrib",
+    "author_pos": "2/2",
+    "type": "paper",
+    "chars": 10339,
+    "file": "nanjiang-1.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Paper: Doubly Robust Off-policy Value Evaluation for RL (ICML 2016)",
+    "url": "https://nanjiang.cs.illinois.edu/files/ICML2016-DR.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14951,
+    "file": "nanjiang-2.txt",
+    "ids": "S12"
+   },
+   {
+    "label": "Paper: Information-Theoretic Considerations in Batch RL (ICML 2019)",
+    "url": "https://nanjiang.cs.illinois.edu/files/icml19-batch-rl.pdf",
+    "role": "contrib",
+    "author_pos": "2/2",
+    "type": "paper",
+    "chars": 14996,
+    "file": "nanjiang-3.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "http://nanjiang.cs.illinois.edu/files/future-dep-val-fn.pdf",
+    "reason": "slides have 98 pages (>60)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 47
+   }
+  ]
+ },
+ "naotoiwase": {
+  "name": "Naoto Iwase",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://iwase.dev/assets/naoto-iwase-cv.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 3165,
+    "file": "naotoiwase-1.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Slides: MedRECT, benchmarking LLMs for medical error detection and correction",
+    "url": "https://docs.google.com/presentation/d/1v1U1lJuwMSM-z6WOw2Hffx7HQaun3rSjGdZomDVFoGk/preview",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 1496,
+    "file": "naotoiwase-2.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 6
+   }
+  ]
+ },
+ "oyaceliktutan": {
+  "name": "Oya Celiktutan",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "paulmangold": {
+  "name": "Paul Mangold",
+  "added": [
+   {
+    "label": "CV (web page)",
+    "url": "https://www.pmangold.fr/cv.php",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 1779,
+    "file": "paulmangold-1.txt",
+    "ids": "S16"
+   },
+   {
+    "label": "Slides: Convergence and Linear Speed-Up in Stochastic Federated Learning (2025)",
+    "url": "https://www.pmangold.fr/slides/stochastic-fl-linear-speed-up.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 8291,
+    "file": "paulmangold-2.txt",
+    "ids": "S17"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://www.pmangold.fr/papers/phd-thesis/these.pdf",
+    "reason": "PhD thesis has 195 pages (>60); HAL record behind anti-bot page"
+   },
+   {
+    "url": "https://www.pmangold.fr/papers/phd-thesis/slides.pdf",
+    "reason": "thesis defence slides have 91 pages (>60)"
+   },
+   {
+    "url": "https://arxiv.org/html/2512.17688",
+    "reason": "NeurIPS 2026 paper (FedSARSA) already indexed live as PDF from homepage"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 12
+   }
+  ]
+ },
+ "pengkuang": {
+  "name": "Peng Kuang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): KV-PRM (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2607.09153",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14296,
+    "file": "pengkuang-1.txt",
+    "ids": "S7"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "pengxia": {
+  "name": "Peng Xia",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): SkillRL (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.08234",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 11403,
+    "file": "pengxia-1.txt",
+    "ids": "S18"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 14
+   }
+  ]
+ },
+ "pranjalaggarwal": {
+  "name": "Pranjal Aggarwal",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://pranjal2041.github.io/cv.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 8300,
+    "file": "pranjalaggarwal-1.txt",
+    "ids": "S12"
+   },
+   {
+    "label": "Paper (intro+conclusion): Gym-Anything (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2604.06126",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14603,
+    "file": "pranjalaggarwal-2.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 26
+   }
+  ]
+ },
+ "rikiyatakehi": {
+  "name": "Rikiya Takehi",
+  "added": [
+   {
+    "label": "CV (PDF, Oct 2026)",
+    "url": "https://drive.google.com/file/d/1W0TgFv75leCCIz2nn0Rt30YXzXxE9Dkf/view?usp=sharing",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 7799,
+    "file": "rikiyatakehi-1.txt",
+    "ids": "S9"
+   },
+   {
+    "label": "Paper (intro+conclusion): MLLMs Fail to Refuse when Using Tools Agentically (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2610.03938",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13692,
+    "file": "rikiyatakehi-2.txt",
+    "ids": "S10"
+   },
+   {
+    "label": "Slides: Using LLMs as Assistants for Building Large Test Collections (EVIA 2025 invited talk)",
+    "url": "https://drive.google.com/file/d/1aoF8ZOxFj3EcjXyw07yiDztj5HP_xbYf/view?usp=sharing",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 11033,
+    "file": "rikiyatakehi-3.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Slides: Open-Domain Dialogue Quality Evaluation, nugget-level scores",
+    "url": "https://RikiyaT.github.io/files/nugeval/slides.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 4644,
+    "file": "rikiyatakehi-4.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 4,
+    "chunks": 42
+   }
+  ]
+ },
+ "rishidesai": {
+  "name": "Rishi Desai",
+  "added": [],
+  "skipped": [
+   {
+    "url": "https://media.x.ai/v1/website/card-4p6-4cd2dc57.pdf",
+    "reason": "xAI model card; not clearly his own document"
+   },
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "rohitagarwal": {
+  "name": "Rohit Agarwal",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Escaping the Cognitive Well (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.16793",
+    "role": "contrib",
+    "author_pos": "2/6",
+    "type": "paper",
+    "chars": 14710,
+    "file": "rohitagarwal-1.txt",
+    "ids": "S17"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://github.com/vighneshiyer/publications/.../2023-slice_summer-*.pdf",
+    "reason": "fetch error: 404 (two posters)"
+   },
+   {
+    "url": "https://github.com/girantinas/my-notes/*/lectures.pdf",
+    "reason": "personal course lecture notes, not about him"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "ruidawang": {
+  "name": "Ruida Wang",
+  "added": [
+   {
+    "label": "Paper: Lean4Agent, formal verification of agent workflows",
+    "url": "https://github.com/RickySkywalker/Lean4Agent/blob/main/assets/paper.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14964,
+    "file": "ruidawang-1.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2606.06523 not linked from own homepage/subpages, so not added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "ruihanglai": {
+  "name": "Ruihang Lai",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): PithTrain (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.31463",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13449,
+    "file": "ruihanglai-1.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 16
+   }
+  ]
+ },
+ "ruiyang": {
+  "name": "Rui Yang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): OpenWebRL (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.02031",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 11703,
+    "file": "ruiyang-1.txt",
+    "ids": "S5"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 14
+   }
+  ]
+ },
+ "ruiyangzhang": {
+  "name": "RUIYANG ZHANG",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): VSearcher (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2603.02795",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13852,
+    "file": "ruiyangzhang-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "saharabdelnabi": {
+  "name": "Sahar Abdelnabi",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.17634 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "saurabhjha": {
+  "name": "Saurabh Jha",
+  "added": [
+   {
+    "label": "Paper: ML-driven Malware that Targets AV Safety (DSN 2020)",
+    "url": "https://saurabhjha.one/pubs/DSN20a/paper.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14963,
+    "file": "saurabhjha-1.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Paper: AVFI, fault injection for autonomous vehicles (DSN 2018)",
+    "url": "https://saurabhjha.one/pubs/DSN18b/paper.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 11260,
+    "file": "saurabhjha-2.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://saurabhjha.one/pubs/ARXIV2024a/paper.pdf",
+    "reason": "fetch error: HTML instead of PDF"
+   },
+   {
+    "url": "https://saurabhjha.one/pubs/AIOPS2024b/paper.pdf",
+    "reason": "fetch error: not a valid PDF"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 28
+   }
+  ]
+ },
+ "seokeonchoi": {
+  "name": "Seokeon Choi",
+  "added": [
+   {
+    "label": "Poster: Progressive Random Convolutions for Single Domain Generalization (CVPR 2023)",
+    "url": "https://drive.google.com/file/d/1BR_NPgjhVFhK74WJfcLt_unTxU2-CQAc/view?usp=drive_link",
+    "role": "lead",
+    "author_pos": null,
+    "type": "poster",
+    "chars": 5544,
+    "file": "seokeonchoi-1.txt",
+    "ids": "S10"
+   },
+   {
+    "label": "Poster: Hi-CMD, hierarchical cross-modality disentanglement for visible-infrared ReID (CVPR 2020)",
+    "url": "https://drive.google.com/open?id=1oT_fVHPmLm6WixJQqsLtu7I3gvG_9rnn",
+    "role": "lead",
+    "author_pos": null,
+    "type": "poster",
+    "chars": 5318,
+    "file": "seokeonchoi-2.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Slides: Hi-CMD (CVPR 2020)",
+    "url": "https://drive.google.com/open?id=1_obWYE5_z_aEqvsYyozt5WMTzngB9vnS",
+    "role": "lead",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 4282,
+    "file": "seokeonchoi-3.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://drive.google.com/file/d/1Nt7-Fu3GYPmQzF0IZXR1fhQrfCWIhzuQ/view?usp=drive_link",
+    "reason": "fetch error: Drive returned a viewer page"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 20
+   }
+  ]
+ },
+ "seonglaecho": {
+  "name": "Seonglae Cho",
+  "added": [
+   {
+    "label": "CV (PDF)",
+    "url": "https://seongland.com/cv.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 5633,
+    "file": "seonglaecho-1.txt",
+    "ids": "S16"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://seongland.com/resume.pdf",
+    "reason": "resume is a subset of the CV"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2608.23740 not linked from own homepage/subpages, so not added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 7
+   }
+  ]
+ },
+ "sethkarten": {
+  "name": "Seth Karten",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): The PokeAgent Challenge (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2603.15563",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13973,
+    "file": "sethkarten-1.txt",
+    "ids": "S19"
+   },
+   {
+    "label": "Paper: Agent Bazaar, economic alignment in multi-agent marketplaces (COLM)",
+    "url": "https://sethkarten.ai/data/agent_bazaar.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14955,
+    "file": "sethkarten-2.txt",
+    "ids": "S20"
+   },
+   {
+    "label": "Paper: Prime Agent, a self-improving RLM harness (Aug 2026)",
+    "url": "https://sethkarten.ai/data/prime-agent.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14934,
+    "file": "sethkarten-3.txt",
+    "ids": "S21"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://sethkarten.ai/data/NeurIPS_2025_PokeAgent_Challenge.pdf",
+    "reason": "same title as his NeurIPS 2026 paper (added from arXiv instead)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 3,
+    "chunks": 50
+   }
+  ]
+ },
+ "shanghuagao": {
+  "name": "Shanghua Gao",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): AutoScientists (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.28655",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13088,
+    "file": "shanghuagao-1.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "http://mftp.mmcheng.net/Papers/20Res2Net.pptx",
+    "reason": "uncertain: Res2Net slides are presented by his advisor Ming-Ming Cheng, not by him"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 15
+   }
+  ]
+ },
+ "shashwatgoel": {
+  "name": "Shashwat Goel",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): FutureSim (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.15188",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14915,
+    "file": "shashwatgoel-1.txt",
+    "ids": "S14"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "shiqianma": {
+  "name": "Shiqian Ma",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2602.05174 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "sixiangchen": {
+  "name": "Sixiang Chen",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.21605 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "thanawatlodkaew": {
+  "name": "Thanawat Lodkaew",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Do Coding Agents Deceive Us? Detecting and Preventing Cheating via Cap... (NeurIPS 2026)",
+    "url": "https://arxiv.org/pdf/2606.07379",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14908,
+    "file": "thanawatlodkaew-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 19
+   }
+  ]
+ },
+ "tianjianli": {
+  "name": "Tianjian Li",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Self-Compacting Language Model Agents (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.23525",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 12036,
+    "file": "tianjianli-1.txt",
+    "ids": "S12"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 15
+   }
+  ]
+ },
+ "tongnie": {
+  "name": "Tong Nie",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): World Models as Adversaries (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2607.10630",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13875,
+    "file": "tongnie-1.txt",
+    "ids": "S13"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://tongnie.github.io/assets/pdf/Tong_Nie_CV.pdf",
+    "reason": "CV already indexed live as Homepage: cv (HTML)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "tylerlabonte": {
+  "name": "Tyler LaBonte",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): SGD Provably Prioritizes a Shortcut Spurious Feature in the XOR Model (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.30444",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14189,
+    "file": "tylerlabonte-1.txt",
+    "ids": "S17"
+   },
+   {
+    "label": "Thesis: Generalization in Dynamic Environments, Foundations and Algorithms (Georgia Tech PhD, 2026)",
+    "url": "https://hdl.handle.net/1853/81764",
+    "role": "self",
+    "author_pos": null,
+    "type": "thesis",
+    "chars": 2417,
+    "file": "tylerlabonte-2.txt",
+    "ids": "S18"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 19
+   }
+  ]
+ },
+ "xiangxiangchu": {
+  "name": "xiangxiang chu",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "xiangyili": {
+  "name": "Xiangyi Li",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2602.12670 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "xiaochuanli": {
+  "name": "Xiaochuan Li",
+  "added": [
+   {
+    "label": "CV (PDF, Aug 2025)",
+    "url": "https://xiaochuanli.com/files/Xiaochuan_s_CV_20250813.pdf",
+    "role": "self",
+    "author_pos": null,
+    "type": "cv",
+    "chars": 4279,
+    "file": "xiaochuanli-1.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2602.18998 not linked from own homepage/subpages, so not added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 6
+   }
+  ]
+ },
+ "xincynthia": {
+  "name": "Xin Chen Cynthia",
+  "added": [
+   {
+    "label": "Blog: Suggestions on Research-based Thesis (2021)",
+    "url": "http://www.xccyn.com/post/thesis/",
+    "role": "self",
+    "author_pos": null,
+    "type": "other",
+    "chars": 14805,
+    "file": "xincynthia-1.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 15
+   }
+  ]
+ },
+ "xingyuehuang": {
+  "name": "Xingyue Huang",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no personal homepage in pool (homepage link is Google Scholar); nothing qualifying found"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2605.07840 not linked from own homepage/subpages, so not added"
+   }
+  ]
+ },
+ "yanchengliang": {
+  "name": "Yancheng Liang",
+  "added": [
+   {
+    "label": "Paper: Learning to Cooperate with Humans using Generative Agents (NeurIPS 2024)",
+    "url": "https://lych1233.github.io/assets/pdf/NIPS2024OvercookedZSC.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14949,
+    "file": "yanchengliang-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "yaowenye": {
+  "name": "Yaowen Ye",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Norm Enforcement for AI Agents (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2607.09766",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14907,
+    "file": "yaowenye-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "yinglunzhu": {
+  "name": "Yinglun Zhu",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Closing the Reflection Gap (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.14211",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14775,
+    "file": "yinglunzhu-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://yinglunz.com/pdfs/zhu2023interactive.pdf",
+    "reason": "PhD thesis has 410 pages (>60)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "yiyousun": {
+  "name": "Yiyou Sun",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Agents' Last Exam (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.05405",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14839,
+    "file": "yiyousun-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "yutongcheng": {
+  "name": "YUTONG CHENG",
+  "added": [],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "zaekim": {
+  "name": "Zae Myung Kim",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Meta^n (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2608.24735",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13832,
+    "file": "zaekim-1.txt",
+    "ids": "S14"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "zhanghaohu": {
+  "name": "Zhanghao Hu",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Beyond RAG for Agent Memory (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.02007",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14796,
+    "file": "zhanghaohu-1.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 18
+   }
+  ]
+ },
+ "zhaoweiwang": {
+  "name": "Zhaowei Wang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Training Long-Context Vision-Language Models Effectively with Generali... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.13831",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14395,
+    "file": "zhaoweiwang-1.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "zhengyuanjiang": {
+  "name": "Zhengyuan Jiang",
+  "added": [],
+  "skipped": [
+   {
+    "url": "https://eprint.iacr.org/2024/855.pdf",
+    "reason": "large multi-author policy report; not clearly his own"
+   },
+   {
+    "url": null,
+    "reason": "no qualifying CV/slides/poster/thesis/paper attachment found on homepage, its subpages or GitHub profile README (beyond what is already live)"
+   },
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper has no arXiv link in pool data, so no full-text excerpt was added"
+   }
+  ]
+ },
+ "zhengzhongtu": {
+  "name": "Zhengzhong Tu",
+  "added": [
+   {
+    "label": "Slides: COVER, a comprehensive video quality evaluator (VQEG talk)",
+    "url": "https://docs.google.com/presentation/d/18AcozoBEGj1l6qMTBxu0DoxCMin9JkeUMoSOHWP02jE/edit?usp=sharing",
+    "role": "self",
+    "author_pos": null,
+    "type": "slides",
+    "chars": 3924,
+    "file": "zhengzhongtu-1.txt",
+    "ids": "S16"
+   }
+  ],
+  "skipped": [
+   {
+    "url": null,
+    "reason": "NeurIPS 2026 paper arXiv:2609.40356 not linked from own homepage/subpages, so not added"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 4
+   }
+  ]
+ },
+ "zhenhuaxu": {
+  "name": "Zhenhua Xu",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Improving General Role-Playing Agents via Psychology-Grounded Reasonin... (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.27025",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14433,
+    "file": "zhenhuaxu-1.txt",
+    "ids": "S8"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "zhenzhang": {
+  "name": "Zhen Zhang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): CM2 (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2602.12268",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14847,
+    "file": "zhenzhang-1.txt",
+    "ids": "S15"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "zheyuanzhang": {
+  "name": "Zheyuan Zhang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): AgentOdyssey (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2606.24893",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14722,
+    "file": "zheyuanzhang-1.txt",
+    "ids": "S10"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "zhuofengli": {
+  "name": "Zhuofeng Li",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): Beyond Semantic Similarity (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.05242",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14994,
+    "file": "zhuofengli-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://zhuofeng-li.github.io/assets/pdf/cv.pdf",
+    "reason": "CV already indexed live as Homepage: cv (HTML)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ },
+ "zhuohangu": {
+  "name": "Zhuohan Gu",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): PEEK (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.19932",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 13299,
+    "file": "zhuohangu-1.txt",
+    "ids": "S11"
+   },
+   {
+    "label": "Poster: LLMSteer, steering attention on reused contexts (NeurIPS 2024 workshop)",
+    "url": "https://zhuohangu.github.io/files/NeurIPS2024_poster.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "poster",
+    "chars": 3520,
+    "file": "zhuohangu-2.txt",
+    "ids": "S12"
+   },
+   {
+    "label": "Paper: An Introduction to Loewner Energy (UChicago Math REU 2024)",
+    "url": "https://zhuohangu.github.io/files/REU_2024.pdf",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14984,
+    "file": "zhuohangu-3.txt",
+    "ids": "S13"
+   },
+   {
+    "label": "Slides: METIS, fast quality-aware RAG systems (SOSP 2025)",
+    "url": "https://siddhant-ray.github.io/assets/pptx/metis_presentation_sosp.pptx",
+    "role": "contrib",
+    "author_pos": "3/8",
+    "type": "slides",
+    "chars": 12049,
+    "file": "zhuohangu-4.txt",
+    "ids": "S14"
+   }
+  ],
+  "skipped": [],
+  "post_response": [
+   {
+    "added": 4,
+    "chunks": 54
+   }
+  ]
+ },
+ "ziruiwang": {
+  "name": "Zirui Wang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): VisGym (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2601.16973",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14233,
+    "file": "ziruiwang-1.txt",
+    "ids": "S8"
+   },
+   {
+    "label": "Paper: PixelRAG, web screenshots beat text for RAG",
+    "url": "https://github.com/StarTrail-org/PixelRAG/blob/main/assets/pixelrag-paper.pdf",
+    "role": "contrib",
+    "author_pos": "3/8",
+    "type": "paper",
+    "chars": 14906,
+    "file": "ziruiwang-2.txt",
+    "ids": "S9"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://zwcolin.github.io/pdfs/*_eval.pdf",
+    "reason": "teaching-evaluation PDFs; skipped as uncertain"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 2,
+    "chunks": 35
+   }
+  ]
+ },
+ "zuhaoyang": {
+  "name": "Zuhao Yang",
+  "added": [
+   {
+    "label": "Paper (intro+conclusion): ParaVT (NeurIPS 2026)",
+    "url": "https://arxiv.org/html/2605.20342",
+    "role": "lead",
+    "author_pos": null,
+    "type": "paper",
+    "chars": 14779,
+    "file": "zuhaoyang-1.txt",
+    "ids": "S11"
+   }
+  ],
+  "skipped": [
+   {
+    "url": "https://docs.google.com/presentation/d/1Xm0tH28hdZKBLB7d5LCNrFJNJQtd6kasKPov15FH4FE/edit?usp=sharing",
+    "reason": "AAAI 2026 slides export has 67 pages (>60)"
+   }
+  ],
+  "post_response": [
+   {
+    "added": 1,
+    "chunks": 17
+   }
+  ]
+ }
+}

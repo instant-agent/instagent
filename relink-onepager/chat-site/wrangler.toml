@@ -1,0 +1,35 @@
+name = "andbot-lab"
+keep_vars = true
+compatibility_flags = ["nodejs_als"]
+compatibility_date = "2026-09-01"
+workers_dev = false
+main = "worker.js"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = ["/", "/api/*", "/d/*", "/join", "/join/*"]
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay"
+
+[[services]]
+binding = "JOIN"
+service = "andbot-join"
+
+[[routes]]
+pattern = "lab.and.bot"
+custom_domain = true
+
+# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[vars]
+LOG_ENV = "production"

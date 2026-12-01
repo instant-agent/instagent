@@ -1,0 +1,97 @@
+Curriculum vitae of Karolis Jucys (PhD student, University of Bath). Linked from https://ka.rol.is. Contact details (phone, email, address) removed.
+
+Karolis Jucys
+(prev. Karolis Ramanauskas)
+a [email removed]
+̇ ka.rol.is
+Summary
+AI safety researcher finishing a PhD and seeking research roles. First-author paper
+accepted to NeurIPS 2026 and selected as an ICML 2026 Mechanistic Interpretability
+Workshop Spotlight (top 3% of submissions). Finalist for OpenAI and Anthropic safety
+fellowships (top 2–4%). Single-author Matters Arising manuscript submitted to Nature.
+Experience
+Oct 2022 – Present PhD Student , University of Bath , UK
+f Research on vision-based deep reinforcement learning agents: mechanistic interpretability, goal
+misgeneralisation and model organisms of misalignment.
+Oct 2018 – Sep 2022 Independent AI Researcher , Self-employed, UK
+f Organiser of MineRL 2021 and 2022 competitions.
+f Finalist: NetHack Challenge; MineRL 2019 and 2020; Unity Obstacle Tower Challenge.
+May 2019 – Sep 2019 Research Engineer , Neurotechnology, Vilnius, Lithuania, Part-time
+f Deep learning for financial markets, autonomous driving and navigation.
+Jan 2015 – Jun 2017 Quantitative Analyst , Praxis Partners LLP , London, UK
+Jul 2011 – Jan 2015 Quantitative Analyst , Blue Edge Capital Partners LLP , London, UK
+Jan 2010 – Jun 2011 Analyst, Reditus Partners, Vilnius, Lithuania
+Education
+2009 MSc, Mathematics , Vilnius University
+2007 BSc, Computer Science , Vilnius University
+Community & Giving
+Apr 2015 – Present Mentor, LT Big Brother
+Aug 2022 – Present Member, Giving What We Can
+Languages
+English, Russian, Lithuanian
+Achievements
+f OpenAI Safety Fellowship – finalist (top 2%).
+f Anthropic AI Safety Fellowship – finalist (top 3–4%).
+f Google Code Jam 2017 – #1,280 out of 60,000+.
+f Topcoder SRM 614 Division 2 – 1st place (out of 1,173).
+f ModelOff 2015, 2016 and 2018 – finalist (top 16 out of ~4,000).
+f HIQORA High IQ World Championships 2016 – finalist (top 12 out of 2,000+).
+f Rubik’s Cube – 3min blindfolded solve, 18s regular solve.
+f Savoy Cup international team dance competition – 1st place in 2016 and 2017.
+f Opening act of BBC’s Dragons’ Den Series 12 Premiere – dancer ( 2.63M TV audience).
+f Runescape Hardcore Ironman – rank 3 (out of 240,000+).
+f Minecraft Speedrunning – Any% Glitchless in 36m 17s.
+Last updated: October 2026 1/2
+
+Publications
+2026 Faster, farther, easier: DreamerV3 at the World Model Olympics
+K Jucys
+Submitted to Nature (Matters Arising)
+2026 MultiSTEVE-1s: A Model Zoo and Interpretability Suite for Instruction-Following Vision
+Agents
+K Jucys , G Adamopoulos, Ö Şimşek
+(Spotlight – top ~3% of submissions) ICML 2026 Mechanistic Interpretability Workshop; ac-
+cepted to NeurIPS 2026 (main conference) [paper]
+2024 Interpretability in Action: Exploratory Analysis of VPT, a Minecraft Agent
+K Jucys , G Adamopoulos, M Hamidi, S Milani, MR Samsami, A Zholus, S Joseph, ...
+ICML 2024 Mechanistic Interpretability Workshop [paper] [website] [video] [article]
+2023 Colour versus Shape Goal Misgeneralization in Reinforcement Learning: A Case Study
+K Ramanauskas , Ö Şimşek
+NeurIPS 2023 ATTRIB: Workshop on Attributing Model Behavior at Scale [paper] [article]
+2023 BEDD: The MineRL BASALT Evaluation and Demonstrations Dataset for Training and
+Benchmarking Agents that Solve Fuzzy Tasks
+S Milani, A Kanervisto, K Ramanauskas , SV Schulhoff, B Houghton, R Shah
+(Oral – top ~1% of submissions)
+NeurIPS 2023 Track on Datasets and Benchmarks [paper] [website]
+2023 Towards Solving Fuzzy Tasks with Human Feedback: A Retrospective of the MineRL
+BASALT 2022 Competition
+S Milani, A Kanervisto, K Ramanauskas , S Schulhoff, B Houghton, S Mohanty, ...
+NeurIPS 2022 Competitions Track, 171-188 [paper]
+2022 Insights from the NeurIPS 2021 NetHack challenge
+E Hambro, S Mohanty, D Babaev, M Byeon, D Chakraborty, E Grefenstette, ...
+NeurIPS 2021 Competitions and Demonstrations Track, 41-52 [paper]
+2022 Minerl diamond 2021 competition: Overview, results, and lessons learned
+A Kanervisto, S Milani, K Ramanauskas , N Topin, Z Lin, J Li, J Shi, D Ye, Q Fu, ...
+NeurIPS 2021 Competitions and Demonstrations Track, 13-28 [paper]
+2021 Towards robust and domain agnostic reinforcement learning competitions: MineRL 2020
+WH Guss, S Milani, N Topin, B Houghton, S Mohanty, A Melnik, A Harter, B Buschmaas, ...
+NeurIPS 2020 Competition and Demonstration Track, 233-252 [paper]
+Talks / Media
+2025 Cohere. “Interpretability in Action Exploratory Analysis of VPT, a Minecraft Agent” . [video]
+2024 ScienceNewsExplores. Interviewed for the article “How to design artificial intelligence that
+acts nice — and only nice” . [article]
+2023 Lithuanian Embassy in London. “AI Safety / Risk” .
+2021 NeurIPS. “Competition Track” workshop. Finalist presentation at “The NetHack Chal-
+lenge” .
+2021 Microsoft Research Summit. “Minecraft as a research platform for reinforcement learning”
+workshop. “Demo: MineRL Diamond & Basalt” .
+2021 Ignition Hacks. “Learning from Human Demonstrations” .
+2019 NeurIPS. “Competition Track” workshop. Finalist presentation at “The MineRL competi-
+tion” . [video]
+Reviewing
+2026 Reviewing for ICML 2026 Mechanistic Interpretability Workshop.
+2022–2026 Reviewing for NeurIPS Competition Track.
+2025 Reviewing for NeurIPS 2025 Mechanistic Interpretability Workshop.
+2022, 2025 Judging for the Generative Design in Minecraft Competition.
+2023 Reviewing the Distributional Reinforcement Learning book.
+Last updated: October 2026 2/2

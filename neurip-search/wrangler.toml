@@ -1,0 +1,57 @@
+# neurip-search (11-23): network people search (model plans, D1/Vectorize/graph answer). Hand-deployed:
+#   cd "~/Desktop/NeurIPS 2026/search-service" && arch -arm64 npx wrangler@4 deploy
+name = "neurip-search"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+account_id = "9703892dd87aa43afd6c5ee96cf21c44"
+workers_dev = false
+routes = [{ pattern = "search.neu.rip", custom_domain = true }]
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
+
+[ai]
+binding = "AI"
+
+[[d1_databases]]
+binding = "PUB"
+database_name = "instagent-neurips-public-context"
+database_id = "3315e528-3951-4052-a373-88887fc31a34"
+
+[[vectorize]]
+binding = "PAPERS"
+index_name = "neurips-2026-papers"
+
+[[vectorize]]
+binding = "PEOPLE"
+index_name = "neurips-2026-people-dims"
+
+# CV text vectors keyed by cv_id (private, 11-24): built by POST /admin/cv-index
+[[vectorize]]
+binding = "CVVEC"
+index_name = "neurips-2026-cvs"
+
+[[vectorize]]
+binding = "SESSIONS"
+index_name = "neurips-2026-sessions"
+
+# 04:00 Beijing: copy person / paper / authorship / session / link / org from the public library into the RD database
+[triggers]
+crons = ["0 20 * * *"]
+
+# model evaluation only (/admin/ask {model: "deepseek"}): OpenRouter through bio-proxy's LLM entrypoint
+[[services]]
+binding = "BIO_LLM"
+service = "bio-proxy"
+entrypoint = "LLM"
+
+[observability]
+enabled = true
+
+# R&D only (private): job-portal job seekers + CV fields, and the CV files. Never bound anywhere else, no public domain.
+[[d1_databases]]
+binding = "RD"
+database_name = "neurip-search-rd"
+database_id = "1ba23af6-c3ac-4b42-b892-8f9891a9cf42"
+
+[[r2_buckets]]
+binding = "CVS"
+bucket_name = "neurip-search-cvs"

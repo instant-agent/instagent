@@ -1,0 +1,94 @@
+name: Staging eval
+
+# Scripted round-trip tests on staging with sim accounts and stand-ins (tests/staging-eval/README.md).
+# Keys live only in the "staging-eval" environment's secrets; nobody running this holds them.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'run = play a scenario; create-sims = build qa-sim accounts; invite = sign-in link for a named sim; ask = one question as a sim or stand-in (tests/staging-eval/OPS.md)'
+        type: choice
+        options: [run, create-sims, invite, ask]
+        default: run
+        required: true
+      scenario:
+        description: 'Scenario file (run), e.g. tests/staging-eval/scenarios/mutual-knock-accept.json'
+        type: string
+        default: tests/staging-eval/scenarios/mutual-knock-accept.json
+      max_turns:
+        description: 'Stop after this many chat turns (about $0.2 each)'
+        type: string
+        default: '200'
+      parallel:
+        description: 'Casts at the same time (at most 6)'
+        type: string
+        default: '4'
+      sims_from:
+        description: 'create-sims: first number (qa-sim-0001 = 1)'
+        type: string
+        default: '1'
+      sims_to:
+        description: 'create-sims: last number'
+        type: string
+        default: '10'
+      handle:
+        description: 'invite / ask: the handle (invite: a named sim from sims.json; ask: a sim or an imported person)'
+        type: string
+        default: ''
+      question:
+        description: 'ask: what to say as them'
+        type: string
+        default: ''
+      fresh:
+        description: 'invite: a new device (starts the sim fresh)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-eval
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    environment: staging-eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      STAGING_OPS_KEY: ${{ secrets.STAGING_OPS_KEY }}
+      TESTENV_CODE: ${{ secrets.TESTENV_CODE }}
+      NR_INVITE_KEY: ${{ secrets.NR_INVITE_KEY }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Build sim accounts
+        if: inputs.action == 'create-sims'
+        run: node tests/staging-eval/create-sims.mjs --from "${{ inputs.sims_from }}" --to "${{ inputs.sims_to }}"
+      - name: Invite link
+        if: inputs.action == 'invite'
+        env:
+          H: ${{ inputs.handle }}
+          FRESH: ${{ inputs.fresh && '--fresh' || '' }}
+        run: node tests/staging-eval/ops.mjs invite "$H" $FRESH
+      - name: Ask
+        if: inputs.action == 'ask'
+        env:
+          H: ${{ inputs.handle }}
+          Q: ${{ inputs.question }}
+        run: node tests/staging-eval/ops.mjs ask "$H" "$Q"
+      - name: Run scenario
+        if: inputs.action == 'run'
+        run: node tests/staging-eval/run.mjs "${{ inputs.scenario }}" --max-turns "${{ inputs.max_turns }}" --parallel "${{ inputs.parallel }}" --out staging-eval-results/run
+      - name: Keep results
+        if: always() && inputs.action == 'run'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-eval-${{ github.run_number }}
+          path: staging-eval-results/
+          retention-days: 30

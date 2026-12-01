@@ -1,0 +1,1197 @@
+{
+ "event": {
+  "id": "aie-shanghai-2026",
+  "name": "AI Engineer Shanghai 2026",
+  "name_cn": "AI Engineer 上海 2026",
+  "dates": {
+   "from": "2026-11-05",
+   "to": "2026-11-06"
+  },
+  "venue": "Hilton Shanghai Hongqiao",
+  "url": "https://ai.engineer/shanghai/2026",
+  "about": "Two days of technical talks and demos with the people behind World Labs, Kimi, HeyGen, Vercel and more: open models, real infrastructure, physical AI. English and Mandarin with live translation. Organized by Standup Partners with AIE and local partner Arogo Intelligence.",
+  "tracks": [
+   "Track A — Open Source Models & AI Infra",
+   "Track B — Physical AI"
+  ],
+  "sources": [
+   "https://ai.engineer/shanghai/2026",
+   "https://ai.engineer/_next/static/chunks/5144-8308f14f8d639ccb.js"
+  ]
+ },
+ "program": [
+  {
+   "date": {
+    "en": "Thursday · November 5",
+    "cn": "11月5日 · 周四"
+   },
+   "title": {
+    "en": "Open models, agents & infrastructure",
+    "cn": "开源模型、Agent与基础设施"
+   },
+   "blocks": [
+    {
+     "period": {
+      "en": "Morning",
+      "cn": "上午"
+     },
+     "title": {
+      "en": "From models to working systems",
+      "cn": "从模型能力到可用系统"
+     },
+     "body": {
+      "en": "Open-model development, agent engineering and evaluation: how teams choose models, test behavior and turn capabilities into useful products.",
+      "cn": "开源模型、Agent工程与评测：团队如何选择模型、验证行为，把模型能力变成真正可用的产品。"
+     }
+    },
+    {
+     "period": {
+      "en": "Afternoon",
+      "cn": "下午"
+     },
+     "title": {
+      "en": "Infrastructure behind reliable agents",
+      "cn": "可靠Agent背后的基础设施"
+     },
+     "body": {
+      "en": "Sandboxes, search, state and memory, inference economics, and billing. Technical sessions on the infrastructure choices that shape reliability and cost.",
+      "cn": "沙箱、搜索、状态与记忆、推理成本及计费。讨论不同工程选择如何影响系统的可靠性与使用成本。"
+     }
+    },
+    {
+     "period": {
+      "en": "Across the day",
+      "cn": "全天穿插"
+     },
+     "title": {
+      "en": "Products, interfaces & developer workflows",
+      "cn": "产品、界面与开发工作流"
+     },
+     "body": {
+      "en": "Demos and engineering lessons from teams building AI-native software, alongside time to meet speakers and explore exhibitor demos.",
+      "cn": "AI原生软件的Demo与工程经验；在场间与嘉宾交流，了解展区里的产品和实现方式。"
+     },
+     "talks": [
+      {
+       "speakerSlug": "ying-yang",
+       "title": {
+        "en": "AGI Is the Substrate, Mapping Is the Moat",
+        "cn": "AGI是底层，Mapping是壁垒"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "date": {
+    "en": "Friday · November 6",
+    "cn": "11月6日 · 周五"
+   },
+   "title": {
+    "en": "Physical AI & AI-native systems",
+    "cn": "Physical AI与AI原生系统"
+   },
+   "blocks": [
+    {
+     "period": {
+      "en": "Morning",
+      "cn": "上午"
+     },
+     "title": {
+      "en": "Spatial intelligence & the physical world",
+      "cn": "空间智能与物理世界"
+     },
+     "body": {
+      "en": "3D generation, world models, robotics and the data systems behind them: how representations of the world become inputs to interactive and embodied systems.",
+      "cn": "3D生成、世界模型、机器人及其数据系统：如何把对世界的表示，转化为交互系统与具身智能的能力。"
+     }
+    },
+    {
+     "period": {
+      "en": "Afternoon",
+      "cn": "下午"
+     },
+     "title": {
+      "en": "AI systems people can rely on",
+      "cn": "让AI系统值得依赖"
+     },
+     "body": {
+      "en": "Agent reliability, identity and access, production workflows, and the design decisions that make AI useful in practice.",
+      "cn": "Agent可靠性、身份与权限、生产环境中的工作流，以及让AI真正好用的产品与设计选择。"
+     }
+    },
+    {
+     "period": {
+      "en": "Across the day",
+      "cn": "全天穿插"
+     },
+     "title": {
+      "en": "Demos & engineering conversations",
+      "cn": "Demo与工程交流"
+     },
+     "body": {
+      "en": "See systems in action and discuss implementation choices with the people building them. Conversations continue between sessions and around the demo floor.",
+      "cn": "看系统如何运行，和开发者讨论实现细节；把台上的问题继续带到场间和展区交流。"
+     }
+    }
+   ]
+  }
+ ],
+ "speakers": [
+  {
+   "slug": "marco-casalaina",
+   "name": {
+    "en": "Marco Casalaina",
+    "cn": "Marco Casalaina"
+   },
+   "role": {
+    "en": "VP Products, Core AI & AI Futurist",
+    "cn": "Core AI 产品副总裁兼 AI 未来学家"
+   },
+   "company": {
+    "en": "Microsoft",
+    "cn": "微软"
+   },
+   "headshot": "/shanghai/speakers/marco-casalaina.jpg",
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "AI Products",
+     "cn": "AI 产品"
+    },
+    {
+     "en": "Frontier Models",
+     "cn": "前沿模型"
+    }
+   ],
+   "bio": {
+    "en": "Marco Casalaina is VP Products of Core AI and AI Futurist at Microsoft. He leads the AI Futures team, which finds trends and develops products that will lead to the next generation of AI. He has previously led a number of teams across Azure AI, including Azure OpenAI, Vision, Speech, Decision, Language, Responsible AI, and AI Studio. Prior to coming to Microsoft, Marco led the Einstein AI team at Salesforce. He holds a Bachelor's Degree in Computer Science from Cornell University.",
+    "cn": "Marco Casalaina 是微软 Core AI 产品副总裁兼 AI 未来学家。他领导 AI Futures 团队，负责洞察趋势并开发引领下一代 AI 的产品。此前他曾领导 Azure AI 旗下多个团队，包括 Azure OpenAI、视觉、语音、决策、语言、负责任 AI 和 AI Studio。加入微软之前，Marco 曾在 Salesforce 领导 Einstein AI 团队。他拥有康奈尔大学计算机科学学士学位。"
+   }
+  },
+  {
+   "slug": "vincent-koc",
+   "name": {
+    "en": "Vincent Koc",
+    "cn": "Vincent Koc"
+   },
+   "role": {
+    "en": "Chief Architect",
+    "cn": "首席架构师"
+   },
+   "company": {
+    "en": "OpenClaw Foundation",
+    "cn": "OpenClaw Foundation"
+   },
+   "headshot": "/shanghai/speakers/vincent-koc.png",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Tool Use",
+     "cn": "工具调用"
+    },
+    {
+     "en": "Security",
+     "cn": "安全"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Open Agent Runtimes, Tool Use and Security",
+    "cn": "开放式智能体运行时、工具调用与安全"
+   },
+   "sessionAbstract": {
+    "en": "Open agent runtimes must execute tools across many environments without turning convenience into uncontrolled access. This session covers runtime architecture, tool interfaces, permission boundaries, isolation, and observability for building extensible agent systems that remain secure and operable.",
+    "cn": "开放式智能体运行时需要在多种环境中执行工具，同时避免便利性演变为失控访问。本场分享涵盖运行时架构、工具接口、权限边界、隔离与可观测性，帮助团队构建既可扩展又安全可运维的智能体系统。"
+   }
+  },
+  {
+   "slug": "christoph-lassner",
+   "name": {
+    "en": "Christoph Lassner",
+    "cn": "Christoph Lassner"
+   },
+   "role": {
+    "en": "Co-founder",
+    "cn": "联合创始人"
+   },
+   "company": {
+    "en": "World Labs",
+    "cn": "World Labs"
+   },
+   "headshot": "/shanghai/speakers/christoph-lassner.png",
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理 AI"
+    },
+    {
+     "en": "World Models",
+     "cn": "世界模型"
+    },
+    {
+     "en": "Spatial Intelligence",
+     "cn": "空间智能"
+    },
+    {
+     "en": "3D",
+     "cn": "3D"
+    },
+    {
+     "en": "Simulation",
+     "cn": "仿真"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Spatial Intelligence and Interactive 3D Worlds",
+    "cn": "空间智能与交互式 3D 世界"
+   },
+   "sessionAbstract": {
+    "en": "This session explores the shift from generating 3D assets to building spatially intelligent systems that understand persistent, interactive worlds. It discusses the representations, simulation loops, and world-model capabilities needed for agents and machines to reason and act consistently in 3D environments.",
+    "cn": "本场分享探讨从生成 3D 资产到构建能够理解持久、可交互世界的空间智能系统。内容涵盖让智能体和机器在 3D 环境中持续推理与行动所需的空间表征、仿真闭环和世界模型能力。"
+   }
+  },
+  {
+   "slug": "nancy-wang",
+   "name": {
+    "en": "Nancy Wang",
+    "cn": "Nancy Wang"
+   },
+   "role": {
+    "en": "Chief Technology Officer",
+    "cn": "首席技术官"
+   },
+   "company": {
+    "en": "1Password",
+    "cn": "1Password"
+   },
+   "headshot": "/shanghai/speakers/nancy-wang.jpg",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Identity",
+     "cn": "身份"
+    },
+    {
+     "en": "Security",
+     "cn": "安全"
+    },
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Observability",
+     "cn": "可观测性"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Agent Identity, Access and Trust Boundaries",
+    "cn": "智能体身份、访问控制与信任边界"
+   },
+   "sessionAbstract": {
+    "en": "AI agents can return convincing results while silently skipping work. This talk introduces verified loops: job manifests, trusted runtime evidence, deterministic verification, and state-bound permissions that catch false success and allow teams to grant greater autonomy only when evidence shows the next action is safe.",
+    "cn": "AI 智能体可能在悄悄漏掉任务的同时返回看似完整的结果。本场分享介绍“可验证闭环”：通过任务清单、可信运行证据、确定性验证和状态绑定权限识别虚假成功，只有在证据表明下一步安全时才逐步提高智能体自主性。"
+   }
+  },
+  {
+   "slug": "ivan-burazin",
+   "name": {
+    "en": "Ivan Burazin",
+    "cn": "Ivan Burazin"
+   },
+   "role": {
+    "en": "Co-founder & CEO",
+    "cn": "联合创始人兼 CEO"
+   },
+   "company": {
+    "en": "Daytona",
+    "cn": "Daytona"
+   },
+   "headshot": "/shanghai/speakers/ivan-burazin.jpg",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Sandboxes",
+     "cn": "沙箱"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "Kubernetes",
+     "cn": "Kubernetes"
+    },
+    {
+     "en": "Performance",
+     "cn": "性能"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Kubernetes Is Not Your Sandbox",
+    "cn": "Kubernetes 不是你的沙箱"
+   },
+   "sessionAbstract": {
+    "en": "Kubernetes is designed to keep services alive, while agent sandboxes are created, forked, and destroyed at high speed. Using a 50-action bug-fix benchmark that showed a 12× performance spread across stacks, this talk explains where lifecycle overhead comes from and what purpose-built sandbox infrastructure must do differently.",
+    "cn": "Kubernetes 的目标是让服务持续运行，而智能体沙箱则需要被高速创建、分叉和销毁。本场分享通过一个 50 步修复任务中不同技术栈出现 12 倍性能差距的基准测试，解释生命周期成本的来源，以及专用沙箱基础设施应如何设计。"
+   }
+  },
+  {
+   "slug": "jeff-wang",
+   "name": {
+    "en": "Jeff Wang",
+    "cn": "Jeff Wang"
+   },
+   "role": {
+    "en": "Co-founder",
+    "cn": "联合创始人"
+   },
+   "company": {
+    "en": "Exa",
+    "cn": "Exa"
+   },
+   "headshot": "/shanghai/speakers/jeff-wang.jpg",
+   "tags": [
+    {
+     "en": "Search",
+     "cn": "搜索"
+    },
+    {
+     "en": "Retrieval",
+     "cn": "检索"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "RAG",
+     "cn": "RAG"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Search Infrastructure for the Next Generation of Agents",
+    "cn": "面向下一代智能体的搜索基础设施"
+   },
+   "sessionAbstract": {
+    "en": "Agents need search systems optimized for action, not just ranked links. This session explores the infrastructure required to retrieve fresh, relevant, and grounded information at agent speed, including query understanding, retrieval quality, source attribution, and interfaces that let agents reliably use web knowledge.",
+    "cn": "智能体需要的是为行动优化的搜索系统，而不只是排序后的链接。本场分享探讨如何以智能体所需的速度检索新鲜、相关且有依据的信息，涵盖查询理解、检索质量、来源归因，以及让智能体可靠使用网络知识的接口设计。"
+   }
+  },
+  {
+   "slug": "abdel-mahmoud",
+   "name": {
+    "en": "Abdel Mahmoud",
+    "cn": "Abdel Mahmoud"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼 CEO"
+   },
+   "company": {
+    "en": "Anterior",
+    "cn": "Anterior"
+   },
+   "headshot": "/shanghai/speakers/abdel-mahmoud.jpg",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Safety",
+     "cn": "安全"
+    },
+    {
+     "en": "Healthcare AI",
+     "cn": "医疗 AI"
+    }
+   ],
+   "sessionTitle": {
+    "en": "The Last Mile: Making AI Agents Reliable Enough for Decisions That Can't Be Wrong",
+    "cn": "最后一公里：让 AI 智能体可靠处理不能出错的决策"
+   },
+   "sessionAbstract": {
+    "en": "High-stakes healthcare agents must be accurate, safe, integrated, and auditable—not merely impressive in a demo. Drawing on AI systems that support health plans covering more than 50 million people, this talk covers clinician-in-the-loop review, fairness evaluation, policy-to-logic conversion, and the last-mile controls required in regulated environments.",
+    "cn": "高风险医疗智能体必须准确、安全、可集成且可审计，而不能只在演示中表现出色。本场分享基于服务覆盖超过 5,000 万人的医疗 AI 系统，介绍临床专家参与的审核、偏差与公平性评测、从政策文档到决策逻辑的转换，以及受监管场景所需的最后一公里控制。"
+   }
+  },
+  {
+   "slug": "meder-kamalov",
+   "name": {
+    "en": "Meder Kamalov",
+    "cn": "Meder Kamalov"
+   },
+   "role": {
+    "en": "Founder",
+    "cn": "创始人"
+   },
+   "company": {
+    "en": "Oimo (ex-fal)",
+    "cn": "Oimo（前 fal）"
+   },
+   "headshot": "/shanghai/speakers/meder-kamalov.jpg",
+   "tags": [
+    {
+     "en": "AI Economics",
+     "cn": "AI 经济"
+    },
+    {
+     "en": "Billing",
+     "cn": "计费"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "Observability",
+     "cn": "可观测性"
+    },
+    {
+     "en": "Finance",
+     "cn": "财务"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Tokens Aren't Money: Billing Infrastructure for AI",
+    "cn": "Token 不是钱：AI 计费基础设施"
+   },
+   "sessionAbstract": {
+    "en": "A token counter is not a billing system. This session presents an architecture for turning raw AI usage into billing-grade economic events using idempotent ingestion, effective-dated pricing, append-only ledgers, deterministic replay, and cost attribution so usage, revenue, cost, and margin can reconcile.",
+    "cn": "Token 计数器并不等于计费系统。本场分享介绍如何通过幂等数据接入、按生效日期管理价格、只追加账本、确定性回放和成本归因，把原始 AI 用量转化为可审计的经济事件，使使用量、收入、成本和毛利真正对得上。"
+   }
+  },
+  {
+   "slug": "utsav-singhal",
+   "name": {
+    "en": "Utsav Singhal",
+    "cn": "Utsav Singhal"
+   },
+   "role": {
+    "en": "Co-founder & CTO",
+    "cn": "联合创始人兼 CTO"
+   },
+   "company": {
+    "en": "Interact AI",
+    "cn": "Interact AI"
+   },
+   "headshot": "/shanghai/speakers/utsav-singhal.jpg",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Voice AI",
+     "cn": "语音 AI"
+    },
+    {
+     "en": "RAG",
+     "cn": "RAG"
+    },
+    {
+     "en": "Generative UI",
+     "cn": "生成式 UI"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Homepage as the Hardest Agent Surface: Lessons From 100k Agent Conversations",
+    "cn": "首页是最难的智能体界面：来自 10 万次智能体对话的经验"
+   },
+   "sessionAbstract": {
+    "en": "The homepage can become a callable agent that streams voice, retrieves grounded answers, and demonstrates a product against a sandboxed UI. Drawing on more than 100,000 agent conversations, this talk covers low-latency orchestration, dual retrieval, confidence routing, visual delivery, and the design choices needed to keep the experience grounded, fast, and safe.",
+    "cn": "首页可以变成一个可调用的智能体：实时语音交流、检索有依据的答案，并在沙箱界面中演示产品。本场分享基于超过 10 万次智能体对话，介绍低延迟编排、双重检索、置信度路由、视觉呈现，以及保障体验准确、快速和安全的设计选择。"
+   }
+  },
+  {
+   "slug": "andrew-qu",
+   "name": {
+    "en": "Andrew Qu",
+    "cn": "Andrew Qu"
+   },
+   "role": {
+    "en": "Chief of Software, Office of CTO",
+    "cn": "软件平台主管、CTO 办公室"
+   },
+   "company": {
+    "en": "Vercel",
+    "cn": "Vercel"
+   },
+   "headshot": "/shanghai/speakers/andrew-qu.png",
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Observability",
+     "cn": "可观测性"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Cascading Persistence: State, Memory and Reproducible Agents",
+    "cn": "级联持久化：状态、记忆与可复现的智能体"
+   },
+   "sessionAbstract": {
+    "en": "Drawing on a Vercel data-science agent that handles nearly 2,000 queries a day, this session explains how cascading persistence makes agent work repeatable. It covers durable state, cross-session memory, reproducible outputs, and the observability needed to make persistent agents dependable.",
+    "cn": "本场分享基于 Vercel 一个每天处理近 2,000 次查询的数据科学智能体，介绍如何通过级联持久化让智能体工作可重复。内容涵盖持久状态、跨会话记忆、可复现输出，以及保障持久化智能体可靠运行所需的可观测性。"
+   }
+  },
+  {
+   "slug": "faye-zhang",
+   "name": {
+    "en": "Faye Zhang",
+    "cn": "Faye Zhang"
+   },
+   "role": {
+    "en": "Staff AI Engineer, Gemini Agents",
+    "cn": "Gemini Agents 资深 AI 工程师"
+   },
+   "company": {
+    "en": "Google Cloud",
+    "cn": "Google Cloud"
+   },
+   "headshot": "/shanghai/speakers/faye-zhang.jpg",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Self-Improvement",
+     "cn": "自我改进"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Which Hill Is Your Agent Climbing?",
+    "cn": "你的智能体在爬哪座山？"
+   },
+   "sessionAbstract": {
+    "en": "Recursive self-improvement systems vary by what they improve and how closed their feedback loop is. This talk maps current research onto a production diagnose–fix–evaluate loop for multimodal agents, including failure modes, attempt memory, and the harnesses needed to keep improvement measurable.",
+    "cn": "递归自我改进系统的差异，取决于改进对象以及反馈闭环的封闭程度。本场分享把相关研究映射到多模态智能体的生产级“诊断—修复—评测”循环，并讨论常见失败模式、尝试记忆和保证改进可衡量所需的工程框架。"
+   }
+  },
+  {
+   "slug": "sarah-chieng",
+   "name": {
+    "en": "Sarah Chieng",
+    "cn": "Sarah Chieng"
+   },
+   "role": {
+    "en": "Head of Developer Experience",
+    "cn": "开发者体验负责人"
+   },
+   "company": {
+    "en": "Cerebras",
+    "cn": "Cerebras"
+   },
+   "headshot": "/shanghai/speakers/sarah-chieng.jpg",
+   "tags": [
+    {
+     "en": "Generative UI",
+     "cn": "生成式 UI"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Design Systems",
+     "cn": "设计系统"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Generating Beautiful UIs with AI",
+    "cn": "用 AI 生成高质量精美界面"
+   },
+   "sessionAbstract": {
+    "en": "Beautiful AI-generated interfaces require taste, constraints, iteration, and evaluation—not vague prompts. This session presents a repeatable workflow for grounding models in design systems and product intent, specifying interaction states, reviewing layouts across screen sizes, using screenshots as feedback, and evaluating visual polish.",
+    "cn": "高质量的 AI 生成界面需要审美、约束、迭代和评测，而不是模糊提示词。本场分享介绍一套可复用流程：让模型理解设计系统和产品意图、明确交互状态、跨屏幕尺寸检查布局、使用截图反馈，并建立视觉完成度的评测标准。"
+   }
+  },
+  {
+   "slug": "bin-liu",
+   "name": {
+    "en": "Bin Liu",
+    "cn": "Bin Liu"
+   },
+   "role": {
+    "en": "VP of Engineering",
+    "cn": "工程副总裁"
+   },
+   "company": {
+    "en": "HeyGen",
+    "cn": "HeyGen"
+   },
+   "headshot": "/shanghai/speakers/bin-liu.jpg",
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Generative UI",
+     "cn": "生成式 UI"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "HTML Is All Your Agents Need",
+    "cn": "HTML 就是智能体所需的一切"
+   },
+   "sessionAbstract": {
+    "en": "Treating HTML as an agent’s primary output format can turn model responses into usable videos, decks, and business artifacts without a bespoke renderer. This session covers the context-engineering techniques needed for reliable visual generation—including semantic asset naming, VLM review, spatial grounding, and HTML as an intermediate representation.",
+    "cn": "把 HTML 作为智能体的主要输出格式，可以无需定制渲染器就把模型响应转化为视频、演示文稿和业务内容。本场分享介绍可靠视觉生成所需的上下文工程方法，包括语义化素材命名、VLM 审阅、空间定位，以及把 HTML 作为中间表示。"
+   }
+  },
+  {
+   "slug": "chen-peng",
+   "name": {
+    "en": "Chen Peng",
+    "cn": "Chen Peng"
+   },
+   "role": {
+    "en": "Head of Data & Applied ML",
+    "cn": "数据与应用机器学习负责人"
+   },
+   "company": {
+    "en": "Arena",
+    "cn": "Arena"
+   },
+   "headshot": "/shanghai/speakers/chen-peng.jpg",
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Frontier Models",
+     "cn": "前沿模型"
+    },
+    {
+     "en": "Applied AI",
+     "cn": "应用 AI"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Measuring Frontier Models in the Real World",
+    "cn": "面向真实场景评测前沿模型"
+   },
+   "sessionAbstract": {
+    "en": "This session examines how frontier models should be measured for real-world use rather than only against static benchmarks. It covers practical evaluation products and services that help model teams identify weaknesses, compare performance, and improve models for global deployment.",
+    "cn": "本场分享探讨如何面向真实应用评测前沿模型，而不仅依赖静态基准。内容包括帮助模型团队发现短板、比较表现，并持续改进模型以服务全球部署的实用评测产品与方法。"
+   }
+  },
+  {
+   "slug": "do-tuan-anh",
+   "name": {
+    "en": "Do Tuan Anh",
+    "cn": "Do Tuan Anh"
+   },
+   "role": {
+    "en": "Senior Manager, Data & AI Engineering",
+    "cn": "数据与 AI 工程高级经理"
+   },
+   "company": {
+    "en": "Techcombank",
+    "cn": "Techcombank"
+   },
+   "headshot": "/shanghai/speakers/do-tuan-anh.jpg",
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Inference",
+     "cn": "推理"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "AI Economics",
+     "cn": "AI 经济"
+    },
+    {
+     "en": "FinOps",
+     "cn": "FinOps"
+    }
+   ],
+   "sessionTitle": {
+    "en": "The Efficiency Curve: When to Rent, Subscribe or Own LLM Inference",
+    "cn": "效率曲线：何时租用、订阅或自建大模型推理"
+   },
+   "sessionAbstract": {
+    "en": "Enterprises procure LLM inference through subscriptions, pay-per-token APIs, and self-hosted GPUs, but the right choice changes with volume and workload shape. This session introduces the Efficiency Curve and its crossover points, then connects pricing, output-token share, and operational metrics to concrete procurement decisions.",
+    "cn": "企业可以通过订阅、按 Token 计费的 API 或自建 GPU 来采购大模型推理，但最佳选择会随用量和负载结构变化。本场分享提出“效率曲线”及其成本交叉点，并把价格、输出 Token 占比和运营指标对应到具体采购决策。"
+   }
+  },
+  {
+   "slug": "ryo-lu",
+   "name": {
+    "en": "Ryo Lu",
+    "cn": "Ryo Lu"
+   },
+   "role": {
+    "en": "Founding Designer",
+    "cn": "创始设计师"
+   },
+   "company": {
+    "en": "ex-Cursor",
+    "cn": "前 Cursor"
+   },
+   "headshot": "/shanghai/speakers/ryo-lu.jpg",
+   "tags": [
+    {
+     "en": "AI-Native Design",
+     "cn": "AI 原生设计"
+    },
+    {
+     "en": "Developer Tools",
+     "cn": "开发者工具"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Product Design",
+     "cn": "产品设计"
+    },
+    {
+     "en": "Workflows",
+     "cn": "工作流"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Designing AI-Native Software and Workflows",
+    "cn": "设计 AI 原生软件与工作流"
+   },
+   "sessionAbstract": {
+    "en": "AI-native software is not traditional software with a chat box added. This session examines how designers can build adaptive interfaces, make agent actions legible, preserve user control, and redesign workflows around intent, iteration, and human–agent collaboration.",
+    "cn": "AI 原生软件并不是在传统软件上加一个聊天框。本场分享探讨如何设计自适应界面、让智能体行为清晰可见、保留用户控制权，并围绕意图、迭代和人机协作重新设计工作流。"
+   }
+  },
+  {
+   "slug": "yusen-dai",
+   "name": {
+    "en": "Yusen Dai",
+    "cn": "戴雨森"
+   },
+   "role": {
+    "en": "Managing Partner",
+    "cn": "管理合伙人"
+   },
+   "company": {
+    "en": "ZhenFund",
+    "cn": "ZhenFund"
+   },
+   "headshot": "/shanghai/speakers/yusen-dai.png",
+   "tags": [
+    {
+     "en": "AI Products",
+     "cn": "AI 产品"
+    },
+    {
+     "en": "Product Strategy",
+     "cn": "产品战略"
+    },
+    {
+     "en": "Venture Capital",
+     "cn": "风险投资"
+    },
+    {
+     "en": "Go-to-Market",
+     "cn": "市场进入"
+    },
+    {
+     "en": "Defensibility",
+     "cn": "护城河"
+    }
+   ],
+   "sessionTitle": {
+    "en": "From Technical Novelty to Enduring AI Products",
+    "cn": "从技术新奇到持久的 AI 产品"
+   },
+   "sessionAbstract": {
+    "en": "Technical novelty can earn attention, but enduring AI products need durable user value, distribution, economics, and defensibility. This session offers an investor and operator perspective on evaluating AI companies beyond the demo, identifying repeatable demand, and turning technical breakthroughs into products and businesses that compound over time.",
+    "cn": "技术新奇能够吸引注意，但持久的 AI 产品还需要长期用户价值、分发能力、健康经济模型和护城河。本场分享从投资人与创业者视角出发，介绍如何跳出演示评估 AI 公司、识别可重复需求，并把技术突破转化为能够持续积累优势的产品与业务。"
+   }
+  },
+  {
+   "slug": "tang-feihu",
+   "name": {
+    "en": "Tang Feihu (Xiaodao Laoshi)",
+    "cn": "唐飞虎（小刀老师）"
+   },
+   "role": {
+    "en": "Head of Agent Engineering",
+    "cn": "智能体工程负责人"
+   },
+   "company": {
+    "en": "Kimi",
+    "cn": "Kimi"
+   },
+   "headshot": "/shanghai/speakers/tang-feihu.jpg",
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Production AI",
+     "cn": "生产级 AI"
+    },
+    {
+     "en": "Agent Engineering",
+     "cn": "智能体工程"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Reliability",
+     "cn": "可靠性"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Production Agent Engineering at Kimi",
+    "cn": "Kimi 的生产级智能体工程实践"
+   },
+   "sessionAbstract": {
+    "en": "This session shares practical lessons from building production agent systems at Kimi. It covers context and tool orchestration, reliability and evaluation loops, latency and cost trade-offs, and the engineering patterns required to move agents from impressive demos to dependable products.",
+    "cn": "本场分享总结 Kimi 构建生产级智能体系统的实战经验，涵盖上下文与工具编排、可靠性与评测闭环、延迟和成本取舍，以及将智能体从惊艳演示变成可靠产品所需的工程模式。"
+   }
+  },
+  {
+   "slug": "xinghua-jia",
+   "name": {
+    "en": "Xinghua Jia",
+    "cn": "Xinghua Jia"
+   },
+   "role": {
+    "en": "Executive Vice President",
+    "cn": "执行副总裁"
+   },
+   "company": {
+    "en": "Pegasus Technology",
+    "cn": "Pegasus Technology"
+   },
+   "headshot": "/shanghai/speakers/xinghua-jia.jpg",
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理 AI"
+    },
+    {
+     "en": "Robotics",
+     "cn": "机器人"
+    },
+    {
+     "en": "Multimodal Perception",
+     "cn": "多模态感知"
+    },
+    {
+     "en": "World Models",
+     "cn": "世界模型"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Beyond VLA: Rethinking Physical AI",
+    "cn": "超越 VLA：重新思考物理 AI"
+   },
+   "sessionAbstract": {
+    "en": "Physical AI must move beyond vision-language-action models toward richer embodied perception and continuous interaction. This session proposes a layered framework spanning tactile sensing, force, proprioception, world modeling, robot foundation models, action generation, simulation, data engines, and lifelong learning.",
+    "cn": "物理 AI 需要超越视觉—语言—动作模型，走向更丰富的具身感知和持续交互。本场分享提出一个分层框架，覆盖触觉、力觉、本体感知、世界模型、机器人基础模型、动作生成、仿真、数据引擎与终身学习。"
+   }
+  },
+  {
+   "slug": "gavin-luo",
+   "name": {
+    "en": "Gavin Luo",
+    "cn": "Gavin Luo"
+   },
+   "role": {
+    "en": "VP, Strategy & Partnership",
+    "cn": "战略负责人"
+   },
+   "company": {
+    "en": "VAST / Tripo AI",
+    "cn": "VAST / Tripo AI"
+   },
+   "headshot": "/shanghai/speakers/gavin-luo.jpg",
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理 AI"
+    },
+    {
+     "en": "World Models",
+     "cn": "世界模型"
+    },
+    {
+     "en": "3D",
+     "cn": "3D"
+    },
+    {
+     "en": "Simulation",
+     "cn": "仿真"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "sessionTitle": {
+    "en": "From 3D Generation to World Models",
+    "cn": "从 3D 生成到世界模型"
+   },
+   "sessionAbstract": {
+    "en": "Physical AI requires a persistent 3D representation of the world, not only the next generated frame. This talk traces the path from 3D foundation models to a world-model architecture that separates world state, state transition, and rendering to enable consistency, controllable interaction, multi-view reuse, and simulation at scale.",
+    "cn": "物理 AI 需要的是持久的三维世界表征，而不只是下一帧画面。本场分享介绍从 3D 基础模型到世界模型架构的演进，通过分离世界状态、状态转移和生成式渲染，实现长期一致性、可控交互、多视角复用和规模化仿真。"
+   }
+  },
+  {
+   "slug": "xuanwo",
+   "name": {
+    "en": "Ding Hao (Xuanwo)",
+    "cn": "丁皓（Xuanwo）"
+   },
+   "role": {
+    "en": "Senior Engineer",
+    "cn": "高级工程师"
+   },
+   "company": {
+    "en": "LanceDB",
+    "cn": "LanceDB"
+   },
+   "headshot": "/shanghai/speakers/xuanwo.png",
+   "tags": [
+    {
+     "en": "Robotics",
+     "cn": "机器人"
+    },
+    {
+     "en": "Data Infrastructure",
+     "cn": "数据基础设施"
+    },
+    {
+     "en": "Build Systems",
+     "cn": "构建系统"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Reproducibility",
+     "cn": "可复现性"
+    }
+   ],
+   "sessionTitle": {
+    "en": "Robot Data Needs a Build System",
+    "cn": "机器人数据需要一套构建系统"
+   },
+   "sessionAbstract": {
+    "en": "Robot datasets grow not only by adding episodes, but also by accumulating embeddings, labels, rewards, and other derived columns. This talk applies build-system ideas to track missing work precisely, process data incrementally, resume interrupted jobs, publish results atomically, and pin versions for reproducible training.",
+    "cn": "机器人数据不仅会增加新的 episode，还会不断产生 embedding、标签、reward 等派生列。本场分享用构建系统的思路精确追踪未完成工作、增量处理数据、从中断处恢复、原子发布结果，并固定数据版本以复现训练过程。"
+   }
+  },
+  {
+   "slug": "ying-yang",
+   "name": {
+    "en": "Ying Yang",
+    "cn": "杨滢（屠龙大实话）"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "CHILING CHUANYUE TECHNOLOGY",
+    "cn": "赤翎川月科技有限公司"
+   },
+   "headshot": "/shanghai/speakers/ying-yang.jpg",
+   "tags": [
+    {
+     "en": "Vertical AI",
+     "cn": "垂直AI"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "AI Applications",
+     "cn": "AI应用"
+    },
+    {
+     "en": "Beauty Tech",
+     "cn": "美妆科技"
+    }
+   ],
+   "bio": {
+    "en": "She also writes on Weibo as 屠龙的胭脂井, where she has over 3.4 million followers.",
+    "cn": "微博「屠龙的胭脂井」创作者，拥有340万+粉丝。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Weibo",
+      "cn": "微博"
+     },
+     "url": "https://www.weibo.com/u/1852299857"
+    }
+   ],
+   "sessionTitle": {
+    "en": "AGI Is the Substrate, Mapping Is the Moat",
+    "cn": "AGI是底层，Mapping是壁垒"
+   },
+   "sessionAbstract": {
+    "en": "Base models are racing toward AGI, and the real value of an AI application is turning real-economy data into a moat. This session covers how a mapping connects foundation models to industry data, and how that builds a flywheel that's hard to copy. That's how AGI gets put to work in the beauty industry, where the data moat lives. The team pairs brand-side experience with a distinct female perspective, carrying the industry's tacit know-how into the last mile where consumers decide.",
+    "cn": "基础模型正加速冲向AGI，AI应用真正的价值在于用实业数据筑起壁垒。本次分享讲如何通过Mapping连接大模型与行业数据，建立难以复制的飞轮，把AGI用进有数据壁垒的美妆行业。团队结合品牌商经验与独特的女性视角，把行业里的软性经验推进到消费者决策的最后一公里。"
+   }
+  }
+ ],
+ "organizers": [
+  {
+   "slug": "mengying-li",
+   "name": {
+    "en": "Mengying Li",
+    "cn": "李孟颖"
+   },
+   "company": {
+    "en": "Standup Partners"
+   },
+   "role": {
+    "en": "Global partnerships · Speaker relations"
+   },
+   "bio": {
+    "en": "Mengying has led growth and data work at Braintrust, Notion and MotherDuck. At Standup Partners, she advises AI and developer-tool companies on growth and cross-border expansion. For AIE Shanghai, she leads international partnerships and speaker relationships."
+   },
+   "links": {
+    "linkedin": "https://www.linkedin.com/in/mengyingli/"
+   }
+  },
+  {
+   "slug": "yuzheng-sun",
+   "name": {
+    "en": "Yuzheng Sun, PhD",
+    "cn": "孙煜征"
+   },
+   "company": {
+    "en": "Superlinear Academy"
+   },
+   "role": {
+    "en": "Program architecture · Content programming · Community connections"
+   },
+   "bio": {
+    "en": "Yuzheng founded Superlinear Academy, a community for AI builders across China and the US. He previously led data and AI work at Tencent and was an early team member at Statsig (later acquired by OpenAI)."
+   },
+   "links": {
+    "homepage": "https://lizheng.ai"
+   }
+  }
+ ],
+ "organizer_note": "The Shanghai edition is organized by Standup Partners, working with AIE and local partner Arogo Intelligence. Mengying Li and Yuzheng Sun bring together speaker relationships, program development and communities across the US and China."
+}

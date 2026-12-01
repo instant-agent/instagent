@@ -1,0 +1,211 @@
+# www.neu.rip (11-18, the user: "仿照 aie agent 出一个 neurips agent，可以在里面去测试公共上下文尤其是会议日程的模块，
+# 地址暂时用 www.neu.rip"): the NeurIPS 2026 chat window, in the neurips-2026 node, with the official schedule read from
+# the NeurIPS public context library (D1). Built like aie.and.bot (../aie-site): the chat goes to the relay.
+name = "instagent-neurips-agent"
+keep_vars = true
+compatibility_flags = ["nodejs_als"]
+compatibility_date = "2026-09-01"
+workers_dev = false
+main = "worker.js"
+
+# what is served is site/ with the comments and spaces taken out of the pages' scripts and styles (build.mjs, 11-28):
+# .build/site, made before every deploy and dev run. Edit site/. The build runs from the repository's root whichever
+# directory wrangler was started in (wrangler runs it in that directory, not in this file's); `wrangler dev` builds again
+# when site/ changes (watch_dir is read from this file's directory)
+[build]
+command = "cd \"$(git rev-parse --show-toplevel)\" && node relink-onepager/neurips-site/build.mjs"
+watch_dir = "site"
+
+[assets]
+directory = "./.build/site"
+binding = "ASSETS"
+run_worker_first = ["/", "/index.html", "/api/*", "/pc/*", "/d/*", "/i/*", "/me", "/context", "/join/*"]
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay"
+
+# the relay's test environment, for browsers switched to it with /t/<TESTENV_CODE> (secret TESTENV_CODE)
+[[services]]
+binding = "STAGING"
+service = "relink-relay-staging"
+
+# the settings page (11-22, the user: "aie本来就已经实现了所有了…你整个服务跟人家原来已有的交互都可以用呀"): aie's own review
+# page and draft API, served by andbot-join under /join/; everyone writes in the test environment, so its test worker
+# (secret ADOPT_KEY, the same as andbot-join-staging's, lets this site open a person's own bot there)
+[[services]]
+binding = "STAGING_JOIN"
+service = "andbot-join-staging"
+
+# production's Join for production browsers (12-01): onboarding, the review page and /context's adopt
+[[services]]
+binding = "JOIN"
+service = "andbot-join"
+
+# an invited person's own contact candidates (11-29, docs/INVITEE-CONTEXT.md §6): the contacts service, the only Worker
+# bound to the private NeurIPS D1; RPC only (entrypoint Contacts). Off until INVITEE_CONTACTS is "sims" (the invitee ids
+# in INVITEE_TEST_IDS) or "on"; neither is set here (keep_vars), so a deploy changes nothing for anyone
+[[services]]
+binding = "CONTACTS"
+service = "instagent-neurips-contacts"
+entrypoint = "Contacts"
+
+# who opened an invite mail's link (11-23, asked by the mailing session: count clicks without tracking in the mail):
+# one row per invite token (its sha256, never the token), read at /admin/invite-opens with OPS_KEY
+[[d1_databases]]
+binding = "OPENS"
+database_name = "neurips-invite-opens"
+database_id = "7cd5c3d3-3108-4743-ab38-669df86ce6aa"
+
+# the click events (12-01, the user: "同意，建库"; WNAM, as neurips-invite-opens): ui_events and ui_daily
+# (migrations/ui-events), written by /api/ui only while UI_EVENTS is "test" or "on", read at /admin/ui-events with OPS_KEY
+[[d1_databases]]
+binding = "UI"
+database_name = "instagent-ui-events"
+database_id = "32925709-6368-482a-ae95-39dd34b64c2f"
+migrations_dir = "migrations/ui-events"
+
+# the public context library: sessions, their inner schedules, papers (read only)
+[[d1_databases]]
+binding = "PC"
+database_name = "instagent-neurips-public-context"
+database_id = "3315e528-3951-4052-a373-88887fc31a34"
+
+# every handle's own address at once (11-29, walk 1.3, the user: "我所有那些支持的网址都应该这样吧，只要他选了 handle 之后"): a
+# zone route for each address zone; the proxied wildcard record (*.neu.rip, *.insta.gent: AAAA 100::) is already there.
+# The custom domains below win for their own names; the worker sends a handle the relay does not have to www.
+# neurips.bio, instagt.me and insta.moi wait: the relay takes an origin only on neu.rip / insta.gent (identity-web.js)
+[[routes]]
+pattern = "*.neu.rip/*"
+zone_name = "neu.rip"
+
+[[routes]]
+pattern = "*.insta.gent/*"
+zone_name = "insta.gent"
+
+# neurips.bio and instagt.me: their `*` records already exist; the relay accepts sign-in from them since PR #217
+[[routes]]
+pattern = "*.neurips.bio/*"
+zone_name = "neurips.bio"
+
+[[routes]]
+pattern = "*.instagt.me/*"
+zone_name = "instagt.me"
+
+[[routes]]
+pattern = "www.neu.rip"
+custom_domain = true
+
+# people invited by their own address (profiles.js, 11-19): the address is the invitation
+[[routes]]
+pattern = "yusen.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "yusen.insta.gent"
+custom_domain = true
+
+[[routes]]
+pattern = "shaoxuan.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "tom.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "zayne.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "luyi.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "qingwei.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "natalie.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "junliang.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "simmira.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "simdaniel.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "simsuyan.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "simkai.neu.rip"
+custom_domain = true
+
+# 11-28, the user's own test address (profiles.js "peng"), staging simulator
+[[routes]]
+pattern = "peng.neu.rip"
+custom_domain = true
+
+# 11-25, two test persons for the Mutual round trip (networking's closed node conn-test, staging only)
+[[routes]]
+pattern = "simconna.neu.rip"
+custom_domain = true
+
+[[routes]]
+pattern = "simconnb.neu.rip"
+custom_domain = true
+
+# the bare domain goes to www (the worker redirects)
+[[routes]]
+pattern = "neu.rip"
+custom_domain = true
+
+# INVITE_KEY (secret, 11-19): with it set the chat is by invitation, one signed link per person (/i/<token>, made by
+# invite.mjs); unset, the site is as open as before. INVITE_ONLY = "off" keeps the links working and the door open.
+# BRIDGE_KEY is set on the Worker (secret): until the relay takes www.neu.rip as a signed-in origin, the chat goes as a
+# bridge, as instagent.network's does
+
+# by invitation everywhere (11-21, the user: "必须邀请制。只是在测试调试环境下我可以随便进入"): INVITE_ONLY is no longer "off";
+# a browser switched to the test environment (/t/<code>) is the only way in without a link
+
+# while everything online is test data, every browser's chat goes to the test relay (11-22, the user: "现在线上就只有测试环境数据
+# 不就行了么，为啥还要切到测试环境？"); remove at launch. The invitation door is kept (worker.js testDefault)
+[vars]
+LOG_ENV = "production"
+# production since 11-30 (the user, when invite mails moved to www.neu.rip/i/: switch the site's default to production now);
+# /t/ links still open the test relay. Written out, not left out, so keep_vars cannot keep "test" on the Worker
+NR_DEFAULT_ENV = "prod"
+# written out, never just left out (11-30): with keep_vars a variable missing here keeps its value on the Worker, so the
+# 11-21 removal of INVITE_ONLY = "off" never reached it and the door stayed open until this line ({"gate":false} on /me)
+INVITE_ONLY = "on"
+# an invited person's own scene before the welcome (worker.js inviteeScene, 11-30): "test" for browsers on the test relay
+# only, as the relay's SCENE_PAGES is on in staging and off in production; "on" for everyone at launch — on since 11-30 (the
+# user: "整体规则上线所有页面"; the 500 invitee specs loaded into the production store "p" the same day)
+SCENE_PAGES = "on"
+# off: nothing is written; test: only browsers switched with nr_env=test; on: everyone.
+# Written out so keep_vars cannot keep an old value.
+# "on" since 12-01 (the user, after "切到 test": "这届开线上吧，不用test 了"): every visitor's clicks are recorded
+UI_EVENTS = "on"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+# Cloudflare Images: the 800 px copy of an answer card for the swipe viewer (m<N>.jpg, 11-23)
+[images]
+binding = "IMAGES"

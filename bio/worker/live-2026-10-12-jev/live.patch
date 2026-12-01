@@ -1,0 +1,22 @@
+--- index.before.js	2026-10-12 08:37:01
++++ index.after.js	2026-10-12 08:37:01
+@@ -11078,6 +11078,19 @@
+     const j = await r.json();
+     return { ok: true, status: 200, text: (j.choices?.[0]?.message?.content || "").trim() };
+   }
++  // Decisions on TypeSafe's Jev (OpenRouter Decisions API): typed answers for routing judgments. The caller sends
++  // a state and typed questions (choice / noul / score) and gets probabilities back; only Jev models, no text.
++  async decide(req) {
++    const model = /^~?typesafe\/jev-[\w.-]+$/.test(req.model || "") ? req.model : "typesafe/jev-1.13";
++    const r = await fetch("https://openrouter.ai/api/alpha/decisions", {
++      method: "POST",
++      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
++      body: JSON.stringify({ model, state: req.state, questions: req.questions })
++    });
++    const text = await r.text();
++    if (!r.ok) return { ok: false, status: r.status, error: text.slice(0, 300) };
++    try { return { ok: true, status: 200, ...JSON.parse(text) }; } catch { return { ok: false, status: 502, error: text.slice(0, 300) }; }
++  }
+   // Same call, streamed: returns a byte stream of the reply text as it is generated, so callers can
+   // send each finished paragraph right away. Same CN/HK retry through the Vercel proxy.
+   async chatStream(req) {

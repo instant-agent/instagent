@@ -1,0 +1,37 @@
+{
+ "handle": "alyssalee",
+ "name": "Alyssa Lee",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Chief of Staff / Community, DataHub (the open-source metadata / context platform, company formerly Acryl Data). Previously a vice president at Bessemer Venture Partners (per CNBC); hosts DataHub community events and office hours.",
+ "focus": "Trusted Context: Building the Layer Between Enterprise Data and AI Agents",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/alyssakaylie/",
+  "company": "https://datahub.com/"
+ },
+ "verification": {
+  "linkedin": "Official programme link; page is behind LinkedIn's login wall, not read.",
+  "cnbc": "CNBC (Jan 2026) quotes 'Alyssa Lee, chief of staff at DataHub and a former vice president at Bessemer Venture Partners' — same name, company and role.",
+  "not_used": "alyssa-lee.github.io (Rutgers PhD student Alyssa Lu Lee) and Pew/financial-planning Alyssa Lees are different people. RocketReach/SignalHire contact records not used."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Chief of Staff / Community, DataHub. Talk (Nov 5, 15:40, AI applications breakout): agents fail because they lack technical schemas, pipeline telemetry, business definitions and ownership; assembling these into one model-agnostic context layer, keeping it trustworthy and fresh, exposing it over MCP, and the organisational work to maintain it."
+  },
+  {
+   "id": "S2",
+   "label": "CNBC on PixVerse (Jan 13, 2026)",
+   "url": "https://www.cnbc.com/2026/01/13/alibaba-backed-pixverse-real-time-ai-video-generation-tool-investors-startup-openai-sora.html",
+   "text": "Quoted as chief of staff at DataHub, former VP at Bessemer: 'most of the U.S. products are relatively simplistic and minimal' in UI vs tools from China; scenario-specific AI video tools have clearer paths to revenue; Adobe's 'all-in-one creative suite is vulnerable to being unbundled'."
+  },
+  {
+   "id": "S3",
+   "label": "DataHub community calendar (Luma)",
+   "url": "https://luma.com/datahubevents",
+   "text": "Search listing shows her as a host of DataHub community events (AI hackathon with Nebius and Entrepreneurs First; dltHub x LanceDB x DataHub talks) and co-host of DataHub weekly office hours. Page not opened directly."
+  }
+ ]
+}

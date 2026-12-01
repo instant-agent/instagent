@@ -1,0 +1,261 @@
+Slides by Han Bao for his talk "Sparse Regularized Optimal Transport with Deformed q-Entropy" (joint work with Shinsaku Sakaue), Workshop OT 2023, The University of Tokyo, 2023-03-15. Linked from https://hermite.jp/talk/. Text extracted from the PDF.
+
+[slide 1] Sparse Regularized Optimal Transport
+with Deformed q-Entropy
+March 15th
+H( an Bao
+/ Kyoto University
+@Workshop OT
+
+[slide 2] Short bio | Han Bao /
+- 2017 April - 2022 March: Graduate student @ The University of Tokyo
+⿣My ex-office was in Science Bldg. #7 (very close from here!
+- 2022 April -: Project assistant professor @ Kyoto University (Hakubi center
+- Research field: computer science
+machine learning
+⿣Design of robust loss functions
+⿣Theory of representation learning
+
+[slide 3] Optimal transport in machine learning
+- Measure the discrepancy of probability distributions (statistical inference
+- Compute alignments between objects (for information retrieval
+- Q. What kind of divergences are preferred
+- Q. Can we compute accurately and faster
+- Q. What can it be used for
+
+[slide 4] .B & Sakaue.
+Sparse Regularized Optimal Transport with Deformed q-Entropy. Entropy
+
+[slide 5] Summary in one page
+- What we do
+⿣Propose a new (entropic
+regularizer to enhance sparsity of optimal transport solution
+- What's interesting from practical viewpoint
+⿣Controllable trade-off between sparsity and computational time
+- What's interesting from theoretical viewpoint
+⿣Connection to convex duality and statistical mechanics via FenchelLegendre transform
+Solution of Sinkhorn Proposed
+
+[slide 6] Introduction | Optimal transport
+- Goal: to find an optimal way to transport goods from sources to targets
+- LP formulation (Kantorovich's relaxation
+where
+- Issue: time complexity
+infΠ∈U(a,b)⟨D,Π⟩ U(μ,ν)={Π∈ℝn×n Π1=a,Π⊤1=b}
+O(n3logn)
+QSPEVDF a1
+QSPEVDF a2
+QSPEVDF a3
+DPOTVNF b1
+DPOTVNF b2
+DPOTVNF b3
+ʁ
+transport all goods
+from sources
+satisfy demand constraints
+of targets: cost between (i
+j
+Dij
+
+[slide 7] Introduction | Regularized optimal transport
+- Motivation: to accelerate optimization (by using convex optimization
+- 1SJNBM GPSNVMBUJPO [Cuturi, 2013]
+where (negative Shannon entropy
+⿣Sinkhorn algorithm solves the primal by block coordinate descent with time
+- Issue: the regularized solution deviate from the original solution
+⿣In particular: “sparsity” is lost
+infΠ∈U(a,b)⟨D,Π⟩+λ∑i,jH(Πij) H(π)=πlogπ−π
+O(n2)
+Solution of SinkhornLP solution
+Cuturi, M. (NeurIPS2013). Sinkhorn distances: Lightspeed computation of optimal transport.
+
+[slide 8] Introduction | Sparsity of transport matrix
+- Application of optimal transport: alignment
+- &YBNQMF NBUDIJOH UXP EJffFSFOU TFOUFODF QBJST [Swanson et al., 2020]
+Sparse alignmentDense alignment
+Sparse alignment is more salient to extract meaningful matches
+Swanson, K., Yu, L., & Lei, T. (ACL2020). Rationalizing Text Matching: Learning Sparse Alignments via Optimal Transport.
+
+[slide 9] Motivation | New regularizer to balance sparsity/runtime
+Solution of Sinkhorn
+LP solution
+infΠ∈U(a,b)⟨D,Π⟩ infΠ∈U(a,b)⟨D,Π⟩ infΠ∈U(a,b)⟨D,Π⟩+λ∑i,jH(Πij)
+ʁ
+Sparse solution
+Cubic time
+Quadratic time
+Dense solution
++∑i,jΩ(Πij)
+
+[slide 10] Formulation | Regularized OT & dual
+- Regularized OT (primal
+for a convex regularizer
+- Regularized OT (dual
+where is FenchelLegendre transform
+⿣By Lagrangian (: multipliers
+& strong duality
+⿣Note: dual is unconstrained
+- Primal-dual correspondence (inverse link
+for all i
+j
+infΠ∈U(a,b)⟨D,Π⟩+∑i,jΩ(Πij) Ω:ℝ→ℝ
+sup
+α,β∈ℝn
+−⟨a,α⟩−⟨b,β⟩−∑i,jΩ⋆(−Dij−αi−βj) Ω⋆
+α,β
+Πij=∇Ω⋆(−Dij−αi−βj)
+㱺 Primal transport plan can be obtained from dual variables Π α,β
+Fenchel−Legendre transform
+Ω⋆(η)=sup
+π∈dom(Ω)
+⟨π,η⟩−Ω(π)
+
+[slide 11] Examples
+- (Negative
+Shannon entropy
+⿣Regularizer
+⿣Inverse link
+- 2-norm
+⿣Regularizer
+⿣Inverse link
+- Primal-dual correspondence
+Ω(π)=λ(πlogπ−π)
+∇Ω⋆(η)=exp(η/λ)
+Ω(π)=λ2π2
+∇Ω⋆(η)=1λmax{0,η}
+Πij=∇Ω⋆(−Dij−αi−βj)
+Gibbs kernel
+Πij=exp(−
+Dij+αi+βj
+λ )
+Dense solution
+Energy
+(= cost
+
+[slide 12] multipliers
+Temperature
+(= reg. strength
+
+[slide 13] Idea | Regularizer from alternative (inverse) link function
+- Instead of a “dense” inverse link ...
+- Design a “sparse” inverse link
+- Then
+recover an entropy-like function
+⿣By convex duality (see right figure
+- Q. How to design a sparse inverse link
+Πij=exp(−
+Dij+αi+βj
+λ )
+Πij=exp(−
+Dij+αi+βj
+λ )ʁ
+Link ∇Ω(π) Inverse link ∇Ω⋆(η)
+Entropy Ω(π) Cumulant Ω⋆(η)
+inverse
+∇π ∇η
+dual
+(Danskin's Theorem
+
+[slide 14] Idea | q-exponential functions
+- q-exponential
+⿣Used in Tsallis statistics
+robust Bayesian inference
+etc.
+- Proposed: replace Gibbs kernel with q-exponential distributions
+Before: (support is
+After: (support is subset of
+expq(x):={max{0,1+(1−q)x}1/(1−q)JG 0≤q<1exp(x) JG q=1
+Πij=exp(−
+Dij+αi+βj
+λ ) ℝ≥0
+Πij=expq(−
+Dij+αi+βj
+λ ) ℝ≥0
+
+[slide 15] Proposed | Regularizer based on q-exponential functions
+- Derive primal regularizer from q-exp
+⿣: regularizer strength
+⿣: control support of kernel
+- Solve dual optimization
+- Obtain primal solution via inverse link
+Ω(π)= λ2−q(πlogq(π)−π)
+λ
+q
+sup
+α,β∈ℝn
+−⟨a,α⟩−⟨b,β⟩−∑i,jΩ⋆(−Dij−αi−βj)
+Πij=expq(−
+Dij+αi+βj
+λ )
+Link ∇Ω(π) Inverse link
+∇Ω⋆(η)=expq(η/λ)
+Entropy
+Ω(π)
+λ
+2−q(πlogq(π)−π) Cumulant Ω⋆(η)
+inverse
+∇π ∇η
+dual
+
+[slide 16] Convergence analysis
+- Suppose dual optimization WJB #'(4
+- Implication: larger is beneficial in terms of convergence
+sup
+α,β∈ℝn
+−⟨a,α⟩−⟨b,β⟩−∑i,jΩ⋆(−Dij−αi−βj)
+q
+Theorem. Under some conditions
+the gradient at the point obtained by -th iteration of BFGS is
+upper-bounded by
+where the rate satisfies and is a constant in .
+K
+Cnτq
+λrK
+0<r<1 τ (0,1)
+
+[slide 17] Experiments | Sparsity of transport matrices
+- Solution becomes closer to LP solution as q ˠ 0
+- Quantitative results
+⿣q = 1: fully dense (sparsity = 0
+⿣q < 1: far more sparse than q = 1 (often sparsity > 0.6
+Sinkhorn (q=1
+LP solution
+q=0 (2-norm
+q=0.5
+
+[slide 18] Experiments | Runtime comparison
+- Smaller q often requires more runtime
+⿣Trade-off between sparsity and runtime
+Smaller q
+More runtime
+Dataset size = 100 Dataset size = 300
+
+[slide 19] Comparison of q-entropy and Tsallis entropy
+- Primal
+- q-entropy
+⿣Inverse link is finitely supported for q < 1
+- Tsallis entropy
+⿣Inverse link is not finitely supported for any q
+infΠ∈U(a,b)⟨D,Π⟩+∑i,jΩ(Πij)
+Ω(π)= λ2−q(πlogq(π)−π)
+T(π)=λπqlogq(π)
+∇Ω⋆(η)=expq(η/λ)
+∇T⋆(η)= q1/(1−q)
+expq(−η/λ)
+Inverse link
+Inverse link
+∇Ω(π) ∇Ω⋆(η)
+Ω(π) Ω⋆(η)
+inverse
+∇π ∇η
+dual
+(Plotted for q=0.5
+
+[slide 20] Summary
+- What we do
+⿣Propose a new (entropic
+regularizer to enhance sparsity of optimal transport solution
+- Practically: trade-off between sparsity and runtime
+- Theoretically: design of a good regularizer/entropy/divergence/etc.
+⿣Many machine learning problems have convex duality structures!
+Solution of Sinkhorn Proposed

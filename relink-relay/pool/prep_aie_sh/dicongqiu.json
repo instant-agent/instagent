@@ -1,0 +1,40 @@
+{
+ "handle": "dicongqiu",
+ "name": "Dicong \"David\" Qiu",
+ "name_alt": "邱迪聪",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Co-founder & CTO, QuantSparkle.ai (数耀量生). Robotics and AI engineer: M.S. Robotic Systems Development, Carnegie Mellon (2017-18); B.E. Software Engineering, Sun Yat-sen University; earlier NASA JPL research intern (ML for planetary rovers), senior robotics engineer at ISEE AI, director at Ruqi Mobility, VP autonomous driving at PIX Moving, and founder/CEO of Jacobi.ai (MiraclePlus S23).",
+ "focus": "Real2Real: A Quantum Embodied AI Paradigm for Optimal Behaviors Generation",
+ "links": {
+  "site": "https://davidqiu.com/",
+  "cmu": "http://ri.cmu.edu/ri-people/dicong-qiu-2/",
+  "zhihu_article": "https://zhuanlan.zhihu.com/p/634484491"
+ },
+ "verification": {
+  "site": "Given on the official programme entry. Site data (its /api/profile and /api/experiences) gives name Dicong \"David\" Qiu, Guangzhou, and full CV.",
+  "cmu": "Linked from his own site's education entry.",
+  "zhihu_article": "Linked from his own site as 'Demo Day, MiraclePlus, 2023'.",
+  "note": "His site still shows Founder & CEO, Jacobi.ai (2023-present) and does not mention QuantSparkle; the QuantSparkle CTO role comes only from the official programme. No web page about QuantSparkle.ai / 数耀量生 was found.",
+  "not_used": "Jacobi Robotics (US, Max Cao) is a different company. No X/LinkedIn found."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Co-founder & CTO, QuantSparkle.ai 数耀量生. Talk 'Real2Real: A Quantum Embodied AI Paradigm for Optimal Behaviors Generation', 6 Nov 2026 15:30, Main stage: the Real2Real paradigm and Quantum Boltzmann Machines for sampling optimal behaviors for real-world embodied agents."
+  },
+  {
+   "id": "S2",
+   "label": "davidqiu.com",
+   "url": "https://davidqiu.com/",
+   "text": "Research interests: robotics, AGI, animal and human cognition, planning and decision making, uncertainty. In his words: 'One of my life pursuits is to build robots that resemble or even transcend the limits of human capabilities.' Experience: Jacobi.ai founder/CEO (2023-), PIX Moving VP autonomous driving (2022-23), Ruqi Mobility director (2021-22), ISEE AI senior robotics engineer (2018-21), NASA JPL research intern. Education: CMU MRSD, SYSU B.E.; MiraclePlus S23."
+  },
+  {
+   "id": "S3",
+   "label": "SCOTI paper / JPL book chapter (listed on his site)",
+   "url": "https://www.sciencedirect.com/science/article/pii/B9780128187210000197",
+   "text": "Co-author of 'Machine Learning for Planetary Rovers' (Machine Learning for Planetary Science, 2022) and first author of 'SCOTI: Science Captioning of Terrain Images for data prioritization and local image search' with JPL colleagues."
+  }
+ ]
+}

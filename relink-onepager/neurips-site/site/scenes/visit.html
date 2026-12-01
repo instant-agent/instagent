@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" data-ui-page="visit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title></title>
+<!-- A person's own page for visitors (11-30, the user: "owner决定，默认公开，但也可以不启用"): their scene, name and role, and at
+     the bottom the dialog that asks about this one person only. Built from the scene design page (see README.md beside it)
+     without its card, rec and preview modes. The Worker writes the person into #scene-data (worker.js
+     scenePage); opened any other way, the page asks /api/scene. The dialog goes to /api/visit, which neu.rip sends to this
+     person's own agent on the relay it talks to (context/scene-page.js): never the network's search, never anyone else. -->
+<style>
+  * { box-sizing:border-box; margin:0; padding:0 }
+  html,body { height:100%; overflow:hidden }
+  body { background:var(--bg,#000); color:var(--fg,#fff); font-family:-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif; display:flex; justify-content:center; transition:background .6s }
+  main { position:relative; width:100%; max-width:440px; height:100%; overflow:hidden; background:linear-gradient(var(--bg,#000) 50%, var(--low,var(--bg,#000)) 50%) }
+  .stage { position:absolute; left:0; right:0; top:0; bottom:76px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; transition:opacity .6s, transform .6s, filter .6s }
+  .stage > svg.art { width:100%; flex:1; min-height:0; overflow:hidden }
+  .who { align-self:stretch; background:var(--low,transparent); text-align:center; padding:0 24px 18px; opacity:0; animation:rise .9s .5s ease-out forwards }
+  @keyframes rise { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
+  /* where the name sits, by composition (11-30, the user: "底部或者上面随你吧"; the dialog at the bottom crowded a name there):
+     top-left, top-centre or bottom-left by template (NAMEPOS), the bottom as before for the rest; same size */
+  body.np-tl .who, body.np-tc .who { order:-1; padding:34px 26px 0; background:transparent }
+  body.np-tl .who, body.np-bl .who { text-align:left }
+  body.np-tl .avatar, body.np-bl .avatar { margin-left:0 }
+  /* on a computer: centred, above the picture, for every template (11-30, the user: "PC 端的时候，那个名字还是得居中一下吧…不要太靠底部了") */
+  @media (min-width:700px) {
+    .who, body.np-tl .who, body.np-bl .who, body.np-tc .who { order:-1; text-align:center; padding:34px 26px 0; background:transparent }
+    body.np-tl .avatar, body.np-bl .avatar { margin-left:auto }
+  }
+  /* once talking, the name leaves; each answer carries @handle above it instead (11-30, the user: "开始对话之后，这个名字就消失掉…这个回复的可以有一个 @ 在上面") */
+  .who { transition:opacity .4s }
+  body.talking .who { opacity:0 !important; animation:none; pointer-events:none }
+  .at { align-self:flex-start; font-size:12px; font-weight:600; opacity:.6; margin:4px 0 -4px 6px; flex:none }
+  .avatar { display:block; width:44px; height:44px; margin:0 auto 12px; border-radius:50%; object-fit:cover; box-shadow:0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent) }
+  .avatar[hidden] { display:none }
+  h1 { font-family:"Iowan Old Style",Palatino,"Times New Roman",serif; font-weight:600; font-size:24px; letter-spacing:2.5px; text-transform:uppercase; overflow-wrap:anywhere; line-height:1.05 }
+  .line { margin-top:5px; font-size:13.5px; line-height:1.45; opacity:.72; letter-spacing:.2px; text-wrap:balance }
+  .line:empty { display:none }
+  body.light h1 { font-family:-apple-system,"Helvetica Neue",sans-serif; font-weight:800; letter-spacing:.5px }
+  /* once answers come, the dialog grows over the scene; it stays see-through so the scene keeps moving behind it (11-30, the
+     user: "当有消息返回后，下方的对话区域变高，会导致背景动画被遮住…将聊天容器的背景改为半透明"): a thin veil with a light blur
+     in place of the frosted sheet, the scene barely dimmed, and the bubbles and the box carry their own ground to stay readable */
+  body.talking .stage { opacity:.9; transform:scale(.96) translateY(-4%) }
+  .chat { position:absolute; left:0; right:0; bottom:0; background:var(--sheet); color:var(--sheet-fg); border-radius:22px 22px 0 0; padding:12px 16px max(14px,env(safe-area-inset-bottom));
+    transition:background .5s, backdrop-filter .5s, -webkit-backdrop-filter .5s }
+  body.light .chat { box-shadow:0 -1px 0 rgba(0,0,0,.06), 0 -10px 30px rgba(0,0,0,.06) }
+  body.talking .chat { background:linear-gradient(transparent, var(--glass) 120px); -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px) }
+  body.light.talking .chat { box-shadow:none }
+  body.talking .b.it, body.talking form { background:var(--bubble-solid); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px) }
+  .log { max-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; scrollbar-width:none; transition:max-height .5s ease, padding .5s;
+    -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 44px); mask-image:linear-gradient(to bottom, transparent 0, #000 44px) }
+  .log::-webkit-scrollbar { display:none }
+  body.talking .log { max-height:58vh; padding:44px 0 12px }
+  .b { max-width:82%; padding:9px 13px; border-radius:18px; font-size:15px; line-height:1.4; animation:pop .25s ease-out; flex:none; white-space:pre-wrap; overflow-wrap:anywhere }
+  .b p + p { margin-top:8px }
+  .b.me { align-self:flex-end; background:var(--accent); color:var(--accent-fg); border-bottom-right-radius:6px }
+  .b.it { align-self:flex-start; background:var(--bubble); border-bottom-left-radius:6px }
+  .b.note { opacity:.7 }
+  .dots span { display:inline-block; width:6px; height:6px; margin:0 2px; border-radius:50%; background:currentColor; opacity:.4; animation:dot 1s infinite }
+  .dots span:nth-child(2) { animation-delay:.15s } .dots span:nth-child(3) { animation-delay:.3s }
+  @keyframes dot { 50% { opacity:1; transform:translateY(-3px) } }
+  @keyframes pop { from { opacity:0; transform:translateY(6px) } }
+  form { display:flex; align-items:center; gap:10px; background:var(--bubble); border-radius:24px; padding:5px }
+  .mark { flex:none; width:30px; height:30px }
+  input { flex:1; min-width:0; background:none; border:0; color:inherit; font:inherit; font-size:16px; padding:8px 0; outline:none }
+  /* the prompt in the box is the short capsule; the full question goes when it is sent (11-30, the user: "底栏的提示字都太大了，也显示不完…实际可以更长，显示的可以压缩") */
+  input::placeholder { color:inherit; opacity:.45; font-size:14px; text-overflow:ellipsis }
+  button { flex:none; width:36px; height:36px; border-radius:50%; border:0; background:var(--accent); color:var(--accent-fg); font-size:18px; cursor:pointer }
+  button:disabled { opacity:.5; cursor:default }
+  /* the octopus opens what they let visitors take away whole (their CV, their papers), in neu.rip's own sheet (.hsheet) */
+  form .mark.has { cursor:pointer; border-radius:50%; box-shadow:0 0 0 2px var(--sheet), 0 0 0 3.5px var(--accent) }
+  .hsheet { position:fixed; inset:0; z-index:40; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.32); animation:fadein .18s ease-out }
+  .hs-in { position:relative; width:100%; max-width:440px; max-height:80vh; overflow:auto; padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px)); border-radius:18px 18px 0 0; background:var(--sheet); color:var(--sheet-fg); animation:sheetup .24s cubic-bezier(.2,.8,.2,1) }
+  .hs-in h3 { margin:4px 34px 8px 2px; font-size:17px; line-height:1.38 }
+  .hs-x { position:absolute; top:10px; right:12px; width:30px; height:30px; border:0; border-radius:50%; background:var(--bubble); color:inherit; font-size:18px; line-height:1; cursor:pointer }
+  .dlr { display:flex; align-items:center; gap:12px; padding:11px 2px; color:inherit; text-decoration:none }
+  .dlr + .dlr { border-top:1px solid var(--bubble) }
+  .dlr svg { flex:none; width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; opacity:.8 }
+  .dlr span { flex:1; min-width:0 } .dlr b { display:block; font-size:14.5px; font-weight:600; overflow-wrap:anywhere } .dlr small { font-size:12px; opacity:.55 }
+  @keyframes fadein { from { opacity:0 } } @keyframes sheetup { from { transform:translateY(24px); opacity:.4 } }
+  @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important } .who { opacity:1 } }
+
+  /* on a computer: neu.rip's own frame (site/index.html .app at min-width 640): a centred panel min(880px, 100% - 48px)
+     wide, 24px from top and bottom, hairline border, 14px corners; the page around it is neu.rip's neutral ground */
+  :root { --outer:#f4f4f4; --outer-hair:#e6e6e6 }
+  @media (prefers-color-scheme:dark) { :root { --outer:#111; --outer-hair:#2e2e2e } }
+  @media (min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine) {
+    body:not(.card) { background:var(--outer) !important }
+    body:not(.card) main { position:fixed; left:50%; top:24px; width:min(880px,calc(100% - 48px)); max-width:none; height:calc(100vh - 48px); height:calc(100dvh - 48px); transform:translateX(-50%); border:1px solid var(--outer-hair); border-radius:14px; box-shadow:0 1px 2px #19243b05,0 3px 8px #19243b04; overflow:hidden }
+  }
+</style>
+<script type="module" src="/ui.js"></script>
+</head>
+<body>
+<main>
+  <div class="stage" data-ui="visit_stage">
+    <svg class="art" id="art" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    <div class="who"><img class="avatar" id="avatar" alt="" hidden><h1 id="name"></h1><div class="line" id="line"></div></div>
+  </div>
+  <div class="chat">
+    <div class="log" id="log" aria-live="polite"></div>
+    <form id="f">
+      <svg class="mark" viewBox="-3 -2 30 30" role="img" aria-label="instagent"><circle cx="12" cy="13" r="15" fill="#000"/><circle cx="12" cy="13" r="14.6" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/><g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="#fff"/><circle cx="14" cy="10" r=".75" fill="#fff"/></svg>
+      <input id="q" autocomplete="off" maxlength="500" enterkeyhint="send"><button id="send" aria-label="Send">↑</button>
+    </form>
+  </div>
+</main>
+<script src="/scenes/props.js"></script>
+<script src="/scenes/engine.js"></script>
+<script>
+(function () {
+  var art = document.getElementById("art"), log = document.getElementById("log"), q = document.getElementById("q"), sendBtn = document.getElementById("send");
+  var P = null, HKEY = "", turns = [];
+  // the drawing box is 400 x 400; the svg shows whatever more of the plane its own shape allows, so fields run to the edges
+  function fit() { var r = art.getBoundingClientRect(); if (!r.width || !r.height) return; var a = r.width / r.height; art.setAttribute("viewBox", a < 1 ? "0 " + (200 - 200 / a).toFixed(1) + " 400 " + (400 / a).toFixed(1) : (200 - 200 * a).toFixed(1) + " 0 " + (400 * a).toFixed(1) + " 400"); }
+  addEventListener("resize", fit);
+
+  var NAMEPOS = { bloom: "tc", form: "tc", orbit: "tc", spiro: "tc", boil: "tl", branch: "tl", horizon: "tl", metro: "tl", planet: "tl", radar: "tl", ripple: "tl", script: "tl", stars: "tl", thread: "tl", mobile: "bl", poster: "bl", print: "bl", line: "bl", fiesta: "bl", press: "tl" };
+  // the viewer's own language (11-30, the user: "默认产品是英文的，但如果检测到用户系统是其他语言，可以生成但只是改变文字"): only the
+  // text changes; a language the scene does not have yet is asked for once and the scene drawn again with it
+  var LANG = String(navigator.language || "en").toLowerCase().split("-")[0], LANGASKED = false, SR = null;
+  function sceneLocal(look, lang, name) {
+    // the scene in the viewer's own language when it has that language throughout, else English (one language per rendering)
+    var t = function (o) { return o && typeof o === "object" && o[lang]; };
+    var all = lang && lang !== "en" && (look.words || []).every(function (w) { return t(w.t); }) && (look.tags || []).every(function (x) { return t(x.t); }) && (look.asks || []).every(function (a) { return t(a.t); }) && (!look.affiliation || t(look.affiliation.t)) && (!look.line || t(look.line_t));
+    var s = {}; for (var k in look) s[k] = look[k];
+    // a name written in two scripts ("衣鹏 Yi Peng") is shown in one: the Latin part in English, the Chinese part only when the
+    // whole scene is in Chinese (11-30, the user on their own page: "为什么peng的会那么拉" — it read "Ask about 衣鹏 Yi Peng")
+    var hanN = (String(name || "").match(/[\u3400-\u9fff]+/g) || []).join(""), latN = String(name || "").replace(/[\u3400-\u9fff·・（）()]+/g, " ").replace(/\s+/g, " ").trim();
+    s.lang = all ? lang : "en"; s.name = hanN && latN ? (all && /^(zh|ja)$/.test(lang) ? hanN : latN) : name;
+    if (!all) return s;
+    s.words = (look.words || []).map(function (w) { var x = {}; for (var k in w) x[k] = w[k]; x.text = w.t[lang]; return x; });
+    if (look.tags) s.tags = look.tags.map(function (g) { var x = {}; for (var k in g) x[k] = g[k]; x.text = g.t[lang]; return x; });
+    if (look.asks) s.asks = look.asks.map(function (a) { var x = {}; for (var k in a) x[k] = a[k]; x.label = a.t[lang].label; x.q = a.t[lang].q; return x; });
+    if (look.affiliation) { var af = {}; for (var k2 in look.affiliation) af[k2] = look.affiliation[k2]; af.institution = look.affiliation.t[lang].institution || ""; af.role = look.affiliation.t[lang].role || ""; s.affiliation = af; }
+    if (look.line) s.line = look.line_t[lang];
+    if (t(look.name_t)) s.name = look.name_t[lang];
+    return s;
+  }
+  // what the box shows of a question: a few words (11-30, the user: "这些推荐 prompt 还是太长呀"): at most ~24 characters (12 for
+  // Chinese, Japanese, Korean), cut at a word, no dangling "and / of / the"; the whole question still goes when sent
+  function shortCap(t) {
+    t = String(t || "").replace(/\s+/g, " ").trim();
+    var wide = /[\u3000-\u9fff\uac00-\ud7af]/.test(t), max = wide ? 12 : 24;
+    if (t.length <= max) return t;
+    if (wide) return t.slice(0, max).replace(/[，。、：:,.\s]+$/, "") + "…";
+    var cut = t.slice(0, max + 1).replace(/\s+\S*$/, "").replace(/[\s,;:–-]+$/, "");
+    for (var i = 0; i < 3; i++) cut = cut.replace(/\s+(and|or|of|the|a|an|to|in|on|for|with|from|by|at|your|you|between|about|into|how|what|why)$/i, "");
+    return (cut || t.slice(0, max)) + "…";
+  }
+  function paint(d) {
+    P = d;
+    var look = d.look || {}, spec = sceneLocal(look, LANG, d.name);
+    spec.handle = d.handle;
+    look = spec;
+    // the dialog follows the page colour: a white sheet on light pages, a slightly lifted tone of the page on dark ones
+    var T = Scenes.themeOf(spec), ch = function (h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); };
+    var lift = ch(T.bg.length === 4 ? T.bg.replace(/[0-9a-f]/gi, "$&$&") : T.bg).map(function (x) { return Math.round(x + (255 - x) * 0.08); });
+    var v = T.light
+      ? { bg: T.bg, fg: T.fg, sheet: "#fff", glass: "rgba(255,255,255,.22)", "sheet-fg": "#111", bubble: "rgba(0,0,0,.06)", "bubble-solid": "rgba(255,255,255,.82)", accent: T.accent, "accent-fg": "#fff" }
+      : { bg: T.bg, fg: "#fff", sheet: "rgb(" + lift + ")", glass: "rgba(" + lift + ",.22)", "sheet-fg": "#fff", bubble: "rgba(255,255,255,.1)", "bubble-solid": "rgba(" + lift + ",.78)", accent: T.accent, "accent-fg": "#fff" };
+    // the button carries the person's main colour; everything else in the dialog stays neutral
+    var c = ch(T.accent.length === 4 ? T.accent.replace(/[0-9a-f]/gi, "$&$&") : T.accent);
+    if ((0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 > 0.6) v["accent-fg"] = "#111";
+    if (T.bg2 && spec.tone === "wave") v.low = T.bg2;
+    // the scene's own low colour runs to the bottom, the dialog too, and the send button takes their brand colour (else palette[1])
+    // so it stays visible on it (11-30, the user on yusen.neu.rip: "为什么下面要这么一坨蓝色呢。粉色填满不行吗"; as the design page)
+    if (T.low) {
+      v.low = T.low;
+      var lc = ch(T.low); v.sheet = T.low; v.glass = "rgba(" + lc + ",.58)"; v.bubble = "rgba(255,255,255,.16)";
+      var acc = (spec.brand && /^#[0-9a-f]{6}$/i.test(spec.brand.colour || "")) ? spec.brand.colour : (spec.palette || [])[1];
+      if (acc && /^#[0-9a-f]{6}$/i.test(acc)) { var ac = ch(acc); v.accent = acc; v["accent-fg"] = (0.2126 * ac[0] + 0.7152 * ac[1] + 0.0722 * ac[2]) / 255 > 0.6 ? "#111" : "#fff"; }
+    }
+    for (var n in v) document.body.style.setProperty("--" + n, v[n]);
+    document.body.classList.toggle("light", !!T.light);
+    document.title = location.hostname;
+    document.getElementById("name").textContent = spec.name;
+    var np = NAMEPOS[spec.template]; if (np) document.body.classList.add("np-" + np);
+    // under the name: institution · role (their spec's, else their profile's); never a phrase the scene already shows
+    var af = look.affiliation || { institution: d.affiliation || "", role: d.role || "" };
+    var place = [af.institution, af.role].filter(Boolean).join(" · ");
+    document.getElementById("line").textContent = place && !Scenes.repeats(place, Scenes.says(spec, [])) ? place : "";
+    var av = document.getElementById("avatar");
+    if (/^https:\/\//.test(look.avatar || "")) { av.onerror = function () { av.hidden = true; fit(); }; av.onload = fit; av.referrerPolicy = "no-referrer"; av.src = look.avatar; av.hidden = false; }
+    document.querySelector("form .mark").outerHTML = Scenes.mark(spec, 30);
+    q.placeholder = spec.lang === "zh" ? "问问" + spec.name : "Ask about " + spec.name;
+    // the prompts live in the box itself (11-30, the user: "这个地方直接出提示prompt也可以，不要加按钮了很丑"): its placeholder
+    // turns through their questions from the dense parts of their own open material; sending an empty box asks the one shown
+    var pool = d.ask ? (look.asks || []).filter(function (a) { return a && a.q; }) : [], pi = -1;
+    var base = q.placeholder;
+    var turn = function () { if (!pool.length || q.value || document.activeElement === q && q.value) return; pi = (pi + 1) % pool.length; q.placeholder = shortCap(pool[pi].label || pool[pi].q); };
+    if (pool.length) { pool.sort(function () { return Math.random() - 0.5; }); turn(); setInterval(turn, 4500); }
+    PROMPT = function () { return pi >= 0 && pool[pi] ? pool[pi].q : ""; };
+    fit();
+    if (SR && SR.stop) SR.stop(); art.innerHTML = "";
+    SR = Scenes.renderScene(art, spec, { mode: "page" });
+    if (spec.lang !== LANG && LANG !== "en" && !LANGASKED && /^[a-z]{2,3}$/.test(LANG)) {
+      LANGASKED = true;
+      fetch("/api/scene-lang", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ lang: LANG }) })
+        .then(function (r) { return r.ok ? r.json() : null; }).then(function (o) { if (o && o.look && sceneLocal(o.look, LANG, d.name).lang === LANG) { var nd = {}; for (var k in d) nd[k] = d[k]; nd.look = o.look; paint(nd); } }, function () { /* English stays */ });
+    }
+    dlAsk();
+    // a short history on this device, for this person's page only (the relay keeps none of it)
+    HKEY = "scene-visit:" + d.handle;
+    try { var h = JSON.parse(localStorage.getItem(HKEY) || "null"); if (h && Date.now() - h.at < 864e5 && Array.isArray(h.turns)) turns = h.turns.slice(-6); } catch (e) { turns = []; }
+    turns.forEach(function (t) { if (t.role !== "user") atLine(); bubble(t.role === "user" ? "me" : "it", t.content); });
+  }
+  function keep() { try { localStorage.setItem(HKEY, JSON.stringify({ at: Date.now(), turns: turns.slice(-6) })); } catch (e) { /* this visit only */ } }
+
+  // who answers: their handle above the reply (the person's own address, never an invitation id)
+  function atLine() { if (!P || !/^[a-z0-9][a-z0-9-]{1,40}$/.test(P.handle || "")) return; var a = document.createElement("div"); a.className = "at"; a.textContent = "@" + P.handle; log.appendChild(a); }
+  function bubble(cls, text) {
+    var d = document.createElement("div"); d.className = "b " + cls;
+    if (text != null) setText(d, text);
+    log.appendChild(d); requestAnimationFrame(function () { log.scrollTop = 1e9; }); return d;
+  }
+  function setText(el, text) { el.textContent = ""; String(text).split(/\n{2,}/).forEach(function (p) { var x = document.createElement("p"); x.textContent = p; el.appendChild(x); }); }
+  function dots(el) { el.innerHTML = '<span class="dots"><span></span><span></span><span></span></span>'; }
+  var LINES = { not_open: function () { return P.name + " hasn’t opened this to visitors yet."; }, rate_limited: function () { return "Too many questions for now. Try again later."; }, too_long: function () { return "At most 500 characters."; }, off: function () { return P.name + " hasn’t opened this to visitors."; } };
+  function note(el, code) { el.classList.add("note"); setText(el, (LINES[code] || function () { return "No answer this time. Try again."; })()); }
+
+  var busy = false;
+  function send(t) {
+    if (busy || !P) return;
+    document.body.classList.add("talking");
+    bubble("me", t);
+    atLine();
+    var it = bubble("it"); dots(it);
+    if (!P.ask) return note(it, "not_open");
+    busy = true; sendBtn.disabled = true;
+    var hist = turns.slice(-6), text = "";
+    fetch("/api/visit", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json", accept: "application/x-ndjson" }, body: JSON.stringify({ q: t, history: hist }) })
+      .then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (e) { note(it, e.error); });
+        var rd = r.body.getReader(), dec = new TextDecoder(), buf = "";
+        var line = function (s) { var o; try { o = JSON.parse(s); } catch (e) { return; } if (o.type === "part" && o.text) { text += (text ? "\n\n" : "") + o.text; setText(it, text); log.scrollTop = 1e9; } else if (o.type === "error" && !text) note(it); };
+        var pump = function () { return rd.read().then(function (x) { if (x.done) { if (buf.trim()) line(buf); return; } buf += dec.decode(x.value, { stream: true }); var i; while ((i = buf.indexOf("\n")) >= 0) { line(buf.slice(0, i)); buf = buf.slice(i + 1); } return pump(); }); };
+        return pump().then(function () { if (text) { turns.push({ role: "user", content: t.slice(0, 500) }, { role: "assistant", content: text.slice(0, 500) }); turns = turns.slice(-6); keep(); } else if (!it.classList.contains("note")) note(it); });
+      })
+      .catch(function () { note(it); })
+      .then(function () { busy = false; sendBtn.disabled = false; });
+  }
+  var PROMPT = function () { return ""; };
+  // what they let visitors take away whole (11-30, the user: "有完整简历、完整论文这类明确字段的东西，可以点击那个章鱼，然后出那个标准弹框来下载"):
+  // asked of this address once the page is drawn; with nothing open the octopus stays a mark and nothing opens
+  var DL = [];
+  function dlAsk() {
+    fetch("/api/downloads", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : { items: [] }; }).then(function (o) {
+      DL = (o && o.items || []).filter(function (x) { return x && x.name && /^https:\/\//.test(x.url || ""); });
+      var m = document.querySelector("form .mark"); if (!m || !DL.length) return;
+      m.dataset.ui = "visit_downloads";
+      m.classList.add("has"); m.setAttribute("role", "button"); m.setAttribute("tabindex", "0"); m.setAttribute("aria-label", "Files from " + P.name);
+      m.addEventListener("click", dlOpen); m.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); window.nrUi?.("visit.downloads_open"); dlOpen(); } });
+    }, function () { /* nothing to show */ });
+  }
+  var DOC = '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 15.5h5"/></svg>', PAPER = '<svg viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M8.5 10h7M8.5 13h7M8.5 16h4"/></svg>';
+  function dlOpen() {
+    if (document.querySelector(".hsheet")) return;
+    var o = document.createElement("div"); o.className = "hsheet"; o.setAttribute("role", "dialog"); o.setAttribute("aria-label", P.name);
+    o.dataset.ui = "visit_downloads_backdrop";
+    var inner = document.createElement("div"); inner.className = "hs-in";
+    var x = document.createElement("button"); x.type = "button"; x.className = "hs-x"; x.setAttribute("aria-label", "Close"); x.textContent = "\u00d7";
+    var h = document.createElement("h3"); h.textContent = P.name; inner.appendChild(x); inner.appendChild(h);
+    DL.forEach(function (it) {
+      var a = document.createElement("a"); a.className = "dlr"; a.href = it.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.innerHTML = it.kind === "paper" ? PAPER : DOC;
+      var t = document.createElement("span"), b = document.createElement("b"), sm = document.createElement("small");
+      b.textContent = it.name; sm.textContent = it.kind === "paper" ? "PDF \u00b7 " + it.url.replace(/^https:\/\/([^/]+).*$/, "$1") : "File";
+      t.appendChild(b); t.appendChild(sm); a.appendChild(t); inner.appendChild(a);
+    });
+    o.appendChild(inner); document.body.appendChild(o);
+    var close = function () { o.remove(); document.removeEventListener("keydown", esc); }, esc = function (e) { if (e.key === "Escape") { window.nrUi?.("visit.downloads_close", { via: "esc" }); close(); } };
+    o.addEventListener("click", function (e) { if (e.target === o || e.target === x) close(); }); document.addEventListener("keydown", esc); x.focus();
+  }
+  document.getElementById("f").onsubmit = function (e) { e.preventDefault(); var t = q.value.trim() || PROMPT(); if (!t) return; q.value = ""; send(t.slice(0, 500)); };
+  q.addEventListener("focus", function () { if (log.children.length) document.body.classList.add("talking"); });
+  // tap the scene to put the conversation down; the next message brings it back
+  document.querySelector(".stage").onclick = function () { document.body.classList.remove("talking"); };
+
+  var el = document.getElementById("scene-data"), d0 = null;
+  try { d0 = el ? JSON.parse(el.textContent) : null; } catch (e) { d0 = null; }
+  (d0 ? Promise.resolve(d0) : fetch("/api/scene", { credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; }))
+    .then(function (d) { if (d && d.name) paint(d); })
+    .catch(function (e) { console.error(e); });
+})();
+</script>
+</body>
+</html>

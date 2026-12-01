@@ -1,0 +1,176 @@
+Paper by Yancheng Liang (first author), Daphne Chen, Abhishek Gupta, Simon S. Du and Natasha Jaques (University of Washington), "Learning to Cooperate with Humans using Generative Agents", NeurIPS 2024. PDF hosted on his homepage https://lych1233.github.io/.
+
+Learning to Cooperate with Humans
+using Generative Agents
+Yancheng Liang, Daphne Chen, Abhishek Gupta, Simon S. Du*, Natasha Jaques*
+University of Washington
+[emails removed]
+Abstract
+Training agents that can coordinate zero-shot with humans is a key mission in
+multi-agent reinforcement learning (MARL). Current algorithms focus on training
+simulated human partner policies which are then used to train a Cooperator agent.
+The simulated human is produced either through behavior cloning over a dataset of
+human cooperation behavior, or by using MARL to create a population of simulated
+agents. However, these approaches often struggle to produce a Cooperator that
+can coordinate well with real humans, since the simulated humans fail to cover
+the diverse strategies and styles employed by people in the real world. We show
+learning a generative model of human partners can effectively address this issue.
+Our model learns a latent variable representation of the human that can be regarded
+as encoding the human’s unique strategy, intention, experience, or style. This
+generative model can be flexibly trained from any (human or neural policy) agent
+interaction data. By sampling from the latent space, we can use the generative
+model to produce different partners to train Cooperator agents. We evaluate our
+method—Generative Agent Modeling for Multi-agent Adaptation (GAMMA)—on
+Overcooked, a challenging cooperative cooking game that has become a standard
+benchmark for zero-shot coordination. We conduct an evaluation with real human
+teammates, and the results show thatGAMMA consistently improves performance,
+whether the generative model is trained on simulated populations or human datasets.
+Further, we propose a method for posterior sampling from the generative model that
+is biased towards the human data, enabling us to efficiently improve performance
+with only a small amount of expensive human interaction data. 1
+1 Introduction
+Producing agents that can cooperate well with unseen partners such as humans [28] is an important
+problem for a variety of multi-agent systems across domains like robotics or software agents. While
+being cooperative is a notable characteristic of human intelligence [7, 32], training an artificial agent
+that cooperates well with humans poses a significant challenge. Human behaviors are uncertain and
+diverse, encompassing a wide range of preferences, abilities, and intentions. While humans can
+rapidly adapt to different partners, AI agents are particularly poor at generalizing to working with a
+novel human partner. Solving this issue of distribution shift between the human player’s strategy and
+those seen during the training of an AI agent is crucial to achieving human-AI cooperation.
+It is tempting to tackle this problem of learning to cooperate with humans using only data of human-
+human interactions [ 1]. While this may certainly provide some leverage, in many situations the
+amount of human-human data available is far less than the amount of data required by data-hungry
+sequential decision making algorithms. This suggests that we need a way to generate synthetic data at
+1See our website for human-AI study videos and an interactive demo. The training code is also available.
+38th Conference on Neural Information Processing Systems (NeurIPS 2024).
+
+scale, while still providing relevance to the problem of coordinating with new, real human teammates
+on deployment. On the opposite end is the paradigm of self-play, that generates entirely synthetic
+data by iteratively training agents against copies of themselves. Self-play, while initially envisioned
+as a paradigm for learning how to compete with novel human players [27, 33], has been applied to
+cooperative multi-agent reinforcement learning to find joint strategies for a team of agents when
+all agents are trained together [10, 23]. Self-play is an appealing approach for learning cooperative
+strategies, since it can be done in simulation, and does not require the expensive and time-consuming
+process of collecting and training on human cooperation data [ 1]. However, agents trained with
+self-play may fail to coordinate effectively with novel humans [1, 29]. During self-play, the agent
+learns to form a convention with a copy of itself and relies on that convention to achieve seamless
+cooperation [6]. When a human adopts a different strategy at test time, the agent fails to adapt, and
+merely continues to follow the convention formed in training. Such scenarios are fairly common, as
+self-play often generates “non-human” conventions [1, 11]. This points to the dual problems of 1)
+human-only data being expensive, and 2) synthetic-only data lacking coverage over human behaviors.
+To tackle these challenges, a popular approach to solving the distribution shift problem in human-AI
+cooperation has become training a Cooperator agent against a population of simulated agents rather
+than just itself [2, 15, 18, 19, 24, 29, 37, 40]. The goal of this work is often to create a diverse enough
+population of agents to cover the strategy space used by humans [2, 24, 37]. However, the bottom
+line remains that truly covering the space of strategies with discrete samples of strategies can quickly
+become untenable. As we move towards more complex real-world tasks, with a myriad of possible
+strategies, representing every strategy by an individual agent in the population and coordinating with
+them becomes computationally difficult. Indeed, we empirically compare the two lines of work on
+using simulated versus human data for zero-shot coordination, and find that contrary to past results,
+using human data provides better performance, especially for more complex environments.
+The key insight we will make in this work is that generative models offer a solution to the dual
+problems mentioned above. By training a generative model that can simulate cooperation partners,
+we can easily incorporate both human and simulated data. The resulting model can generate a diverse
+range of partner strategies, by interpolating between the policies it has been trained on, as well as
+composing strategies to create novel partners. Therefore, we propose to train a generative model
+of partner behavior using a variational autoencoder (VAE) [ 12] on a collection of coordination
+trajectories, either human or synthetically generated. The inference model of the V AE can be used
+to infer the latent variable z of a partner from its interaction data, encoding information about that
+partner’s unique style or skill levels. The decoder can be used to generate the corresponding actions
+taken by the partner. Because the generative model can be trained on any combination of synthetic or
+human data, it can overcome the challenges of data scale and coverage to train adaptive Cooperators
+that much better cover the space of human behavior (see Figure 1).
+Given the ability to generate this diverse distribution of partner policies, a single adaptive Cooperator
+can be trained to adapt to a range of partners, by sampling a novel partner strategy from the generative
+model at each episode during training. We call our full method GAMMA: Generative Agent
+Modeling for Multi-agent Adaptation. While the interpolation properties of the generative model
+enable GAMMA to train more robust Cooperator agents, the availability of a controllable latent
+encoder also allows our desired adaptation behavior to be targeted to real human behavior. We
+propose a novel, ecnonomical way of incorporating a small amount of human-provided data into
+the sampling procedure of the generative model. This Human-Adaptive sampling method enables
+training Cooperators that are more targeted to partner with real human coordinators.
+We test our method using Overcooked [1], a collaborative multiplayer cooking game requiring close
+coordination between two partners to successfully prepare recipes. In an evaluation in which trained
+agents play against novel humans in real-time, we find that GAMMA improves the performance of
+state-of-the-art coordination methods which rely on simulated populations of agents [24, 29], or on
+human data [1]. We summarize our contributions below:
+• We present GAMMA, a novel approach for learning a generative model of partner strategies
+which can be trained on data from humans or a simulated population of agents. We sample from
+the generative model to simulate novel partners that are used to train a robust Cooperator agent.
+See Section 4.1 and Section 4.2.
+• We propose a data-efficient and human-adaptive sampling technique to steer the model to
+generate more human-like partners, even with limited amounts of human data. See Section 4.3.
+2
+
+(a) Simulated data.
+(b) Human data.
+(c) Adaptive sampling.
+Figure 1: We show the latent space covered by different methods.2For either simulated data or human
+data, the generative agents produced by GAMMA can cover a larger strategy space. Generative
+models can provide novel agents by interpolating the agents in the simulated population (a). On
+human data (b), the human proxy model only covers a subset of all human player behavior patterns,
+while the generative model can capture the diversity in the data. We can also control the latent space
+sampling (c) to model a target population of agents (e.g., human coordinators).
+• We conduct an empirical evaluation via a user study with real human players. We bring together
+and directly compare two lines of prior work on zero-shot coordination with humans: training on
+simulated population data and training on human data. We find that contrary to past published
+results, training on human data is highly effective in our human evaluation, especially for the
+new, more complex layout we propose. However, regardless of the data source, GAMMA
+consistently provides significant performance improvements over multiple lines of past work
+when evaluated with real humans. See Section 5.
+2 Related Work
+Training against simulated populations. Building cooperative agents that generalize well to humans
+and novel partners is a long-standing problem of AI, and is known as ad-hoc team-play [ 28], or
+zero-shot coordination [11]. Recently, FCP [29] adopted the idea of using a population of policies to
+train a strong zero-shot Cooperator agent, as a diverse population effectively prevents the Cooperator
+from exploiting one specific convention. Following this framework, many techniques [2, 37] have
+been proposed to improve the diversity of the population, such as Maximum Entropy Population
+(MEP)[40]. Reward shaping [ 30, 37] and quality diversity [22, 31, 35] utilize domain knowledge
+to create agents with diverse behaviors. Statistical diversity based on trajectory distributions [ 19]
+or population entropy [40] are straightforward optimization objectives. However, as indicated in
+[2], agents with different behavior distributions do not necessarily use different high-level strategies.
+To address this, the LIPO algorithm [ 2] instead tries to minimize the cross-play reward between
+different agents in the population to encourage them to form incompatible conventions. However,
+because LIPO agents can potentially sabotage the game, follow-up works [3, 24] propose strategies
+for preventing this, including Cross-play Optimized, Mixed-play Enforced Diversity (CoMeDi)
+[24]. While this extensive literature presents different population creation methods, in contrast we
+propose a novel approach to modeling this population with a generative model, and thus benefit
+the training process through the ability to flexibly sample unlimited new partners. Our experiments
+directly compare to FCP [29], CoMeDi [24], and MEP [40], and show that GAMMA can enhance
+performance above each of these population-generation techniques, even using the same underlying
+population of simulated agents, while also allowing for the incorporation of human data.
+Training with human data. Another line of work has focused on collecting and training on human
+cooperation data [ 1]. Learning from human data is inherently challenging due to limited scale,
+arbitrary human behavior, subjective preferences, and relative speed of human actions compared to
+agents. Another challenge of coordination comes from the heterogeneity, uncertainty and suboptimal-
+ity [8, 21] of humans. The agent might fail to coordinate well when it does not properly infer the
+preferences or intentions of humans. Our work takes a novel approach of combining these two lines
+2Points are the latent vectors. Taking the population of simulated agents (e.g., the FCP population with 8
+FCP agents) as an example, a point is generated by: 1) sampling an agent in the FCP population; 2) using the
+agent to generate an episode with self-play; 3) using the V AE encoder to encode the episode into a latent vector
+and mapping the latent vector to the 2D space using t-SNE.
+3
+
+Figure 2: Overview of the method for GAMMA. The generative model learns a latent distribution
+over partner strategies from either simulated or human data. Sampling partners from the generative
+model enables training a robust Cooperator that can coordinate with a variety of different humans.
+of work by training a generative model of partner strategies on simulated data, then using a limited
+amount of human data to fine-tune the model and sample from it more effectively.
+Inferring the partner type. Our work is also related to the many works on multi-agent learning
+which attempt to learn a latent partner embedding to aid coordination. Some works use Bayesian
+inference [26, 36] or weight update [39] to decide the partner type from historical experience. Their
+methods require a manually-designed or predefined set of all possible partner policies. The idea of
+embedding-conditioned agent modeling is used in imitation learning [14] to learn more interpretable
+policies from human demonstrations. Grover et al. [5] train a latent variable model to learn agent
+representations from interaction data of different agents, and then infer a cooperation partner’s
+latent vector and use it to condition a multi-agent RL policy. Papoudakis et al. [20] learn to predict
+the partner’s representation from only the agent’s own observation, avoiding accessing the global
+states during execution time. The idea of partner modeling has also been extended to offline RL
+
+[...]
+
+7 Conclusion
+In this work, we propose GAMMA, a novel approach to training a coordinator agent by using
+generative models to produce training partner agents. We conduct a comprehensive analysis using
+data from a study with real human cooperation partners, and show GAMMA outperforms baselines
+over both subjective human ratings and quantitative measurements of cooperation performance. We

@@ -1,0 +1,38 @@
+{
+ "handle": "gaoning",
+ "name": "高宁",
+ "name_alt": "Ning Gao",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Co-founder, Linkloud. Linkloud is a community for Chinese founders building for overseas markets (出海): community events, growth workshops, study trips and on-the-ground advice; in 2024 he led 50+ founders on trips to the US and Japan.",
+ "focus": "Community in the AI era (panel)",
+ "links": {
+  "interview": "https://hub.baai.ac.cn/view/42839",
+  "podcast": "https://podwise.ai/episodes/2748847"
+ },
+ "verification": {
+  "interview": "Interview by Linear Capital (线性资本), reposted on 智源社区 (Jan 2025); he introduces himself: '我是 Linkloud 的联合创始人高宁'.",
+  "podcast": "十字路口 podcast episode with 线性资本's 郑灿 and Linkloud's 高宁 on AI apps going overseas (per search index; episode page not opened).",
+  "name_alt": "'Ning Gao' is the romanization used on a village.ai profile listing Linkloud co-founder since Jan 2023; that profile itself is an aggregator and not used as a link.",
+  "not_used": "village.ai 'Ning Gao' profile (aggregator; title shown as Advisor vs Co-Founder). No personal X/LinkedIn confirmed; official entry gives no links."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "高宁, Co-founder, Linkloud. Panelist only. Panel 'Community in the AI era', 5 Nov 2026 13:00, Main stage: four community founders on what makes an AI community worth returning to, member contributions, turning conversations into projects and lasting collaboration."
+  },
+  {
+   "id": "S2",
+   "label": "线性资本 interview with 高宁 (智源社区, 22 Jan 2025)",
+   "url": "https://hub.baai.ac.cn/view/42839",
+   "text": "'我是 Linkloud 的联合创始人高宁'. Linkloud focuses on overseas business growth for founders: community events, growth workshops, study trips, landing advice. 2024: took 50+ founders to the US and Japan, held first salon in Japan. Advice in his words: '不要憋大招，让用户定义产品。'"
+  },
+  {
+   "id": "S3",
+   "label": "十字路口 podcast episode (search index)",
+   "url": "https://podwise.ai/episodes/2748847",
+   "text": "Episode (Jan 2025) with 郑灿 (线性资本) and 高宁 (Linkloud) on AI application overseas cases and the Japan market."
+  }
+ ]
+}

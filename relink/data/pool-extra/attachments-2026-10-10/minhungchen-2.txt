@@ -1,0 +1,365 @@
+Oral-presentation slides by Min-Hung Chen (first author) for "Temporal Attentive Alignment for Large-Scale Video Domain Adaptation" (TA3N), ICCV 2019, with Zsolt Kira, Ghassan AlRegib, Jaekwon Yoo, Ruxin Chen and Jian Zheng. Linked from https://minhungchen.netlify.app/.
+
+[slide 1] Temporal Attentive Alignment for Large-Scale
+Video Domain Adaptation
+Min-Hung Chen1∗ Zsolt Kira1 Ghassan AlRegib1 Jaekwon Yoo2 Ruxin Chen2 Jian Zheng3∗
+1Georgia Institute of Technology 2Sony Interactive Entertainment LLC 3Binghamton University
+October 31, 2019
+∗Work partially done as a SIE intern
+ghassanalregib.info/
+Paper
+Code
+Contact
+
+[slide 2] Video Understanding
+2
+Dataset A
+Model A
+Model A
+Dataset A
+
+[slide 3] Cross-Domain Video Understanding
+3
+Dataset A
+Dataset B
+Model A
+Model B
+Dataset B
+Model A
+Dataset A
+
+[slide 4] Cross-Domain Video Understanding
+4
+Domain Shift
+Source
+Target
+Model
+Align feature spaces
+between domains
+Goal
+
+[slide 5] Cross-Domain Video Understanding
+5
+Domain Shift
+Source
+Target
+Source model
+Target model
+Source
+Target
+Model
+Domain
+Alignment
+(DA)
+
+[slide 6] Domain Alignment for Videos
+6
+Domain Shift
+Source Target
+Video is more complicated
+
+[slide 7] Domain Alignment for Videos
+7
+Domain Shift
+Source Target
+Video is more complicated
+Spatial Temporal
+
+[slide 8] Domain Alignment for Videos
+8
+Domain Shift
+Source Target
+Spatial
+Spatial
+Temporal
+Temporal
+Video is more complicated
+Spatial Temporal
+
+[slide 9] Domain Alignment for Videos
+9
+Domain Shift
+Image-based DA
+
+[slide 10] Domain Alignment for Videos
+10
+Image-based DA
+Domain Shift
+Image-based DA
+NOT enough for
+cross-domain videos
+Video-based DA
+Our Goal
+
+[slide 11] Domain Alignment for Videos
+11
+Image-based DA
+Video-based DA
+Domain Shift
+Image-based DA
+NOT enough for
+cross-domain videos
+Under-explored Area
+Our Goal Lack video-based DA
+Lack large-scale
+video DA datasets
+
+[slide 12] Cross-Domain Video Datasets
+• Previous work
+• UCF-Olympic
+• UCF-HMDBsmall
+• Our work
+• UCF-HMDBfull
+• Kinetics-Gameplay
+12
+UCF-HMDBsmall UCF-Olympic
+Category # 5 6
+Video # 1K 1K
+UCF-HMDBfull
+12
+3K
+Kinetics-Gameplay
+30
+50K
+Kinetics (arXiv 2018)
+Gameplay
+HMDB (ICCV 11)
+UCF (arXiv 12)
+Olympic (ECCV 2010)
+Source-only Acc (%) 98.7 96.3 71.7 17.2
+Source-only: the model is trained using only source data without DA methods
+Detroit: Become Human - PS4 Trailer | E3 2017 (https://www.youtube.com/watch?v=sAmKdZdfV1c)
+Detroit: Become Human™ ©Sony Interactive Entertainment Europe, developed by Quantic Dream
+
+[slide 13] Baseline Framework
+13
+ResNetRaw video …
+Frame-level
+features
+ℒ𝑦
+𝐺𝑦 class pred.
+general-purpose features → task-driven features
+Spatial module 𝐺𝑠𝑓
+𝐺𝑠𝑓
+Image-based
+
+[slide 14] Baseline Framework
+14
+ResNetRaw video …
+Frame-level
+features
+ℒ𝑦
+𝐺𝑦 class pred.
+ℒ𝑠𝑑
+𝐺𝑠𝑑
+general-purpose features → task-driven features
+Spatial module 𝐺𝑠𝑓
+Align spatial feature spaces
+𝐺𝑠𝑑 (Spatial)
+𝐺𝑠𝑓
+Image-based
+DANN (JMLR 16)
+DA
+
+[slide 15] Baseline Framework
+15
+ResNetRaw video …
+Frame-level
+features
+ℒ𝑦
+𝐺𝑦 class pred.
+ℒ𝑠𝑑
+𝐺𝑠𝑑
+𝐺𝑡𝑓
+general-purpose features → task-driven features
+Spatial module 𝐺𝑠𝑓
+frame-level features → video-level feature
+Temporal module 𝐺𝑡𝑓
+Baseline: TemPooling
++ Temporal Pooling
+Align spatial feature spaces
+𝐺𝑠𝑑 (Spatial)
+𝐺𝑠𝑓
+Temporal
+pooling
+Ignore relation
+between frames
+Image-based DA
+
+[slide 16] Temporal Dynamics for Video DA
+16
+𝑅3
+𝑅𝐾
+𝐺𝑟𝑑𝑛 ℒ𝑟𝑑𝑛𝐺𝑡𝑓
+ResNetRaw video …
+Frame-level
+features
+ℒ𝑦
+𝐺𝑦
+ℒ𝑡𝑑
+𝐺𝑡𝑑
+class
+pred.
+ℒ𝑠𝑑
+𝐺𝑠𝑑
+𝐺𝑠𝑓
+Reason the relation between
+observations across time
+TemRelation
+TRN (ECCV 18)
+𝐺𝑟𝑑, 𝐺𝑡𝑑 : align feature spaces
+TemRelation: learn temporal dynamics
+Align & Learn
+2-frame relation
+3-frame relation
+K-frame relation
+Temporal Relation
+Embedding
+
+[slide 17] Equally Contribute to Overall Domain Shift?
+17
+𝑅3
+𝑅𝐾
+𝐺𝑟𝑑𝑛
+𝐺𝑡𝑑
+𝑉
+video-level
+feature
+Source Target
+No, features contribute differently
+
+[slide 18] Equally Contribute to Overall Domain Shift?
+18
+𝑅3
+𝑅𝐾
+𝐺𝑟𝑑𝑛
+𝐺𝑡𝑑
+𝑉
+video-level
+feature
+Source Target
+No, features contribute differently
+
+[slide 19] Temporal Attentive Alignment
+19
+𝑅3
+𝑅𝐾
+𝐺𝑟𝑑𝑛
+𝐺𝑡𝑑
+𝑉
+video-level
+feature
+Domain
+Attention
+Source Target
+TADA (AAAI 19)
+
+[slide 20] Temporal Attentive Alignment
+20
+𝑅3
+𝑅𝐾
+𝐺𝑟𝑑𝑛
+𝐺𝑡𝑑
+𝑉
+video-level
+feature
+Domain
+Attention
+Source Target
+Temporal
+Domain
+Alignment
+
+[slide 21] Experimental Results: Small-scale
+21
+Outperform all previous approaches
+[1] W. Sultani et al. (CVPR 2014) [2] T. Xuet al. (IVC 2016) [3] A. Jamal et al. (BMVC 2018)
+UCF-HMDBsmall UCF-Olympic
+Category # 5 6
+Video # 1K 1K
+Saturated
+performance
+Source → Target U → O O → U U → H H → U
+W. Sultani et al. [1] 33.3 47.9 68.7 68.7
+T. Xu et al. [2] 87.0 75.0 82.0 82.0
+AMLS [3] 84.6 86.4 89.5 95.4
+DAAA [3] 91.6 90.0 - -
+U: UCF, O: Olympic, H: HMDB
+Ours 98.2 92.9 99.3 99.5
+TemPooling(Source-only) 96.3 87.1 98.7 97.4
+TemPooling+ DANN [4] 98.2 90.0 99.3 98.4
+[4] Y . Ganin et al. (JMLR 2016)
+the model is trained using only
+source data without DA methods
+Source-only
+
+[slide 22] Experimental Results: Large-scale
+22[1] Y . Ganin et al. (JMLR 2016) [2] M. Long et al. (ICML 2017) [3] Y . Li et al. (ICLRW 2017) [4] K. Saito et al. (CVPR 2018).
+UCF-HMDBfull Kinetics-Gameplay
+Category # 12 30
+Video # 3K 50K
+Source → Target UCF → HMDB HMDB → UCF Kinetics → Gameplay
+Source-only 71.7 73.9 17.2
+All methods are equipped with TemRelationGain: accuracy improvement from Source-only
+DANN [1] 74.4 74.4 20.6
+JAN [2] 74.7 79.7 18.2
+AdaBN [3] 72.2 77.4 20.3
+MCD [4] 73.9 79.3 19.8
+Ours 78.3 6.6 81.8 7.9 27.5 10.3
+Non-negligible
+domain gaps
+No previous
+benchmarks
+align temporal features + domain attention
+Gain Gain Gain
+2.7
+3.0
+0.5
+2.2
+0.5
+5.8
+3.5
+5.4
+3.4
+1.0
+3.1
+2.6
+What DA methods to use What to align >>>
+
+[slide 23] Domain Distribution Visualization
+23
+TemPooling
+(Source-only) TemPooling+ DANN
+TemRelation
+(Source-only) Ours
+Y . Ganin et al. (JMLR 2016)
+• Source
+• Target
+
+[slide 24] Summary
+24
+Video DA Dataset Collection
+TemporalTemporal
+Temporal
+Domain
+Alignment
+Spatial
+Spatial
+Spatial
+Domain
+Alignment
+Source Target
+Video Feature Alignment Exploration
+Source Target
+Temporal
+Domain
+Alignment
+Temporal Attentive Domain Alignment
+
+[slide 25] Thank you for your attention
+Feel free to visit Poster #36
+25
+ghassanalregib.info/
+Paper
+Code
+Contact

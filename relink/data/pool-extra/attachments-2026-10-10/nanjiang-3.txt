@@ -1,0 +1,287 @@
+Paper by Jinglin Chen and Nan Jiang, "Information-Theoretic Considerations in Batch Reinforcement Learning", ICML 2019. PDF hosted on his homepage http://nanjiang.cs.illinois.edu/.
+
+Information-Theoretic Considerations in Batch Reinforcement Learning
+Jinglin Chen 1 Nan Jiang 1
+Abstract
+Value-function approximation methods that oper-
+ate in batch mode have foundational importance to
+reinforcement learning (RL). Finite sample guar-
+antees for these methods often crucially rely on
+two types of assumptions: (1) mild distribution
+shift, and (2) representation conditions that are
+stronger than realizability. However, the necessity
+(“why do we need them?”) and the naturalness
+(“when do they hold?”) of such assumptions have
+largely eluded the literature. In this paper, we
+revisit these assumptions and provide theoretical
+results towards answering the above questions,
+and make steps towards a deeper understanding
+of value-function approximation.
+1. Introduction and Related Work
+We are concerned with value-function approximation in
+batch-mode reinforcement learning, which is related to and
+sometimes known as Approximate Dynamic Programming
+(ADP; Bertsekas & Tsitsiklis, 1996). Such methods take
+sample transition data as input1 and approximate the optimal
+value-functionQ⋆ from a restricted class that encodes one’s
+prior knowledge and inductive biases. They provide an
+important foundation for RL’s empirical success today, as
+many popular deep RL algorithms find their prototypes in
+this literature. For example, when DQN (Mnih et al., 2015)
+is run on off-policy data, and the target network is updated
+slowly, it can be viewed as the stochastic approximation of
+its batch analog, Fitted Q-Iteration (Ernst et al., 2005), with
+a neural net as the function approximator (Riedmiller, 2005;
+Yang et al., 2019).
+Given the importance of these methods, the question of
+1University of Illinois at Urbana-Champaign, Urbana, Illinois,
+USA. Correspondence to: Nan Jiang<[email removed]>.
+Proceedings of the 36th International Conference on Machine
+Learning, Long Beach, California, PMLR 97, 2019. Copyright
+2019 by the author(s).
+1In this paper, we restrict ourselves to the so-called one-path
+setting and do not allow multiple samples from the same state
+(Sutton & Barto, 1998; Maillard et al., 2010), which is only feasible
+in certain simulated environments and allows algorithms to succeed
+with realizability as the only representation condition.
+when they work is central to our understanding of RL. Ex-
+isting works that analyze error propagation and finite sam-
+ple behavior of ADP methods (Munos, 2003; Szepesv ´ari
+& Munos, 2005; Antos et al., 2008; Munos & Szepesv ´ari,
+2008; Tosatto et al., 2017) have provided us with a decent
+understanding: To guarantee sample-efficient learning of
+near-optimal policies, we often need assumptions from the
+following two categories.
+Mild distribution shift Many ADP methods can run com-
+pletely off-policy and they do the best with whatever data
+available.2 Therefore, it is necessary that the data have
+sufficient coverage over the state (and action) space.
+Representation condition Since the ultimate goal is to
+findQ⋆, we would expect that the function class we work
+with contains it (or at least a close approximation). While
+such realizability-type assumptions are sufficient for super-
+vised learning, reinforcement learning faces the additional
+difficulties of delayed consequences and the lack of labels,
+and existing analyses often make stronger assumptions on
+the function class, such as (approximate) closedness under
+Bellman update (Szepesv´ari & Munos, 2005).
+While the above assumptions make intuitive sense, and finite
+sample bounds have been proved when they hold, their
+necessity (“can we prove similar results without making
+these assumptions?”) and naturalness (“ do they actually
+hold in interesting problems? ”) have largely eluded the
+literature. In this paper, we revisit these assumptions and
+provide theoretical results towards answering the above
+questions. Below is a highlight of our results:
+1. To prepare for later discussions, we provide an analysis
+of representative ADP algorithms (FQI and its variant)
+under a simplified and minimal setup (Section 3). As a
+side-product, our results improve upon prior analyses in
+the dependence of error rate on sample size.
+2. We formally justify the necessity of mild distribution
+shift via an information-theoretic lower bound (Sec-
+tion 4.1). Our setup rules out trivial and uninteresting
+failure mode due to an adversarial choice of data: Even
+2Even when they are on-policy or combined with a standard ex-
+ploration module (e.g.,ϵ-greedy), most often they fail in problems
+where exploration is difficult (e.g., combination lock; see Kakade,
+2003) and rely on the benignness of data to succeed.
+
+Information-Theoretic Considerations in Batch RL
+with the most favorable data distribution, polynomial
+sample complexity is not achievable if the MDP dynam-
+ics are not restricted.
+3. We conjecture an information-theoretic lower bound
+against realizability alone as the representation condi-
+tion (Conjecture 8, Section 5.1). While we are not able
+to prove the conjecture, important steps are made, as two
+very general proof styles are shown to be destined to fail,
+one of which is due to Sutton & Barto (2018) and has
+been used to prove a closely related result.
+4. As another side-product, we prove that model-based RL
+can enjoy polynomial sample complexity with realizabil-
+ity alone (Corollary 6). If Conjecture 8 is true, we have a
+formal separation showing the gap between batch model-
+based vs value-based RL with function approximation
+(see the analog in the online exploration setting in Sun
+et al. (2019)).
+Throughout the paper, we make novel connections to two
+subareas of RL: state abstractions (Whitt, 1978; Li et al.,
+2006) and PAC exploration under function approximation
+(Krishnamurthy et al., 2016; Jiang et al., 2017). In particular,
+we are able to utilize some of their results in our proofs
+(Sections 4.1 and 5.1), and find examples from these areas
+where the assumptions of interest hold (Sections 4.2 and
+5.2). This suggests that the results in these other areas may
+be beneficial to the research in ADP, and we hope this work
+can inspire researchers from different subareas of RL to
+exchange ideas more often.
+2. Preliminaries
+2.1. Markov Decision Processes (MDPs)
+LetM = (S,A,P,R,γ,η 1) be an MDP, whereS is the
+finite (but can be arbitrarily large) state space,A is the finite
+action space,P :S×A→ ∆(S) is the transition function
+(∆(·) is the probability simplex),R :S×A→ [0,R max]
+is the reward function,γ∈ [0, 1) is the discount factor, and
+η1 is the initial distribution over states.
+A (stochastic) policyπ :S→ ∆(A) prescribes a distribu-
+tion over actions for each state. Fixing a start states, the pol-
+icyπ induces a random trajectorys1,a 1,r 1,s 2,a 2,r 2,... ,
+where s1 = s, a1 ∼ π(s1), r1 = R(s1,a 1), s2 ∼
+P (s1,a 1),a2∼π(s2), etc. The goal is to findπ that max-
+imizes the expected return vπ := E[∑∞h=1γh−1rh|s1∼
+η1,π ]. It will also be useful to define the value func-
+tion Vπ(s) := E[∑∞h=1γh−1rh|s1 = s,π ] and Q-value
+function Qπ(s,a ) := E[∑∞h=1γh−1rh|s1 = s,a 1 =
+a,a 2:∞∼π], and these functions take values in [0,V max]
+withVmax :=Rmax/(1−γ).
+There exists a deterministic policy 3 π⋆ that maximizes
+Vπ(s) for all s∈S simultaneously, and hence also max-
+imizes vπ as vπ = Es1∼η1[Vπ(s1)]. Let V⋆ and Q⋆ be
+the shorthand for Vπ⋆ and Qπ⋆ respectively. It is well
+known that π⋆(s) = πQ⋆(s) := arg max a∈AQ⋆(s,a ),
+andQ⋆ satisfies the Bellman equationQ⋆ =TQ⋆, where
+T : RS×A → RS×A is the Bellman update operator :
+∀f∈ RS×A,
+(Tf)(s,a ) :=R(s,a ) +γEs′∼P (s,a)[Vf(s′)], (1)
+whereVf(s′) := maxa′∈Af(s′,a′).
+Additional notations Letηπh be the marginal distribution
+ofsh underπ, that is, ηπh(s) := Pr[sh = s⏐⏐s1∼ η1,π ].
+Forg :S×A→ R,ν∈ ∆(S×A ), and p≥ 1, define
+the shorthand‖g‖p,ν := (E(s,a)∼ν[|g(s,a )|p])1/p, which is
+a semi-norm. Furthermore, for any object that is a function
+of/distribution overS (orS×A ), we will treat it as a
+vector whenever convenient. We add a subscript to the value
+functions or Bellman update operators, e.g.,V⋆M , when it is
+necessary to clarify the MDP in which the object is defined.
+2.2. Batch Value-Function Approximation
+This paper is concerned with batch-mode RL with value-
+function approximation. As a typical setup, the agent does
+not have direct access to the MDP and instead is given the
+following inputs:
+• A batch datasetD consisting of (s,a,r,s ′) tuples, where
+r =R(s,a ) ands′∼P (s,a ). For simplicity, we assume
+that (s,a ) is generated i.i.d. from the data distribution
+µ∈ ∆(S×A ).4
+• A class of candidate value-functions,F ⊂(S×A→
+[0,V max]), which (approximately) captures Q⋆; such a
+property is often called realizability. We discuss addi-
+tional assumptions onF later. As a further simplification,
+we focus on finite but exponentially largeF and discuss
+how to handle infinite classes when appropriate.
+The learning goal is to compute a near-optimal policy from
+the data, often via findingf∈F that approximatesQ⋆ and
+outputtingπf , the greedy policy w.r.t.f. A representative
+algorithm for this setting is Fitted Q-Iteration (FQI) (Ernst
+et al., 2005; Szepesv´ari, 2010).5 The algorithm initializes
+3A deterministic policy puts all the probability mass on a single
+action in each state. With a slight abuse of notation, we sometimes
+also treat the type of such policies asπ : S → A .
+4The agent may or may not have knowledge ofµ. Most existing
+algorithms are agnostic to such knowledge.
+5Batch value-based algorithms can often be categorized into
+approximate value iteration (e.g., FQI) and approximate policy
+iteration (e.g., LSPI (Lagoudakis & Parr, 2003)). We focus on
+the former due to its simplicity and do not discuss the latter as its
+
+Information-Theoretic Considerations in Batch RL
+f0∈F arbitrarily, and iteratively computesfk as follows:
+in iteration k, the algorithm converts the dataset D into
+a regression dataset, with (s,a ) being the input and r +
+γVfk−1(s′) as the output. It then minimizes the squared loss
+regression objective overF, and the minimizer becomesfk.
+More formally,fk := ˆTFfk−1, where
+ˆTFf′ := arg min
+f∈F
+LD(f;f′) (2)
+LD(f;f′) := 1|D| ∑(s,a,r,s′)∈D (f(s,a )−r−γVf′(s′))2.
+FQI may oscillate and a fixed point solution may not exist
+in general (Gordon, 1995). Nevertheless, under conditions
+which we will specify later, finite sample guarantees for FQI
+can still be obtained even if the process does not converge.
+2.3. State Abstractions
+A state abstraction φ mapsS to a finite and potentially
+much smaller abstract state space,Sφ. Naturally,φ is often
+a many-to-one mapping, inducing an equivalence notion
+overS which encodes one’s prior knowledge of equiva-
+lent or similar states. A typical use of abstractions in the
+batch learning setting is to construct a tabular (or certainty-
+equivalent) model from a dataset{(φ(s),a,r,φ (s′))}, and
+compute the optimal policy in the resulting abstract model.
+There is a long history of studying abstractions, mostly
+focusing on their approximation guarantees (Whitt, 1978).
+We note, however, that there is a direct connection between
+FQI and certainty-equivalence with abstractions. In particu-
+lar, value iteration in the model estimated with abstraction
+φ is exactly equivalent to FQI withF being the class of
+piece-wise constant functions underφ.6 As such, the char-
+acterization of approximation errors in the two bodies of
+literature are closely related to each other. We will discuss
+further connections in the rest of this paper.
+3. Bellman Error Minimization in Batch
+Reinforcement Learning
+In this section, we give a complete analysis of FQI and a
+related algorithm, with the main results being two sample
+complexity bounds. Many of the insights and results in this
+section have either explicitly appeared in or been implic-
+itly hinted by prior work (especially Szepesv´ari & Munos,
+2005; Antos et al., 2008), and we include them because (1)
+the discussions in the rest of the paper are largely based on
+these results, and (2) our analyses simplify prior results with-
+guarantees often rely on similar but more complicated assumptions
+(Lazaric et al., 2012). Moreover, our lower bounds are information-
+theoretic and algorithm-independent.
+6This result is known anecdotally (see e.g., Pires & Szepesv´ari,
+2016) and we include details in Appendix E for completeness.
+out trivializing them, making the high-level insights more
+accessible. We also improve the results in some aspects.
+3.1. Sample-Based Bellman Error Minimization
+We start by deriving FQI from a slightly unusual perspective
+due to the aforementioned prior work, which motivates
+major assumptions in FQI analysis and introduces concepts
+that are important for later discussions.
+Recall that the goal of value-based RL is to find f ∈F
+such that f≈T f, that is,‖f−T f‖ = 0 where‖·‖ is
+some appropriate norm. For example, ifµ is a distribution
+supported on the entireS×A , then‖f−T f‖22,µ = 0 would
+guarantee thatf = Q⋆. While such an f can be found in
+principle by minimizing‖f−T f‖22,µ overf∈F , calculat-
+ing‖f−Tf‖ requires knowledge of the transition dynamics
+(recall Eq.(1)), which is unknown in the learning setting. In-
+stead, we have access to the datasetD ={(s,a,r,s ′)}, and
+it may be tempting to minimize the following objective that
+is purely a function of data: (RecallLD in Eq.(2))
+LD(f;f) := 1|D| ∑(s,a,r,s′)∈D (f(s,a )−r−γVf(s′))2.
+Unfortunately, even with the infinite amount of data, the
+above objective is still different from the actual Bellman
+error‖f−T f‖22,µ that we wish to minimize. In partic-
+ular, define Lµ(·;·) := E[LD(·;·)], where the expecta-
+tion is w.r.t. the random draw of the dataset D. We have
+Lµ(f;f) =
+‖f−T f‖22,µ +γ2E(s,a)∼µ[Vs′∼P (s,a)[Vf(s′)]]. (3)
+In words,Lµ(f;f) adds a conditional variance term to the
+desired objective, which incorrectly penalizes functions that
+have a large variance w.r.t. random state transitions.
+The minimax algorithm 7 One way to fix the issue is to
+estimate the conditional variance term in Eq. (3) and sub-
+tracting it fromLD(f;f). In fact, it is easy to verify that
+γ2E(s,a)∼µ[Vs′∼P (s,a)[Vf(s′)]] is the Bayes optimal error
+of the regression problem
+(s,a )↦→r +γVf(s′). (4)
+One can estimate it by empirical risk minimization over a
+rich function class, and the estimate is consistent as long
+as the function class realizes the Bayes optimal regressor
+and has bounded statistical complexity. Following this idea,
+we assume access to another function classG⊂ (S×A→
+[0,V max]) for solving the regression problem in Eq.(4). The
+estimated Bayes optimal error is
+inf
+g∈G
+LD(g;f). (5)
+7Also known under the name “modified Bellman Residual
+Minimization” (Antos et al., 2008).
+
+Information-Theoretic Considerations in Batch RL
+A good approximation to‖f−T f‖22,µ from data is then
+supg∈GLD(f;f)−L D(g;f). This suggests that we can
+simply run the following optimization problem to findf∈

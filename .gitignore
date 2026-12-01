@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+
+# Local credentials (examples must contain placeholders only)
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+!.env.example
+!.dev.vars.example
+
+# Logs (contain session transcripts and possibly tokens)
+log*.txt
+log*.md
+
+# Large binary files
+*.pdf
+*.rtf
+*.bsp
+*.bsp.download
+*.png.bak
+
+# Generated files
+bio/worker/src/file-texts.ts
+bio/worker/src/file-texts.manifest.json
+.artifacts/
+.deploy/
+.release/
+benchmark-results.json
+
+# Tool caches
+.claude/
+.wrangler/
+.DS_Store
+
+# Cloudflare Pages ignore (not needed in git)
+.cfignore
+.wranglerignore
+
+# Analysis / eval temp files
+benchmark*.mjs
+benchmark*.md
+eval-*.md
+bio-expand-*.md
+
+# Worker test results
+bio/worker/test-results/
+
+# Visitor chat exports and worker debug logs (contain user questions / IPs)
+ama_logs_export.*
+.claude-logs/
+bio/worker/*.log
+bio/worker/q.json
+bio/worker/q.err
+.mcp-mail.lock
+
+# aie-shanghai logo PDFs are deliverables
+!aie-shanghai/**/*.pdf
+
+# relink-onepager local state (the folder public/relink-onepager links here)
+relink-onepager/.eval/
+relink-onepager/cp-flow/
+relink-onepager/join
+.vercel/
+# relay deploy backups kept next to the live bundle
+relink-relay/live/index.prev*.js
+relink-relay/live/index.js.prev*
+relink-relay/live/bundle
+andbot-join/worker.prev-*.js
+relink-relay/pool/aie_shanghai_2026/role_codes.json
+# NeurIPS social crawl outputs (per-person CSV and stats; docs/NEURIPS-SOCIAL-CRAWL.md §8)
+relink-relay/pool/social/out/
+.alma-snapshots

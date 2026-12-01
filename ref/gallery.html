@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storyboard Gallery</title>
+<style>
+  @font-face { font-family: 'Alibaba PuHuiTi 3'; font-weight: 900; src: url('https://puhuiti.alicdn.com/AlibabaPuHuiTi/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-115-Black/AlibabaPuHuiTi-3-115-Black.woff2') format('woff2'); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #fff;
+    padding: 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .row {
+    display: flex;
+    gap: 0;
+    margin-bottom: 24px;
+    align-items: center;
+  }
+  .col {
+    flex: 1;
+    text-align: center;
+  }
+  .arrow {
+    flex-shrink: 0;
+    width: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px 0;
+  }
+  .arrow-line {
+    width: 100%;
+    height: 0;
+    border-top: 1.5px dashed #666;
+    position: relative;
+  }
+  .arrow-line::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: -4.5px;
+    border: solid #666;
+    border-width: 0 1.5px 1.5px 0;
+    padding: 3px;
+    transform: rotate(-45deg);
+  }
+  .col img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 4px;
+  }
+  .label {
+    font-family: 'Alibaba PuHuiTi 3', -apple-system, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    color: #555;
+    margin-top: 8px;
+    letter-spacing: 0.02em;
+  }
+  @media print {
+    body { padding: 16px; }
+    .row { margin-bottom: 16px; gap: 16px; }
+    @page { margin: 12mm; }
+  }
+</style>
+</head>
+<body>
+
+<div style="text-align:center; margin-bottom:36px; padding-top:40px;">
+  <div style="font-family:'Alibaba PuHuiTi 3',-apple-system,sans-serif; font-size:42px; font-weight:900; color:#1a1a1a; letter-spacing:0.02em;">Bye Linked! Hey Bots!</div>
+  <div style="font-family:'Alibaba PuHuiTi 3',-apple-system,sans-serif; font-size:42px; font-weight:900; color:#1a1a1a; letter-spacing:0.02em;">InterContext Compounding</div>
+</div>
+
+<div class="row">
+  <div class="col">
+    <img src="1A.png" alt="1A">
+    <div class="label">1A — Indie Hacker</div>
+  </div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div></div>
+  <div class="col">
+    <img src="1B.png" alt="1B">
+    <div class="label">1B — Hacker Networking</div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col">
+    <img src="2A.png" alt="2A">
+    <div class="label">2A — Design Freelancer</div>
+  </div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div></div>
+  <div class="col">
+    <img src="2B.png" alt="2B">
+    <div class="label">2B — Talent Orchestration</div>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col">
+    <img src="3A.png" alt="3A">
+    <div class="label">3A — Ad-hoc Inquiry</div>
+  </div>
+  <div class="arrow"><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div><div class="arrow-line"></div></div>
+  <div class="col">
+    <img src="3B.png" alt="3B">
+    <div class="label">3B — Bye LinkedIn</div>
+  </div>
+</div>
+
+</body>
+</html>

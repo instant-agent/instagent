@@ -1,0 +1,101 @@
+import './log-test-context.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+// 11-10, the user: "需要加失败的回调和补发". Loop took a message with four person cards, never fetched its pictures and
+// 18 min later sent message_failed with only the message id; the relay dropped it, nothing was resent.
+const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
+const fn = (name) => {
+  const a = src.indexOf(`async function ${name}(`), b = src.indexOf(`__name(${name},`, a);
+  return src.slice(a, b);
+};
+
+function kv(init = {}) {
+  const m = new Map(Object.entries(init)), puts = [];
+  return { m, puts, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { puts.push(k); m.set(k, v); } };
+}
+function harness({ store = {}, sendOk = true } = {}) {
+  const RL = kv(store), sent = [], notes = [], acks = [];
+  const fetch = async (url, o) => {
+    if (String(url).includes('/status/')) return { ok: true, json: async () => ({ contact: '+15550001111' }) };
+    sent.push(JSON.parse(o.body));
+    return { ok: sendOk, status: sendOk ? 200 : 400, json: async () => (sendOk ? { message_id: `m${sent.length}` } : {}) };
+  };
+  const doStub = () => ({ ack: async (id) => acks.push(id), loopFailNote: async (f) => notes.push(f) });
+  const env = { RL, LOOP_API_KEY: 'k', CONTACT: {} };
+  const make = new Function('fetch', 'doStub', 'LOOP_SEND', '__name', `${fn('loopKeep')}\n${fn('loopFailed')}\nreturn { loopKeep, loopFailed };`);
+  return { env, RL, sent, notes, acks, ...make(fetch, doStub, 'https://loop/send', () => {}) };
+}
+
+test('every Loop send is kept by its message id', () => {
+  assert.match(src, /messageId = j\.message_id \|\| messageId;\n\s+if \(j\.message_id\) await loopKeep\(this\.env, j\.message_id, body\);/);
+  // iMessage's rich-text send keeps its id too: tests/deployment/loop-outbox.test.mjs (instant/loop.js, format.keep)
+  assert.match(src, /const loopFormat = \{[^}]*keep: loopKeep \};/);
+  const im = readFileSync(new URL('../../relink-relay/live/identity-im.js', import.meta.url), 'utf8');
+  assert.match(im, /if \(id && media\?\.length && loopSent\) await loopSent\(env, id, body\);/);
+  assert.match(src, /onLoopSent\(loopKeep\);/);
+  assert.match(src, /if \(ev\?\.event === "message_failed" && ev\.message_id\) ctx\.waitUntil\(loopFailed\(env, String\(ev\.message_id\)\)/);
+});
+
+test('a failed message with pictures is sent again once, and the thread is told', async () => {
+  const h = harness();
+  const body = { contact: '+15550001111', text: '这几位的自我介绍（左右滑）', attachments: ['a.jpg', 'b.jpg'] };
+  await h.loopKeep(h.env, 'x1', body);
+  await h.loopFailed(h.env, 'x1');
+  assert.equal(h.sent.length, 1);
+  assert.deepEqual(h.sent[0], body);
+  assert.deepEqual(h.acks, ['x1']);
+  assert.equal(h.notes[0].resent, true);
+  assert.equal(h.notes[0].pics, 2);
+  // the resend failing too is not sent a third time
+  await h.loopFailed(h.env, 'm1');
+  assert.equal(h.sent.length, 1);
+  assert.equal(h.notes[1].resent, false);
+  assert.match(h.notes[1].why, /already sent again/);
+});
+
+test('not sent again when newer pictures went out, or when too old', async () => {
+  const h = harness();
+  const body = { contact: '+15550001111', text: 'cards', attachments: ['a.jpg'] };
+  await h.loopKeep(h.env, 'x1', body);
+  await new Promise((r) => setTimeout(r, 5));
+  await h.loopKeep(h.env, 'x2', { ...body, attachments: ['c.jpg'] });
+  await h.loopFailed(h.env, 'x1');
+  assert.equal(h.sent.length, 0);
+  assert.match(h.notes[0].why, /newer pictures/);
+
+  const old = harness({ store: { 'loopsent:y': JSON.stringify({ at: Date.now() - 31 * 60e3, tries: 0, body }) } });
+  await old.loopFailed(old.env, 'y');
+  assert.equal(old.sent.length, 0);
+  assert.match(old.notes[0].why, /too old/);
+});
+
+test('a text message is held back once anything newer went out', async () => {
+  const h = harness();
+  await h.loopKeep(h.env, 't1', { contact: '+15550001111', text: 'one' });
+  await new Promise((r) => setTimeout(r, 5));
+  await h.loopKeep(h.env, 't2', { contact: '+15550001111', text: 'two' });
+  await h.loopFailed(h.env, 't2');
+  assert.equal(h.sent.length, 1);
+  await h.loopFailed(h.env, 't1');
+  assert.equal(h.sent.length, 1);
+  assert.match(h.notes[1].why, /newer messages/);
+});
+
+test('a failure not kept here finds its contact from Loop', async () => {
+  const h = harness();
+  await h.loopFailed(h.env, 'unknown');
+  assert.deepEqual(h.acks, ['unknown']);
+  assert.equal(h.sent.length, 0);
+  assert.match(h.notes[0].why, /not kept/);
+});
+
+test('the note tells the model it did not arrive', () => {
+  const a = src.indexOf('  loopFailNote(f) {'), b = src.indexOf('  ack(id) {', a);
+  const body = src.slice(a, b).replace('  loopFailNote(f) {', 'return (function (f) {').replace(/\}\s*$/, '});');
+  const note = new Function(body)();
+  const recs = [];
+  note.call({ rec: (...x) => recs.push(x) }, { pics: 4, text: 'cards', resent: false, why: 'newer pictures went out' });
+  assert.match(recs[0][2], /4 picture\(s\).*not sent again.*did not get it.*do not guess/);
+});

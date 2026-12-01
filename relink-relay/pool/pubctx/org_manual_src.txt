@@ -1,0 +1,90 @@
+sjtu|Shanghai Jiao Tong University|shanghai jiao ?tong university|sjtu
+google|Google (United States)|google( (llc|inc|research|ai|cloud|brain))?|google research
+deepmind|DeepMind (United Kingdom)|(google )?deepmind
+nvidia|Nvidia (United States)|nvidia( (corporation|corp|research|inc|ai))?
+kaist|Korea Advanced Institute of Science and Technology|kaist( ai)?|korea advanced institute of science and technology
+amazon|Amazon (United States)|amazon( (inc|com|science|agi|web services|aws|research))?|aws( ai)?
+microsoft|Microsoft (United States)|microsoft( (corporation|corp|research|research redmond|ai))?|research microsoft|msr
+msra|Microsoft Research Asia (China)|microsoft research asia|msra
+purdue|Purdue University West Lafayette|purdue university( west lafayette)?|purdue
+nyu|New York University|new york university|nyu
+princeton|Princeton University|princeton university|princeton
+huawei|Huawei Technologies (China)|huawei( technologies( co)?( ltd)?)?( noah s ark lab)?|huawei noah s ark lab|noah s ark lab huawei
+meta|Meta (United States)|meta( (ai|fair|platforms|platforms inc|superintelligence labs|reality labs))?|facebook( (ai research|inc|ai))?|fair
+sysu|Sun Yat-sen University|sun yat sen university|sysu
+tencent|Tencent (China)|tencent( (ai lab|hunyuan|youtu lab|inc|holdings))?
+koreauniv|Korea University|korea university
+mit|Massachusetts Institute of Technology|massachusetts institute of technology|mit
+epfl|École Polytechnique Fédérale de Lausanne|epfl|ecole polytechnique federale de lausanne
+bytedance|ByteDance (China)|bytedance( (inc|seed|research|ltd))?
+utaustin|The University of Texas at Austin|(the )?university of texas( at)? austin|ut austin
+northwestern|Northwestern University|northwestern university
+hku|University of Hong Kong|(the )?university of hong kong|hku
+kuaishou|Kuaishou (China)|kuaishou( technology)?( 快手科技)?
+beihang|Beihang University|beihang university|beijing university of aeronautics and astronautics
+uwmadison|University of Wisconsin–Madison|university of wisconsin( at)? madison|uw madison
+rutgers|Rutgers, The State University of New Jersey|rutgers( university)?( new brunswick)?
+inria|Institut national de recherche en informatique et en automatique|inria
+postech|Pohang University of Science and Technology|postech|pohang university of science and technology
+unsw|UNSW Sydney|unsw( sydney)?|university of new south wales
+mbzuai|Mohamed bin Zayed University of Artificial Intelligence|mbzuai|mohamed bin zayed university of artificial intelligence
+tum|Technical University of Munich|technical university of munich|technische universitat munchen|tum
+xiaomi|Xiaomi (China)|xiaomi( (corporation|inc|ai lab))?
+ucla|University of California, Los Angeles|ucla|university of california los angeles
+bupt|Beijing University of Posts and Telecommunications|beijing university of posts? and telecommunications|bupt
+umass|University of Massachusetts Amherst|university of massachusetts( at)? amherst|umass amherst
+utarlington|University of Texas at Arlington|(the )?university of texas( at)? arlington|ut arlington
+nwpu|Northwestern Polytechnical University|northwest(ern)? polytechnical university( xi an)?
+skku|Sungkyunkwan University|sungkyunkwan university|sung kyun kwan university|skku
+samsung|Samsung (South Korea)|samsung( (electronics|research|advanced institute of technology|ai center))?
+ibm|IBM (United States)|ibm( (research|corporation|thomas j watson research center))?|international business machines
+jd|JD.com (China)|jd com( inc)?|jd
+stanford|Stanford University|stanford( university)?
+technion|Technion – Israel Institute of Technology|technion( israel institute of technology)?
+uiuc|University of Illinois Urbana-Champaign|uiuc|university of illinois( at)? urbana champaign
+ucph|University of Copenhagen|university of copenhagen
+uga|University of Georgia|university of georgia
+adobe|Adobe Systems (United States)|adobe( (research|systems|inc))?
+qualcomm|Qualcomm (United States)|qualcomm( (inc|ai research|technologies))?( qualcomm)?
+lmu|Ludwig-Maximilians-Universität München|lmu( munich)?|ludwig maximilians? universitat munchen
+utdallas|The University of Texas at Dallas|(the )?university of texas( at)? dallas|ut dallas
+astar|Agency for Science, Technology and Research|a star|agency for science technology and research
+bgu|Ben-Gurion University of the Negev|ben gurion university( of the negev)?
+cnrs|Centre National de la Recherche Scientifique|cnrs
+hkust|Hong Kong University of Science and Technology|hkust|hong kong university of science and technology
+iisc|Indian Institute of Science Bangalore|indian institute of science( bangalore)?|iisc
+ucsd|University of California, San Diego|ucsd|uc san diego|university of california san diego
+amd|Advanced Micro Devices (United States)|amd|advanced micro devices( inc)?
+tuebingen|University of Tübingen|university of tubingen|eberhard karls universitat tubingen
+csiro|Commonwealth Scientific and Industrial Research Organisation|csiro
+wustl|Washington University in St. Louis|washington university( in)? (saint|st) louis
+bosch|Robert Bosch (Germany)|bosch( (center for ai|research))?|robert bosch( gmbh)?
+capitalone|Capital One (United States)|capital one
+lenovo|Lenovo (China)|lenovo( group limited)?
+caltech|California Institute of Technology|caltech|california institute of technology
+gatech|Georgia Institute of Technology|georgia tech|georgia institute of technology
+hanyang|Hanyang University|hanyang universi?ty
+umd|University of Maryland, College Park|university of maryland( college park)?|umd
+kaust|King Abdullah University of Science and Technology|kaust
+adelaide|University of Adelaide|(the )?university of adelaide
+cmu|Carnegie Mellon University|cmu|carnegie mellon university
+xjtlu|Xi'an Jiaotong-Liverpool University|xi an jiaotong liverpool university|xjtlu
+xidian|Xidian University|xidian university|xi an university of electronic science and technology
+oracle|Oracle (United States)|oracle
+dkfz|German Cancer Research Center|deutsches krebsforschungszentrum|dkfz|german cancer research center
+pcl|Peng Cheng Laboratory|peng ?cheng laboratory
+mpisws|Max Planck Institute for Software Systems|mpi sws|max planck institute for software systems
+mila|Mila - Quebec Artificial Intelligence Institute|mila( quebec ai institute)?
+salesforce|Salesforce (United States)|salesforce( (ai research|research|inc))?
+luxembourg|University of Luxembourg|university of luxemb(o)?urg
+ucl|University College London|university college london|ucl
+kcl|King's College London|king s college london|kcl
+qmul|Queen Mary University of London|queen mary university of london|qmul
+rmit|RMIT University|rmit( university)?|royal melbourne institute of technology
+turing|Alan Turing Institute|(the )?alan turing institute
+utsw|The University of Texas Southwestern Medical Center|ut southwestern( medical center)?|university of texas southwestern medical center
+swufe|Southwestern University of Finance and Economics|southwest(ern)? university of finance and economics
+pwr|Wrocław University of Science and Technology|wroclaw university of science and technology|technical university of wroclaw
+ttic|Toyota Technological Institute at Chicago|ttic|toyota technological institute( at)? chicago
+cuhksz|Chinese University of Hong Kong, Shenzhen|(the )?chinese university of hong kong( shenzhen| sz)|cuhk shenzhen|cuhk sz|cuhksz
+hkustgz|Hong Kong University of Science and Technology (Guangzhou)|hong kong university of science and technology( guangzhou)|hkust ?gz|hkust guangzhou

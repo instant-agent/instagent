@@ -1,0 +1,25 @@
+# agent.md is read by people's own AIs (ChatGPT, Claude, Codex...): ChatGPT's reader rejects text/markdown, and
+# without a charset the Chinese comes out garbled
+/agent.md
+  Content-Type: text/plain; charset=utf-8
+# the talks' transcripts (11-06): read and copied in the browser, saved as .md; plain text so the Chinese is not garbled
+/transcripts/*
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=600
+
+# 11-04 (mainland speed): every scan re-checked each picture over a slow link (max-age=0); pictures now stay in the
+# browser for an hour, and may be used up to a week while a fresh copy is fetched behind them. The page itself stays
+# no-store (the worker answers it). Files keep their names when changed, so no longer than this.
+/icons/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/tool-forms/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/program/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/posters/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+/vendor/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/program/agenda.json
+  ! Cache-Control
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400

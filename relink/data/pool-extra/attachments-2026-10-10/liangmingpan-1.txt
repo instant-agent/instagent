@@ -1,0 +1,259 @@
+Curriculum vitae of Liangming Pan (Assistant Professor, School of Computer Science, Peking University). Linked from http://liangmingpan.bio. Contact details (phone, email, address) removed.
+
+LIANGMING PAN (潘亮铭)
+Tenure-Track Assistant Professor
+School of Computer Science, Peking University
+School of Computer Science, Peking University
+Homepage:
+https://liangmingpan.bio/
+Google Scholar Twitter GitHub
+WORK EXPERIENCE
+Sep. 2025 – Present
+Assistant Professor, School of Computer Science, Peking University
+Beijing, China
+l Research Topic: Trustworthy Large Language Models, Natural Language Processing
+Aug. 2024 – Aug. 2025
+Assistant Professor, College of Information Science, University of Arizona
+Tucson, Arizona, United States
+l Research Topic: Trustworthy Large Language Models, Natural Language Processing
+Dec. 2022 – Jul. 2024
+Postdoctoral Researcher, UC Santa Barbara Natural Language Processing Group (UCSB-NLP)
+Santa Barbara, California, United States
+l Advisor: Prof. William Yang Wang
+l Research Topic: Towards Responsible Large Language Models
+Aug. 2022 – Dec. 2022
+Research Fellow, NUS Center for Trusted Internet and Community (CTIC)
+National University of Singapore, Singapore
+l Advisor: Prof. Mongli Lee
+l Research Topic: Automated Fact-Checking
+EDUCATION
+Jan. 2018 – May. 2022
+Ph.D., Integrative Sciences and Engineering Programme (ISEP)
+National University of Singapore, Singapore
+l Degree: Doctor of Philosophy
+l Major: Computer Science
+
+l Supervisor: Associate Prof. Min-Yen Kan, Co-Supervisor: Prof. Tat-Seng Chua
+l Year degree received: June, 2022
+l Thesis Topic: Towards Generating Deep Questions from Text
+Aug. 2020 – Jun. 2021
+Visiting Ph.D. Student, UC Santa Barbara Natural Language Processing Group (UCSB-NLP)
+Santa Barbara, California, United States
+l Advisor: Prof. William Yang Wang
+l Research Topic: Unsupervised Multi-hop Question Answering by Question Generation
+Sep. 2014 – Jun. 2017
+Master’s Degree, Computer Science and Technology
+Tsinghua University, Beijing, China
+l Degree: Master of Engineering
+l Major: Computer Science and Technology
+l Supervisor: Prof. Juanzi Li, and Prof. Jie Tang
+l Thesis Topic: Course Concept Extraction and Relation Learning in Massive Open Online
+Courses (MOOCs)
+Sep. 2010 – Jun. 2014
+Bachelor’s Degree, Software Engineering
+Beihang University, Beijing, China
+l Degree: Bachelor of Engineering
+l Major: Software Engineering
+INVITED AND CONFERENCE TALKS
+Aug. 2025 Invited talk, AI4MATH Workshop @ ICML 2025
+Sep. 2024 CS Colloquium Talk, University of Arizona, USA
+Jul. 2024 Invited Talk, Peking University, China
+Jul. 2024 Invited Talk, Tsinghua University, China
+Jun. 2024 Invited Talk, Harbin Institute of Technology (Shenzhen), China
+May. 2024 Invited Talk, Xi'an Jiaotong University, China
+Mar. 2024 Invited Talk, University of Arizona, USA
+Feb. 2024 Invited Talk, Singapore Management University, Singapore
+Feb. 2024 Invited Talk, University of California Merced, USA
+Jan. 2024 Invited Talk, Arizona State University, USA
+Dec. 2023 Invited Talk, National University of Singapore [Slides]
+Dec. 2023 Poster Presentation, EMNLP 2023, Singapore
+Nov. 2023 Invited Talk, Sichuan University
+
+Nov. 2023 Oral Presentation, IJCNLP-AACL 2023, Bali
+Jul. 2023 Poster Presentation, ACL 2023, Toronto, Canada [Abstract] [Slides]
+Feb. 2023 Invited Talk, Mohamed bin Zayed University of
+Artificial Intelligence (MBZUAI)
+Apr. 2022 Invited Talk, Singapore Management University
+Mar. 2022 Invited Talk, deeplearning.ai [Abstract] [Slides]
+Aug. 2021 Invited Talk, Nanyang Technological University [Abstract] [Slides] [Video]
+Aug. 2021 Oral Presentation, ACL-IJCNLP 2021, Online [Presentation] [Slides]
+Jun. 2021 Oral Presentation, NAACL 2021, Online [Presentation]
+Feb. 2021 Invited Talk, National University of Singapore [Abstract]
+Oct. 2020 Oral Presentation, ACM MM 2020, Online
+Aug. 2020 Invited Talk, Fudan University, Shanghai, China
+Jul. 2020 Oral Presentation, ACL 2020, Online [Presentation]
+RESEARCH GRANTS AND AWARDS
+1. Proposal Co-Writer, 2023 CISCO Faculty Research Award, $80K USD. Neuro-Symbolic
+Methods for Abductive Reasoning. Awarded.
+2. Proposal Co-Writer, 2023 Google Deepmind Award, $100K. Context, Knowledge, and
+Uncertainty: A Unified Reasoning & Discovery Framework (extension 2). Awarded.
+3. Proposal Co-Writer, 2023 JP Morgan Chase Faculty Award, $80K. Augmented Large
+Language Models for Automating Cognitive Workflows. Awarded.
+HONORS AND AWARDS
+Jul. 2025
+SAC Highlights Award
+ACL 2025
+(Top 47 out of 3091; Award Rate: 1.5%)
+Dec. 2024
+Best Paper Award (Runner-up)
+3rd Table Representation Learning Workshop @ NeurIPS 2024
+(Top 3 out of 59; Award Rate: 5.1%)
+Nov. 2023
+Area Chair Award (Question Answering)
+IJCNLP-AACL 2023
+(Top 13 out of 131; Award Rate: 9.9%)
+Jan. 2021
+Dean's Graduate Research Excellence Award
+School of Computing, National University of Singapore
+(Award Rate: less than 2%)
+Oct. 2020 Research Achievement Reward School of Computing, National University of Singapore
+
+(Award Rate: less than 5%)
+Jun. 2017
+Excellent Master Graduate Student
+Department of Computer Science, Tsinghua University
+(Award Rate: less than 5%)
+Oct. 2016 First prize of ‘Friends of Tsinghua — Renrendai scholarship’ (Award Rate: less than 10%)
+Apr. 2013 Meritorious Winner of Mathematical Contest in Modeling
+TEACHING EXPERIENCE
+Spring 2025
+Main Instructor
+INFO 621 - Advanced Machine Learning Applications
+College of Information Science, University of Arizona
+Fall 2025
+Main Instructor
+INFO 523 - Data Mining and Discovery
+College of Information Science, University of Arizona
+Winter. 2023
+Guest Lecturer
+CS165B - Machine Learning
+University of California, Santa Barbara
+FULL PUBLICATION LIST
+2025
+1. Minglai Yang, Ethan Huang, Liang Zhang, Mihai Surdeanu, William Wang, and
+Liangming Pan*. How Is LLM Reasoning Distracted by Irrelevant Context? An Analysis
+Using a Controlled Benchmark. Proceedings of the 2025 Conference on Empirical Methods in
+Natural Language Processing (EMNLP 2025) (*: corresponding author)
+2. Razvan-Gabriel Dumitru, Darius Peteleaza, Vikas Yadav, and Liangming Pan*.
+ConciseRL: Conciseness-Guided Reinforcement Learning for Efficient Reasoning Models.
+Findings of the 2025 Conference on Empirical Methods in Natural Language Processing
+(Findings of EMNLP 2025) (*: corresponding author)
+3. Xiaobao Wu, Liangming Pan, Yuxi Xie, Ruiwen Zhou, Shuai Zhao, Yubo Ma, Mingzhe Du,
+Rui Mao, Anh Tuan Luu, and William Yang Wang. AntiLeak-Bench: Preventing Data
+Contamination by Automatically Constructing Benchmarks with Updated Real-World
+Knowledge. Proceedings of the Annual Meeting of the Association for Computational Linguistics
+(ACL 2025)
+🏆 (SAC Highlights Awards)
+4. Zijun Yao, Weijian Qi, Liangming Pan, Shulin Cao, Linmei Hu, Weichuan Liu, Lei Hou,
+and Juanzi Li. SeaKR: Self-aware Knowledge Retrieval for Adaptive Retrieval Augmented
+Generation. Proceedings of the Annual Meeting of the Association for Computational Linguistics
+(ACL 2025)
+
+5. Jundong Xu, Hao Fei, Meng Luo, Qian Liu, Liangming Pan, William Yang Wang, Preslav
+Nakov, Mong-Li Lee, and Wynne Hsu. Aristotle: Mastering Logical Reasoning with A Logic-
+Complete Decompose-Search-Resolve Framework. Proceedings of the Annual Meeting of the
+Association for Computational Linguistics (ACL 2025)
+6. Ruiwen Zhou, Wenyue Hua, Liangming Pan, Sitao Cheng, Xiaobao Wu, En Yu, and
+William Yang Wang. RuleArena: A Benchmark for Rule-Guided Reasoning with LLMs in
+Real-World Scenarios. Proceedings of the Annual Meeting of the Association for Computational
+Linguistics (ACL 2025)
+7. Xunjian Yin, Xinyi Wang, Liangming Pan, Xiaojun Wan, and William Yang Wang. Gödel
+Agent: A Self-Referential Agent Framework for Recursive Self-Improvement. Proceedings of
+the Annual Meeting of the Association for Computational Linguistics (ACL 2025)
+8. Wenyue Hua, Tyler Wong, Sun Fei, Liangming Pan, Adam Jardine, and William Yang
+Wang. InductionBench: LLMs Fail in the Simplest Complexity Class. Proceedings of the
+Annual Meeting of the Association for Computational Linguistics (ACL 2025)
+9. Sitao Cheng, Liangming Pan*, Xunjian Yin, Xinyi Wang, and William Yang Wang.
+Understanding the Interplay between Parametric and Contextual Knowledge for Large
+Language Models. In ACL Workshop on Towards Knowledgeable Foundation Models
+(KnowFM@ACL25) (*: Corresponding Author)
+10. Fengbin Zhu, Junfeng Li, Liangming Pan*, Wenjie Wang, Fuli Feng, Chao Wang, Huanbo
+Luan, and Tat-Seng Chua. FinTMMBench: Benchmarking Temporal-Aware Multi-Modal RAG
+in Finance. Proceedings of the ACM International Conference on Multimedia (ACM MM 2025) (*:
+Corresponding Author)
+11. Longxuan Yu, Delin Chen, Siheng Xiong, Qingyang Wu, Qingzhen Liu, Dawei Li, Zhikai
+Chen, Xiaoze Liu, and Liangming Pan. Improving Causal Reasoning in Large Language
+Models: A Survey. Proceedings of the 2025 Annual Conference of the North American Chapter of
+the Association for Computational Linguistics (NAACL 2025)
+12. Kyle Wong, Alfonso Amayuelas, Liangming Pan, and William Yang Wang. DistiLRR:
+Transferring Code Repair for Low-Resource Programming Languages. Findings of the 2025
+Annual Conference of the North American Chapter of the Association for Computational Linguistics
+(Findings of NAACL 2025)
+13. Shengqiong Wu, Hao Fei, Liangming Pan, William Yang Wang, Shuicheng Yan, and Tat-
+Seng Chua. Combating Multimodal LLM Hallucination via Bottom-Up Holistic Reasoning.
+Proceedings of the 39th AAAI Conference on Artificial Intelligence (AAAI 2025)
+2024
+14. Liangming Pan, Michael Saxon, Wenda Xu, Deepak Nathani, Xinyi Wang, and William
+Yang Wang. Automatically Correcting Large Language Models: Surveying the Landscape of
+Diverse Automated Correction Strategies. Transactions of the Association for Computational
+Linguistics (TACL), 2024.
+
+15. Xinyuan Lu, Liangming Pan*, Yubo Ma, Preslav Nakov, and Min-Yen Kan. TART: An
+Open-Source Tool-Augmented Framework for Explainable Table-based Reasoning. In the 3rd
+NeurIPS Workshop on Table Representation Learning Workshop (TRL@NeurIPS, 2024) (Best Paper
+Runner-up, Top 3 out of 59) (*: corresponding author)
+16. Alon Albalak, Yanai Elazar, Sang Michael Xie, Shayne Longpre, Nathan Lambert, Xinyi
+Wang, Niklas Muennighoff, Bairu Hou, Liangming Pan, Haewon Jeong, Colin Raffel, Shiyu
+Chang, Tatsunori Hashimoto, and William Yang Wang. A Survey on Data Selection for
+Language Models. Transactions on Machine Learning Research (TMLR), 2024
+17. Yubo Ma, Yuhang Zang, Liangyu Chen, Meiqi Chen, Yizhu Jiao, Xinze Li, Xinyuan Lu,
+Ziyu Liu, Yan Ma, Xiaoyi Dong, Pan Zhang, Liangming Pan, Yu-Gang Jiang, Jiaqi Wang,
+Yixin Cao, and Aixin Sun. MMLongBench-Doc: Benchmarking Long-context Document
+Understanding with Visualizations. Proceedings of the Annual Conference on Neural Information
+Processing Systems (NeurIPS 2024) (Dataset and Benchmark Track) (Spotlight Paper)
+18. Xiaobao Wu, Liangming Pan, William Yang Wang, and Anh Tuan Luu. AKEW: Assessing
+Knowledge Editing in the Wild. Proceedings of the 2024 Conference on Empirical Methods in
+Natural Language Processing (EMNLP 2024)
+19. Yubo Ma, Zhibin Gou, Junheng Hao, Ruochen Xu, Shuohang Wang, Liangming Pan,
+Yujiu Yang, Yixin Cao, Aixin Sun, Hany Awadalla, and Weizhu Chen. SciAgent: Tool-
+augmented Language Models for Scientific Reasoning. Proceedings of the 2024 Conference on
+Empirical Methods in Natural Language Processing (EMNLP 2024)
+20. Xianjun Yang, Liangming Pan, Xuandong Zhao, Haifeng Chen, Linda Petzold, William
+Yang Wang, and Wei Cheng. A Survey on Detection of LLMs-Generated Content. Findings of
+the 2024 Conference on Empirical Methods in Natural Language Processing (Findings of EMNLP
+2024)
+21. Alfonso Amayuelas, Xianjun Yang, Antonis Antoniades, Wenyue Hua, Liangming Pan,
+and William Wang. MultiAgent Collaboration Attack: Investigating Adversarial Attacks in
+Large Language Model Collaborations via Debate. Findings of the 2024 Conference on Empirical
+Methods in Natural Language Processing (Findings of EMNLP 2024)
+22. Yuxia Wang, Revanth Gangi Reddy, Zain Muhammad Mujahid, Arnav Arora, Aleksandr
+Rubashevskii, Jiahui Geng, Osama Mohammed Afzal, Liangming Pan, Nadav Borenstein,
+Aditya Pillai, Isabelle Augenstein, Iryna Gurevych, and Preslav Nakov. Factcheck-Bench:
+Fine-Grained Evaluation Benchmark for Automatic Fact-checkers. Findings of the 2024
+Conference on Empirical Methods in Natural Language Processing (Findings of EMNLP 2024)
+23. Jundong Xu, Hao Fei, Liangming Pan, Qian Liu, Mong-Li Lee, and Wynne Hsu. Faithful
+Logical Reasoning via Symbolic Chain-of-Thought. Proceedings of the Annual Meeting of the
+Association for Computational Linguistics (ACL 2024)
+24. Wenda Xu, Guanglei Zhu, Xuandong Zhao, Liangming Pan, Lei Li, and William Yang
+Wang. Pride and Prejudice: LLM Amplifies Self-Bias in Self-Refinement. Proceedings of the
+Annual Meeting of the Association for Computational Linguistics (ACL 2024)
+
+25. Alfonso Amayuelas, Kyle Wong, Liangming Pan, Wenhu Chen, and William Yang Wang.
+Knowledge of Knowledge: Exploring Known-Unknowns Uncertainty with Large Language
+Models. Findings of the Annual Meeting of the Association for Computational Linguistics (Findings
+of ACL 2024)
+26. Shuo Zhang, Liangming Pan, Junzhou Zhao, and William Yang Wang. The Knowledge
+Alignment Problem: Bridging Human and External Knowledge for Large Language Models.
+Findings of the Annual Meeting of the Association for Computational Linguistics (Findings of ACL
+2024)
+27. Xinze Li, Yixin Cao, Liangming Pan, Yubo Ma, and Aixin Sun. Towards Verifiable
+Generation: A Benchmark for Knowledge-aware Language Model Attribution. Findings of the
+Annual Meeting of the Association for Computational Linguistics (Findings of ACL 2024)
+28. Xiaobao Wu, Xinshuai Dong, Liangming Pan, Thong Nguyen, and Anh Tuan Luu.
+Modeling Dynamic Topics in Chain-Free Fashion by Evolution-Tracking Contrastive
+Learning and Unassociated Word Exclusion. Findings of the Annual Meeting of the Association
+for Computational Linguistics (Findings of ACL 2024)
+29. Xinyi Wang, Alfonso Amayuelas, Kexun Zhang, Liangming Pan, Wenhu
+Chen, and William Yang Wang. Understanding Reasoning Ability of Language Models From
+the Perspective of Reasoning Paths Aggregation. Proceedings of the International Conference on
+Machine Learning (ICML 2024)
+30. Iain Xie Weissburg, Mehir Arora, Xinyi Wang, Liangming Pan, and William Yang Wang.
+Tweets to Citations: Unveiling the Impact of Social Media Influencers on AI Research
+Visibility. Proceedings of the International Conference on Machine Learning (ICML 2024)
+2023
+31. Xinyuan Lu*, Liangming Pan*, Qian Liu, Preslav Nakov, Min-Yen Kan. SCITAB: A
+Challenging Benchmark for Compositional Reasoning and Claim Verification on Scientific
+Tables. Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing
+(EMNLP 2023) (*equal contribution)
+32. Liangming Pan, Alon Albalak, Xinyi Wang, William Yang Wang. Logic-LM: Empowering
+Large Language Models with Symbolic Solvers for Faithful Logical Reasoning. Findings of the

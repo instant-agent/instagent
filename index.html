@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>YI PENG__and.bot</title>
+<style>
+  @font-face { font-family: 'Alibaba PuHuiTi 3'; font-weight: 300; font-display: swap; src: url('https://puhuiti.alicdn.com/AlibabaPuHuiTi/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-45-Light/AlibabaPuHuiTi-3-45-Light.woff2') format('woff2'); }
+  @font-face { font-family: 'Alibaba PuHuiTi 3'; font-weight: 400; font-display: swap; src: url('https://puhuiti.alicdn.com/AlibabaPuHuiTi/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-55-Regular/AlibabaPuHuiTi-3-55-Regular.woff2') format('woff2'); }
+  @font-face { font-family: 'Alibaba PuHuiTi 3'; font-weight: 500; font-display: swap; src: url('https://puhuiti.alicdn.com/AlibabaPuHuiTi/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-65-Medium/AlibabaPuHuiTi-3-65-Medium.woff2') format('woff2'); }
+  @font-face { font-family: 'Alibaba PuHuiTi 3'; font-weight: 600; font-display: swap; src: url('https://puhuiti.alicdn.com/AlibabaPuHuiTi/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-75-SemiBold/AlibabaPuHuiTi-3-75-SemiBold.woff2') format('woff2'); }
+  @font-face { font-family: 'Alibaba PuHuiTi 3'; font-weight: 700; font-display: swap; src: url('https://puhuiti.alicdn.com/AlibabaPuHuiTi/AlibabaPuHuiTi-3/AlibabaPuHuiTi-3-85-Bold/AlibabaPuHuiTi-3-85-Bold.woff2') format('woff2'); }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html {
+    font-size: 11px;
+  }
+
+  body {
+    font-family: 'Alibaba PuHuiTi 3', 'Inter', -apple-system, sans-serif;
+    font-weight: 300;
+    background: #fff;
+    color: #1a1a1a;
+    line-height: 1.5;
+    padding: 84px 48px;
+    max-width: 680px;
+    margin: 0 auto;
+    padding-bottom: 120px;
+    -webkit-touch-callout: none;
+  }
+
+  h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 2px;
+  }
+
+  .subtitle {
+    font-size: 0.9rem;
+    font-style: italic;
+    color: #666;
+    margin-bottom: 10px;
+  }
+
+  .subtitle .tagline {
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    color: #333;
+  }
+
+  hr {
+    border: none;
+    border-top: 0.5px solid #ddd;
+    margin: 10px 0;
+  }
+
+  h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tag {
+    font-size: 0.6rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #888;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    padding: 1px 5px;
+    vertical-align: middle;
+    flex-shrink: 0;
+  }
+
+  .quote {
+    font-size: 0.85rem;
+    font-style: italic;
+    color: #555;
+    border-left: 2px solid #ddd;
+    padding-left: 8px;
+    margin-bottom: 8px;
+    line-height: 1.45;
+  }
+
+  .sub-header {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #333;
+    margin-top: 7px;
+    margin-bottom: 3px;
+  }
+
+  ul {
+    list-style: none;
+    margin-bottom: 4px;
+  }
+
+  li {
+    font-size: 0.85rem;
+    margin-bottom: 2px;
+    padding-left: 8px;
+    position: relative;
+  }
+
+  li::before {
+    content: "\2014";
+    position: absolute;
+    left: -4px;
+    color: #ddd;
+    font-weight: 300;
+  }
+
+  li[data-co]::after {
+    content: "";
+    float: right;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: #ccc;
+    margin-top: 0.45em;
+    margin-left: 6px;
+  }
+
+  .dots {
+    float: right;
+    display: flex;
+    gap: 3px;
+    align-items: center;
+    margin-left: 6px;
+    height: 1.5em;
+  }
+
+  .dot {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    display: block;
+  }
+
+  /* Company colors — consolidated */
+  li[data-co="myzy"]::after,
+  li[data-co="finxos"]::after { background: #bbb; }
+  li[data-co="ali-ic"]::after,
+  li[data-co="ali-cloud"]::after { background: #E0923A; }
+  li[data-co="wsn"]::after { background: #1E6FD9; }
+  li[data-co="herald"]::after { background: #1B8C4F; }
+
+  .ticker {
+    font-weight: 700;
+    color: #000;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dotted #999;
+  }
+
+  a:hover {
+    border-bottom-color: #000;
+  }
+
+  .data {
+    color: #777;
+    font-size: 0.8rem;
+  }
+
+  /* Roles section */
+  .role {
+    margin-bottom: 7px;
+    padding-left: 8px;
+  }
+
+  .role-org {
+    font-size: 0.88rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .role[data-co] .role-org::after {
+    content: "";
+    float: right;
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: #ccc;
+    margin-top: 0.45em;
+  }
+
+  .role[data-co="myzy"] .role-org::after,
+  .role[data-co="finxos"] .role-org::after { background: #bbb; }
+  .role[data-co="ali-ic"] .role-org::after,
+  .role[data-co="ali-cloud"] .role-org::after { background: #E0923A; }
+  .role[data-co="wsn"] .role-org::after { background: #1E6FD9; }
+  .role[data-co="herald"] .role-org::after { background: #1B8C4F; }
+
+  .role-dates {
+    font-weight: 300;
+    font-size: 0.78rem;
+    color: #888;
+  }
+
+  .role-title {
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #666;
+  }
+
+  .role-acting {
+    font-weight: 300;
+    color: #999;
+  }
+
+  .role-detail {
+    font-size: 0.75rem;
+    color: #888;
+    margin-top: 1px;
+    line-height: 1.4;
+  }
+
+  /* Education */
+  .edu {
+    font-size: 0.78rem;
+    color: #666;
+    margin-bottom: 2px;
+  }
+
+  /* === Interactive: Expandable bullets === */
+  li[data-expand] {
+    cursor: pointer;
+    transition: border-left 0.15s ease, background 0.15s ease;
+    border-left: 2px solid transparent;
+    touch-action: manipulation;
+  }
+
+  li[data-expand]:hover {
+    border-left-color: #ddd;
+    background: #fafafa;
+  }
+
+  li[data-expand].expanded {
+    border-left-color: #1a1a1a;
+  }
+
+  .role[data-expand] {
+    cursor: pointer;
+    transition: border-left 0.15s ease, background 0.15s ease;
+    border-left: 2px solid transparent;
+    margin-left: -2px;
+    touch-action: manipulation;
+  }
+
+  .role[data-expand]:hover {
+    border-left-color: #ddd;
+    background: #fafafa;
+  }
+
+  .role[data-expand].expanded {
+    border-left-color: #1a1a1a;
+  }
+
+  .expand-panel {
+    font-size: 0.78rem;
+    color: #555;
+    line-height: 1.6;
+    padding: 6px 0 8px 10px;
+    border-left: 1px solid #e0e0e0;
+    margin: 3px 0 5px 8px;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.25s ease, max-height 0.4s ease;
+  }
+
+  .expand-panel.visible {
+    opacity: 1;
+    max-height: 600px;
+  }
+
+  .expand-source {
+    font-size: 0.65rem;
+    color: #999;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  .expand-loading {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 0 4px 10px;
+  }
+
+  .expand-loading .ld {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: #ccc;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .expand-loading .ld:nth-child(2) { animation-delay: 0.2s; }
+  .expand-loading .ld:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  /* === Chat bar === */
+  /* === AMA floating button === */
+  .ama-fab {
+    position: fixed;
+    z-index: 9998;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Alibaba PuHuiTi 3', 'Inter', -apple-system, sans-serif;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: #fff;
+    background: #2d5a3d;
+    cursor: grab;
+    padding: 7px 16px;
+    border: none;
+    border-radius: 20px;
+    box-shadow: 0 2px 10px rgba(45,90,61,0.25);
+    transition: background 0.2s, box-shadow 0.2s;
+    user-select: none;
+    touch-action: none;
+  }
+  .ama-fab:hover {
+    background: #1e4a2e;
+    box-shadow: 0 4px 16px rgba(45,90,61,0.3);
+  }
+  .ama-fab:active { cursor: grabbing; }
+  .ama-fab { touch-action: manipulation; }
+  .ama-fab svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .ama-fab.hidden { display: none; }
+
+  /* === AMA floating window === */
+  .ama-win {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    width: 380px;
+    height: 520px;
+    min-width: 320px;
+    min-height: 360px;
+    max-width: 90vw;
+    max-height: 85vh;
+    background: rgba(255,255,255,0.35);
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    border: 1px solid rgba(0,0,0,0.06);
+    border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.06);
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .ama-win.open { display: flex; }
+
+  .ama-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(0,0,0,0.06);
+    cursor: grab;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .ama-header:active { cursor: grabbing; }
+  .ama-title {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #2d5a3d;
+  }
+  .ama-close {
+    font-size: 0.65rem;
+    color: #bbb;
+    cursor: pointer;
+    border: 1px solid #ddd;
+    background: none;
+    padding: 2px 10px;
+    border-radius: 10px;
+    letter-spacing: 0.04em;
+    transition: color 0.15s, border-color 0.15s;
+    touch-action: manipulation;
+  }
+  .ama-close:hover { color: #1a1a1a; border-color: #999; }
+
+  .ama-thread {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+  }
+  .ama-thread:empty::before {
+    content: 'All-weather curiosity, grounded empathy';
+    display: block;
+    text-align: center;
+    color: #ddd;
+    font-size: 0.65rem;
+    font-style: italic;
+    padding-top: 30%;
+  }
+
+  .ama-msg {
+    margin-bottom: 14px;
+  }
+  .ama-msg-q {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: #1a1a1a;
+    margin-bottom: 5px;
+    padding: 4px 8px;
+    background: rgba(45,90,61,0.06);
+    border-radius: 6px;
+    display: inline-block;
+  }
+  .ama-msg-a {
+    font-size: 0.74rem;
+    color: #444;
+    line-height: 1.7;
+    padding: 0 2px;
+  }
+  .ama-msg-a strong { font-weight: 600; }
+  .ama-msg-a table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 0.72rem; }
+  .ama-msg-a th, .ama-msg-a td { border: 1px solid #ddd; padding: 4px 8px; text-align: left; }
+  .ama-msg-a th { background: #f5f5f5; font-weight: 600; }
+  .ama-msg-a h1, .ama-msg-a h2, .ama-msg-a h3 { margin: 12px 0 4px; font-weight: 600; }
+  .ama-msg-a h1 { font-size: 1rem; } .ama-msg-a h2 { font-size: 0.88rem; } .ama-msg-a h3 { font-size: 0.8rem; }
+  .ama-msg-a code { background: #f0f0f0; padding: 1px 4px; border-radius: 3px; font-size: 0.85em; }
+  .ama-msg-a pre { background: #f5f5f5; padding: 8px; border-radius: 4px; overflow-x: auto; margin: 8px 0; }
+  .ama-msg-a pre code { background: none; padding: 0; }
+  .ama-msg-a blockquote { border-left: 3px solid #ccc; margin: 8px 0; padding: 4px 12px; color: #666; }
+
+  .ama-loading {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    padding: 4px 0;
+  }
+  .ama-loading .ld {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: #ccc;
+    animation: pulse 1s ease-in-out infinite;
+  }
+  .ama-loading .ld:nth-child(2) { animation-delay: 0.2s; }
+  .ama-loading .ld:nth-child(3) { animation-delay: 0.4s; }
+
+  .ama-input-wrap {
+    padding: 10px 14px 12px;
+    flex-shrink: 0;
+    position: relative;
+    border-top: 1px solid rgba(0,0,0,0.06);
+  }
+  .ama-input {
+    width: 100%;
+    font-family: 'Alibaba PuHuiTi 3', 'Inter', -apple-system, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 300;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 8px 60px 8px 10px;
+    outline: none;
+    color: #1a1a1a;
+    background: rgba(255,255,255,0.7);
+    transition: border-color 0.15s;
+    resize: none;
+    overflow-y: hidden;
+    min-height: 34px;
+    max-height: 120px;
+    line-height: 1.4;
+    box-sizing: border-box;
+  }
+  .ama-input::placeholder { color: #bbb; font-style: italic; }
+  .ama-input:focus { border-color: #999; background: #fff; }
+  .ama-input:disabled { background: #fafafa; color: #999; }
+
+  .ama-send {
+    position: absolute;
+    right: 46px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #999;
+    transition: color 0.15s;
+    touch-action: manipulation;
+  }
+  .ama-send:hover { color: #1a1a1a; }
+  .ama-send svg { width: 15px; height: 15px; }
+  .ama-send.is-stop { color: #e25; }
+  .ama-send.is-stop:hover { color: #c00; }
+  .ama-upload {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: none;
+    cursor: pointer;
+    padding: 4px;
+    color: #bbb;
+    transition: color 0.15s;
+    touch-action: manipulation;
+  }
+  .ama-upload:hover { color: #1a1a1a; }
+  .ama-upload.has-file { color: #4a90d9; }
+  .ama-upload svg { width: 14px; height: 14px; }
+  .ama-file-preview {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 14px 0;
+    font-size: 0.68rem;
+    color: #666;
+  }
+  .ama-file-name {
+    background: #f0f4f8;
+    border-radius: 4px;
+    padding: 2px 8px;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ama-file-remove {
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #999;
+    font-size: 14px;
+    padding: 0 2px;
+    line-height: 1;
+  }
+  .ama-file-remove:hover { color: #333; }
+  .ama-msg-file {
+    display: inline-block;
+    background: rgba(74,144,217,0.12);
+    color: #4a90d9;
+    font-size: 0.65rem;
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .ama-error {
+    font-size: 0.72rem;
+    color: #999;
+    font-style: italic;
+    padding: 4px 0;
+  }
+
+  /* Title hint */
+  .ama-hint {
+    font-weight: 300;
+    font-size: 0.58rem;
+    color: #bbb;
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+
+  /* FAB animated dots */
+  .fab-dots {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+  }
+  .fab-dot {
+    width: 3.5px;
+    height: 3.5px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: fabBob 1.8s ease-in-out infinite;
+  }
+  .fab-dot:nth-child(2) { animation-delay: 0.25s; }
+  .fab-dot:nth-child(3) { animation-delay: 0.5s; }
+  @keyframes fabBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2.5px); }
+  }
+
+  /* Prompt capsules — horizontal scroll strip */
+  .ama-prompts-wrap {
+    display: flex;
+    align-items: center;
+    padding: 6px 14px 8px;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+  .ama-prompts-wrap:has(.ama-prompts[style*="display: none"]) {
+    padding: 2px 14px 4px;
+  }
+  .ama-prompts {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex: 1;
+    min-width: 0;
+  }
+  .ama-prompts::-webkit-scrollbar { display: none; }
+  .ama-prompt {
+    font-family: 'Alibaba PuHuiTi 3', 'Inter', -apple-system, sans-serif;
+    font-size: 0.65rem;
+    font-weight: 400;
+    color: #2d5a3d;
+    background: rgba(45,90,61,0.05);
+    border: 1px solid rgba(45,90,61,0.15);
+    border-radius: 14px;
+    padding: 4px 11px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+    touch-action: manipulation;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .ama-prompt:hover {
+    background: rgba(45,90,61,0.12);
+    border-color: rgba(45,90,61,0.3);
+  }
+  .ama-refresh {
+    flex-shrink: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    color: #aaa;
+    font-size: 0.72rem;
+    padding: 2px;
+    transition: color 0.15s, transform 0.3s;
+    touch-action: manipulation;
+    line-height: 1;
+    animation: refreshFlash 0.5s ease 0.3s 3;
+  }
+  .ama-refresh:hover { color: #2d5a3d; }
+  .ama-refresh.spin { transform: scaleX(-1); }
+  @keyframes refreshFlash {
+    0%, 100% { color: #aaa; }
+    50% { color: #2d5a3d; }
+  }
+
+  /* Share button after AI response */
+  .ama-share-wrap {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 4px;
+    gap: 6px;
+  }
+  .ama-share {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    background: none;
+    border: 1px solid #e0e0e0;
+    border-radius: 14px;
+    padding: 3px 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    animation: actionFlash 0.5s ease 0.3s 2;
+  }
+  .ama-share:hover { transform: scale(1.08); border-color: #999; background: rgba(0,0,0,0.03); }
+  @keyframes actionFlash {
+    0%, 100% { border-color: #e0e0e0; }
+    50% { border-color: #2d5a3d; background: rgba(45,90,61,0.06); }
+  }
+
+  /* edge resize — invisible hit zones on all edges and corners */
+  .ama-edge {
+    position: absolute;
+    z-index: 10;
+  }
+  .ama-edge-n  { top: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+  .ama-edge-s  { bottom: 0; left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+  .ama-edge-w  { left: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+  .ama-edge-e  { right: 0; top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+  .ama-edge-nw { top: 0; left: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+  .ama-edge-ne { top: 0; right: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+  .ama-edge-sw { bottom: 0; left: 0; width: 12px; height: 12px; cursor: nesw-resize; }
+  .ama-edge-se { bottom: 0; right: 0; width: 12px; height: 12px; cursor: nwse-resize; }
+
+  /* Ticker hint flash */
+  @keyframes tickerHint {
+    0%, 100% { background: transparent; border-left-color: transparent; }
+    50% { background: rgba(45,90,61,0.06); border-left-color: rgba(45,90,61,0.25); }
+  }
+  li[data-expand].ticker-hint,
+  .role[data-expand].ticker-hint {
+    animation: tickerHint 0.7s ease;
+    transition: none !important;
+  }
+
+  /* Selection FOLLOW UP button */
+  .ask-sel-btn {
+    position: absolute;
+    z-index: 10000;
+    font-family: 'Alibaba PuHuiTi 3', 'Inter', -apple-system, sans-serif;
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: #2d5a3d;
+    background: #fff;
+    border: 1px solid rgba(45,90,61,0.3);
+    border-radius: 14px;
+    padding: 4px 12px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    touch-action: manipulation;
+    transition: background 0.15s;
+  }
+  .ask-sel-btn:hover { background: rgba(45,90,61,0.06); }
+
+  /* === Mobile responsive === */
+  @media (max-width: 640px) {
+    body {
+      padding: 36px 18px 100px;
+    }
+    .ama-fab {
+      bottom: 20px;
+      right: 16px;
+      top: auto !important;
+      left: auto !important;
+    }
+    /* Always rendered (flex), hidden off-screen via transform so transitions work */
+    .ama-win {
+      display: flex !important;
+      position: fixed;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: var(--kb-offset, 0px) !important;
+      top: auto !important;
+      width: 100% !important;
+      height: auto !important;
+      max-height: calc(75vh - var(--kb-offset, 0px));
+      max-width: 100vw;
+      min-width: 0;
+      min-height: 0;
+      border-radius: 14px 14px 0 0;
+      box-shadow: 0 -4px 30px rgba(0,0,0,0.15);
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+      /* Solid fallback for WebViews that don't support backdrop-filter */
+      background: rgba(255,255,255,0.97);
+    }
+    .ama-win.open {
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    /* Thread: auto-height, compact when empty, scrolls when full */
+    .ama-win .ama-thread {
+      flex: 0 1 auto;
+      max-height: calc(75vh - var(--kb-offset, 0px) - 100px);
+      min-height: 60px;
+    }
+    /* Input font >= 16px prevents iOS auto-zoom on focus */
+    .ama-input {
+      font-size: 16px;
+    }
+    .ama-edge { display: none !important; }
+    .ama-header { cursor: default; }
+  }
+
+  /* === Print === */
+  @media print {
+    html { font-size: 7.2px; }
+    body {
+      padding: 88px 64px 20px;
+      max-width: 100%;
+      line-height: 1.4;
+      padding-bottom: 20px;
+    }
+    @page {
+      size: 580px 820px;
+      margin: 0;
+    }
+    h1 { margin-bottom: 1px; }
+    hr { margin: 6px 0; }
+    h2 { margin-bottom: 2px; }
+    .quote { margin-bottom: 5px; }
+    .sub-header { margin-top: 4px; margin-bottom: 2px; }
+    ul { margin-bottom: 2px; }
+    li { margin-bottom: 1px; cursor: default !important; border-left: none !important; }
+    li:hover { background: none !important; }
+    .role { margin-bottom: 4px; cursor: default !important; border-left: none !important; }
+    .role:hover { background: none !important; }
+    .role-detail { line-height: 1.3; }
+    .subtitle { margin-bottom: 6px; }
+    .expand-panel, .ama-fab, .ama-win, .expand-loading { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<h1>YI PENG</h1>
+<div class="subtitle">+1 603-219-8020 · +86 186-1009-9064 · aiepeng@qq.com</div>
+
+<hr>
+
+<h2>PRE-CHATGPT START, DEEP STACKS <span class="tag">product</span></h2>
+<div class="quote">Story · Spec · Syntax：What turned me into an AI PM two months before ChatGPT took off.</div>
+
+<div class="sub-header">User Research & Testing</div>
+<ul>
+  <li data-co="myzy" data-expand="Creator Ramp"><span class="ticker">Creator Ramp</span> — Unlocked long-form and <a href="https://my.feishu.cn/wiki/BH3dw5SvGiAkaOkmAdBctWLNn2b" target="_blank">link-in-bio</a> as Target markets <span class="data">(100+ in-depth interviews in US)</span></li>
+  <li data-co="myzy" data-expand="Industry Pros"><span class="ticker">Industry Pros</span> — Aligned with top creator academy and leading survey firms <span class="data">(200+ connections, one event)</span></li>
+  <li data-co="myzy" data-expand="Seed MVP"><span class="ticker">Seed MVP</span> — Ran quantitative tests on techpros & teens across metro areas <span class="data">(SF, LA, Chicago)</span></li>
+</ul>
+
+<div class="sub-header">Agent In/Out</div>
+<ul>
+  <li data-co="myzy" data-expand="Dense Context"><span class="ticker">Dense Context</span> — 1M-hr video & audio, 200K sources, 50K chunks/indices <span class="data">(ChatPods' daily workload)</span></li>
+  <li data-expand="Multimodal Sense"><span class="dots"><span class="dot" style="background:#E0923A"></span><span class="dot" style="background:#bbb"></span></span><span class="ticker">Multimodal Sense</span> — RSS / ASR / LLM / RAG / TTS / Terminal / Virtual Desktop</li>
+  <li data-co="myzy" data-expand="Integrated Works"><span class="ticker">Integrated Works</span> — Unified interface across product, ops, and content <span class="data">(via Cursor, MCP, Claude Code)</span></li>
+</ul>
+
+<div class="sub-header">Post-Training & Evaluation</div>
+<ul>
+  <li data-co="ali-ic" data-expand="Personalized LLM"><span class="ticker"><a href="https://news.qq.com/rain/a/20230406A024FE00" target="_blank">Personalized LLM</a></span> — An on-device comedian sparked billions in stock inflows <span class="data">(4GB+ HQ corpus, 200K+ SFT datasets)</span></li>
+  <li data-co="ali-ic" data-expand="Toxic Alignment"><span class="ticker"><a href="https://modelscope.cn/datasets/iic/CValues-Comparison" target="_blank">Toxic Alignment</a></span> — Expert-in-loop and top-ranked value alignment dataset <span class="data">(150K samples, 20K+ downloads)</span></li>
+  <li data-expand="Human Taste"><span class="dots"><span class="dot" style="background:#1E6FD9"></span><span class="dot" style="background:#E0923A"></span><span class="dot" style="background:#bbb"></span></span><span class="ticker">Human Taste</span> — Leveled oral English proficiency <span class="data">(14B Qwen)</span>, top content co-curation <span class="data">(200K RSS, 1M DAU newsfeed)</span></li>
+  <li data-co="myzy" data-expand="Cost-Performance"><span class="ticker">Cost-Performance</span> — Orchestrated 15B+ daily tokens across fast-moving SOTA models</li>
+</ul>
+
+<hr>
+
+<h2>NOT FUNNELS. REACTORS. <span class="tag">growth</span></h2>
+<div class="quote">"Dense start > cold start: my playbook taking products and creators from 0 to 1."</div>
+
+<ul>
+  <li data-co="ali-cloud" data-expand="Code Splash"><span class="ticker"><a href="https://finance.sina.cn/tech/2021-03-24/detail-ikknscsk0832987.d.html" target="_blank">Code Splash</a></span> —  It's 2021. A beta cloud drive still went #1 on the App Store <span class="data">(2.7M new users, 200K subscribers, CAC < ¥0.7)</span></li>
+  <li data-co="ali-cloud" data-expand="Sharpen GTM"><span class="ticker">Sharpen GTM</span> — <a href="https://www.bilibili.com/video/BV12d4y1c7zG/" target="_blank">Cloud PC</a> and <a href="https://www.sohu.com/a/663101444_130887" target="_blank">Qwen</a> shipped late, still beat rivals nationwide <span class="data">(#1 trending topic)</span></li>
+  <li data-co="wsn" data-expand="Top-Down Pitch"><span class="ticker">Top-Down Pitch</span> — New spoken format with <a href="https://youtu.be/gFlCV5wL5e8?si=e_bVAoKf1JqMS7Ay" target="_blank">Ray Dalio</a>, <a href="https://wallstreetcn.com/articles/3525909" target="_blank">Howard Marks</a>, <a href="https://www.youtube.com/watch?v=m-dltdR8908" target="_blank">Max Tegmark</a>; Scaled voice to revenue <span class="data">(~¥20M revenue)</span></li>
+  <li data-co="ali-cloud" data-expand="Kind Funnel"><span class="ticker"><a href="https://www.bilibili.com/video/BV1hG411A7E4/" target="_blank">Kind Funnel</a></span> — Won Best AI/Edu sustainable project in CCF & UNESCO <span class="data">(from 0 to 200K campus users)</span></li>
+  <li data-co="ali-cloud" data-expand="Characterized Channel"><span class="ticker"><a href="https://www.douyin.com/jingxuan?modal_id=7251937638402379069" target="_blank">Characterized Channel</a></span> — A voice actor became a shorts star <span class="data">(2.5M followers, 200M views viral-clip)</span></li>
+</ul>
+
+<hr>
+
+<h2>HYBRIDIZING ROLE</h2>
+
+<div class="role" data-co="myzy" data-expand="MYZY.AI">
+  <div class="role-org">MYZY.AI（沐言智语）<span class="role-dates">Mar 2024 – Jul 2025</span></div>
+  <div class="role-title">Partner & Board Member</div>
+  <div class="role-detail">Data curation, model capacity, US entry-strategy · Hands-on with interns in US · Hundreds of millions fundraised</div>
+</div>
+
+<div class="role" data-co="ali-ic" data-expand="Alibaba Group — Intelligent Connectivity">
+  <div class="role-org">Alibaba Group — Intelligent Connectivity <span class="role-dates">Dec 2022 – Jan 2024</span></div>
+  <div class="role-title">AIGC Product Lead <span class="role-acting">· Acting: Strategic advisor to BG President</span></div>
+  <div class="role-detail">Cross-BU personalized LLM, AI terminals & wearables · 10-person product / eng / algo team · Engaged 30+ vc firms</div>
+</div>
+
+<div class="role" data-co="ali-cloud" data-expand="Alibaba Cloud">
+  <div class="role-org">Alibaba Cloud <span class="role-dates">May 2020 – Nov 2022</span></div>
+  <div class="role-title">Head of Comm & Social Growth <span class="role-acting">· Acting: OrgDev Assistant to Tech PR GM</span></div>
+  <div class="role-detail">Innovative products, Tmall Genie AIoT, e-commerce algorithms · 10+ new biz at 0-1 stage · ¥10M+ annual budget</div>
+</div>
+
+<div class="role" data-co="finxos" data-expand="FinxOS">
+  <div class="role-org">FinxOS <span class="role-dates">Sep 2018 – Apr 2020</span></div>
+  <div class="role-title">Founder & CEO</div>
+  <div class="role-detail">Financial data viz + research collab tools · 20+ top analytic team as seed users · ¥10M angel (Fusion Fund) · Shut down on TAM misfit</div>
+</div>
+
+<div class="role" data-co="wsn" data-expand="Wallstreetcn.com">
+  <div class="role-org">Wallstreetcn.com - 'Mobile Bloomberg for 100mn Chinese Investors' <span class="role-dates">Apr 2015 – Sep 2018</span></div>
+  <div class="role-title">VP & Board Member</div>
+  <div class="role-detail">Product, UED & Marketing · 30+ person team · Revenue ¥0 → ¥100M · Top 10 newsfeed over 10 overseas appstore · Backed by ByteDance, CMC Capital</div>
+</div>
+
+<div class="role" data-co="herald" data-expand="21st Century Business Herald">
+  <div class="role-org">21st Century Business Herald - 'Once China's WSJ' <span class="role-dates">Mar 2009 – Apr 2015</span></div>
+  <div class="role-title">Reporter → Senior Reporter → News Director</div>
+  <div class="role-detail">Led desks of the page, global market, digitalization · 30+ journalists across US / EU / China</div>
+</div>
+
+<div class="role" data-expand="Education">
+  <div class="role-org">Education</div>
+  <div class="edu">Sichuan International Studies University — BA, International Journalism, 2009 · Top 30 / 6,000 thesis</div>
+  <div class="edu">Peking University NSD — Caijing Economics Fellowship, 2013 · 1/10 annual fellows</div>
+</div>
+
+<hr>
+
+<h2>SIDE HUSTLES</h2>
+<ul>
+  <li data-expand="Go-Viral Research"><span class="ticker"><a href="https://m.bjnews.com.cn/detail/1771156910169043.html" target="_blank">Go-Viral Research</a></span> — Translated TED Chairman's book on global social network dynamics <span class="data">(Infectious Generosity, 2025)</span></li>
+  <li data-expand="Go-Global Studies"><span class="ticker"><a href="https://www.xiaoyuzhoufm.com/episode/698f0fda66e2c303775a7903" target="_blank">Go-Global Studies</a></span> — Co-hosted Acquired-style deep dive in top tech & biz show <span class="data">(Luanbooks, Nov 2025 – present)</span></li>
+  <li data-expand="C9 Hackathon"><span class="ticker">C9 Hackathon</span> — Coordinated product judges for nationwide AI hackathon <span class="data">(ModelScope, Mar 2026)</span></li>
+  <li data-expand="Solo Accelerator"><span class="ticker"><a href="https://mp.weixin.qq.com/s/erl4pfl7zU8FDG93C2G43A" target="_blank">Solo Accelerator</a></span> — Co-initiated  first one-person company community in China <span class="data">(Honghub, Sep 2025 – present)</span></li>
+  <li data-expand="AI Messaging"><span class="ticker">AI Messaging</span> — Consultant for product growth communication <span class="data">(Qwen App & Glasses, Sep 2025 – present)</span></li>
+</ul>
+
+<!-- AMA floating button -->
+<button class="ama-fab" id="amaFab"><span class="fab-dots"><span class="fab-dot"></span><span class="fab-dot"></span><span class="fab-dot"></span></span>Ask Me Anything</button>
+
+<!-- AMA floating window -->
+<div class="ama-win" id="amaWin">
+  <div class="ama-header" id="amaHeader">
+    <span class="ama-title">Ask Me Anything <span class="ama-hint">· all sessions off the record</span></span>
+    <button class="ama-close" id="amaClose">close</button>
+  </div>
+  <div class="ama-thread" id="amaThread"></div>
+  <div class="ama-prompts-wrap" id="amaPromptsWrap">
+    <button class="ama-refresh" id="amaRefresh" aria-label="Change questions" title="Change questions">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L2 11"/><path d="M6 11H2V7"/><path d="M7 12L14 5"/><path d="M10 5H14V9"/></svg>
+    </button>
+    <div class="ama-prompts" id="amaPrompts"></div>
+  </div>
+  <div class="ama-file-preview" id="amaFilePreview" style="display:none">
+    <span class="ama-file-name" id="amaFileName"></span>
+    <button class="ama-file-remove" id="amaFileRemove" aria-label="Remove file">&times;</button>
+  </div>
+  <div class="ama-input-wrap">
+    <textarea class="ama-input" id="amaInput" placeholder="" rows="1"></textarea>
+    <button class="ama-send" id="amaSend" aria-label="Send">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2L7 9M14 2L9.5 14L7 9M14 2L2 6.5L7 9"/></svg>
+    </button>
+    <button class="ama-upload" id="amaUpload" aria-label="Attach file">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 10v3a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-3"/><polyline points="8 2 8 10"/><polyline points="5 5 8 2 11 5"/></svg>
+    </button>
+    <input type="file" id="amaFile" hidden accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.md,.csv,.json,.docx">
+  </div>
+  <div class="ama-edge ama-edge-n" data-edge="n"></div>
+  <div class="ama-edge ama-edge-s" data-edge="s"></div>
+  <div class="ama-edge ama-edge-w" data-edge="w"></div>
+  <div class="ama-edge ama-edge-e" data-edge="e"></div>
+  <div class="ama-edge ama-edge-nw" data-edge="nw"></div>
+  <div class="ama-edge ama-edge-ne" data-edge="ne"></div>
+  <div class="ama-edge ama-edge-sw" data-edge="sw"></div>
+  <div class="ama-edge ama-edge-se" data-edge="se"></div>
+</div>
+
+<noscript>
+  <style>.chat-section { display: none; } li[data-expand] { cursor: default; } .role[data-expand] { cursor: default; }</style>
+</noscript>
+
+<script>
+// === Configuration ===
+const API_URL = 'https://api.and.bot/ask';
+
+// === Knowledge Base (embedded) ===
+// === Prompt builders ===
+// === Simple markdown rendering (bold + line breaks, safe) ===
+function renderMd(raw) {
+  // 1. Extract markdown links before HTML-escaping
+  var links = [];
+  var s = raw.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function(_, text, url) {
+    var idx = links.length;
+    links.push({ text: text, url: url });
+    return '\x00LINK' + idx + '\x00';
+  });
+
+  // 2. Extract code blocks (``` ... ```)
+  var codeBlocks = [];
+  s = s.replace(/```[\w]*\n([\s\S]*?)```/g, function(_, code) {
+    var idx = codeBlocks.length;
+    codeBlocks.push(code);
+    return '\x00CODE' + idx + '\x00';
+  });
+
+  // 3. HTML-escape
+  s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // 4. Restore code blocks
+  s = s.replace(/\x00CODE(\d+)\x00/g, function(_, i) {
+    var c = codeBlocks[+i].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    return '<pre><code>' + c + '</code></pre>';
+  });
+
+  // 5. Restore links
+  s = s.replace(/\x00LINK(\d+)\x00/g, function(_, i) {
+    var l = links[+i];
+    return '<a href="' + l.url.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') + '" target="_blank" rel="noopener">' + l.text.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</a>';
+  });
+
+  // 6. Process line by line for tables, headings, blockquotes
+  var lines = s.split('\n');
+  var html = [], inTable = false, tableRows = [], headerDone = false;
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    var trimmed = line.trim();
+
+    // Table: line starts with | (complete or partial row during streaming)
+    if (trimmed.charAt(0) === '|') {
+      // Skip separator row (|---|---|)
+      if (/^\|[\s\-:|]+\|?\s*$/.test(trimmed)) { headerDone = true; continue; }
+      // Complete row (has trailing |): parse cells
+      if (/^\|(.+)\|$/.test(trimmed)) {
+        var cells = trimmed.replace(/^\||\|$/g, '').split('|').map(function(c) { return c.trim(); });
+        var tag = (!inTable || !headerDone) ? 'th' : 'td';
+        if (!inTable) inTable = true;
+        tableRows.push('<tr>' + cells.map(function(c) { return '<' + tag + '>' + c + '</' + tag + '>'; }).join('') + '</tr>');
+      }
+      // Partial row (no trailing |): still in table, just skip rendering it for now
+      // It will be re-rendered once more text arrives
+      else {
+        if (!inTable) inTable = true;
+      }
+      continue;
+    } else if (inTable) {
+      // Flush table as a single block (no \n inside)
+      if (tableRows.length > 0) html.push('<table>' + tableRows.join('') + '</table>');
+      tableRows = [];
+      inTable = false;
+      headerDone = false;
+    }
+
+    // Headings
+    if (/^### /.test(line)) { html.push('<h3>' + line.slice(4) + '</h3>'); continue; }
+    if (/^## /.test(line)) { html.push('<h2>' + line.slice(3) + '</h2>'); continue; }
+    if (/^# /.test(line)) { html.push('<h1>' + line.slice(2) + '</h1>'); continue; }
+
+    // Blockquote
+    if (/^&gt; /.test(line)) { html.push('<blockquote>' + line.slice(5) + '</blockquote>'); continue; }
+
+    html.push(line);
+  }
+  // Flush any remaining table (streaming: show completed rows so far)
+  if (inTable && tableRows.length > 0) html.push('<table>' + tableRows.join('') + '</table>');
+  s = html.join('\n');
+
+  // 7. Inline formatting
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\n- /g, '\n• ');
+  s = s.replace(/\n{2,}/g, '<br><br>');
+  s = s.replace(/\n/g, '<br>');
+  return s;
+}
+
+// === SSE streaming fetch (with optional cache_key for expand) ===
+async function streamFromAPI(messages, maxTokens, onChunk, onDone, onError, extra, signal) {
+  try {
+    const payload = { messages, max_tokens: maxTokens };
+    Object.assign(payload, extra); // mode / ticker — prompts live on the server
+
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: signal,
+    });
+
+    if (!res.ok) {
+      onError(res.status === 429 ? 'Too many questions — take a breath.' : 'Could not reach the bot. Try again.');
+      return;
+    }
+
+    // If response is JSON (cached), render immediately
+    const ct = res.headers.get('content-type') || '';
+    if (ct.includes('application/json')) {
+      const json = await res.json();
+      if (json.cached && json.text) {
+        onChunk(json.text);
+        onDone();
+        return;
+      }
+    }
+
+    // Otherwise parse SSE stream
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue;
+        const data = line.slice(5).trim();
+        if (!data) continue;
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed.text) onChunk(parsed.text);
+          if (parsed.done) { onDone(); return; }
+        } catch {}
+      }
+    }
+    onDone();
+  } catch (e) {
+    if (e.name === 'AbortError') { onDone(); return; }
+    onError('Could not reach the bot. Try again.');
+  }
+}
+
+// === Expand panel logic ===
+function createLoadingEl() {
+  const div = document.createElement('div');
+  div.className = 'expand-loading';
+  div.innerHTML = '<span class="ld"></span><span class="ld"></span><span class="ld"></span>';
+  return div;
+}
+
+function handleExpand(el) {
+  const ticker = el.getAttribute('data-expand');
+  if (!ticker) return;
+
+  // If already expanded, collapse
+  const existing = el.nextElementSibling;
+  if (existing && existing.classList.contains('expand-panel')) {
+    existing.classList.remove('visible');
+    el.classList.remove('expanded');
+    setTimeout(() => existing.remove(), 300);
+    return;
+  }
+
+  // If another panel is open nearby, close it first
+  el.classList.add('expanded');
+
+  // Show loading
+  const loading = createLoadingEl();
+  el.after(loading);
+
+  // Build messages
+  const userMsg = { role: 'user', content: 'Expand on: ' + ticker + '. Give more detail about what PENG did, the outcomes, and context.' };
+
+  // Create panel
+  const panel = document.createElement('div');
+  panel.className = 'expand-panel';
+
+  let text = '';
+
+  streamFromAPI(
+    [userMsg],
+    800,
+    function onChunk(chunk) {
+      if (loading.parentNode) { loading.remove(); el.after(panel); }
+      text += chunk;
+      panel.innerHTML = renderMd(text);
+      if (!panel.classList.contains('visible')) panel.classList.add('visible');
+    },
+    function onDone() {
+      if (loading.parentNode) { loading.remove(); el.after(panel); panel.classList.add('visible'); }
+      if (!text) panel.innerHTML = 'No additional detail available.';
+      else panel.innerHTML = renderMd(text);
+    },
+    function onError(msg) {
+      loading.remove();
+      panel.textContent = msg;
+      panel.classList.add('visible');
+      el.after(panel);
+    },
+    { mode: 'home-expand', ticker: ticker } // server builds the prompt and the cache key
+  );
+}
+
+// Event delegation for expandable items
+document.addEventListener('click', function(e) {
+  // Don't expand if clicking a link
+  if (e.target.closest('a')) return;
+
+  const li = e.target.closest('li[data-expand]');
+  if (li) { handleExpand(li); return; }
+
+  const role = e.target.closest('.role[data-expand]');
+  if (role) { handleExpand(role); return; }
+});
+
+// === Drag helper (works for both FAB and window) ===
+function makeDraggable(el, handleEl) {
+  let startX, startY, startLeft, startTop, dragged;
+  function onDown(e) {
+    if (e.target.closest('button:not(.ama-fab)') || e.target.closest('input')) return;
+    e.preventDefault();
+    const pt = e.touches ? e.touches[0] : e;
+    const rect = el.getBoundingClientRect();
+    startX = pt.clientX; startY = pt.clientY;
+    startLeft = rect.left; startTop = rect.top;
+    dragged = false;
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+  }
+  function onMove(e) {
+    e.preventDefault();
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = pt.clientX - startX, dy = pt.clientY - startY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragged = true;
+    const nx = Math.max(0, Math.min(window.innerWidth - el.offsetWidth, startLeft + dx));
+    const ny = Math.max(0, Math.min(window.innerHeight - el.offsetHeight, startTop + dy));
+    el.style.left = nx + 'px';
+    el.style.top = ny + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  }
+  function onUp() {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+  }
+  (handleEl || el).addEventListener('mousedown', onDown);
+  (handleEl || el).addEventListener('touchstart', onDown, { passive: false });
+  return { wasDragged: function() { return dragged; } };
+}
+
+// === AMA elements ===
+const amaFab = document.getElementById('amaFab');
+const amaWin = document.getElementById('amaWin');
+const amaHeader = document.getElementById('amaHeader');
+const amaThread = document.getElementById('amaThread');
+const amaInput = document.getElementById('amaInput');
+const amaFile = document.getElementById('amaFile');
+const amaUploadBtn = document.getElementById('amaUpload');
+const amaFilePreview = document.getElementById('amaFilePreview');
+const amaFileName = document.getElementById('amaFileName');
+const amaFileRemove = document.getElementById('amaFileRemove');
+const amaSendBtn = document.getElementById('amaSend');
+const SEND_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2L7 9M14 2L9.5 14L7 9M14 2L2 6.5L7 9"/></svg>';
+const STOP_SVG = '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="1.5"/></svg>';
+let chatHistory = [];
+let amaBusy = false;
+let pendingFile = null; // { name, type, dataUrl }
+let amaAbort = null; // AbortController for in-flight stream
+
+// Input placeholder
+amaInput.placeholder = 'Job description in, fit memo out';
+
+function isMobile() {
+  return window.innerWidth <= 640;
+}
+
+// Position FAB right-aligned within resume content area
+(function initFabPosition() {
+  if (isMobile()) {
+    // On mobile, CSS handles FAB positioning (bottom-right fixed)
+    return;
+  }
+  const sub = document.querySelector('.subtitle');
+  if (sub) {
+    const r = sub.getBoundingClientRect();
+    const fabW = amaFab.offsetWidth;
+    amaFab.style.top = r.top + 'px';
+    const bodyEl = document.querySelector('body');
+    const bodyRect = bodyEl.getBoundingClientRect();
+    const contentRight = bodyRect.left + bodyRect.width - 48;
+    amaFab.style.left = (contentRight - fabW) + 'px';
+  } else {
+    amaFab.style.top = '18px';
+    amaFab.style.right = '20px';
+  }
+})();
+
+// Make FAB draggable on desktop; simple tap on mobile
+if (isMobile()) {
+  amaFab.addEventListener('click', function() { openAma(); });
+} else {
+  const fabDrag = makeDraggable(amaFab);
+  amaFab.addEventListener('click', function() {
+    if (fabDrag.wasDragged()) return;
+    openAma();
+  });
+}
+
+// Make window draggable by header (desktop only)
+if (!isMobile()) makeDraggable(amaWin, amaHeader);
+
+function openAma() {
+  if (!isMobile()) {
+    // Desktop: Position window near FAB
+    const fr = amaFab.getBoundingClientRect();
+    let wx = fr.left;
+    let wy = fr.bottom + 8;
+    if (wx + 380 > window.innerWidth) wx = window.innerWidth - 396;
+    if (wy + 520 > window.innerHeight) wy = Math.max(8, window.innerHeight - 530);
+    if (wx < 8) wx = 8;
+    amaWin.style.left = wx + 'px';
+    amaWin.style.top = wy + 'px';
+    amaWin.style.right = 'auto';
+    amaWin.style.bottom = 'auto';
+    amaWin.style.width = '380px';
+    amaWin.style.height = '520px';
+  }
+  // Mobile: CSS handles positioning + slide-up animation via transform
+
+  amaWin.classList.add('open');
+  amaFab.classList.add('hidden');
+  // Don't auto-focus on mobile — prevents keyboard popup and viewport zoom
+  if (!isMobile()) amaInput.focus();
+}
+
+function closeAma() {
+  amaWin.classList.remove('open');
+  amaFab.classList.remove('hidden');
+}
+
+document.getElementById('amaClose').addEventListener('click', closeAma);
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && amaWin.classList.contains('open')) closeAma();
+});
+
+// === Mobile keyboard: keep AMA window above virtual keyboard ===
+if (isMobile() && window.visualViewport) {
+  var vv = window.visualViewport;
+  function adjustForKeyboard() {
+    var keyboardOffset = window.innerHeight - (vv.height + vv.offsetTop);
+    var px = keyboardOffset > 50 ? keyboardOffset + 'px' : '0px';
+    amaWin.style.setProperty('--kb-offset', px);
+  }
+  vv.addEventListener('resize', adjustForKeyboard);
+  vv.addEventListener('scroll', adjustForKeyboard);
+}
+
+// === Edge resize (desktop only) ===
+if (!isMobile()) (function() {
+  let edge, sx, sy, sr; // sr = starting rect {l,t,w,h}
+  function onDown(e) {
+    edge = e.currentTarget.dataset.edge;
+    e.preventDefault(); e.stopPropagation();
+    const pt = e.touches ? e.touches[0] : e;
+    const r = amaWin.getBoundingClientRect();
+    sx = pt.clientX; sy = pt.clientY;
+    sr = { l: r.left, t: r.top, w: r.width, h: r.height };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+  }
+  function onMove(e) {
+    if (!edge) return;
+    e.preventDefault();
+    const pt = e.touches ? e.touches[0] : e;
+    const dx = pt.clientX - sx, dy = pt.clientY - sy;
+    let l = sr.l, t = sr.t, w = sr.w, h = sr.h;
+    if (edge.includes('e')) w = sr.w + dx;
+    if (edge.includes('s')) h = sr.h + dy;
+    if (edge.includes('w')) { w = sr.w - dx; l = sr.l + dx; }
+    if (edge.includes('n')) { h = sr.h - dy; t = sr.t + dy; }
+    // enforce minimums
+    if (w < 320) { if (edge.includes('w')) l = sr.l + sr.w - 320; w = 320; }
+    if (h < 360) { if (edge.includes('n')) t = sr.t + sr.h - 360; h = 360; }
+    amaWin.style.left = l + 'px';
+    amaWin.style.top = t + 'px';
+    amaWin.style.width = w + 'px';
+    amaWin.style.height = h + 'px';
+    amaWin.style.right = 'auto';
+    amaWin.style.bottom = 'auto';
+  }
+  function onUp() {
+    edge = null;
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onUp);
+  }
+  amaWin.querySelectorAll('.ama-edge').forEach(function(el) {
+    el.addEventListener('mousedown', onDown);
+    el.addEventListener('touchstart', onDown, { passive: false });
+  });
+})();
+
+// === Prompt capsules (random 7 from pool, swipeable, refresh) ===
+var amaPrompts = document.getElementById('amaPrompts');
+var amaPromptsWrap = document.getElementById('amaPromptsWrap');
+var amaRefreshBtn = document.getElementById('amaRefresh');
+
+var PROMPT_POOL = [
+  // Work — growth & launches (EN)
+  { q: 'How did PENG achieve a CAC under ¥0.71 with zero paid acquisition for the Cloud Drive launch?', label: 'insane CAC — how??' },
+  { q: 'How did PENG grow Youth Cloud from 0 to 200K campus users?', label: '200K users, zero budget' },
+  { q: 'How did PENG make the Cloud PC and Qwen launches hit #1 trending despite shipping late?', label: 'shipped late, still #1' },
+  { q: 'How did PENG launch 10+ new businesses at the 0-to-1 stage at Alibaba Cloud?', label: 'serial 0-to-1 builder' },
+  // Work — growth & launches (CN)
+  { q: 'Is it true that PENG once pitched just 3 slides and got the CEO to approve a billion-yuan budget? What was the story?', label: '3页幻灯CEO给10亿？' },
+  // Work — AI & data (EN)
+  { q: 'How did PENG build a RAG pipeline across 200K sources and 1M-hr media?', label: 'a million hours of RAG' },
+  { q: 'How does PENG orchestrate 15B+ daily tokens across SOTA models cost-effectively?', label: '15B tokens/day on a budget' },
+  // Work — AI & data (CN)
+  { q: 'How did PENG train a model to talk like a real person? What data and methods were used to make the LLM sound natural?', label: '训练模型说人话？' },
+  { q: 'How did a comedian-style AI personality on a smart speaker end up moving billions in stock inflows? What was the story behind that?', label: '脱口秀演员拉股价？' },
+  { q: 'What is the "toxic alignment" dataset PENG built? How did a dataset about poisoning model values become a top-ranked open-source resource?', label: '给模型下毒的知名数据集' },
+  // Work — content & media (EN)
+  { q: 'How did a voice actor become a 2.5M-follower shorts star with a 200M-view viral clip?', label: 'one clip, 200M views' },
+  { q: 'How did PENG transition from journalism to product management?', label: 'journalist turned PM' },
+  // Work — content & media (CN)
+  { q: 'Why was Ray Dalio treated like a rock star in China? What role did PENG play in making that happen?', label: '达利欧像摇滚明星' },
+  { q: 'How did PENG manage a 30+ person journalist team across US, EU, and China?', label: '全球新闻室' },
+  // Work — research & methodology (EN)
+  { q: 'How did PENG run 100+ in-depth user interviews in the US for creator economy research?', label: '100+ deep interviews, now what' },
+  { q: 'What did the link-in-bio market research uncover for US creator economy expansion?', label: 'creator economy deep dive' },
+  { q: 'How does PENG combine journalism storytelling with data-driven product decisions?', label: 'storytelling meets data' },
+  // Side hustles (CN)
+  { q: 'What is Honghub and how did the one-person company community get started?', label: '第一个OPC社区' },
+  { q: 'How did PENG set up the Acquired-style deep-dive podcast with Luanbooks?', label: '中国版Acquired' },
+  { q: 'What did PENG learn from researching how content goes viral on global social media? What is "Infectious Generosity" about?', label: '研究全球社媒病毒' },
+  // Personal & lifestyle (CN)
+  { q: 'What is PENG\'s MBTI type? Is he introverted or extroverted?', label: '他是i人还是e人' },
+  { q: 'What books or thinkers have influenced PENG the most?', label: '书单求翻' },
+  { q: '他是一个什么样的人？', label: '简历外真人' },
+  // Personal & lifestyle (EN)
+  { q: 'What does PENG do outside of work? Any hobbies?', label: 'hobbies? life outside work?' },
+  { q: 'What does PENG\'s ideal weekend look like?', label: 'weekend vibe?' },
+  { q: 'What kind of person is PENG outside the resume?', label: 'vibe check' },
+  // JD evaluation
+  { q: 'Paste a job description to get a fit memo with Pros & Cons.', label: 'paste a JD, get a fit memo' },
+  { q: 'Is PENG a good fit for an early-stage AI startup?', label: '适合早期创业吗' },
+];
+
+var _lastShown = [];
+function shufflePrompts() {
+  // Exclude items shown in the previous batch, then shuffle and pick 7
+  var pool = PROMPT_POOL.filter(function(item) {
+    return _lastShown.indexOf(item) === -1;
+  });
+  // If pool too small (shouldn't happen with 28 items), fall back to full pool
+  if (pool.length < 7) pool = PROMPT_POOL.slice();
+  for (var i = pool.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  var picked = pool.slice(0, 7);
+  _lastShown = picked;
+  return picked;
+}
+
+function renderPrompts() {
+  amaPrompts.innerHTML = '';
+  var items = shufflePrompts();
+  items.forEach(function(item) {
+    var btn = document.createElement('button');
+    btn.className = 'ama-prompt';
+    btn.setAttribute('data-q', item.q);
+    btn.textContent = item.label;
+    amaPrompts.appendChild(btn);
+  });
+  amaPrompts.scrollLeft = 0;
+}
+
+renderPrompts();
+
+amaPrompts.addEventListener('click', function(e) {
+  const btn = e.target.closest('.ama-prompt');
+  if (!btn) return;
+  amaInput.value = btn.getAttribute('data-q') || btn.textContent;
+  submitAma();
+});
+
+amaRefreshBtn.addEventListener('click', function() {
+  amaRefreshBtn.classList.remove('spin');
+  void amaRefreshBtn.offsetWidth;
+  amaRefreshBtn.classList.add('spin');
+  renderPrompts();
+  amaPrompts.style.display = 'flex';
+});
+
+function addShareButton(msgEl, question, answer) {
+  var wrap = document.createElement('div');
+  wrap.className = 'ama-share-wrap';
+
+  // Bell → open iMessage with question
+  var bellBtn = document.createElement('button');
+  bellBtn.className = 'ama-share';
+  bellBtn.textContent = '\uD83D\uDD14';
+  bellBtn.addEventListener('click', function() {
+    var body = encodeURIComponent(question);
+    window.location.href = 'sms:+16032198020&body=' + body;
+  });
+  wrap.appendChild(bellBtn);
+
+  // Notebook → share to Notes (or copy)
+  var noteBtn = document.createElement('button');
+  noteBtn.className = 'ama-share';
+  noteBtn.textContent = '\uD83D\uDCDD';
+  noteBtn.addEventListener('click', function() {
+    // Clean answer: strip null bytes, zero-width chars, and normalize whitespace
+    var clean = answer
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')  // control chars except \n \r \t
+      .replace(/[\u200B-\u200F\u2028-\u202F\uFEFF]/g, '')   // zero-width & invisible unicode
+      .replace(/\r\n/g, '\n').replace(/\r/g, '\n')           // normalize line endings
+      .replace(/\n{3,}/g, '\n\n')                            // collapse excessive blank lines
+      .trim();
+    var text = 'Q: ' + question.trim() + '\n\nA: ' + clean;
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function() {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(function() {
+        noteBtn.textContent = '\u2705';
+        setTimeout(function() { noteBtn.textContent = '\uD83D\uDCDD'; }, 1500);
+      });
+    }
+  });
+  wrap.appendChild(noteBtn);
+
+  msgEl.appendChild(wrap);
+}
+
+// === Chat submit ===
+function submitAma() {
+  var q = amaInput.value.trim();
+  if (!q && !pendingFile && amaInput.placeholder) q = amaInput.placeholder;
+  if ((!q && !pendingFile) || amaBusy) return;
+
+  // Capture and clear file attachment
+  var attachedFile = pendingFile;
+  clearFile();
+
+  // Hide prompt buttons on first question (keep the switch icon)
+  if (amaPrompts) { amaPrompts.style.display = 'none'; }
+
+  amaBusy = true;
+  amaInput.disabled = true;
+  amaInput.value = '';
+  amaInput.style.height = 'auto';
+
+  // Switch send → stop button
+  amaAbort = new AbortController();
+  amaSendBtn.innerHTML = STOP_SVG;
+  amaSendBtn.classList.add('is-stop');
+  amaSendBtn.setAttribute('aria-label', 'Stop');
+
+  const msg = document.createElement('div');
+  msg.className = 'ama-msg';
+  const qEl = document.createElement('div');
+  qEl.className = 'ama-msg-q';
+  if (attachedFile) {
+    var fileTag = document.createElement('span');
+    fileTag.className = 'ama-msg-file';
+    fileTag.textContent = attachedFile.name;
+    qEl.appendChild(fileTag);
+    if (q) { qEl.appendChild(document.createTextNode(' ')); qEl.appendChild(document.createTextNode(q)); }
+  } else {
+    qEl.textContent = q;
+  }
+  msg.appendChild(qEl);
+  const aEl = document.createElement('div');
+  aEl.className = 'ama-msg-a';
+  aEl.innerHTML = '<span class="ama-loading"><span class="ld"></span><span class="ld"></span><span class="ld"></span></span>';
+  msg.appendChild(aEl);
+  amaThread.appendChild(msg);
+  amaThread.scrollTop = amaThread.scrollHeight;
+
+  // Build user message — multi-modal if file attached
+  var userContent;
+  if (attachedFile) {
+    if (attachedFile.kind === 'image') {
+      userContent = [];
+      if (q) userContent.push({ type: 'text', text: q });
+      userContent.push({ type: 'image_url', image_url: { url: attachedFile.dataUrl } });
+    } else if (attachedFile.kind === 'pdf') {
+      userContent = [];
+      if (q) userContent.push({ type: 'text', text: q });
+      userContent.push({ type: 'file', file: { filename: attachedFile.name, file_data: attachedFile.dataUrl } });
+    } else if (attachedFile.kind === 'text') {
+      // Text files: inject file content as text
+      var filePrefix = '--- ' + attachedFile.name + ' ---\n' + attachedFile.textContent + '\n---\n\n';
+      userContent = filePrefix + (q || 'Please analyze this document.');
+    } else {
+      userContent = q;
+    }
+  } else {
+    userContent = q;
+  }
+
+  const historyMsgs = chatHistory.slice(-8);
+  const userMsg = { role: 'user', content: userContent };
+  let fullText = '';
+
+  function restoreSendBtn() {
+    amaSendBtn.innerHTML = SEND_SVG;
+    amaSendBtn.classList.remove('is-stop');
+    amaSendBtn.setAttribute('aria-label', 'Send');
+    amaAbort = null;
+  }
+
+  streamFromAPI(
+    [...historyMsgs, userMsg],
+    2000,
+    function onChunk(chunk) {
+      fullText += chunk;
+      aEl.innerHTML = renderMd(fullText);
+      amaThread.scrollTop = amaThread.scrollHeight;
+    },
+    function onDone() {
+      restoreSendBtn();
+      // Store text-only in history (avoid persisting large base64 data)
+      var historyQ = q || (attachedFile ? '[Attached: ' + attachedFile.name + ']' : '');
+      chatHistory.push({ role: 'user', content: historyQ });
+      chatHistory.push({ role: 'assistant', content: fullText });
+      if (!fullText) aEl.innerHTML = '<span class="ama-error">No response received.</span>';
+      else addShareButton(msg, q || historyQ, fullText);
+      amaBusy = false;
+      amaInput.disabled = false;
+      if (!isMobile()) amaInput.focus();
+    },
+    function onError(errMsg) {
+      restoreSendBtn();
+      aEl.innerHTML = '<span class="ama-error">' + errMsg + '</span>';
+      amaBusy = false;
+      amaInput.disabled = false;
+    },
+    { mode: 'home-chat' },
+    amaAbort.signal
+  );
+}
+
+amaSendBtn.addEventListener('click', function() {
+  if (amaBusy && amaAbort) {
+    // Stop generation
+    amaAbort.abort();
+  } else {
+    submitAma();
+  }
+});
+amaInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitAma(); }
+});
+
+// Auto-grow textarea as user types or pastes
+function autoGrow() {
+  amaInput.style.height = 'auto';
+  amaInput.style.height = Math.min(amaInput.scrollHeight, 120) + 'px';
+  amaInput.style.overflowY = amaInput.scrollHeight > 120 ? 'auto' : 'hidden';
+}
+amaInput.addEventListener('input', autoGrow);
+amaInput.addEventListener('paste', function() { setTimeout(autoGrow, 0); });
+
+// === File upload ===
+var MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+var MAX_BASE64_BYTES = 4.5 * 1024 * 1024; // Anthropic limit: 5MB base64, keep margin
+
+// Minimal DOCX text extractor — reads word/document.xml from the ZIP and strips XML tags
+function extractDocxText(arrayBuffer) {
+  var bytes = new Uint8Array(arrayBuffer);
+  // Find all local file headers in the ZIP
+  var text = '';
+  for (var i = 0; i < bytes.length - 4; i++) {
+    // Look for Central Directory File Header signature (PK\x01\x02) to find file names
+    // Actually use Local File Header (PK\x03\x04) to find entries
+    if (bytes[i] === 0x50 && bytes[i+1] === 0x4B && bytes[i+2] === 0x03 && bytes[i+3] === 0x04) {
+      var compressionMethod = bytes[i+8] | (bytes[i+9] << 8);
+      var compressedSize = bytes[i+18] | (bytes[i+19] << 8) | (bytes[i+20] << 16) | (bytes[i+21] << 24);
+      var fileNameLen = bytes[i+26] | (bytes[i+27] << 8);
+      var extraLen = bytes[i+28] | (bytes[i+29] << 8);
+      var fileName = '';
+      for (var j = 0; j < fileNameLen; j++) fileName += String.fromCharCode(bytes[i+30+j]);
+      var dataStart = i + 30 + fileNameLen + extraLen;
+      if (fileName === 'word/document.xml') {
+        var rawData = bytes.slice(dataStart, dataStart + compressedSize);
+        if (compressionMethod === 8) {
+          // Deflate — use DecompressionStream
+          try {
+            var ds = new DecompressionStream('deflate-raw');
+            var writer = ds.writable.getWriter();
+            writer.write(rawData); writer.close();
+            return new Response(ds.readable).text().then(function(xml) {
+              return xml.replace(/<w:br[^>]*\/?\s*>/gi, '\n')
+                        .replace(/<\/w:p>/gi, '\n')
+                        .replace(/<[^>]+>/g, '')
+                        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+                        .replace(/\n{3,}/g, '\n\n').trim();
+            });
+          } catch(e) { return Promise.resolve(''); }
+        } else if (compressionMethod === 0) {
+          // Stored (no compression)
+          var xml = new TextDecoder().decode(rawData);
+          return Promise.resolve(
+            xml.replace(/<w:br[^>]*\/?\s*>/gi, '\n')
+               .replace(/<\/w:p>/gi, '\n')
+               .replace(/<[^>]+>/g, '')
+               .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+               .replace(/\n{3,}/g, '\n\n').trim()
+          );
+        }
+      }
+    }
+  }
+  return Promise.resolve('');
+}
+var MAX_IMG_DIM = 2048; // Max width/height for image resize
+
+function clearFile() {
+  pendingFile = null;
+  amaFile.value = '';
+  amaFilePreview.style.display = 'none';
+  amaUploadBtn.classList.remove('has-file');
+}
+
+// Compress image via Canvas → JPEG, fitting within base64 budget
+function compressImage(file, callback) {
+  var img = new Image();
+  var url = URL.createObjectURL(file);
+  img.onload = function() {
+    URL.revokeObjectURL(url);
+    var w = img.width, h = img.height;
+    // Scale down if exceeds max dimension
+    if (w > MAX_IMG_DIM || h > MAX_IMG_DIM) {
+      var scale = Math.min(MAX_IMG_DIM / w, MAX_IMG_DIM / h);
+      w = Math.round(w * scale);
+      h = Math.round(h * scale);
+    }
+    var canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    var ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    // Try quality steps until under budget
+    var qualities = [0.85, 0.7, 0.5, 0.3];
+    for (var i = 0; i < qualities.length; i++) {
+      var dataUrl = canvas.toDataURL('image/jpeg', qualities[i]);
+      // base64 portion size (after "data:image/jpeg;base64,")
+      var b64len = dataUrl.length - dataUrl.indexOf(',') - 1;
+      if (b64len <= MAX_BASE64_BYTES || i === qualities.length - 1) {
+        callback(dataUrl, b64len);
+        return;
+      }
+    }
+  };
+  img.onerror = function() { URL.revokeObjectURL(url); alert('Could not load image.'); };
+  img.src = url;
+}
+
+amaUploadBtn.addEventListener('click', function() {
+  if (amaBusy) return;
+  amaFile.click();
+});
+
+amaFile.addEventListener('change', function() {
+  var file = amaFile.files[0];
+  if (!file) return;
+  if (file.size > MAX_FILE_SIZE) {
+    alert('File size must be under 20 MB.');
+    amaFile.value = '';
+    return;
+  }
+  var isImage = file.type.startsWith('image/');
+  var isPdf = file.type === 'application/pdf' || file.name.endsWith('.pdf');
+  var isDocx = /\.docx$/i.test(file.name);
+  var isText = /\.(txt|md|csv|json)$/i.test(file.name) || file.type.startsWith('text/');
+  if (isImage) {
+    // Compress images via Canvas → JPEG
+    amaFileName.textContent = 'Compressing...';
+    amaFilePreview.style.display = 'flex';
+    compressImage(file, function(dataUrl, b64len) {
+      pendingFile = { name: file.name, kind: 'image', type: 'image/jpeg', dataUrl: dataUrl };
+      var sizeKB = (b64len * 3 / 4 / 1024).toFixed(0);
+      amaFileName.textContent = file.name + ' (' + sizeKB + ' KB)';
+      amaUploadBtn.classList.add('has-file');
+    });
+  } else if (isPdf) {
+    // PDF → file type with base64
+    if (file.size > 20 * 1024 * 1024) {
+      alert('PDF must be under 20 MB.');
+      amaFile.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function() {
+      pendingFile = { name: file.name, kind: 'pdf', type: file.type, dataUrl: reader.result };
+      amaFileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+      amaFilePreview.style.display = 'flex';
+      amaUploadBtn.classList.add('has-file');
+    };
+    reader.readAsDataURL(file);
+  } else if (isDocx) {
+    // DOCX → extract text from ZIP, treat as text
+    amaFileName.textContent = 'Reading DOCX...';
+    amaFilePreview.style.display = 'flex';
+    var reader = new FileReader();
+    reader.onload = function() {
+      extractDocxText(reader.result).then(function(txt) {
+        if (!txt) { alert('Could not extract text from DOCX file.'); clearFile(); return; }
+        pendingFile = { name: file.name, kind: 'text', type: 'text/plain', textContent: txt };
+        amaFileName.textContent = file.name + ' (' + (txt.length / 1024).toFixed(0) + ' KB text)';
+        amaUploadBtn.classList.add('has-file');
+      });
+    };
+    reader.readAsArrayBuffer(file);
+  } else if (isText) {
+    // Text files → read as string, inject into message text
+    if (file.size > 1 * 1024 * 1024) {
+      alert('Text file must be under 1 MB.');
+      amaFile.value = '';
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function() {
+      pendingFile = { name: file.name, kind: 'text', type: file.type, textContent: reader.result };
+      amaFileName.textContent = file.name + ' (' + (file.size / 1024).toFixed(0) + ' KB)';
+      amaFilePreview.style.display = 'flex';
+      amaUploadBtn.classList.add('has-file');
+    };
+    reader.readAsText(file);
+  } else {
+    alert('Unsupported file type.');
+    amaFile.value = '';
+  }
+});
+
+amaFileRemove.addEventListener('click', clearFile);
+
+// Intermittent ticker hint flash — cycles through expandable items until user interacts
+(function() {
+  var items = Array.from(document.querySelectorAll('li[data-expand], .role[data-expand]'));
+  if (!items.length) return;
+  var running = true;
+  var idx = 0;
+
+  function flashNext() {
+    if (!running) return;
+    var el = items[idx % items.length];
+    idx++;
+    // Skip every other item for visual variety
+    if (idx % 3 === 0) { setTimeout(flashNext, 600); return; }
+    el.classList.add('ticker-hint');
+    el.addEventListener('animationend', function handler() {
+      el.classList.remove('ticker-hint');
+      el.removeEventListener('animationend', handler);
+      if (running) setTimeout(flashNext, 400 + Math.random() * 800);
+    });
+  }
+
+  setTimeout(flashNext, 1500);
+
+  function stop() {
+    running = false;
+    document.removeEventListener('click', stop);
+    document.removeEventListener('touchstart', stop);
+    document.removeEventListener('scroll', stop);
+    items.forEach(function(el) { el.classList.remove('ticker-hint'); });
+  }
+  document.addEventListener('click', stop);
+  document.addEventListener('touchstart', stop);
+  document.addEventListener('scroll', stop, { passive: true });
+})();
+
+// Selection "FOLLOW UP" floating button
+(function() {
+  var btn = document.createElement('button');
+  btn.className = 'ask-sel-btn';
+  btn.textContent = 'FOLLOW UP';
+  btn.style.display = 'none';
+  document.body.appendChild(btn);
+
+  function positionBtn() {
+    var sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.toString().trim()) {
+      btn.style.display = 'none';
+      return;
+    }
+    // Don't show inside AMA window
+    var anchor = sel.anchorNode;
+    if (anchor && (anchor.nodeType === 3 ? anchor.parentElement : anchor).closest('.ama-win')) {
+      btn.style.display = 'none';
+      return;
+    }
+    var range = sel.getRangeAt(0);
+    var rect = range.getBoundingClientRect();
+    btn.style.display = 'block';
+    var left = rect.left + rect.width / 2 - 36 + window.scrollX;
+    var top = rect.bottom + 6 + window.scrollY;
+    btn.style.left = Math.max(4, left) + 'px';
+    btn.style.top = top + 'px';
+  }
+
+  var debounce = null;
+  var scrolling = false;
+  var scrollTimer = null;
+  window.addEventListener('scroll', function() {
+    scrolling = true;
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(function() { scrolling = false; }, 200);
+  }, { passive: true });
+
+  document.addEventListener('selectionchange', function() {
+    if (scrolling) return;
+    clearTimeout(debounce);
+    debounce = setTimeout(positionBtn, 300);
+  });
+  document.addEventListener('mouseup', function() {
+    if (scrolling) return;
+    setTimeout(positionBtn, 10);
+  });
+
+  btn.addEventListener('mousedown', function(e) { e.preventDefault(); });
+  btn.addEventListener('click', function(e) {
+    e.stopPropagation();
+    var sel = window.getSelection();
+    var text = sel ? sel.toString().trim() : '';
+    if (!text) return;
+    if (!amaWin.classList.contains('open')) openAma();
+    amaInput.value = 'FOLLOW UP: ' + text;
+    if (!isMobile()) amaInput.focus();
+    btn.style.display = 'none';
+    sel.removeAllRanges();
+  });
+
+  document.addEventListener('mousedown', function(e) {
+    if (e.target !== btn) btn.style.display = 'none';
+  });
+  document.addEventListener('touchstart', function(e) {
+    if (e.target !== btn) {
+      setTimeout(function() { positionBtn(); }, 300);
+    }
+  }, { passive: true });
+})();
+</script>
+
+</body>
+</html>

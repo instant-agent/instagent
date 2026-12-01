@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>微信客服回调接入</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d1d1b;--mute:#6b6a65;--line:#e4e1d8;--accent:#2f6b5b;--accent-soft:#e3efe9;--warn:#a2561d;--warn-soft:#f8eadf;--code:#f1efe8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--card:#20201e;--ink:#ecebe6;--mute:#a19f97;--line:#36352f;--accent:#7fc0ab;--accent-soft:#21332d;--warn:#e0a26f;--warn-soft:#3a2a1d;--code:#2a2926}}
+:root[data-theme="dark"]{--bg:#171716;--card:#20201e;--ink:#ecebe6;--mute:#a19f97;--line:#36352f;--accent:#7fc0ab;--accent-soft:#21332d;--warn:#e0a26f;--warn-soft:#3a2a1d;--code:#2a2926}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:19px;margin:36px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:16px;margin:20px 0 6px}
+.mute{color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0}
+.key{background:var(--accent-soft);border-color:transparent}
+.warn{background:var(--warn-soft);border-color:transparent}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:13px;word-break:break-all}
+pre{background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;font-size:12.5px;line-height:1.55;white-space:pre-wrap}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+.tw{overflow-x:auto}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:600}
+svg text{fill:var(--ink);font-size:12px}
+svg .ln{stroke:var(--mute);fill:none}
+svg .bx{fill:var(--card);stroke:var(--line)}
+svg .hl{fill:var(--accent-soft);stroke:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+<h1>微信客服回调：用 digiturbo.cn 的备案子域，经 Cloudflare for SaaS 接到中继</h1>
+<p class="mute">2026-10-29 · 命名和中继对齐：子域 relay、路径 /wxkf（和 /feishu 同级）、指向 relay-cn.and.bot · 对应后台"开始使用企业内部接入"那一屏（回调 URL / Token / EncodingAESKey）</p>
+
+<div class="box key">
+<b>一句话：</b>digiturbo.cn 的网站管理员只加<b>一条 CNAME</b>：<code>relay.digiturbo.cn → relay-cn.and.bot</code>。
+我们在 Cloudflare 的 and.bot 区里用 <b>Cloudflare for SaaS</b> 把 <code>relay.digiturbo.cn</code> 登记成自定义主机名，证书由 Cloudflare 自动签，流量直接进现在的中继 Worker。
+digiturbo.cn 那边不用服务器、不用 Nginx、不用管证书；回调 URL 填 <code>https://relay.digiturbo.cn/wxkf</code>。
+</div>
+
+<svg viewBox="0 0 820 150" width="100%" role="img" aria-label="微信客服经 relay.digiturbo.cn 到中继的链路">
+<rect class="bx" x="10" y="40" width="160" height="64" rx="8"/><text x="90" y="68" text-anchor="middle">微信客服后台</text><text x="90" y="86" text-anchor="middle">回调 / 校验</text>
+<rect class="hl" x="220" y="40" width="190" height="64" rx="8"/><text x="315" y="68" text-anchor="middle">relay.digiturbo.cn</text><text x="315" y="86" text-anchor="middle">CNAME → relay-cn.and.bot</text>
+<rect class="bx" x="460" y="40" width="160" height="64" rx="8"/><text x="540" y="68" text-anchor="middle">Cloudflare for SaaS</text><text x="540" y="86" text-anchor="middle">自定义主机名 + 证书</text>
+<rect class="bx" x="670" y="40" width="140" height="64" rx="8"/><text x="740" y="68" text-anchor="middle">relink-relay</text><text x="740" y="86" text-anchor="middle">/wxkf</text>
+<path class="ln" d="M170 72 H220" marker-end="url(#a)"/><path class="ln" d="M410 72 H460" marker-end="url(#a)"/><path class="ln" d="M620 72 H670" marker-end="url(#a)"/>
+<text x="315" y="130" text-anchor="middle" class="mute">digiturbo.cn 管理员只动这一格</text>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" style="fill:var(--mute)"/></marker></defs>
+</svg>
+
+<h2>1. 发给 digiturbo.cn 网站管理员的（可直接转发）</h2>
+<div class="box">
+<pre><code>你好，麻烦在 digiturbo.cn 的 DNS 里加一条记录，用于微信客服的消息回调：
+
+  类型：CNAME
+  主机记录：relay
+  记录值：relay-cn.and.bot
+  TTL：默认（600 秒即可）
+
+说明：
+1. 只加这一条子域，不影响 digiturbo.cn 主站和其他记录。
+2. 证书由我们这边自动申请（Let's Encrypt / Google Trust Services），不需要你上传证书。
+3. 如果 digiturbo.cn 设置过 CAA 记录，请再加两条允许：
+     CAA  0 issue "letsencrypt.org"
+     CAA  0 issue "pki.goog"
+   （没有 CAA 记录就不用管。）
+4. 如果过一会儿我们这边提示要做 TXT 验证，会再发你两条 TXT（名字分别以
+   _cf-custom-hostname.relay 和 _acme-challenge.relay 开头），照样添加即可。
+
+加好后告诉我一声，谢谢！</code></pre>
+</div>
+
+<h2>2. 我们这边（Cloudflare，and.bot 区）</h2>
+<ol>
+<li><b>开 SaaS：</b>Cloudflare 后台 → and.bot → SSL/TLS → Custom Hostnames → 启用（前 100 个自定义主机名免费）。</li>
+<li><b>回落源站：</b>在 and.bot 加一条 DNS <code>relay-cn</code>，类型 AAAA、值 <code>100::</code>、<b>开橙色云（代理）</b>；在 Custom Hostnames 页把 Fallback Origin 设成 <code>relay-cn.and.bot</code>。</li>
+<li><b>登记主机名：</b>Add Custom Hostname → <code>relay.digiturbo.cn</code>，证书验证方式选 HTTP（CNAME 一生效就自动通过；不行再换 TXT，把给出的两条 TXT 发给 digiturbo.cn 管理员）。</li>
+<li><b>把它交给中继：</b>Workers → relink-relay → 加路由 <code>relay.digiturbo.cn/*</code>（区选 and.bot）。不要用 <code>*/*</code>，以免吃掉 and.bot 其他流量。</li>
+<li><b>等状态变绿：</b>主机名状态 Active、证书 Active 后，<code>curl https://relay.digiturbo.cn/wxkf</code> 应该回中继的响应。</li>
+</ol>
+<p class="mute">如果你给我一把带 "SSL and Certificates: Edit" 和 "Workers Routes: Edit" 权限的 Cloudflare API token，第 1–4 步我可以用接口做完。</p>
+
+<h2>3. 后台这一屏怎么填</h2>
+<div class="tw"><table>
+<tr><th>字段</th><th>填什么</th><th>说明</th></tr>
+<tr><td>回调URL</td><td><code>https://relay.digiturbo.cn/wxkf</code></td><td>点"完成"时后台会立刻发一次 GET 校验，所以<b>主机名变绿、中继部署好之后再点</b>。</td></tr>
+<tr><td>Token</td><td>点"随机获取"</td><td>存成中继 secret <code>WXKF_TOKEN</code>。</td></tr>
+<tr><td>EncodingAESKey</td><td>点"随机获取"</td><td>存成 <code>WXKF_AESKEY</code>。</td></tr>
+</table></div>
+<p>再加两项（微信客服后台"开发配置"里）：企业 ID → <code>WXKF_CORPID</code>，客服 Secret → <code>WXKF_SECRET</code>。</p>
+<pre><code>cd /Users/YI/Desktop/claude/public/relink-onepager/.eval/relay
+npx wrangler secret put WXKF_TOKEN
+npx wrangler secret put WXKF_AESKEY
+npx wrangler secret put WXKF_CORPID
+npx wrangler secret put WXKF_SECRET</code></pre>
+
+<h2>4. 中继要写的（我来做）</h2>
+<ol>
+<li><b>校验 URL（GET）：</b>Token、timestamp、nonce、echostr 排序拼接做 SHA1 对 <code>msg_signature</code>；AES-256-CBC 解 echostr（key = Base64(AESKey+"=")，IV 取前 16 字节，去 PKCS#7 填充，前 4 字节是长度，尾部等于企业 ID），返回明文。</li>
+<li><b>收消息（POST）：</b>同样验签解密，拿到 <code>Token</code>、<code>OpenKfId</code>，<b>立刻回 <code>success</code></b>，后续放 <code>waitUntil</code>（5 秒没回会重试）。</li>
+<li><b>拉消息：</b><code>kf/sync_msg</code> 带 cursor（KV <code>wxkf:cursor:&lt;open_kfid&gt;</code>）拉到没有为止；按 <code>msgid</code> 去重；只处理客户发来的。</li>
+<li><b>进对话：</b>联系人记为 <code>web-wxkf-&lt;external_userid&gt;</code>，复用飞书那套排队、主人识别、连接、讲者卡片。</li>
+<li><b>发回去：</b><code>kf/send_msg</code>；"回 1–4"改成<b>菜单消息（msgmenu）</b>，点一下就是回复。</li>
+<li><b>扫码即入会：</b><code>enter_session</code> 事件带二维码的 <code>scene</code> 和 <code>welcome_code</code>。每个活动发一个带 scene 的客服链接（如 <code>scene=aiesh</code>），扫码直接进活动、发欢迎语，不用再输活动码。</li>
+<li><b>access_token：</b>corpid + secret 取，KV 缓存约 7000 秒，过期或报错时重取。</li>
+</ol>
+
+<h2>5. 必须注意的规则</h2>
+<div class="box warn">
+<ul>
+<li><b>48 小时、5 条：</b>用户发消息后 48 小时内，企业最多给 TA 发 5 条；用户再说话重新计。中继一轮会分好几段，微信客服里要<b>合并成 1–2 条</b>，留额度给连接通知。</li>
+<li><b>窗口外的推送要挂起：</b>认识请求、转达的话发不出去时放进 <code>conn:inbox</code>，等 TA 下次说话一起给（和 WhatsApp 一样）。</li>
+<li><b>没有流式：</b>不能改已发消息；可以先发"在查，稍等"（占 1 条），再发完整答案。</li>
+</ul>
+</div>
+
+<h2>6. 先确认的三件事</h2>
+<ol>
+<li><b>digiturbo.cn 的备案主体</b>和开通微信客服的企业是否同一家（或后台认可的关联主体）。不一致的话回调多半填不进去。</li>
+<li><b>可信 IP：</b>微信客服后台如果要求"企业可信 IP"，SaaS 这条路只解决了<b>回调入口</b>，中继调接口的出口仍是 Cloudflare 的不固定 IP。那时需要一台国内小机器（或 digiturbo.cn 现有服务器）做出站转发 <code>qyapi.weixin.qq.com</code>，并把它的 IP 填进去——中继留一个 <code>WXKF_API_BASE</code> 开关，没配就直连。</li>
+<li><b>备案子域指向境外：</b><code>relay.digiturbo.cn</code> 解析到 Cloudflare 属于境外节点；一般不影响备案，但个别接入商会巡检"未在本接入商"。只用于回调、没有网页内容，风险小；需要的话问一句 digiturbo.cn 的接入商。</li>
+</ol>
+
+<h2>7. 顺序</h2>
+<div class="tw"><table>
+<tr><th>#</th><th>谁</th><th>做什么</th></tr>
+<tr><td>1</td><td>你</td><td>确认第 6 节；把第 1 节那段发给 digiturbo.cn 管理员</td></tr>
+<tr><td>2</td><td>你 / 我</td><td>第 2 节 Cloudflare 四步（给我 token 就我来）</td></tr>
+<tr><td>3</td><td>我</td><td>写中继的微信客服渠道，本地用假加密包测通；你部署 + <code>secret put</code></td></tr>
+<tr><td>4</td><td>你</td><td>主机名变绿后，在后台这一屏填 URL / Token / AESKey，点"完成"</td></tr>
+<tr><td>5</td><td>一起</td><td>测试号扫码：欢迎语、问答、找人、想认识、菜单回复、超 5 条的表现</td></tr>
+</table></div>
+</main>
+</body>
+</html>

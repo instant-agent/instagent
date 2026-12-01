@@ -1,0 +1,356 @@
+Paper by Han Luo (first author) and Guy Laban, "SPASM: Stable Persona-driven Agent Simulation for Multi-turn Dialogue Generation", Findings of ACL 2026. PDF hosted on her homepage https://lhannnn.github.io/. Excerpt from the start of the paper and its conclusion.
+
+SPASM: Stable Persona-driven Agent Simulation for Multi-turn Dialogue
+Generation
+Han Luo ♠■♦* Guy Laban ♦†
+♠ University of Leeds ■ Southwest Jiaotong University ♦ Ben-Gurion University of the Negev
+[email removed], [email removed]
+Abstract
+Large language models are increasingly de-
+ployed in multi-turn settings such as tutoring,
+support, and counseling, where reliability de-
+pends on preserving consistent roles, personas,
+and goals across long horizons. This require-
+ment becomes critical when LLMs are used
+to generate synthetic dialogues for training
+and evaluation, since LLM–LLM conversations
+can accumulate identity-related failures such
+as persona drift, role confusion, and "echoing",
+where one agent gradually mirrors its partner.
+We introduce SPASM (Stable Persona-driven
+Agent Simulation for Multi-turn dialogue gen-
+eration), a modular, stability-first framework
+that decomposes simulation into (i) persona
+creation via schema sampling, plausibility vali-
+dation, and natural-language persona crafting,
+(ii) Client–Responder dialogue generation, and
+(iii) termination detection for coherent stop-
+ping. To improve long-horizon stability with-
+out changing model weights, we propose Ego-
+centric Context Projection (ECP): dialogue his-
+tory is stored in a perspective-agnostic repre-
+sentation and deterministically projected into
+each agent’s egocentric view before generation.
+Across three LLM backbones (GPT-4o-mini,
+DeepSeek-V3.2, Qwen-Plus) and nine Client–
+Responder pairings, we construct a dataset of
+4,500 personas and 45,000 conversations (500
+personas × 10 conversations per pairing). Abla-
+tions show ECP substantially reduces persona
+drift and, under human validation, eliminates
+echoing; embedding analyses recover persona
+structure and reveal strong responder-driven in-
+teraction geometry. Our code is available at
+https://github.com/lhannnn/SPASM.
+*Han Luo worked on this study as a visiting student at
+the LabaLab (Language, Affect, and Behaviour in AI Lab) in
+the Department of Industrial Engineering and Management at
+Ben-Gurion University of the Negev.
+†Corresponding author:[email removed]
+Accepted to Findings of ACL 2026.
+1 Introduction
+Large language models (LLMs) are widely de-
+ployed in multi-turn interactions, in settings such
+as tutoring (Chen et al., 2024), customer support
+(Hong et al., 2025), health (He et al., 2025), emo-
+tional support (Yuan et al., 2025; Laban et al.,
+2026), and counseling (Han et al., 2025). Stud-
+ies demonstrate how people open up and maintain
+meaningful verbal interactions with those agents
+(Laban and Cross, 2024). However, multi-turn in-
+teractions are often prone to a variety of potential
+errors, ranging from factual inconsistency and goal
+drift to breakdowns in instruction adherence and in-
+teraction coherence as context accumulates. These
+settings therefore require models to sustain reliable
+behavior over long horizons, not only producing
+locally helpful responses but also maintaining con-
+sistency across turns.
+This motivates a growing need for high-quality,
+diverse, and controllable multi-turn dialogue data.
+Such data supports model improvement (e.g., via
+training and alignment toward reliable responses
+(Han et al., 2025; Ouyang et al., 2022; Bai et al.,
+2022a,b)), and it is also central for auditing model
+behavior, enabling more reliable evaluation of bias,
+conversational skills, and safety risks in realistic
+interaction contexts (Liang et al., 2022; Gehman
+et al., 2020; Lin et al., 2022; Srivastava et al., 2023;
+Luo and Laban, 2025). Beyond training and evalu-
+ation, real-world multi-turn dialogue provides an
+empirical basis for understanding how people ex-
+press themselves and interact in specific contexts
+(Laban and Cross, 2024; Laban, 2024). In practice,
+however, collecting such human dialogues at scale
+is often costly and constrained (Henderson et al.,
+2018; Bender et al., 2021; Carlini et al., 2021), par-
+ticularly when privacy must be preserved, diverse
+populations need to be covered, and fine-grained
+control over roles and contexts is required.
+Against this backdrop, LLM-based dialogue syn-
+arXiv:2604.09212v1 [cs.CL] 10 Apr 2026
+
+thesis has emerged as an appealing approach to
+data construction, supported by strong generative
+and instruction-following capabilities. Prior work
+has explored LLM-based pipelines for synthesizing
+multi-turn dialogues, including self-chat (Xu et al.,
+2023) and role-play (Li et al., 2023) between LLM
+agents, as well as simulation with memory (Park
+et al., 2023). Compared to single-agent one-shot
+generation, LLM–LLM interaction provides a more
+expressive per-role control interface for dialogue
+synthesis, allowing explicit control over roles, per-
+sonas, and interaction constraints under a shared
+simulation framework1. However, existing LLM–
+LLM frameworks face a key bottleneck: over long
+conversations, agents may gradually deviate from
+their assigned identities and goals, exhibiting in-
+struction drift (Li et al., 2024), personality shift
+(Chen et al., 2025), and echoing (Shekkizhar et al.,
+2025), where one agent mirrors the other’s lan-
+guage and stance. This phenomenon arises broadly
+across models and domains and becomes more
+likely as conversations lengthen, leading to iden-
+tity collapse despite superficially fluent exchanges
+(Shekkizhar et al., 2025). These failures under-
+mine controllability: once an agent’s role or per-
+sona drifts, the generated dialogue no longer corre-
+sponds to the intended specification, contaminating
+synthetic corpora and weakening downstream train-
+ing, evaluation, and analysis.
+In this paper, we aim to address this problem by
+proposingSPASM(StablePersona-drivenAgent
+Simulation forMulti-turn dialogue generation), a
+stability-first persona-driven simulation framework
+for controllable data generation. SPASM modu-
+larizes persona-driven simulation into (i) persona
+generation via schema sampling, plausibility vali-
+dation, and natural-language persona crafting, (ii)
+LLM–LLM dialogue simulation between a persona-
+enacting Client and a Responder model, and (iii)
+termination detection for coherent stopping. To
+ensure long-horizon stability, we introduceEgo-
+centric Context Projection(ECP): we store the
+shared dialogue history in a perspective-agnostic
+form and project it into each agent’s egocentric
+view (e.g., SELF vs. PARTNER) before condition-
+ing generation. Our central perspective is to pro-
+vide a lightweight solution for moving from being
+able to generate dialogues to being able to generate
+these stably, keeping dialogues role-consistent and
+1In Appendix A, we formalize a containment result show-
+ing that any single-agent one-shot pipeline can be emulated
+by a per-role pipeline under matched configurations.
+behaviorally coherent over time. To the best of
+our knowledge, SPASM is the first framework to
+treat LLM–LLM multi-turn dialogue simulation as
+data-generation infrastructure while explicitly tar-
+geting long-horizon identity-related failures (e.g.,
+role confusion and echoing) under fine-grained pop-
+ulation and interaction control.
+Our main contributions are threefold:
+• We proposeSPASM, a modular simulation
+framework that integrates persona validation,
+natural language crafting, and termination de-
+tection to enable high-quality, controllable
+multi-turn dialogue generation.
+• We introduceEgocentric Context Projec-
+tion(ECP), a novel history construction
+mechanism that projects perspective-agnostic
+dialogue history into agent-specific views.
+Across models and domains, ECP reduces
+role confusion (specifically “echoing”) to near-
+zero and significantly mitigates long-horizon
+persona drift compared to standard history
+concatenation. Crucially, we show that a min-
+imal change in how dialogue history is rep-
+resented and projected yields substantial im-
+provements in generation stability.
+• We construct and analyze a large-scale di-
+alogue dataset generated across nine client-
+responder backbone combinations (using
+GPT-4o-mini, DeepSeek-V3.2, and Qwen-
+Plus). We provide a comprehensive geometric
+and behavioral analysis, quantifying how dif-
+ferent model pairings influence persona stabil-
+ity and interaction dynamics.
+2 SPASM
+Figure 1 provides an overview of the SPASM
+framework. The Persona Crafter and Persona Val-
+idator jointly generate and verify the plausibility
+of persona specifications; the Client then enacts
+the validated persona in its interaction with the
+Responder Model; and the Termination Detector
+monitors the dialogue to determine whether the
+interaction has reached a coherent and natural stop-
+ping point. Generally, our framework is composed
+of five components which are elaborated as fol-
+lows. Pseudocode for the full simulation pipeline
+is provided in Appendix B.
+Persona Schema.Our persona schema covers
+four categories of attributes: demographics (age,
+
+Persona Generation
+Dialogue Simulation
+Termination
+Detection
+Emotional
+State
+Demographics Interaction Context
+Interaction
+Pattern
+You are a 30-year-old accountant
+living in Singapore, feeling
+generally happy with a mild sense
+of contentment. Currently, you
+are focused on seeking technical
+support for some software issues
+you've been encountering at work.
+Your goal is to… Termination
+Detector
+Persona 1 Persona 2 … Persona n
+Client
+Responder
+Model
+Client
+Hi there! I’m here to listen to you.
+You can share your thoughts, feelings, or anything you’d like to talk
+about. I’ll try to respond with care and understanding.
+Hi. I’ve been feeling overwhelmed lately. Midterms and life just feel like too
+much. I wake up heavy, like there’s a weight I can’t lift. Even art and writing
+don’t help anymore. I feel lost.
+I hear that things feel overwhelming and even the usual sources of comfort
+aren’t helping. That’s a tough place to be in.
+When everything starts to feel like too much, what usually helps you catch
+your breath, even just a little?
+Yeah… I think what feels heaviest is the sense that I’m falling behind — not
+just in school, but in life. Everyone else seems to have it together, and I’m
+just… stuck. I keep trying to push through, but it’s exhausting.
+Turn 1
+Turn 2
+Turn 3
+Detection
+ContinueTurn 1
+Turn 2
+Turn 3
+Turn N
+Terminate
+Continue
+Continue
+Detection
+Detection
+Detection
+Continue
+or
+Terminate?
+Persona Schema
+Turn 4
+Conversation
+Persona Validator
+Age: 58
+Occupation: Driver
+Location: New York
+Domain: Tax Issues
+Emotion: Calm…
+Persona Crafter
+Responder
+Model
+Egocentric Context Projection
+Perspective-Agnostic History
+Projection Ψ𝑖
+u1
+u2
+u3
+u4
+u5
+u6
+ΨR
+ΨC
+Responder View
+Self Partner Self Partner
+u1 u2 u3 u4
+Ct(R)
+Client View
+Partner Self Partner Self
+u1 u2 u3 u4
+Ct(C)
+Figure 1:SPASM pipeline for stable persona-driven dialogue generation, consisting of (i) modular persona generation (schema
+sampling, validation, and crafting), (ii) dialogue simulation with egocentric context projection over a perspective-agnostic history,
+and (iii) a termination detector for natural and coherent stopping.
+occupation, location), interaction context, emo-
+tional state (emotion and intensity), and interaction
+behavior pattern (expressiveness, self-disclosure,
+politeness style, assertiveness). Before refinement,
+an initial persona profile is created by sampling one
+value from each predefined field.
+Persona Validator.Due to the diversity of the
+persona fields, directly using a randomly sampled
+combination as a persona profile may lead to im-
+plausible or logically inconsistent cases (e.g.,age:
+18,occupation: student,interaction context: re-
+tirement pension planning). To address this issue,
+we introduce aPersona V alidatorthat checks the
+coherence and plausibility of each initial persona
+profile. Specifically, given an instruction I, the
+Persona Validator evaluates whether the sampled
+profile is reasonable; if so, it is passed to the Per-
+sona Crafter for refinement. Otherwise, the system
+resamples a new combination of fields until a valid
+profile is obtained.
+Persona Crafter.The Persona Crafter receives
+the validated field set from the Persona Validator
+and, following instruction T , converts it into a co-
+herent natural-language persona description, such
+as"You are an 18-year-old student. Recently, . . . ".
+Importantly, instruction T allows the Crafter to
+enrich the persona beyond the attributes explic-
+itly present in the initial profile. For example, the
+Crafter may infer or elaborate on the persona’s con-
+sultation purpose or background details if prompted
+to do so. Such extensions can be easily achieved
+simply by modifying the design of instructionT.
+Client and Responder Model.The Client en-
+acts the persona produced by the Persona Crafter
+and engages in dialogue with the Responder Model.
+The Responder Model responds to the Client ac-
+cording to a role-specific prompt defined by the
+user, allowing it to function as a listener, expert,
+advisor, or other role as required.
+Termination Detector.After the T -th dialogue
+turn, the Termination Detector activates a natural
+termination checking procedure. Using the most
+recent m turns of conversation history and a set of
+predefined termination rules, it determines whether
+the interaction has reached a coherent stopping
+point. If signals of closure are detected (e.g., the
+Client expresses gratitude or says goodbye), the
+
+[...]
+
+5 Conclusion
+We introduced SPASM, a stable multi-agent sim-
+ulation framework designed to generate persona-
+driven multi-turn dialogues with long-horizon be-
+havioral stability. SPASM combines persona sam-
+pling, validation, and crafting with a stability-
+oriented history construction mechanism, ECP, and
+a natural termination detector to form a practical
+data-generation pipeline. Across three LLM back-
+bones and nine client–responder configurations,
+our analyses confirm that synthesized conversations
+exhibit clear persona structure in embedding space
+and reveal systematic effects of backbone pairing,
+with the responder model dominating emergent in-
+teraction geometry. Our ablations demonstrate that
+ECP reduces persona drift across multiple probe
+dimensions and, under full human validation, elim-
+inates the echoing failure mode that is prevalent un-
+der standard history concatenation. We release the
+resulting large-scale dataset and framework to sup-
+
+Client / Responder 4o-mini DeepSeek Qwen
+4o-mini(76.0 % / 82.0 %) / (7.2% /0%) (64.0 % / 63.0%) / (24.0% /0%) (52.0% / 57.0%) / (6.0% /0%)
+DeepSeek(4.0% / 12.0%) / (7.0% /0%) (32.0 % / 41.0 %) / (22.0% /0%) (20.0% / 24.0%) / (9.2% /0%)
+Qwen(8.0 % / 9.0%) / (3.0% /0%) (22.0% / 33.0%) / (12.5% /0%) (16.0 % / 19.0%) / (7.2% /0%)
+Table 4:Conversation-level echoing rate (%) across Client–Responder backbone combinations. Each cell reportsCONCAT/

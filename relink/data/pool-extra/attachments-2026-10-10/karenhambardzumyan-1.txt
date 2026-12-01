@@ -1,0 +1,256 @@
+Curriculum vitae of Karen Hambardzumyan (PhD student at UCL and researcher at FAIR, Meta). Linked from https://mahnerak.com. Contact details (phone, email, address) removed.
+
+KARENHAMBARDZUMYAN
+([phone removed]| [email removed] |Website|GitHub|GoogleScholar |SemanticScholar
+EDUCATION
+University College London 2023 – Present
+PhD in Computer Science, advised by Prof. Pontus Stenetorp and Prof. Jakob Foerster London, UK
+Yerevan State University class of 2019
+MSc, Thesis on Weak Supervision for Relation Extraction GPA: 19.9 / 20
+Yerevan State University class of 2017
+Bachelor of Science in Computer Science and Applied Mathematics GPA: 19.4 / 20
+Physical and Mathematical Specialized School, Yerevan class of 2013
+RESEARCH EXPERIENCE
+FAIR, Meta Superintelligence Labs October 2023 – Present
+PhD Student Researcher (UCL–FAIR Research Partnership) London, UK
+• AIRA3 (Autonomous Research Agents): Co-ledtheresearchandsystemsarchitectureofAIRA 3,an
+autonomousAIresearchsystemthatfinished8thof 4,000teamsinNVIDIA’sliveKagglecompetition
+(fine-tuninga30Breasoningmodel)—thefirstgoldmedalwonbyanautonomousAIsystemonan
+external,uncontaminatedtestsetwithouthumanintervention. [ Announcement]
+• AIRA2 & AIRA 1 (NeurIPS 2026, NeurIPS 2025 Spotlight): Co-ledtheresearchandmassive
+multi-GPUscalingofautonomousdiscoveryagentsonMLE-bench;uncoveredempiricalscalinglawsfor
+researchagents,systematicallyeliminatedcriticalexplorationbottlenecks,andopen-sourced aira-dojo.
+[AIRA-DojoOSSCodebase |AIRA1 Paper|AIRA2 Paper]
+• AgentBox Infrastructure: Receivedthe FAIR Engineering Award forarchitecting AgentBox,the
+,directlyenabling
+multi-GPUdistributedscalingoftheAIRAseries.
+• Production Impact: ;
+achieved1.25–17 ×speedupsonrecommendationandLLMmodels,cutkerneldevelopmenttimelines
+fromweekstohours,andreducedproductionGPU-kernellatencyby27%(internalbenchmark).
+• Agent Ideation Diversity & Preferences: Investigatedmechanismsgoverninggenerationdiversity
+andmodecollapseacrossagentpopulations;formulatedresearchpreferencemodelsforautonomous
+scientificdiscoveryagents. [ IdeationDiversity |PreferenceModels]
+• LLM Safeguarding & Interpretability: Developedadversarialrefusal-featuretrainingtorobustly
+safeguardLLMsagainstjailbreaks(ICLR2025);builtinteractiveinterpretabilityplatformsfor
+large-scaletransformeranalysis. [ Paper|Codebase]
+YerevaNN Research Lab January 2016 – October 2023
+Machine Learning Researcher Yerevan, Armenia
+• WARP: Parameter-Efficient Prompt Tuning (ACL 2021 Oral): DevelopedWord-levelAdversarial
+ReProgramming(WARP),aseminalprompt-tuningmethodenablingfew-shotclassificationon
+SuperGLUEthatoutperformedGPT-3withorders-of-magnitudefewertrainableparameters. Supervised
+by Prof. Jonathan May (USC ISI) .[ Codebase|OralPresentation |Slides|Paper]
+• Multimodal Scaling Laws (ICML 2023): Contributedtolarge-scaleempiricalresearchacross7
+modalitiesand250+trainingrunsincollaborationwithFAIR,investigatingscalinglaws,inter-modal
+competition,andoptimizationrecipesingenerativemixed-modalmodels. [ Codebase|Paper]
+• Biomedical Translation & Alignment (WMT20 Winner): WontheWMT20BiomedicalTranslation
+Task(English–Russian)
+multilinguallanguagemodels. [ Codebase|Poster|Paper]
+Information Sciences Institute, University of Southern California April – May 2018
+Machine Learning Research Intern Los Angeles, CA
+• Developeddistant-supervisionrelationextractionpipelinestoextractprotein-proteininteractionsfrom
+biomedicalliterature.
+• Createdthe BioRelExbenchmarkforbiologicalrelationextraction,designingtheannotationschema,
+baselines,andevaluationprotocols(BioNLP2019@ACL). Supervised by Prof. Aram Galstyan . [Paper]
+
+ENGINEERING EXPERIENCE
+AimStack May 2021 – October 2023
+Software Architect / Engineering Lead San Francisco, CA / Remote
+• Architected Aim(5,000+GitHubstars),anopen-sourceexperimenttrackerenablingresearchersto
+record,search,andcomparehigh-dimensionaltrainingrunsinrealtime.
+• Solved deterministic range reservoir sampling oversortedkey-valuestorage,enablinginstant,
+flicker-freezoomingandsamplingacrossmassivetime-seriesstreamswithoutscanningentireranges.
+• Builtahigh-throughputstorageenginecapableofingestinghigh-frequencyexperimenttelemetryacross
+distributedclusterswithnear-zerologgingoverheadontraining.
+Yerevan State University September 2014 – June 2017
+Systems Software Developer (Laboratory Assistant) Yerevan, Armenia
+• Builttheautomated,
+programmingolympiads(serving1,000+contestants).
+• Engineeredcustom(pre-containerera)securesandboxingprimitives[ RandB0X]forsafe,isolated
+executionandresourcelimitingofuntrustedcode.
+TEACHING EXPERIENCE
+University College London 2024 – 2026
+Graduate Teaching Assistant – COMP0087: Statistical Natural Language Processing London, UK
+• TAforCOMP0087(taughtbyProf. PontusStenetorp);deliveredlecturesandtutorials,advisingand
+supervisingover40MScstudentsthroughterm-longNLPresearchprojectsfromproposaltofinal
+completion.
+Yerevan State University September 2020 – June 2023
+Adjunct Lecturer of Natural Language Processing Yerevan, Armenia
+• TaughtgraduateNLPcurriculumcoveringstatistical,neural,andpretrainingmethods;supervised
+master’sthesesinappliedNLP.
+Russian-Armenian University September 2018 – March 2020
+Adjunct Lecturer of Deep Learning Yerevan, Armenia
+• Taughtgraduate-levelDeepLearningcourse;ledhands-onimplementationlabsandseminarsessions.
+Armenian National Olympiads in Informatics January 2013 – July 2019
+Team Coach Yerevan, Armenia
+• (IOI2015and
+2016), .
+HONOURS & AWARDS
+• First Gold Medal in Live Kaggle Competition achieved by an Autonomous System,
+NVIDIA–NemotronModelReasoningChallenge(8th/ ∼4,000teams,AIRA 3) · 2026
+• FAIR Engineering Award, AgentBox-infrastructureforscalingautonomousresearchagents · 2025
+• Spotlight Presentation, NeurIPS2025(AIRA 1: Search,Exploration,andGeneralization) · 2025
+• Winner,WMT20BiomedicalTranslationtask,English-Russianpair · 2020
+• Scholarship for Masters studies, AnaniaShirakatsiScholarship · Yerevan, Armenia, 2018
+• Finalist,GoogleHashcode2018 · Dublin, Ireland, 2018
+• Finalist,GoogleHashcode2017 · Paris, France, 2017
+• Grand Prix, SmarterTransportationDataHackathon · Yerevan, Armenia, 2017
+• I Place, #CTFEVN“CaptureTheFlag”SecurityContest · Yerevan, Armenia, 2017
+• I Place, KasperskyStudentChallenge–“CaptureTheFlag”SecurityContest · 2016
+• Finalist,ACMICPCNEERCRegional · 2014, 2015, 2016
+• Best Undergraduate Student, AnnualEducationalAwardofPresident · 2014
+• Finalist,InternationalOlympiadinInformatics(IOI) · Brisbane, Australia, 2013
+• Bronze Medalist, InternationalZhautykovOlympiadinInformatics · Almaty, Kazakhstan, 2013
+• Best High School Student, AnnualEducationalAwardofPresident · 2013
+
+SKILLS
+Computer Science
+• Research & AI Areas: AutonomousResearchAgents,Open-EndedLearning,ScalingLaws,Prompt
+Tuning,LLMSafeguarding,MechanisticInterpretability
+• Languages & Tools: Python,C/C++,Triton,CUDA,PyTorch,HuggingFace,Cython,SQL
+• Systems & Infrastructure: Multi-Node/Multi-GPUClusterScaling,Slurm,GPUKernelOptimization,
+DistributedSystems,High-ThroughputStorage&BinarySerialization
+• Algorithms & Fundamentals: AlgorithmDesign,RangeReservoirSampling,Competitive
+Programming,DataStructures,StatisticalNLP
+Languages
+• English: Fullprofessionalproficiency
+• Russian: Fullprofessionalproficiency
+• Armenian: Native
+PUBLICATIONS
+LiveKaggle
+GoldMedal
+AIRA3: Autonomous AI Research Agents in Live Competition
+MartinJosifoski*, Karen Hambardzumyan*, EdanToledo*, RishiHazra*, Nicolas
+Baldwin*,MichaelKuchnik*
+https://x.com/AIatMeta/status/2096271545589190927
+NeurIPS2026 AIRA2: Overcoming Bottlenecks in AI Research Agents
+Karen Hambardzumyan*,NicolasBaldwin*,EdanToledo*,RishiHazra*,Michael
+Kuchnik*,BasselAlOmari,ThomasSimonFoster,AntonProtopopov,Jean-Christophe
+Gagnon-Audet,IshitaMediratta,KelvinNiu,MichaelShvartsman,AlisiaMariaLupidi,
+AlexisAudran-Reiss,ParthPathak,TatianaShavrina,DespoinaMagka,HelaMomand,
+DerekDunfield,NicolaCancedda,PontusStenetorp,Carole-JeanWu,JakobNicolaus
+Foerster,YoramBachrach,MartinJosifoski*
+https://arxiv.org/abs/2603.26499
+NeurIPS2025
+Spotlight
+AI Research Agents for Machine Learning: Search, Exploration, and Gener-
+alization in MLE-bench
+EdanToledo*, Karen Hambardzumyan*,MartinJosifoski*,RishiHazra,NicolasBald-
+win,AlexisAudran-Reiss,MichaelKuchnik,DespoinaMagka,MinqiJiang,AlisiaMaria
+Lupidi,AndreiLupu,RobertaRaileanu,KelvinNiu,TatianaShavrina,Jean-Christophe
+Gagnon-Audet,MichaelShvartsman,ShagunSodhani,AlexanderH.Miller,Abhishek
+Charnalia,DerekDunfield,Carole-JeanWu,PontusStenetorp,NicolaCancedda,Jakob
+NicolausFoerster,YoramBachrach
+https://arxiv.org/abs/2507.02554
+TMLR2026 AIRS-Bench: a Suite of Tasks for Frontier AI Research Science Agents
+Alisia Maria Lupidi*, Bhavul Gauri*, Thomas Simon Foster*, Bassel Al Omari*, De-
+spoinaMagka*,AlbertoPepe,AlexisAudran-Reiss,MunaAghamelu,NicolasBaldwin,
+LuciaCipolina-Kun,Jean-ChristopheGagnon-Audet,CheeHauLeow,SandraLefdal,
+Hossam Mossalam, Abhinav Moudgil, Saba Nazir, Emanuel Tewolde, Isabel Urrego,
+JordiArmengol-Estapé,AmarBudhiraja,GauravChaurasia,AbhishekCharnalia,Derek
+Dunfield, Karen Hambardzumyan, Daniel Izcovich, Martin Josifoski, Ishita Medi-
+ratta,KelvinNiu,ParthPathak,MichaelShvartsman,EdanToledo,AntonProtopopov,
+Roberta Raileanu, Alexander H. Miller, Tatiana Shavrina, Jakob Nicolaus Foerster,
+YoramBachrach
+https://arxiv.org/abs/2602.06855
+
+Preprint2026 AI Research Preference Models
+ThomasSimonFoster*,BasselAlOmari*,TingchenFu*,ThomasMann,CarlDomond,
+Lucia Cipolina-Kun, Bhavul Gauri, Muna Aghamelu, Alexander D. Goldie, Eryk He-
+lenowski,Jean-ChristopheGagnon-Audet,AlbertoPepe,SabaNazir,DanielIzcovich,
+NoamLevi,RishiHazra, Karen Hambardzumyan,NicolasBaldwin,XianLi,Martin
+Josifoski,ParisGiampouras,MasoudJaliliSabet,AnyaSims,HelaMomand,Tatiana
+Shavrina,DespoinaMagka,JasonWeston,YulinWang,AnirudhGoyal,JoãoHenriques,
+YoramBachrach,EmilyMcMilin,JakobNicolausFoerster
+https://arxiv.org/abs/2608.13940
+NeurIPS2025
+Datasetsand
+Benchmarks
+The Automated LLM Speedrunning Benchmark: Reproducing NanoGPT Im-
+provements
+BingchenZhao,DespoinaMagka,MinqiJiang,XianLi,RobertaRaileanu,TatianaShav-
+rina,Jean-ChristopheGagnon-Audet,KelvinNiu,ShagunSodhani,MichaelShvartsman,
+AndreiLupu,AlisiaLupidi,EdanToledo, Karen Hambardzumyan,MartinJosifoski,
+ThomasFoster,LuciaCipolina-Kun,AbhishekCharnalia,DerekDunfield,AlexanderH.
+Miller,OisinMacAodha,JakobFoerster,YoramBachrach
+https://arxiv.org/abs/2506.22419
+Preprint2025 What Does It Take to Be a Good AI Research Agent? Studying the Role of
+Ideation Diversity
+AlexisAudran-Reiss,JordiArmengol-Estapé, Karen Hambardzumyan,AmarBudhi-
+raja,MartinJosifoski,EdanToledo,RishiHazra,DespoinaMagka,MichaelShvarts-
+man,ParthPathak,JustineTKao,LuciaCipolina-Kun,BhavulGauri,Jean-Christophe
+Gagnon-Audet,EmanuelTewolde,JennyZhang,TacoCohen,YossiAdi,TatianaShav-
+rina,YoramBachrach
+https://arxiv.org/abs/2511.15593
+Preprint2025 With Great Backbones Comes Great Adversarial Transferability
+Erik Arakelyan*,Karen Hambardzumyan*, Davit Papikyan, Pasquale Minervini,
+AlbertGordo,IsabelleAugenstein,AramMarkosyan
+https://arxiv.org/abs/2501.12275
+IJCAI2025 Combining Code Generating Large Language Models and Self-Play to Itera-
+tively Refine Strategies in Games
+YoramBachrach,EdanToledo, Karen Hambardzumyan,DespoinaMagka,Martin
+Josifoski, Minqi Jiang, Jakob Foerster, Roberta Raileanu, Tatiana Shavrina, Nicola
+Cancedda,AvrahamRuderman,KatieMillican,AndreiLupu,RishiHazra
+https://www.ijcai.org/proceedings/2025/1249.pdf
+ICLR2025 Robust LLM Safeguarding via Refusal Feature Adversarial Training
+LeiYu,VirginieDo, Karen Hambardzumyan,NicolaCancedda
+https://arxiv.org/abs/2409.20089
+ACL2024
+System
+Demonstrations
+Track
+LM Transparency Tool: Interactive Tool for Analyzing Transformer Lan-
+guage Models
+IgorTufanov, Karen Hambardzumyan,JavierFerrando,ElenaVoita
+https://arxiv.org/abs/2404.07004
+ICML2023 Scaling Laws for Generative Mixed-Modal Language Models
+ArmenAghajanyan,LiliYu,AlexisConneau,Wei-NingHsu, Karen Hambardzumyan,
+SusanZhang,StephenRoller,NamanGoyal,OmerLevy,LukeZettlemoyer
+https://arxiv.org/abs/2301.03728
+ACL2021
+Oral
+WARP: Word-level Adversarial ReProgramming
+Karen Hambardzumyan,HrantKhachatrian,JonathanMay
+https://arxiv.org/abs/2101.00121
+
+WMT2020
+SharedTask
+YerevaNN’s Systems for WMT20 Biomedical Translation Task: The Effect of
+Fixing Misaligned Sentence Pairs
+Karen Hambardzumyan,HovhannesTamoyan,HrantKhachatrian
+https://aclanthology.org/2020.wmt-1.88/
+CODASSCA2020 The role of alignment of multilingual contextualized embeddings in zero-
+shot cross-lingual transfer for event extraction
+Karen Hambardzumyan,HrantKhachatrian,JonathanMay
+https://d-nb.info/1297804759/34#page=109
+BioNLP2019 BioRelEx 1.0: Biological Relation Extraction Benchmark
+HrantKhachatrian,LilitNersisyan, Karen Hambardzumyan,TigranGalstyan,Anna
+Hakobyan,ArsenArakelyan,AndreyRzhetsky,AramGalstyan
+https://aclanthology.org/W19-5019/
+JCIM2024 BARTSmiles: Generative Masked Language Models for Molecular Represen-
+tations
+Gayane Chilingaryan, Hovhannes Tamoyan, Ani Tevosyan, Nelly Babayan, Lusine
+Khondkaryan, Karen Hambardzumyan,ZavenNavoyan,HrantKhachatrian,Armen
+Aghajanyan
+https://arxiv.org/abs/2211.16349
+CoNLL2018
+SharedTask
+Towards JointUD: Part-of-speech Tagging and Lemmatization using Recurrent
+Neural Networks
+GorArakelyan, Karen Hambardzumyan,HrantKhachatrian
+https://aclanthology.org/K18-2018/
+ICLR2018
+Reproducibility
+Report
+Natural Language Inference over Interaction Space: ICLR 2018 Repro-
+ducibility Report
+MartinMirakyan, Karen Hambardzumyan,HrantKhachatrian
+https://arxiv.org/abs/1802.03198
+TechnicalReport
+2016
+Technical Report on the CleverHans v2.1.0 Adversarial Examples Library
+NicolasPapernot,FartashFaghri,NicholasCarlini,IanGoodfellow,ReubenFeinman,
+AlexeyKurakin,CihangXie,YashSharma,TomBrown,AurkoRoy,AlexanderMatyasko,
+Vahid Behzadan,Karen Hambardzumyan, Zhishuai Zhang, Yi-Lin Juang, Zhi Li,
+RyanSheatsley,AbhibhavGarg,JonathanUesato,WilliGierke,YinpengDong,David
+Berthelot,PaulHendricks,JonasRauber,RujunLong,PatrickMcDaniel
+https://arxiv.org/abs/1610.00768

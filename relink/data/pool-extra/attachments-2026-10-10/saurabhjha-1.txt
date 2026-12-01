@@ -1,0 +1,311 @@
+Paper by Saurabh Jha (first author) et al., "ML-driven Malware that Targets AV Safety", DSN 2020. PDF hosted on his homepage https://saurabhjha.one.
+
+ML-driven Malware that Targets A V Safety
+Saurabh Jha ∗, Shengkun Cui ∗, Subho S. Banerjee ∗, James Cyriac ∗,
+Timothy Tsai †, Zbigniew T. Kalbarczyk ∗, and Ravishankar K. Iyer ∗
+∗University of Illinois at Urbana-Champaign, Urbana-Champaign, IL 61801, USA.
+†NVIDIA Corporation, Santa Clara, CA 94086, USA.
+Abstract—Ensuring the safety of autonomous vehicles (A Vs) is
+critical for their mass deployment and public adoption. However,
+security attacks that violate safety constraints and cause accidents
+are a significant deterrent to achieving public trust in A Vs, and
+that hinders a vendor’s ability to deploy A Vs. Creating a security
+hazard that results in a severe safety compromise (for example,
+an accident) is compelling from an attacker’s perspective. In
+this paper, we introduce an attack model, a method to deploy
+the attack in the form of smart malware, and an experimental
+evaluation of its impact on production-grade autonomous driving
+software. We find that determining the time interval during which
+to launch the attack is critically important for causing safety
+hazards (such as collisions) with a high degree of success. For
+example, the smart malware caused 33× more forced emergency
+braking than random attacks did, and accidents in 52.6% of the
+driving simulations.
+Index Terms—Autonomous V ehicles, Security, Safety
+I. I NTRODUCTION
+Autonomous vehicle (A V) technologies are advertised to be
+transformative, with the potential to bring greater convenience,
+improved productivity, and safer roads [ 1]. Ensuring the safety
+of A Vs is critical for their mass deployment and public
+adoption [ 2]–[7]. However, security attacks that violate safety
+constraints and cause accidents are a significant deterrent to
+achieving public trust in A Vs, and also hinder vendors’ ability to
+deploy A Vs. Creating a security hazard that results in a serious
+safety compromise (for example, an accident) is attractive from
+an attacker’s perspective. For example, smart malware can
+modify sensor data at an opportune time to interfere with the
+inference logic of an A V’s perception module. The intention is
+to miscalculate the trajectories of other vehicles and pedestrians,
+leading to unsafe driving decisions and consequences. Such
+malware can fool an A V into inferring that an in-path vehicle
+is moving out of the lane while in reality the vehicle is slowing
+down; that can lead to a serious accident.
+This paper introduces i) the foregoing attack model, ii) a
+method to deploy the attack in the form of smart malware
+(RoboTack), and iii) an experimental evaluation of its impact
+on production-grade autonomous driving software. Specifically,
+the proposed attack model answers the questions of what, how,
+and when to attack. The key research questions addressed by
+RoboTack and the main contributions of this paper are:
+Deciding what to attack? RoboTack modifies sensor data
+of the A V such that the trajectories of other vehicles and
+pedestrians will be miscalculated. RoboTack leverages situation
+awareness to select a target object for which the trajectory will
+be altered.
+Deciding how to attack? RoboTack minimally modifies the
+pixels of one of the A V’s camera sensors using an adversarial
+machine-learning (ML) technique (described in § IV -C) to alter
+the trajectories of pedestrians and other vehicles, and maintains
+these altered trajectories for a short time interval. The change in
+the sensor image and the perceived trajectory is small enough
+to be considered as noise. Moreover, RoboTack overcomes
+compensation from other sensors (e.g., LIDAR) and temporal
+models (e.g., Kalman filters).
+Deciding when to attack? RoboTack employs a shallow 3-
+hidden-layered neural network (NN) decision model (described
+in §IV -B) to identify the most opportune time with the intent of
+causing a safety hazard (e.g., collisions) with a high probability
+of success. In particular, the proposed NN models the non-
+linear relationship between the A V kinematics (i.e., distance,
+velocity, acceleration) and attack parameters (i.e., when and
+how long to attack). We use a feed-forward NN because neural
+networks can approximate complex continuous functions as
+shown in the universal function approximation theorem [ 8].
+Assessment on production software. We deployed Rob-
+oTack on Apollo [ 9], a production-grade A V system from
+Baidu, to quantify the effectiveness of the proposed safety-
+hijacking attack by simulating ∼2000 runs of experiments
+for five representative driving scenarios using the LGSVL
+simulator [ 10].
+The key findings of this paper are as follows:
+1) RoboTack is significantly more successful in creating
+safety hazards than random attacks (our baseline) are.
+Here, random attacks correspond to miscalculations of the
+trajectories (i.e., trajectory hijacking ) of randomly chosen
+non-A V vehicles or pedestrians, at random times, and for
+random durations. This random attack condition is the most
+general condition for comparison, although we also show
+results for a much more restrictive set of experiments.
+RoboTack caused 33× more forced emergency braking
+than random attacks did, i.e., RoboTack caused forced
+emergency braking in 75.2% of the runs (640 out of 851).
+In comparison, random attacks caused forced emergency
+braking in 2.3% (3 out of 131 driving simulations). 1
+2) Random attacks caused 0 accidents, whereas RoboTack
+caused accidents in 52.6% of the runs (299 out of 568).
+3) RoboTack had higher a success rate in attacking pedestrians
+(84.1% of the runs that involved pedestrians) than in at-
+tacking vehicles ( 31.7% of the runs that involved vehicles).
+4) Apollo’s perception system is less robust in detecting
+pedestrians than in detecting other vehicles. RoboTack
+automatically discerns that difference, and hence needs
+only 14 consecutive camera frames involving pedestrians
+1These numbers, while seemingly contradictory, are consistent, as we will
+show in § VI.
+
+Camera(s)
+Localization
+Planning &
+control
+Perception
+Prediction
+GPS/IMU
+1
+LIDAR
+RADAR
+Wt
+PID Controller
+At
+1
+Scenario
+Matcher
+Trajectory
+Hijacker
+Safety Hi‐
+jacker
+It
+AttackVectors
+2
+3
+45
+D M
+T
+Ot
+T
+1, ~ x1, ~ v1
+2, ~ x2, ~ v2
+F1
+F2
+Sensor Fusion
+0
+ˆSt−1
+ˆSt
+EV
+Sensors
+Sensors
+S
+It(1)
+It(\1)
+Noisy Corrected
+Perception System
+(α∗)
+Wt
+Before Attack After Attack
+a) Move-out
+b) Move-in
+c) Disappear
+TO
+EV
+3
+Figure 1: Overview of the ADS perception system and the proposed attack in RoboTack.
+to cause accidents, while needing 48 consecutive camera
+frames that only involve other vehicles to cause accidents.
+Comparing RoboTack with adversarial learning. Past
+work has targeted deep neural networks (DNNs) used in the
+perception systems of A Vs to create adversarial machine-
+learning-based attacks [ 11]–[14] that were shown to have
+successful results (such as by causing misclassification and/or
+misdetection of a stop sign as a yield sign), and object
+trackers [ 15]. The goal of this line of research is to create
+adversarial objects on the road that fool the A V’s perception
+system. However, such attacks 1) are limited because DNNs
+represent only a small portion of the production autonomous
+driving system (ADS) [ 9], and 2) have low safety impact due
+to built-in compensation provided by temporal state-models
+(which provide redundancy in time) and sensor fusion (which
+provides redundancy in space) in ADS, which can mask the
+consequences of such perturbations and preserve A V safety
+(as shown in this paper, and by others [ 16]). To summarize,
+adversarial learning tells one only what to attack. In contrast,
+as we discuss in detail in § III-D, RoboTack tells one what,
+when, and how to attack, making it highly efficient in targeting
+A V safety. Moreover, previous attacks have been shown only
+on one camera sensor without considering i) the sensor fusion
+module, and ii) the A V control loop (i.e., it considers only
+statically captured video frames without running a real ADS).
+In contrast, we show our attack on an end-to-end production-
+grade A V system using a simulator that provides data from
+multiple sensors.
+II. B ACKGROUND
+A. Autonomous Driving Software
+We first discuss the terminologies associated with the au-
+tonomous driving system (ADS) that are used in the remainder
+of the paper. Fig. 1 illustrates the basic control architecture of
+an A V (henceforth also referred to as the Ego vehicle, EV). The
+EV consists of mechanical components (e.g., throttle, brake, and
+steering) and actuators (e.g., electric motors) that are controlled
+by an ADS, which represent the computational (hardware and
+software) components of the EV . At every instant in time, t, the
+ADS system takes input from sensors It (e.g., cameras, LiDAR,
+forK IMU) and infers Wt, a model of the world, which
+consists of the positions and velocities of objects around the
+EV . Using Wt and the destination as input, the ADS planning,
+routing, and control module generates actuation commands
+(e.g., throttle, brake, steering angle). Those commands are
+smoothed out using a PID controller [ 17] to generate final
+actuation values At for the mechanical components of the EV .
+The PID controller ensures that the A V does not make any
+sudden changes in At.
+B. Perception System
+Definition 1. Object tracking is defined as the process of
+identifying an object (e.g., vehicle, pedestrian) and estimating
+its state st at time t using a series of sensor measurements
+(e.g., camera frames, LIDAR pointcloud) observed over time.
+The state of the object is represented by the coordinates and
+the size of a “bounding box” ( bbox) that contains the object.
+That estimated state at time t is used to estimate the trajectory
+(i.e., the velocity, acceleration, and heading) for the object.
+Definition 2. Multiple object tracking (MOT) is defined as
+the process of estimating the state of the world denoted by
+ˆSt = (ˆs1t , ˆs2t , ..., ˆsNtt ), where Nt represents the number of
+objects in the world at time t, and ˆsit is the state of the ith
+object.2
+2In this paper, the boldface math symbols represent tensors and nonbolded
+symbols represent scalar values in tensors.
+
+The MOT problem is most commonly solved by the tracking-
+by-detection paradigm [ 18]. An overview of this paradigm
+is shown in Fig. 1. Here, a sensor (or group of sensors)
+continuously collects the measurement data at every instant of
+time t (It). These sensor inputs are sent to a corresponding
+DNN-based object detector , such as Y oloNet [ 19] or Faster-
+RCNN [ 20] (labeled as “D” in Fig. 1). Such an object detector
+estimates the object’s class and its bbox at every time instant.
+The collection of these bbox measurements for all objects
+is denoted by Ot ={o1t , o2t , ..., oMtt }, where oit denotes the
+observations for the ith object at time t.
+An object tracker (or just tracker) tracks the changes in the
+position of the bboxes over successive sensor measurements.
+Each detected object is associated with a unique tracker, where
+a tracker is a Kalman filter [ 21] (KF) that maintains the
+state si for the ith object. Each object detected at time t is
+associated with either an existing object tracker or a new
+object tracker, initialized for that object. Such association of
+a detected object with existing trackers (from time t− 1) is
+formulated as a bipartite matching problem, which is solved
+using the Hungarian matching algorithm [ 22] (shown as “M”
+in the figure). “M” uses the overlap, in terms of IoU 3, between
+the detected bboxes at time t (i.e., the output of “D”) and the
+bboxes predicted by the trackers (Kalman filter) of the existing
+objects to find the matching. A KF is used to maintain the
+temporal state model of each object (shown as “F *” in the
+figure), which operates in a recursive predict-update loop: the
+predict step estimates the current object state according to a
+motion model, and the update step takes the detection results
+(oit) as the measurement to update the ˆsit state. That is, the
+KF uses a series of noisy measurements observed over time
+and produces estimates of an object state that tend to be more
+accurate than those based on a single measurement alone. KF
+is used to address the following challenges:
+• Sensor inputs are captured at discrete times (i.e., t, t +1, . . .).
+Depending on the speed and acceleration, the object may
+have moved between those discrete time intervals. Motion
+models associated with KFs predict the new state of tracked
+objects from time-step t− 1 to t.
+• State-of-the-art object detectors are inherently noisy [ 19],
+[20] (i.e., bounding box estimates are approximate measure-
+ments of the ground truth), and that can corrupt the object
+trajectory estimation (i.e., velocity, acceleration, heading).
+Hence, the perception system uses KFs to compensate for
+the noise by using Gaussian noise models [ 22].
+Finally, a transformation operation (shown as “T” in the
+figure) estimates the position, velocity, and acceleration for each
+detected object by using ˆSt. The transformed measurements
+are then fused with other sensor measurements (e.g., from
+LiDAR) to get world state Wt.
+C. Safety Model
+In this paper, we use the A V safety model provided by Jha
+et al. [ 6]. They define the instantaneous safety criteria of an
+A V in terms of the longitudinal (i.e., direction of the vehicle’s
+3Intersection over Union (IoU) is a metric for characterizing the accuracy of
+predicted bounding boxes (bboxes). It is defined as (area of overlap)/(area of union)
+between the ground-truth label of the bbox and the predicted bbox.
+TV
+EV dstop
+dsafe
+δ
+dsafe,min
+Longitudinal
+Figure 2: Definition of dstop, dsafe, and δ for lateral and
+longitudinal movement of the car. Non-A V vehicles are labeled
+as target vehicles (TV).
+motion) and lateral (i.e., perpendicular to the direction of the
+vehicle’s motion) Cartesian distance travelled by the A V (see
+Fig. 2). In this paper, we use only the longitudinal definition
+of the safety model, as our attacks are geared towards driving
+scenarios for which that is relevant. Below we reproduce the
+definitions of Jha et al.’s safety model for completeness.
+Definition 3. The stopping distance dstop is defined as the
+maximum distance the vehicle will travel before coming to a
+complete stop, given the maximum comfortable deceleration.
+Definition 4. The safety envelope dsafe [23], [ 24] of an A V is
+defined as the maximum distance an A V can travel without
+colliding with any static or dynamic object.
+In our safety model, we compute dsafe whenever an actuation
+command is sent to the mechanical components of the vehicle.
+ADSs generally set a minimum value of dsafe (i.e., dsafe,min) to
+ensure that a human passenger is never uncomfortable about
+approaching obstacles.
+Definition 5. The safety potential δ is defined as δ = dsafe−
+dstop. An A V is defined to be in a safe state when δ > 0.
+Unlike the authors of [ 6] who use δ≥ 0 as the safe operation

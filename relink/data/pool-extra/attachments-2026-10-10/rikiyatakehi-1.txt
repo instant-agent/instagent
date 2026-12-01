@@ -1,0 +1,137 @@
+Curriculum vitae of Rikiya Takehi (PhD student, EECS, MIT). Linked from https://rikiyat.github.io. Contact details (phone, email, address) removed.
+
+RIKIYA TAKEHI
+Updated on October 1, 2026
+/g♀be http:/ /rikiyat.github.io [email removed]
+/gtb GitHub
+EDUCATION
+9/2026 – Ph.D. in Electrical Engineering and Computer Science MIT, USA
+Advised by Prof. Omar Khattab
+4/2021 – 3/2026 B.Eng. in Computer Science and Engineering Waseda University, T okyo, Japan
+Advised by Prof. T etsuya Sakai
+SELECTED FULL PAPERS
+1. Rikiya T akehi, Ryo Hachiuma, Shaona Ghosh, Dan Zhao, Frank Wang, Yusuke Hirota. 2026
+MLLMs Fail to Refuse when Using T ools Agentically
+Conference on Neural Information Processing System ( NeurIPS 2026 Eval & Data T rack) (acceptance rate: 26%).
+soon on arxiv
+2. Rikiya T akehi, Fernando Diaz, T etsuya Sakai. 2025
+Diversification as Risk Minimization
+International Conference on Web Search and Data Mining ( WSDM 2026) (acceptance rate: 16%).
+Best Paper Award (1/799, top 0.1%)
+preprint
+3. Ren Kishimoto ∗, Rikiya T akehi∗, Koichi T anaka, Yuji T omita, Masahiro Nomura, Riku T ogashi, Yuta Saito. 2025.
+Beyond Match Maximization and Fairness: Retention-Optimized Two-Sided Matching
+International Conference on Learning Representations ( ICLR 2026) (acceptance rate = 28%)
+preprint | Openreview
+4. Rikiya T akehi, Kosuke Kawakami, Masahiro Asami, Yuta Saito. 2025
+General Framework for Off-Policy Learning with Partially-Observed Reward.
+International Conference on Learning Representations ( ICLR 2025) (acceptance rate: 32%).
+arxiv | OpenReview | presentation | poster
+5. Rikiya T akehi, Ellen M. Voorhees, T etsuya Sakai, Ian Soboroff. 2025
+LLM-Assisted Relevance Assessments: When Should We Ask LLMs for Help?
+SIGIR Conference on Research and Development in Information Retrieval ( SIGIR 2025) (acceptance rate: 21%).
+arxiv | slides | code
+6. Rikiya T akehi, Akihisa Watanabe, and T etsuya Sakai. 2023.
+Open-Domain Dialogue Quality Evaluation: Deriving Nugget-level Scores from Turn-level Scores
+SIGIR in the Asia Pacific Region ( SIGIR AP 2023) (acceptance rate: 36%).
+proceedings | arxiv | code | poster | slides
+7. Rikiya T akehi, Benjamin Clavié, Sean Lee, Aamir Shakir. 2025.
+Fantastic (small) Retrievers and How to Train Them: mxbai-edge-colbert-v0 T ech Report.
+T ech Report| Blog | 17M ColBERT model | 32M ColBERT model → 3M+ downloads
+8. Rikiya T akehi∗, Koichi T anaka∗, Ren Kishimoto, Masahiro Nomura, Riku T ogashi, Yuta Saito. 2025.
+Objective-driven Calibrated Recommendations
+preprint
+9. Benjamin Clavié, Sean Lee, Rikiya T akehi, Aamir Shakir, Makoto P. Kato. 2025.
+Simple Projection Variants Improve ColBERT Performance
+arxiv
+SELECTED SHORT PAPERS
+1. T etsuya Sakai, Khant Myoe Rain, Rikiya T akehi, Sijie T ao, Youngin Song.
+Open-Source LLM-based Relevance Assessment vs. Highly Reliable Manual Relevance Assessment: A Case Study
+Conference on Information and Knowledge Management ( CIKM 2025) (short paper; acceptance rate: 30%).
+proceedings
+HONORS & AWARDS
+Page 1 of 3
+
+2026–2027 MIT Distinguished Science and Engineering Fellowship
+Awarded to PhD students with exemplary academic and research achievements and great promise for
+future accomplishments.
+2026–2028 T oyota Riken PhD Fellowship (link)
+Awarded to outstanding early-career researchers, providing $63,000 funding per year for two years
+of graduate school plus travel expenses, application-related costs, and up to three years of additional
+partial funding support.
+3/2026 Representative of Highest Honour Award (Ono Azusa), Waseda University
+Recognized for exceptional research activity ( 1 out of all 10,000+ science and engineering students in
+the university, including graduate students).
+3/2026 Representative of CS Department, Waseda University
+Awarded to 1 out of 100 students of Waseda CS Department.
+3/2025 Project Research Award, Waseda University
+Recognized for exemplary research activity (awarded to 2 out of 300+ students in the department).
+EXPERIENCE
+3/2026 - 8/2026 Research Intern, NVIDIA Deep Learning T eam Remote
+• Under: Yusuke Hirota & Frank Wang.
+• On AI Agents. PhD-level position.
+• First undergraduate/master’s student from a Japanese university ever to do a research internship at
+NVIDIA.
+2/2025 – 9/2025 Research Collaboration, CMU Language T echnology Institute Pennsylvania, USA - Remote
+• (Bi-)weekly meetings with Prof. Fernando Diaz.
+• Proposed and led research on minimization of missing information in a retrieved / recommended ranking
+(full paper at WSDM 2026, Best Paper Award).
+10/2023 – 8/2024 Guest Researcher, NIST - National Institute of Standards and T echnology Maryland, USA
+• Conducted research in the retrieval group with Dr. Ian Soboroff & Dr. Ellen Voorhees .
+• Led work on evaluation of generated text via nugget-based evaluation .
+• Proposed and led research on the efficient usage of LLMs along with limited manual annotations for build-
+ing test collections. (full paper at SIGIR 2025)
+8/2025 – 2/2026 Research Intern, Mixedbread AI California, USA - Remote
+• Led development of new approach to improve the performance and efficiency of late interaction models.
+• Built two open-source ColBERT models. SOTA of its model size.
+9/2024 – 2/2026 Research Intern, CyberAgent AI Lab. T okyo, Japan
+• Proposed and led research on a framework to optimize the categorical proportions, instead of relying on
+a heuristic like calibrated recommendations (under review)
+• Proposed and led research an algorithm on online dating applications, where we maximize user retention,
+using real-world dataset of the company (under review)
+9/2024 – 3/2025 Research Intern, Hakuhodo T ech. Inc. T okyo, Japan
+• Proposed and led research on a framework that leverages secondary rewards to help the optimization for
+off-policy learning for partially observed rewards. (full paper at ICLR 2025.)
+4/2023 – 3/2026 Student Researcher, Sakai Lab - Waseda Univ. T okyo, Japan
+• Advisor: Prof. T etsuya Sakai
+• Proposed and led research mainly on evaluation of IR. (full paper at SIGIR 2025)
+• Proposed and led research on evaluation of dialogue systems. (paper at SIGIR AP 2023)
+OPEN-SOURCE PROJECTS
+• mxbai-edge-colbert-v0 series
+– SOTA small ColBERT model for its model size. ( 17M outperforms ALL <1B model retrievers on LongEmbed
+benchmark.)
+– 17M model and 32M model achieved 3M+ downloads.
+LEADERSHIP & PROFESSIONAL SERVICE
+Page 2 of 3
+
+• Co-organizer of the TREC Product Search and Recommendations T rack 2025 (website here)
+with Drs. ChengXiang Zhai (UIUC), Michael Ekstrand (Drexel), Surya Kallumadi (Lowe’s), andDaniel Campos (Snowflake)
+• Invited Panelist at NTCIR 2025
+with Profs. Maarten de Rijke (UvA), Mark Sanderson (RMIT), Charles Clarke (UWaterloo), and Ian Soboroff (NIST).
+INVITED TALKS (SELECTED)
+07/2026 Hokkaido University
+• Hosted by Prof. Keigo Sakurai (Hokkaido)
+• Diversification as Risk Minimization
+07/2026 IR Reading
+• Hosted by Prof. Makoto Kato (NII)
+• Diversification as Risk Minimization
+07/2026 NLP Colloqium
+• Diversification as Risk Minimization
+02/2026 Cornell University
+• Hosted by Prof. Thorsten Joachims (Cornell)
+• Diversification as Risk Minimization
+07/2025 SIGIR eCom Workshop 2025
+• Hosted by Dr. T racy Holloway King(Adobe)
+• Product Search and Recommendations (with Prof. ChengXiang Zhai)
+06/2025 EVIA 2025
+• Hosted by Prof. Charles Clarke (UWaterloo)
+• Using LLMs as Assistants for Building Large T est Collections
+11/2024 National Institute of Informatics
+• Hosted by Prof. Noriko Kando (NII)
+• Using LLMs as Assistants for Building T est Collections (+Trends and Problems of T est Collections)
+08/2024 University of Maryland College Park
+• Hosted by Prof. Douglas Oard (UMD)
+• Nugget-Based Evaluation and the Use of LLMs
+SKILLS
+• Japanese - native, English - fluent ( TOEFL iBT 114), French - proficient (DELF/CEFR B2)
+Page 3 of 3

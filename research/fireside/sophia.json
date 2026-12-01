@@ -1,0 +1,88 @@
+{
+  "id": "sophia",
+  "name": "Sophia X. Hu",
+  "note": "Only what she published herself, read 2026-10-16/17. Nothing from other people's posts about her.",
+  "modules": [
+    {
+      "id": "site",
+      "label": "sophiaxhu.com",
+      "url": "https://sophiaxhu.com/",
+      "text": "Title: Sophia X. Hu | Growth for startups and creators. \"I help startups and creators bring their unique stories to the right audiences. I'm Sophia X. Hu. Creator for 9 years, with 15 years of finance and product expertise.\" Audience: 250K+ total, 106K+ TikTok, 42.5K Instagram. What I believe: \"Human connection is the point. In a digital world shaped by AI, I believe human connection matters more than ever. Everyone has a story worth telling. My job is to find the way to tell yours so people can understand it, relate to it, and care. I care about the quality of what we're putting into the world. I only work with products and services I believe in.\" How I work: \"Highly customized, built around your story. Every engagement starts with a conversation. Part strategy session, part finding your voice.\" For startups: social content and creator-led go-to-market for companies targeting consumers, prosumers and small businesses; current work: Impulse Labs (creator research and vetting, market map), Refer.me (first influencer campaign, creator agreements). For creators: voice, positioning and growth for writers, founders, anyone ready to start creating and build a community. \"I've done this myself\": as curator and content lead grew @top_sf_restaurants from 40K to 100K+ in five years through content, partnerships, curation and community. What I create: personal story; finance & tech (money, fintech, apps, AI); humor (skits, everyday moments); experiences (openings, events, activations); food (restaurants, honest reviews); travel; stays (hotels, Airbnb, staycations); fashion & entertainment. Links: Instagram @sophiaxbayarea, TikTok @sophiaxbayarea, Instagram @sophiaisoffscript (Off Script), Xiaohongshu, LinkedIn, Substack."
+    },
+    {
+      "id": "ig",
+      "label": "@sophiaxbayarea (Instagram profile)",
+      "url": "https://www.instagram.com/sophiaxbayarea/",
+      "text": "Display name: Sophia | Best Experience & Affordable Luxury. ~42K followers, ~1,179 posts. Bio: \"Opinionated guide to best food, product & experience in SF and beyond. 🇨🇳 in 🇺🇸 📍 Bay Area & Asia.\" Highlights (trips and places): Argentina 2026; Thailand + Taiwan 2025; Scotland 2025; Toronto 2025; Egypt 2025; Turkey 2025; Morocco 2024; Peru 2024; Austin TX; London 2024; Rio and Recife, Brazil 2024; Taiwan 2023; and a highlight called \"Parents in SF\"."
+    },
+    {
+      "id": "posts",
+      "label": "Posts she chose for her portfolio",
+      "url": "https://sophiaxhu.com/#creators",
+      "text": "Eight posts linked from her site as examples of her work. (1) Jan 2026, personal story: \"Apparently 'almost there' can last a few decades. Unlearning what my Asian parents taught me. Part 1.\" (2) Aug 2026, @sophiaisoffscript, finance: the 'boring ETFs' she is researching 'after the first few made me a millionaire', not financial advice. (3) Aug 2026, @sophiaisoffscript, humor: '10 things you didn't know about being unemployed' — 'being unemployed is somehow still a full-time job'. (4) Jul 2026, experiences: 'Dinner on the Pitch', a gifted Visa / Chase Sapphire Reserve dinner, 'a once-in-a-lifetime cultural experience'. (5) Oct 2026, food: first time making pizza, threw a pizza party with Bi-Rite SF, three flavors including Korean spicy chicken. (6) Mar 2026, travel: best photography spots in Edinburgh. (7) Jul 2026, stays: one of California's most wishlisted Airbnbs in Sonoma (Airbnb partner post). (8) May 2026, fashion & entertainment: Devil Wears Prada 2 'Glambot' at The View SF."
+    },
+    {
+      "id": "offscript",
+      "label": "Off Script (her Substack)",
+      "url": "https://herlifeoffscript.substack.com/",
+      "text": "Tagline: \"I'm writing to figure things out.\" Essays: 'Almost There — The Finish Line That Never Ends' (Unlearning What My Asian Parents Taught Me, Part 1, Jan 31 2026); 'Everything I do is for you.' (Part 2, Feb 14 2026); 'Why OpenAI's Creator Trip Got Backlash and Anthropic's Dinner Didn't' (Aug 7 2026). From the August essay: 'As both a product manager and a creator, I found the reaction more interesting than the trip.' 'I don't think luxury creator trips are the problem... If a luxury hotel invited me on a creator trip to showcase a destination, I'm packing my bags.' 'Now creators are closer to partners and brand representatives.' 'Whatever gap exists between what a brand wants to talk about and what the public is actually worried about, the creator standing next to that brand is the one who inherits it.' Her questions before any creator campaign: what objective is this trying to achieve; what conversation is the audience already having; does the scale and format close that distance. 'Communication doesn't work when you deliver it. It works when your audience receives it.'"
+    }
+  ],
+  "needs": [
+    {
+      "id": "work_with",
+      "asks": "What is she like to work with?",
+      "known": "Her site: every engagement starts with a conversation, 'part strategy session, part finding your voice'; highly customized; current clients Impulse Labs and Refer.me.",
+      "missing": "How she actually works day to day — pace, what she needs from a client, what goes wrong, what clients come back for."
+    },
+    {
+      "id": "edge",
+      "asks": "What is she better at than other creators or growth people?",
+      "known": "9 years creating, 15 years finance and product; grew @top_sf_restaurants 40K→100K+; writes as both a PM and a creator.",
+      "missing": "Her own account of her edge — what she sees that others miss, in her words."
+    },
+    {
+      "id": "yes_now",
+      "asks": "What would she say yes to right now?",
+      "known": "Creator-led go-to-market for consumer/prosumer startups; voice and growth work for creators and founders.",
+      "missing": "What she is hungry for this season, what would make her clear an afternoon, what she wants more of. (intent)"
+    },
+    {
+      "id": "no",
+      "asks": "What won't she do?",
+      "known": "'I only work with products and services I believe in.' Fine with luxury creator trips if she can be honest.",
+      "missing": "Concrete lines and conditions. (limits: must be confirmed by her)"
+    },
+    {
+      "id": "approach",
+      "asks": "How should someone reach out to her?",
+      "known": "Her site offers 'Book a call' and LinkedIn.",
+      "missing": "What makes a first message land with her, what turns her off, what she'd want to know up front."
+    },
+    {
+      "id": "clicks",
+      "asks": "What kind of people does she click with?",
+      "known": "Nothing direct.",
+      "missing": "Who she enjoys, who energises her, who she'd want to be introduced to — and who she'd rather not."
+    },
+    {
+      "id": "ai_view",
+      "asks": "How does she see AI, beyond creator campaigns?",
+      "known": "Her August essay on OpenAI's creator trip vs Anthropic's dinner; 'human connection matters more than ever in a world shaped by AI'.",
+      "missing": "How AI shows up in her own life and work, what excites or worries her."
+    },
+    {
+      "id": "curious",
+      "asks": "What is she curious about lately?",
+      "known": "Trips nearly every season; first pizza party in Oct 2026; researching ETFs.",
+      "missing": "What she is learning or chasing now, outside work."
+    },
+    {
+      "id": "understand",
+      "asks": "What should a stranger understand about her first?",
+      "known": "Her essays on unlearning what her Asian parents taught her; '🇨🇳 in 🇺🇸', Bay Area and Asia; 'I'm writing to figure things out'.",
+      "missing": "The one thing she'd want people to get about her before anything else — and how much of her personal story she wants her agent to carry, to whom.",
+      "sensitive": true
+    }
+  ]
+}

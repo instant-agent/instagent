@@ -1,0 +1,29 @@
+{
+ "handle": "shihuizhu",
+ "name": "Shihui Zhu",
+ "name_alt": "朱世辉",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "General Manager, Haiwei Software (海维软件), HICAP Group (海普智联科技股份有限公司). HICAP makes smart and anti-counterfeit bottle closures for liquor, edible-oil and beverage producers; 海维软件 is one of its IoT technology subsidiaries. Over ten years in liquor-industry packaging and digitalisation; led code-platform and item-level digital supply chain rollouts for 700+ clients; built the HiWork enterprise AI workspace (AIIC 2026 innovation case, per the programme).",
+ "focus": "AI in Manufacturing: The Last Mile Is Half the Journey",
+ "links": {
+  "company": "https://www.hicap.cn/"
+ },
+ "verification": {
+  "company": "Official programme link; hicap.cn names the company 海普智联科技股份有限公司 and lists 海维软件 among its four IoT technology subsidiaries. The site does not name him.",
+  "not_used": "No personal page found. 'HiWork' search hits belong to other products (众合云科's HiWork flexible-employment platform; a GitHub repo susie-jpg/HiWork with no tie to HICAP) and were not used."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "海普智联集团海维软件总经理. 深耕酒业包装与数字化10余年，主导「码中台+一物一码」酒业数智供应链体系落地700余家客户；近两年把AI先装进自家交付、质量、计划、营销场景，做出HiWork企业AI工作台。Talk (Nov 6, 11:10, Main stage): how a manufacturer picks AI projects by business impact, enters through specific agents, and brings AI into execution, monitoring and feedback."
+  },
+  {
+   "id": "S2",
+   "label": "HICAP (海普智联) website",
+   "url": "https://www.hicap.cn/",
+   "text": "海普智联科技股份有限公司: smart bottle caps and digital services; anti-theft/anti-counterfeit caps and coded or chipped 'smart e-caps'; six cap manufacturing bases in China; four IoT tech subsidiaries including 海维软件, 海誉装备, 成都数智, 遵义数智."
+  }
+ ]
+}

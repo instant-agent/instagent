@@ -1,0 +1,43 @@
+Slides by Naoto Iwase (research lead) on "MedRECT: A Medical Reasoning Benchmark for Error Correction in Clinical Texts" (arXiv:2511.00421). Linked from his homepage https://iwase.dev.
+
+[slide 1] MedRECT
+Benchmarking LLMs for Medical Error Detection & Correction
+Research Lead: Naoto Iwase (Nagoya University / Preferred Networks PE)
+Preprint: arXiv:2511.00421
+
+[slide 2] High Test Scores ≠ Safe Clinical Practice
+Question: Can Al detect and correct errors in clinical texts?
+
+[slide 3] Anatomy of a Clinical Error
+
+[slide 4] The MedRECT Framework
+Unlike standard QA, this forces the model to audit clinical notes.
+→ a critical capability for automated safety guardrails
+Three Steps to Safety
+
+[slide 5] Building a Scalable,
+Cross-Lingual Dataset
+Content:
+● Clinical case texts
+with or without errors
+● Synthesized from
+Medical Licensing Exams
+Methodology:
+● Automated synthesis pipeline
+using reasoning LLMs
+● Rigorous sample filtering
+by 11 validation models
+
+[slide 6] Why 'Reasoning' Models Change the Game
+Chain-of-Thought (CoT) is a requirement for clinical safety.
+(GPT-4.1, Qwen3 no think) (o3, GPT-5, Qwen3 think)
+
+[slide 7] Surpassing Human Experts
+Task: Clinical Error Sentence Extraction Accuracy
+
+[slide 8] Case Study: Context-Aware Clinical Judgment
+Our fine-tuned model prioritizes Patient Quality of Life.
+Scenario: Palliative Care (Terminally ill patient, pancreatic cancer)
+Our Model’s CorrectionStandard Model’s Correction
+
+[slide 9] Application: The Automated Clinical Auditor

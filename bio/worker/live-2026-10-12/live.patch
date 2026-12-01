@@ -1,0 +1,33 @@
+--- index.before.js	2026-10-11 22:33:24
++++ index.after.js	2026-10-11 22:33:24
+@@ -11102,7 +11102,10 @@
+     }
+     if (!r.ok || !r.body) throw new Error(`llm ${r.status}`);
+     const dec = new TextDecoder(), enc = new TextEncoder();
+-    let buf = "";
++    // end_marker (opt-in): close with NUL + "END:<finish reason>" ("none" when the upstream stopped without one,
++    // "error" when it sent an error), so a caller can tell a finished answer from one that broke off
++    const marker = !!req.end_marker;
++    let buf = "", finish = "", failed = false;
+     return r.body.pipeThrough(new TransformStream({
+       transform(chunk, ctl) {
+         buf += dec.decode(chunk, { stream: true });
+@@ -11114,10 +11117,17 @@
+           const d = line.slice(5).trim();
+           if (d === "[DONE]") continue;
+           try {
+-            const t = JSON.parse(d).choices?.[0]?.delta?.content;
++            const j = JSON.parse(d);
++            if (j.error) failed = true;
++            const c = j.choices?.[0];
++            const t = c?.delta?.content;
+             if (t) ctl.enqueue(enc.encode(t));
++            if (c?.finish_reason) finish = String(c.finish_reason);
+           } catch {}
+         }
++      },
++      flush(ctl) {
++        if (marker) ctl.enqueue(enc.encode(`\u0000END:${failed ? "error" : finish || "none"}`));
+       }
+     }));
+   }

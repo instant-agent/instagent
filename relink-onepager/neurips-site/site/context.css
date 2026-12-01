@@ -1,0 +1,604 @@
+/* www.neu.rip/context: a copy of aie.and.bot's review page styles (andbot-join/site/join/review.css), the brand colour
+   the NeurIPS purple, then what this page adds at the end. Keep the copy in step with the original. */
+/* the profile review (11-03), on aie.and.bot/review: four steps (handle, knock, context, mode), one screen at a time,
+   the step's buttons in a dock at the bottom. The aie.and.bot chat's greys and hairlines, the system's own font, dark
+   ink for actions, the brand red only in the octopus. */
+:root{color-scheme:light;--bg:#f5f5f3;--card:#fff;--fg:#141414;--muted:#6b6b68;--faint:#9a9a95;--line:#e7e7e3;--line-strong:#d0d0cb;--well:#f1f1ee;
+  --ink:#141414;--ink-fg:#fff;--on:#eeeeea;--red:#68448B;--good:#2f8a57;--good-bg:#e9f5ee;--warn:#9c6213;--warn-bg:#fff4e3;--bad:#b8443d;--bad-bg:#fcedeb;
+  --shadow:0 1px 2px #1414140a,0 6px 20px #14141408;--mono:ui-monospace,"SF Mono",Menlo,monospace;--col:560px;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121212;--card:#1c1c1c;--fg:#f0f0f0;--muted:#a3a3a3;--faint:#777;--line:#2a2a2a;--line-strong:#424242;--well:#232323;
+  --ink:#ececec;--ink-fg:#141414;--on:#2a2a2a;--good:#79d19a;--good-bg:#1d3326;--warn:#e6bc72;--warn-bg:#352a1c;--bad:#ff9e95;--bad-bg:#3a2220;--shadow:0 1px 2px #0005,0 6px 20px #0003}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+.wrap{max-width:720px;margin:0 auto;padding:12px 16px calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+button,input,textarea,a{-webkit-tap-highlight-color:transparent}button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}button:disabled,input:disabled,textarea:disabled{opacity:.45;cursor:not-allowed}
+/* text fields show focus by their own border (11-03, the user: no box drawn round a field once it is tapped) */
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--ink) 30%,transparent);outline-offset:2px}
+a{color:var(--fg);text-underline-offset:3px}a.btn{text-decoration:none}[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+h1{font-size:20px;line-height:1.3;margin:0;font-weight:650;letter-spacing:-.015em}
+h2{font-size:12.5px;line-height:1.4;margin:0 0 4px;font-weight:600;color:var(--muted)}
+h3{font-size:13px;line-height:1.4;margin:0 0 8px;font-weight:600;color:var(--fg)}
+p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:8px;font-size:11.5px;color:var(--faint)}
+
+/* the top: the octopus on black and the wordmark in the logo's own letters; edit.md; the language as one icon */
+/* the header sits in the same centred column as the steps and the screens (11-03, the user: "就应该对齐吧") */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;max-width:var(--col);margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--fg)}
+.logo{width:30px;height:30px;border-radius:8px;flex:none}
+@media(prefers-color-scheme:dark){.logo{box-shadow:0 0 0 1px var(--line-strong)}}
+.logo.tile{display:grid;place-items:center;background:#000;color:#fff}.logo.tile .octo{width:20px;height:21px}
+.wordmark{height:19px;width:auto;flex:none;color:var(--fg)}
+.wordtext{font-size:19px;font-weight:600;letter-spacing:-.025em;white-space:nowrap}
+.wordtext.net{font-size:16px;letter-spacing:-.01em}
+.top nav{display:flex;align-items:center;gap:8px}
+.mdbtn{font-family:var(--mono);font-size:12px}
+.langwrap{position:relative}
+.lang{border:0;background:none;padding:6px;margin-right:-6px;color:var(--muted);display:grid;place-items:center;border-radius:8px}.lang .i{width:20px;height:20px;stroke-width:1.6}
+.lang[aria-expanded="true"]{background:var(--on);color:var(--fg)}
+.langmenu{position:absolute;right:0;top:100%;z-index:10;min-width:76px;margin-top:4px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 16px #0000001f}
+.langmenu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:none;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--fg);text-align:left}
+.langmenu button:hover{background:var(--well)}
+.langmenu button[aria-checked="true"]::after{content:"\2713";color:var(--muted)}
+
+/* where they are: four short names over four bars, the current one dark; tap one to go there */
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:var(--col);margin:0 auto}
+.steps button{display:flex;flex-direction:column;gap:6px;border:0;background:none;padding:2px 0;text-align:left;font-size:12px;color:var(--faint)}
+.steps button i{display:block;height:3px;border-radius:3px;background:var(--line)}
+.steps button.done{color:var(--muted)}.steps button.done i{background:var(--muted)}
+.steps button[aria-current="step"]{color:var(--fg);font-weight:600}.steps button[aria-current="step"] i{background:var(--ink)}
+/* the rise plays once, when a step is entered, never on a re-render while typing or moving between fields (11-04) */
+.screen{width:100%;max-width:var(--col);margin:0 auto;display:flex;flex-direction:column;gap:12px}.screen.enter{animation:rise .22s ease-out}
+.step-title{font-size:24px;margin:6px 0 2px}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow);min-width:0}
+.loading{color:var(--muted)}
+.loading::before,.spin{content:"";display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;flex:none}
+.loading::before{margin-right:8px}
+.empty{font-size:13px;color:var(--faint)}
+
+/* handle: their face (or the octopus) and the address the handle makes, then the fields */
+.who{display:flex;flex-direction:column;gap:14px}
+.who-top{display:flex;align-items:center;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.avatar{width:52px;height:52px;border-radius:50%;flex:none;object-fit:cover;background:var(--well)}
+.avatar.mono{display:grid;place-items:center;background:#000;color:#fff}
+.avatar .octo{width:30px;height:32px}
+.node{min-width:0;font-family:var(--mono);font-size:16px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.node b{color:var(--fg);font-weight:650}.node i{font-style:normal;color:var(--line-strong)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field-label{font-size:12.5px;font-weight:550;color:var(--muted)}.field-label .req{color:var(--red);font-weight:450;margin-left:4px}.field-label .opt-tag{color:var(--faint);font-weight:400;margin-left:4px}
+.handle-box{display:flex;align-items:center;height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);padding:0 12px;transition:box-shadow .15s,border-color .15s}
+.handle-box:focus-within,.name-input:focus{border-color:var(--ink)}
+.handle-box .at,.handle-box .sfx{font-family:var(--mono);font-size:15px;color:var(--faint)}
+.handle-input{flex:1;width:100%;min-width:0;height:100%;border:0;background:none;outline:none;padding:0 2px;font-family:var(--mono);font-size:16px;font-weight:600;color:var(--fg)}
+.name-input{height:44px;padding:0 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);font-size:15px;color:var(--fg);outline:none;transition:box-shadow .15s,border-color .15s}
+.handle-fixed{align-self:flex-start;border:0;background:var(--well);border-radius:8px;padding:6px 10px;font-family:var(--mono);font-size:16px;font-weight:600;color:var(--fg);cursor:help}
+.hc{font-size:12px;color:var(--faint);display:inline-flex;align-items:center;gap:4px}.hc .i{width:13px;height:13px}
+.hc.ok{color:var(--good)}.hc.bad{color:var(--bad)}
+.role{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.role-link{font-weight:600;color:var(--fg);text-decoration:underline;text-decoration-color:var(--line-strong)}
+.icon-btn{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--muted)}
+.icon-btn.solid{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+@media(hover:hover){.icon-btn:not(:disabled):not(.solid):hover{color:var(--fg);background:var(--well)}}
+
+/* knock: one flow of small chips; the mark in front says which of the three it is and changes it */
+.legend{display:flex;gap:14px;margin-bottom:12px;font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:4px}.legend .i{width:13px;height:13px}
+.legend .interest,.chip.interest .kind{color:var(--red)}.legend .taste,.chip.taste .kind{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;max-width:100%;height:30px;border:1px solid var(--line);border-radius:999px;background:var(--card);padding:0 2px 0 3px;transition:border-color .15s}
+.chip.on,.chip:focus-within{border-color:var(--ink)}
+.chip .kind{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--fg)}
+.chip .kind .i{width:14px;height:14px}
+.chip input{border:0;background:none;outline:none;padding:0 2px;min-width:2em;max-width:100%;field-sizing:content;font-size:13px}
+.chip .fn{font-size:10.5px;line-height:1;color:var(--faint);white-space:nowrap;margin:0 2px}
+.chip .remove{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:none;color:var(--faint)}
+.chip .remove .i{width:12px;height:12px}
+.chip.ghost{gap:8px;padding:0 12px;color:var(--muted);font-size:12.5px;border-style:dashed}
+@media(hover:hover){.chip .remove:not(:disabled):hover{color:var(--bad);background:var(--bad-bg)}}
+.quote{margin-top:10px;font-size:12.5px;color:var(--muted);background:var(--well);border-radius:10px;padding:8px 12px;overflow-wrap:anywhere}
+.say{display:flex;gap:8px;margin-top:14px}
+.say input,.add input{flex:1;min-width:0;height:40px;border:1px solid var(--line-strong);border-radius:10px;padding:0 12px;background:var(--card);outline:none}
+.say input:focus,.add input:focus{border-color:var(--ink)}
+
+/* context: what is read, then a row per site: its mark, its address and the ID typed right after it */
+.docs,.sites{padding-block:8px}
+.docs h2{margin:4px 0 6px}
+.doc,.srow{display:flex;align-items:center;gap:10px;min-width:0;min-height:48px;padding:6px 0}
+.doc + .doc,.srow + .srow,.more .srow:first-of-type{border-top:1px solid var(--line)}
+.doc.aside .dl{color:var(--faint);text-decoration:line-through}.doc.aside .dic{opacity:.45}
+.dic{position:relative;flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--well);color:var(--muted)}
+.dic .site{width:18px;height:18px;object-fit:contain}
+.dic:has(.site){background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.dic.octo-mark{background:#000;color:#fff}.dic.octo-mark .octo{width:18px;height:19px}
+.dl{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dl small{display:block;font-size:11.5px;color:var(--bad)}.dl small.by{color:var(--muted)}
+.pill{flex:none;font-size:11.5px;font-weight:600;border-radius:999px;padding:1px 9px}
+.pill{display:inline-flex;align-items:center;gap:5px}
+.pill.ok{color:var(--good);background:var(--good-bg)}.pill.wait{color:var(--muted);background:var(--well)}
+.pill .pulse{width:6px;height:6px;border-radius:50%;background:currentColor;animation:pulse 1.2s ease-in-out infinite}.pill.bad{color:var(--bad);background:var(--bad-bg)}
+.drop{flex:none;display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:8px;background:none;color:var(--faint)}
+.drop .i{width:14px;height:14px}
+@media(hover:hover){.drop:not(:disabled):hover{color:var(--bad);background:var(--bad-bg)}}
+.addr{flex:1;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;min-height:36px;margin:0 -8px;padding:2px 8px;border-radius:9px;font-family:var(--mono);font-size:13px;cursor:text;transition:background .15s}
+.addr:focus-within{background:var(--well)}
+.pf{flex:0 1 auto;min-width:0;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.addr input{flex:1 0 6em;min-width:6em;height:32px;border:0;background:none;outline:none;padding:0;font:inherit;font-weight:600;color:var(--fg)}
+.addr input::placeholder{color:var(--line-strong);font-weight:400}
+.addr input[readonly]{color:var(--muted);font-weight:500;cursor:default}.srow .st{flex:none;display:flex;align-items:center;gap:6px}.srow .st:empty{display:none}.srow.aside{opacity:.55}
+/* a site already given: its ID, read only, and Linked / Reading (12-01) */
+button.srow.bound{width:100%;margin:0;border:0;border-radius:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.srow.bound .addr{cursor:pointer;background:none}.srow.bound .bid{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--fg)}
+.srow .st{font-size:12px;color:var(--muted);white-space:nowrap}.srow.bound .st.ok{color:var(--good)}.srow .st .i{width:14px;height:14px}
+.srow .st.bad{color:var(--bad);white-space:normal;max-width:45%;text-align:right}.srow.bound .st.stale{white-space:normal;max-width:45%;text-align:right}
+/* a site's sources as one row, opened to each (12-01) */
+.docrow.grp>button.doc{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.docrow.grp .chev{flex:none;display:grid;place-items:center;margin-left:auto;color:var(--faint)}.docrow.grp .chev .i{width:14px;height:14px;transform:rotate(-90deg);transition:transform .15s}
+.docrow.grp.open .chev .i{transform:rotate(90deg)}
+.docs.one .docrow.kid{padding-left:22px}.docs.one .docrow.kid + .docrow.kid{border-top-style:dashed}
+.docrow.flash{animation:nrflash 1.6s ease-out}
+@keyframes nrflash{0%,30%{background:var(--good-bg)}100%{background:transparent}}
+.more{border-top:1px solid var(--line)}
+.more summary{display:flex;align-items:center;gap:6px;min-height:44px;list-style:none;cursor:pointer;font-size:13px;color:var(--muted)}
+.more summary::-webkit-details-marker{display:none}
+.more summary span{font-size:11px;color:var(--faint);background:var(--well);border-radius:999px;padding:0 7px}
+.more summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.more[open] summary::after{transform:rotate(225deg)}
+.title-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title-acts{display:flex;gap:6px;flex:none}
+.add{flex:1;display:flex;gap:8px}
+.btn.ghost{background:none;border-style:dashed;color:var(--muted)}
+.upload{cursor:pointer}.upload.off{opacity:.5;pointer-events:none}
+.drop-zone{transition:box-shadow .15s,border-color .15s}
+.drop-zone.dragging{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
+
+/* mode: two cards per question, an icon, a word and the sentence under it */
+.prefs{display:flex;flex-direction:column;gap:18px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);transition:border-color .15s,box-shadow .15s}
+.opt-ic{grid-row:1 / span 2;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--well);color:var(--muted)}
+.opt b{font-size:14px;font-weight:600}
+.opt small{font-size:12px;line-height:1.4;color:var(--muted)}
+.opt[aria-pressed="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt[aria-pressed="true"] .opt-ic{background:var(--ink);color:var(--ink-fg)}
+@media(hover:hover){.opt:not(:disabled):not([aria-pressed="true"]):hover{border-color:var(--line-strong)}}
+.conds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cond{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12.5px;padding:4px 11px;min-height:32px}
+.cond .i{width:14px;height:14px}
+.cond[aria-pressed="true"]{border-color:var(--ink);color:var(--fg);background:var(--on)}
+.node-line{font-size:12.5px;color:var(--muted);text-align:center}.node-line b{font-family:var(--mono);color:var(--fg)}
+
+/* edit.md: a page of its own, the whole context in one editor, everything on it one width */
+.md{width:100%;max-width:var(--col);margin:0 auto;display:flex;flex-direction:column;gap:10px}
+/* the editor wants room for its lines: the whole page (the top, notices) widens with it, so all of it lines up */
+.wrap:has(.md){--col:720px}
+.md-bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:8px 0;background:var(--bg)}
+.md-name{font-family:var(--mono);font-weight:600;font-size:13px}
+.md-state{flex:1;min-width:0;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md textarea{width:100%;min-height:80vh;resize:vertical;field-sizing:content;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.7;tab-size:2;box-shadow:var(--shadow)}
+.md textarea:focus{outline:none;border-color:var(--line-strong)}
+
+/* buttons, notices */
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px solid var(--line-strong);border-radius:10px;padding:8px 14px;background:var(--card);color:var(--fg);font-size:13.5px;font-weight:500;line-height:1.3}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--ink-fg)}
+.btn.small{min-height:32px;padding:5px 10px;font-size:12.5px;border-radius:8px}
+@media(hover:hover){.btn:not(:disabled):not(.primary):hover{background:var(--well)}.btn.primary:not(:disabled):hover{filter:brightness(1.15)}}
+.back{display:inline-flex;align-items:center;min-height:40px;font-size:13px;color:var(--muted)}
+.notice{width:100%;max-width:var(--col);margin:0 auto;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--card);font-size:12.5px;line-height:1.55}
+.notice > span:not(.spin){flex:1;min-width:0}
+.notice.warning{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warn-bg);color:var(--warn)}
+.notice.error{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:var(--bad-bg);color:var(--bad)}
+/* saving, saved and errors float over the page instead of pushing it down and back up (11-04, the user: a field left
+   made the whole page shift) */
+.notice.feedback{position:fixed;z-index:6;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:calc(100% - 32px);max-width:var(--col);box-shadow:var(--shadow)}
+
+/* the dock: the step's buttons, centred at the bottom over a soft fade, out of the content's way */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:28px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 42%);pointer-events:none}
+/* the terms of use above the last step's confirm (11-04) */
+.wrap:has(.dock .terms){padding-bottom:calc(146px + env(safe-area-inset-bottom))}
+.dock .terms{display:flex;align-items:center;justify-content:center;gap:4px;max-width:var(--col);margin:0 auto 10px;font-size:12.5px;line-height:1.4;color:var(--muted);pointer-events:auto}
+.dock .terms label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+.dock .terms input{width:16px;height:16px;margin:0;accent-color:var(--ink)}
+.dock .terms a{color:var(--fg);text-decoration:underline;text-underline-offset:2px}
+.dock-in{display:flex;gap:10px;max-width:var(--col);margin:0 auto;pointer-events:auto}
+.settings-result{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:var(--col);margin:0 auto;font-size:13px;color:var(--fg);pointer-events:auto}
+.settings-result:has([data-settings-status]:not(:empty)){margin-bottom:8px;padding:6px 10px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card)}
+.settings-result [data-settings-retry]{flex:none;min-height:32px;padding:4px 10px}
+.wrap:has([data-settings-status]:not(:empty)){padding-bottom:calc(162px + env(safe-area-inset-bottom))}
+.dock .go{flex:1;min-height:50px;border-radius:14px;font-size:15.5px;font-weight:600;box-shadow:0 6px 20px #14141426}
+.dock .back-btn{flex:none;width:50px;min-height:50px;border-radius:14px;padding:0;background:var(--card)}
+.dock .back-btn .i{width:18px;height:18px}
+
+/* entry, error and done: one small panel, an icon on top */
+.panel{max-width:460px;margin:32px auto 0;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px 22px;box-shadow:var(--shadow)}
+.panel h1{margin:12px 0 6px}.panel .lede{font-size:13.5px}.panel .row{justify-content:center;margin-top:16px}
+.badge-ic{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--well);color:var(--muted)}
+.badge-ic .i{width:22px;height:22px}
+.panel.good .badge-ic{background:var(--good-bg);color:var(--good)}.panel.bad .badge-ic{background:var(--bad-bg);color:var(--bad)}
+
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.25}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:560px){.wrap{padding-inline:14px}.wordmark{height:15px}.step-title{font-size:22px}.opt{grid-template-columns:1fr;gap:6px;padding:12px}.opt-ic{grid-row:auto}.md-state{display:none}.md textarea{font-size:13px;padding:12px}}
+/* phones (11-01): every field at 16px, so iOS does not zoom in when one is tapped; tap targets a finger can hit. One rule for
+   every text field rather than a list (12-01: a list misses the next field, and a zoom under the page that follows the visible
+   viewport turns into a flicker loop); !important since a field's own rule is often more specific */
+@media(pointer:coarse){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],[type=color]),textarea,select){font-size:16px!important}
+  .chip{height:34px}.chip .remove{width:28px;height:28px}.drop{width:36px;height:36px}}
+@media(max-width:350px){.wordmark{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* a passing note (11-06): leaving Context with links still being read */
+.toast{position:fixed;z-index:7;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:999px;background:rgba(28,28,28,.92);color:#fff;border:1px solid rgba(255,255,255,.14);font-size:13px;line-height:1.4;white-space:nowrap;box-shadow:var(--shadow);pointer-events:none;animation:toast 2.4s ease both}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,6px)}6%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+
+/* edit.md when its texts did not load (11-06) */
+.md-fail{color:var(--muted)}
+.md-fail .row{display:flex;gap:8px;margin-top:12px}
+
+/* ---- added for www.neu.rip (11-19, the user: "你看一下 aie.and.bot里那个设置页面啊，完全就用那个，只是intrest taste 那部分变成
+   了badge"): on the Knock step the chips are the product's badges, one row a kind, each kind its own tile shape and colour */
+.unoff{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;line-height:20px}
+.logo.nr{background:#68448B url(/icons/a-network.svg) center/cover}
+.avatar.nr{background:#68448B url(/icons/a-network.svg) center/cover}
+.node.name{font-family:inherit;font-size:18px;white-space:normal}
+.name-input[readonly]{background:var(--well);color:var(--muted)}
+.fc{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 6px;align-items:start;padding:8px 0 6px;border-top:1px solid var(--line);--c:#64748B;--bg:#E2E8F0;--tfg:#1E293B;--a:var(--c)}
+.fc:first-of-type{border-top:0;padding-top:2px}
+.fc .fl .fli{display:block;margin-top:3px;font-size:9.5px;font-weight:500;line-height:1.2;white-space:normal;opacity:.8}
+.fc .fl{padding-top:8px;font-size:11px;font-weight:600;line-height:1.2;color:var(--c);white-space:nowrap}
+.fc .tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px 10px}
+.fc.intent{--c:#68448B;--bg:#68448B;--tfg:#fff;--a:#fff}
+.fc.interest{--c:#2F6FC0;--bg:#2F6FC0;--tfg:#fff;--a:#CFE3FA}
+.fc.taste{--c:#B0731C;--bg:#F6E8CC;--a:#C8862A}
+.fc.skills{--c:#1F8A78;--bg:#D6EDE7}
+.fc.tools{--c:#475569;--bg:#2B3442;--tfg:#fff;--a:#fff}
+.fc.repos{--c:#0B84BC;--bg:#E0F2FE;--a:#0EA5E9}
+@media(prefers-color-scheme:dark){.fc.interest{--c:#6EA3E6}.fc.taste{--c:#D9A24E}.fc.skills{--c:#4DB9A6}.fc.tools{--c:#A3AEC0;--bg:#4A566B}.fc.repos{--c:#4FB8EA}.fc.intent{--c:#A98AD0;--bg:#7A56A6}}
+.tag{min-width:0}
+.tag.on .lb{font-weight:600}
+.tag .tb{display:flex;align-items:center;gap:8px;width:100%;min-width:0;border:0;background:none;padding:0;text-align:left}
+.tag .ico{flex:none;display:grid;place-items:center;width:32px;height:32px;background:var(--bg);color:var(--tfg)}
+.fc.intent .ico{border-radius:50%}
+.fc.interest .ico{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
+.fc.taste .ico{border-radius:12px 12px 12px 3px}
+.fc.skills .ico{clip-path:polygon(8% 6%,92% 6%,92% 58%,50% 98%,8% 58%)}
+.fc.tools .ico{border-radius:9px}
+.fc.repos .ico{clip-path:polygon(0 0,72% 0,100% 28%,100% 100%,0 100%);border-radius:5px}
+.tag .ico svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.fc.skills .ico svg{width:14px;height:14px;transform:translateY(-3px)}
+.fc.interest .ico svg,.fc.repos .ico svg{width:15px;height:15px}
+.fc.repos .ico svg{transform:translate(-1px,1px)}
+.fc.tools .ico svg.mark{fill:currentColor;stroke:none;width:16px;height:16px}
+.fc.tools .ico svg.mono{fill:currentColor;stroke:none;width:24px;height:24px;font:700 10.5px system-ui;letter-spacing:-.02em}
+#glyphs .a{fill:var(--a);stroke:none}#glyphs .as{stroke:var(--a)}#glyphs .d{fill:currentColor;stroke:none}
+.tag .lb{flex:1;min-width:0;font-size:12.5px;line-height:1.3;overflow-wrap:anywhere;white-space:normal}
+.tag.named .lb{font-weight:500;letter-spacing:-.01em}
+.tag.aside .ico{filter:grayscale(1);opacity:.3}.tag.aside .lb{opacity:.4;text-decoration:line-through}
+.fc .quote{grid-column:2;margin-top:8px}
+.fc .quote small{display:block;margin-top:4px;font-size:11.5px;color:var(--faint)}
+.fc .quote .btn{margin-top:8px}
+.dic svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dic svg.mark{fill:currentColor;stroke:none}
+a.doc{color:inherit;text-decoration:none}
+.dl small{display:block;font-size:12px;color:var(--muted)}
+.opt-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:420px){.fc .tags{grid-template-columns:repeat(2,minmax(0,1fr))}.tag.wide{grid-column:1/-1}}
+
+/* the handle, its address suffixes, the site boxes, another link or a file (11-20, as on aie.and.bot's review page) */
+.handle-box{display:flex;align-items:center;height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);padding:0 12px}
+.handle-box .at{font-family:var(--mono);font-size:15px;color:var(--faint)}.handle-fixed{font-family:var(--mono);font-size:15px;font-weight:650;color:var(--fg)}
+.sfxs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.sfxb{padding:5px 10px;border:1px solid var(--line-strong);border-radius:999px;background:none;color:var(--muted);font:500 12.5px var(--mono);cursor:pointer}
+.sfxb[aria-pressed=true]{border-color:var(--fg);color:var(--fg);background:var(--well)}.sfxb[aria-disabled=true]{opacity:.4;cursor:default}
+.hc{display:block;margin-top:6px;font-size:12px;color:var(--muted)}
+.opt-tag{font-weight:400;color:var(--faint)}
+.addr{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;min-height:36px;margin:0 -8px;padding:2px 8px;border-radius:9px;font-family:var(--mono);font-size:13px;cursor:text}
+.addr:focus-within{background:var(--well)}.pf{color:var(--faint);overflow-wrap:anywhere}
+.addr input{flex:1 1 7em;min-width:7em;height:32px;border:0;background:none;outline:none;padding:0;font:inherit;font-weight:600;color:var(--fg)}
+.addr input::placeholder{color:var(--line-strong);font-weight:400}
+.add-row{display:flex;gap:8px;margin-top:12px}.add-row>.btn{flex:1}.upload{cursor:pointer}
+.btn .i{width:16px;height:16px}
+.docs .dl{white-space:normal}.dt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
+.handle-box .handle-fixed{align-self:center;background:none;border:0;padding:0;margin-left:2px;min-height:0;cursor:default}
+
+/* one frame with the chat page (11-20): on a desktop the same bordered window, 1200 wide, 24 from the edges; the column as
+   wide as Mutual's (820); the top a bar across the window with a hairline under it, as the chat page's */
+:root{--col:820px}
+.top{display:grid;grid-template-columns:1fr auto 1fr;max-width:none;margin:-12px -16px 0;width:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;border-bottom:1px solid var(--line)}
+.backto{display:inline-flex;align-items:center;gap:4px;justify-self:start;color:var(--muted);font-size:14px;text-decoration:none}.backto:hover{color:var(--fg)}
+.ptitle{font-size:15px;font-weight:600}
+@media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
+  html,body{overflow:hidden}
+  .wrap{position:fixed;top:24px;bottom:24px;left:24px;right:24px;max-width:1200px;margin:0 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);background:var(--bg);padding:0 28px 120px}
+  .top{margin:0 -28px;padding:20px 28px 16px;position:sticky;top:0;z-index:4;background:var(--bg)}
+  .dock{left:24px;right:24px;bottom:25px;max-width:1200px;margin:0 auto;border-radius:0 0 14px 14px}
+}
+
+.handle-box{height:auto;min-height:44px;flex-wrap:wrap;gap:6px 0;padding:6px 8px 6px 12px}
+.handle-box .sfxs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 0 2px}
+.handle-box .sfxb{padding:4px 9px}
+.handle-box{flex-wrap:nowrap}.handle-box .handle-fixed{flex:none}
+.handle-box .sfxs{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:8px}.handle-box .sfxs::-webkit-scrollbar{display:none}
+.handle-box .sfxb{flex:none}
+
+/* the node's picture, changed by tapping it */
+.avwrap{position:relative;flex:none;cursor:pointer;border-radius:50%}
+.avwrap .avatar{display:block;background-size:cover;background-position:center}
+.avwrap .avedit{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--bg,#fff);box-shadow:0 0 0 1px var(--line)}
+.avwrap .avedit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.avwrap:hover .avatar,.avwrap:focus-within .avatar{filter:brightness(.85)}
+/* Mode: the people at their institution, the switch, what to connect (11-20) */
+.pref+.pref{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.pref-sub{margin:-2px 0 10px;font-size:12.5px;color:var(--muted)}
+.peers{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;transition:opacity .15s}
+.peers.off{opacity:.4}
+.peers li{display:flex;align-items:center;gap:10px;min-width:0}
+.pav{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--well);color:var(--muted);font-size:13px;font-weight:600}
+.pt{min-width:0}.pt b{display:block;font-size:13.5px;font-weight:600}.pt small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);text-align:left;cursor:pointer}
+.swrow span{flex:1;min-width:0}.swrow b{display:block;font-size:13.5px}.swrow small{display:block;font-size:12px;color:var(--muted)}
+.swrow .sw{flex:none;position:relative;width:38px;height:22px;border-radius:999px;background:var(--line-strong);transition:background .15s}
+.swrow .sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}
+.swrow[aria-pressed=true] .sw{background:var(--fg)}.swrow[aria-pressed=true] .sw::after{transform:translateX(16px);background:var(--card)}
+.conns{display:grid;gap:8px}
+.conn{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);text-align:left;cursor:pointer}
+.conn img{flex:none;width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.conn span{flex:1;min-width:0}.conn b{display:block;font-size:13.5px}.conn small{display:block;font-size:12px;color:var(--muted)}
+.conn .ck{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-strong)}
+.conn[aria-pressed=true]{border-color:var(--fg)}
+.conn[aria-pressed=true] .ck{background:var(--fg);border-color:var(--fg);box-shadow:inset 0 0 0 4px var(--card)}
+.dock .upload{display:grid;place-items:center;cursor:pointer}
+
+/* a source taken out again, and the Edit MD sheet (11-20) */
+.docrow{display:flex;align-items:center;gap:6px}
+.docrow .doc{flex:1;min-width:0}
+.doc-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer}
+.doc-x:hover{background:var(--well);color:var(--fg)}
+.doc-x .i{width:16px;height:16px}
+.gone{display:grid;gap:4px;margin:8px 2px 0;font-size:12px;color:var(--muted)}
+.linkish{border:0;background:none;padding:0 2px;color:var(--fg);text-decoration:underline;font:inherit;cursor:pointer}
+.top .mdbtn{justify-self:end;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font-size:12.5px;font-weight:500;padding:5px 10px;cursor:pointer}
+.top .mdbtn:hover{background:var(--well)}
+html.mdopen,html.mdopen body{overflow:hidden}
+.mdsheet{position:fixed;inset:0;z-index:60;display:flex;background:var(--bg)}
+.md-in{display:flex;flex-direction:column;width:100%;max-width:var(--col);margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px max(12px,env(safe-area-inset-bottom,0px))}
+.md-bar{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.md-name{font-family:var(--mono,ui-monospace,monospace);font-size:13px;font-weight:600}
+.md-state{flex:1;min-width:0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#md-ta{flex:1;width:100%;margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--fg);font:13px/1.6 var(--mono,ui-monospace,SFMono-Regular,Menlo,monospace);resize:none;outline:none}
+#md-ta:focus{border-color:var(--line-strong)}
+@media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){.mdsheet{inset:24px;left:max(24px,calc(50% - 600px));right:max(24px,calc(50% - 600px));border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.md-in{padding-top:14px}}
+
+/* inside the chat page's panel (11-20): no window of its own, the page fills the panel */
+html.embedded,html.embedded body{overflow:auto}
+@media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
+  html.embedded,html.embedded body{overflow:hidden}
+  html.embedded .wrap{top:0;bottom:0;left:0;right:0;max-width:none;border:0;border-radius:0;box-shadow:none}
+  html.embedded .dock{left:0;right:0;bottom:0;max-width:none;border-radius:0}
+}
+
+/* MCP: three, then the rest behind more (11-25) */
+.connmore{display:block;margin:10px auto 0;font-size:13px}
+/* links: a sheet in the middle, several at once (11-25) */
+.lsheet{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(20,20,20,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:lfade .15s ease-out}
+.lbox{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
+.lbox textarea{display:block;width:100%;box-sizing:border-box;min-height:150px;resize:vertical;border:1px solid var(--line-strong);border-radius:10px;padding:11px 12px;background:var(--card);color:var(--fg);font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
+.lbox textarea:focus{border-color:var(--fg)}
+.lbox textarea::placeholder{color:var(--faint)}
+.lrow{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.lrow .btn{min-width:88px}
+@keyframes lfade{from{opacity:0}}
+.field .name-input{width:100%;box-sizing:border-box}
+.name-input[data-st=fail],.name-input[aria-invalid=true]{border-color:var(--red)}
+
+/* the dock as the chat box (11-27) */
+.dock .sbox{flex:1;min-width:0;display:flex;align-items:center;gap:4px;min-height:50px;padding:4px 6px 4px 12px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);box-shadow:0 6px 20px #14141414}
+.dock .sbox:focus-within{border-color:var(--ink)}
+.dock .sbox textarea{flex:1;min-width:0;border:0;background:none;resize:none;padding:8px 0;font:inherit;font-size:16px;line-height:1.4;color:var(--fg);outline:none;max-height:96px}
+.dock .sbox textarea::placeholder{color:var(--faint)}
+.dock .sb-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer;padding:0}
+.dock .sb-ic .i{width:18px;height:18px}.dock .sb-mic.on{color:#fff;background:#d93025}
+.dock .go{flex:none;min-width:84px;padding:0 16px}.dock .go.send{min-width:50px;padding:0}.dock .go .i{width:18px;height:18px}
+
+/* Context's MCP button and sheet (11-27) */
+.dock .mcpb{width:auto;padding:0 14px;font-weight:650;font-size:13px;letter-spacing:.04em;display:inline-flex;align-items:center;gap:6px}.dock .mcpn{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--fg);color:var(--bg);font-size:11px;line-height:18px;text-align:center}
+.msheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.32)}
+.msheet-in{position:relative;width:100%;max-width:var(--col);max-height:82vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--bg)}
+.msheet-in h3{margin:2px 0 10px;font-size:15px}.msheet .mx{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:50%;background:var(--well);display:grid;place-items:center;cursor:pointer;color:var(--fg)}.msheet .mx .i{width:14px;height:14px}
+.mrow2{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow2 img{width:28px;height:28px;flex:none}.mrow2 span{flex:1;min-width:0;display:flex;flex-direction:column}.mrow2 b{font-size:14.5px}.mrow2 small{font-size:12px;color:var(--muted)}
+.mrow2 .mgo{flex:none;padding:7px 14px;border:0;border-radius:999px;background:var(--fg);color:var(--bg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.mrow2 .mgo.ghost{background:none;border:1px solid var(--line-strong);color:var(--fg)}.mrow2 .mgo.ghost[aria-pressed=true]{border-color:var(--fg)}
+.mrow2 .mst{flex:none;font-style:normal;font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}.mrow2 .mst.ok{color:var(--good)}.mrow2 .mst .i{width:14px;height:14px}
+/* the step bar names the step; no big title under it (11-27, the user: "上面有 mode 下面是不是就不要大字了？") — kept for screen readers */
+.step-title,.step-title[class]{position:absolute!important;width:1px;height:1px;margin:0!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* Mode: one layer of boxes, not boxes in a card (11-27) */
+.prefs.flat{border:0;background:none;padding:0;box-shadow:none}
+.opts.four{grid-template-columns:1fr 1fr}
+/* settings v2 (11-27): MCP chips, a Public / Ask me switch on every source and contact, links behind +, Knock chips */
+.sub{margin:2px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--faint)}
+.mc img{width:18px;height:18px;border-radius:5px;filter:grayscale(1);opacity:.55}
+.mc.on{color:var(--fg);border-color:var(--line-strong)}.mc.on img{filter:none;opacity:1}
+.mc.on::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--good);margin-left:2px}
+.mc.more{padding:4px 10px}
+.docrow{flex-wrap:nowrap}
+.shsw{flex:none;display:inline-flex;padding:2px;border-radius:9px;background:var(--well)}
+.shsw button{border:0;background:none;color:var(--muted);font:inherit;font-size:11.5px;font-weight:600;padding:4px 8px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.shsw button[aria-pressed=true]{background:var(--card);color:var(--fg);box-shadow:0 1px 2px #0000001a}
+.reach .rrow{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 0}
+.reach .rrow + .rrow{border-top:1px solid var(--line)}
+.reach .dic img{width:22px;height:22px;border-radius:6px}
+.reach .dic .i{width:18px;height:18px;color:var(--muted)}
+.rin{flex:1;min-width:0}.rin input{width:100%;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;padding:8px 0;outline:none}
+.rin input::placeholder{color:var(--faint)}
+.addl{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;cursor:pointer;padding:0}
+.addl .i{width:18px;height:18px}.addl .sic{margin-left:auto;display:flex;gap:4px}.addl .sic img{width:18px;height:18px;border-radius:4px;opacity:.75}
+.kn{display:flex;flex-wrap:wrap;gap:6px}
+.kc{display:inline-flex;align-items:center;gap:6px;padding:4px 8px 4px 4px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:inherit;font-size:12.5px;cursor:pointer}
+.kc .ico{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--well)}
+.kc .ico svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.kc .x{color:var(--faint);font-size:13px;margin-left:2px}
+.kc.aside{opacity:.45}.kc.aside .lb{text-decoration:line-through}
+.kn + .say{margin-top:12px}
+
+/* handle: picked addresses inside the box, the rest under it (11-27) */
+.handle-box .sfxon{display:flex;gap:6px;margin-left:8px;min-width:0;overflow-x:auto;scrollbar-width:none}.handle-box .sfxon::-webkit-scrollbar{display:none}
+.handle-box .sfxb.on{flex:none;display:inline-flex;align-items:center;gap:6px;border-color:var(--fg);color:var(--fg);background:var(--well)}
+.handle-box .sfxb.on i{font-style:normal;color:var(--muted)}
+.field > .sfxs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+/* the Venue row (Node): the three sites and Virtual, one picked; words, not addresses */
+.sfxs.venues .sfxb{font-family:inherit;font-size:13px;font-weight:500;padding:6px 12px}
+.field > .sfxs .sfxb[aria-disabled=true]{opacity:.35}
+
+/* one list (11-27): sources and contacts share the columns: icon · text · switch · × */
+.docs.one .docrow{min-height:50px}.docs.one .docrow + .docrow{border-top:1px solid var(--line)}
+.docs.one .doc{min-height:0;padding:6px 0}.docs.one .doc + .doc{border-top:0}
+.docs.one .dic{flex:none;width:28px;display:grid;place-items:center}.docs.one .dic img.site,.docs.one .dic img{width:22px;height:22px;border-radius:6px}
+.docs.one .rrow{gap:10px;padding:0}.docs.one .rin{flex:1;min-width:0}
+.doc-x.ghost{visibility:hidden}
+.field > .sfxs .sfxb[aria-disabled=true]{opacity:1}
+.addl .addt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3;text-align:left}.addl .addt small{font-size:12px;color:var(--muted)}
+.docs.one .docrow{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;align-items:center;gap:8px}.docs.one .docrow .doc{min-width:0}
+.fc.empty .fnone{color:var(--faint);font-size:14px;padding:6px 0}
+/* Knock: × on each, Add opens a sheet with suggestions and the chat box (11-27) */
+.tag{display:flex;align-items:center;gap:2px}.tag .tb{flex:1}
+.tag .tx{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--faint);font-size:16px;line-height:1;cursor:pointer;padding:0}.tag .tx:hover{color:var(--fg);background:var(--well)}
+.dock .kaddb{width:auto;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}.dock .kaddb .i{width:16px;height:16px}
+.ksugs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.ksug{border:1px solid var(--line-strong);border-radius:999px;background:none;color:var(--fg);font:inherit;font-size:13px;padding:7px 12px;cursor:pointer;text-align:left}.ksug:hover{border-color:var(--fg)}
+.kbox{display:flex;align-items:flex-end;gap:4px;padding:6px 6px 6px 12px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card)}
+.kbox textarea{flex:1;min-width:0;border:0;background:none;resize:none;padding:8px 0;font:inherit;font-size:16px;line-height:1.4;color:var(--fg);outline:none}
+.kbox .sb-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}.kbox .sb-ic .i{width:18px;height:18px}
+.kbox .ksend{background:var(--well);color:var(--faint)}.kbox .ksend.ready{background:var(--fg);color:var(--bg)}.kbox .sb-mic.on{color:#fff;background:#d93025}
+/* the step's button takes the rest of the bar (11-27, the user on a lone Confirm at the left: "位置怪异"); beside Add they share it */
+.dock .dock-in .go{flex:1 1 auto;min-width:96px}.dock .dock-in:has(.kaddb) .go{flex:0 0 auto}
+
+/* MCP: four switches, the same as the home page's Connectors (11-27) */
+.mtog{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
+.msw{flex:none;width:40px;height:24px;border-radius:12px;background:var(--line-strong);position:relative;transition:background .15s}.msw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.mtog[aria-pressed=true] .msw{background:var(--good, #2e9e5b)}.mtog[aria-pressed=true] .msw::after{transform:translateX(16px)}.mtog[data-busy]{cursor:progress}.mtog[data-busy] .msw{background:var(--line-strong)}.mtog[data-busy] .msw::after{transform:translateX(8px);animation:pulse 1s ease-in-out infinite}.mtog[data-busy] small{color:var(--muted)}
+.mnote{margin:10px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+/* the chat page's own surface, ink, hairlines and type (index.html :root), so opening the settings from the card does not
+   look like leaving for another product (11-27). Only the tokens: the rules above stay a copy of the original */
+:root{--bg:#ffffff;--card:#fff;--fg:#111111;--ink:#111111;--muted:#6b6b6b;--line:#e6e6e6;--line-strong:#d2d2d2;--well:#f6f6f6;--on:#f1f1f1;
+  --shadow:0 1px 2px #19243b05,0 3px 8px #19243b04;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#1f1f1f;--fg:#f0f0f0;--ink:#e6e6e6;--muted:#a3a3a3;--line:#2e2e2e;--line-strong:#454545;--well:#1a1a1a;--on:#2c2c2c;
+  --shadow:0 1px 2px #0003,0 3px 8px #0002}}
+
+/* Context: Links and MCP as blocks that open and scroll; a link being read (11-27) */
+.blk{padding:0!important;overflow:hidden}.blk>summary{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 16px;cursor:pointer;list-style:none;font-weight:600}.blk>summary::-webkit-details-marker{display:none}
+.blk>summary .addt{flex:1;min-width:0;font-size:14px}.blk>summary .sic{display:flex;gap:4px}.blk>summary .sic img{width:18px;height:18px}.blk>summary .i{width:16px;height:16px}
+.blk .mcpt{font-size:12.5px;letter-spacing:.04em;font-weight:700}.blk[open]>summary{border-bottom:1px solid var(--line)}
+.blkb{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 16px 10px;-webkit-overflow-scrolling:touch}.blkb .srow.other .addr{flex:1}
+.pendt{color:var(--muted)!important}
+.pendt.bad{color:var(--bad)!important}
+.lempty p{margin:0 0 12px;font-size:14px;line-height:1.55;color:var(--muted)}.lbtns{display:flex;gap:8px}.lbtns .btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.lbtns .i{width:16px;height:16px}
+
+/* picked addresses: a preview eye; the note under the choices (11-27) */
+.sfxpv{display:inline-grid;place-items:center;width:26px;height:26px;margin:0 4px 0 -2px;border-radius:50%;color:var(--muted)}.sfxpv:hover{color:var(--fg);background:var(--well)}.sfxpv .i{width:16px;height:16px}
+.sfxnote{margin:6px 2px 0;text-align:right;font-size:11.5px;color:var(--muted)}
+
+/* ? beside Edit MD: How it works (11-27) */
+.top .topr{justify-self:end;display:flex;align-items:center;gap:8px}.top .topr .mdbtn{justify-self:auto}
+.qbtn{width:30px;height:30px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--fg);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.qbtn:hover{background:var(--well)}
+.msheet .hws{margin:4px 0 6px;padding-left:20px;font-size:14px;line-height:1.6}.msheet .hws li+li{margin-top:6px}
+
+/* who decides: one icon per thing, octopus = their agent, person = them (11-29) */
+/* the choice in words on every item (11-30, the user: "是agent decides 还是 i approve 这个说了多少次啊") */
+.shreqs{display:grid;gap:6px;padding:0 0 10px 40px}
+.shreq{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:0}
+.shreq .who{font-weight:600;flex:none}
+.shreq .q{flex:1;min-width:0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shreq button{flex:none;border:1px solid var(--line-strong);background:none;color:var(--fg);font:inherit;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;cursor:pointer}
+.shreq button.ok{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+/* 11-29 walk: LoRA tags whole (the user: "在这个页面不允许展示不完") */
+.tag .lb,.kc .lb{display:block;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+.tag .tb{align-items:flex-start}.tag .tb .ico{margin-top:1px}
+/* the address with its eye, the free months beside them */
+.nodecol{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.nodeln{display:flex;align-items:center;gap:2px;min-width:0}.nodeln .sfxpv{margin:0}
+.freetag{align-self:flex-start;font-size:11px;color:var(--muted);background:var(--well);border-radius:999px;padding:2px 8px}
+/* the terms, agreed under the node */
+.terms{display:flex;align-items:center;gap:8px;margin:12px 2px 0;font-size:12.5px;color:var(--muted);cursor:pointer}
+.terms input{width:16px;height:16px;margin:0;accent-color:var(--fg)}.terms a{color:var(--fg);text-decoration:underline;text-underline-offset:2px}
+.dock .go:disabled{opacity:.45;cursor:not-allowed}
+/* the photo's crop */
+button.avwrap{border:0;padding:0;background:none;cursor:pointer}
+.cropv{position:relative;width:260px;height:260px;margin:8px auto 14px;border-radius:50%;overflow:hidden;background:var(--well);touch-action:none;cursor:grab}
+.cropv img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.cropz{display:block;width:260px;margin:0 auto 14px}
+.cropsheet .lrow{display:flex;gap:8px;justify-content:center}
+/* what was added on the LoRA step, there at once */
+.kadded{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.kad{display:inline-flex;align-items:center;gap:2px;max-width:100%;padding:4px 4px 4px 10px;border-radius:999px;background:var(--well);font-size:12.5px;overflow-wrap:anywhere}
+.kad[data-busy]{opacity:.6}
+.kad button{flex:none;width:22px;height:22px;border:0;border-radius:50%;background:none;color:var(--faint);font-size:15px;line-height:1;cursor:pointer;padding:0}.kad button:hover{color:var(--fg);background:var(--bg)}
+.addt .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:6px;padding:0 5px;border-radius:9px;background:var(--fg);color:var(--bg);font-size:11px}
+.kad[data-st=fail]{background:color-mix(in srgb,#d33 14%,transparent);color:#c33}.kad .kre{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;width:auto;height:auto;border-radius:0}
+.avwrap[data-st=fail] .avatar{box-shadow:0 0 0 2px #d33}.avwrap[data-st=busy] .avatar{opacity:.7}
+.tags .kadded{grid-column:1/-1;margin-top:2px}
+/* 11-29 recheck 4.14: a tag's × right after its words, in every column, wrapped or not (it sat at the cell's edge) */
+.tag .tb{flex:0 1 auto;width:auto}.tag .lb{flex:0 1 auto}
+/* 4.16: the top bar reaches the page's edges exactly (the page pads 14px under 560px; the bar took 16 and the page grew 2px) */
+@media(max-width:560px){.top{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}}
+
+/* what connecting does, above the connectors (11-29) */
+.cintro{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:var(--muted,#888)}.cintro li{display:flex;gap:8px;align-items:flex-start}.cintro .cic{flex:none;width:16px;height:16px;margin-top:2px;display:inline-flex}.cintro .cic svg{width:16px;height:16px}
+
+/* the digest's conditions sit under Digest itself (11-29) */
+.ncol{display:flex;flex-direction:column;gap:0;min-width:0}.ncol .conds{margin-top:8px}
+.opts:has(.ncol){align-items:start}
+@media (prefers-color-scheme:dark){.sic img[src$="github.svg"],.srow img[src$="github.svg"]{filter:invert(1)}}
+
+/* the frame on a phone (11-30, the user: "点击输入框后，弹出的键盘会让页面上移，需要保持不变"): the column is fixed to the
+   visible viewport (context.html sets --vvt and --vvh from visualViewport) and scrolls inside, the document never does; the
+   sheets follow the visible viewport, so a field in one sits above the keyboard; while a field has the keyboard the dock
+   steps aside. A desktop keeps its window (the rule above) */
+@media not all and (min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
+  html,body,html.embedded,html.embedded body{height:100%;overflow:hidden;overscroll-behavior:none}
+  .wrap{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .wrap > *{flex-shrink:0}
+  html.kb .dock{display:none}
+  .msheet,.lsheet,.mdsheet{top:var(--vvt,0px);bottom:auto;height:var(--vvh,100vh)}
+  .msheet-in{max-height:calc(var(--vvh,100vh) * .82)}
+  .notice.feedback{top:calc(var(--vvt,0px) + 10px + env(safe-area-inset-top))}
+}
+
+/* visitors asked (gapsHtml): a row is a quiet button that opens Add links; × takes it away */
+.vgaps .docrow{grid-template-columns:minmax(0,1fr) 32px}
+.vgaps button.doc{width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.vgaps .gapx{width:32px;height:32px;border:0;background:none;color:var(--muted);font:inherit;font-size:17px;cursor:pointer;border-radius:8px}
+.vgaps .gapx:hover{color:var(--fg);background:var(--well)}
+
+/* the card's save, kept here until it becomes the wallet card (index.html saveCard) */
+.who-top .wsave{margin-left:auto;flex:none;width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+
+/* the person's own addresses under Personal domain, each a visitor preview */
+.pdoms{display:flex;flex-wrap:wrap;gap:8px;padding:2px 14px 12px}
+.pdoms a{font-size:13px;color:var(--fg);text-decoration:underline;text-underline-offset:3px;opacity:.8}
+.pdoms a:hover{opacity:1}
+
+/* who decides: a two-sided selector, Agent | Me, the chosen side lit (12-01) */
+.shwho{flex:none;display:inline-flex;align-items:stretch;padding:2px;border-radius:10px;background:var(--well);gap:2px}
+.shwho .seg{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer;font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+.shwho .seg svg{width:14px;height:14px}
+.shwho .seg.on{color:var(--fg);background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.shwho .seg.on[data-v="agent"]{color:#8C6BB8;background:color-mix(in srgb,#B69AD6 22%,var(--card))}
+/* what a connector does, as short tags in its row; a chosen one says its link comes in the chat (12-01) */
+.mrow2 .mtags{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:4px;margin-top:4px}
+.mrow2 .mtags i{display:inline-block!important;flex:none!important;width:auto!important;font-style:normal;font-size:11.5px;line-height:1;padding:4px 7px;border-radius:999px;background:var(--well);color:var(--muted)}
+.mwant{color:var(--fg)!important}
+.shwho .seg svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.shwho .seg .d{fill:currentColor;stroke:none}
+
+/* who decides, icons only under one "Auth" column label (12-01) */
+.shwho .seg{width:30px;padding:0;justify-content:center}
+.shwho .seg svg{width:16px;height:16px}
+.shlab{width:66px;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.docs.one .docrow.shhd{min-height:0;padding-bottom:2px}
+.docs.one .shhd + .docrow{border-top:0}
+.shsub{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:8px;align-items:baseline}
+.shsub .shlab{margin:2px 0 8px}

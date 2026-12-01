@@ -1,0 +1,22 @@
+{
+  "accountId": "9703892dd87aa43afd6c5ee96cf21c44",
+  "repository": "instant-agent/Intercontext",
+  "branch": "main",
+  "corpusBucket": "intercontext-build-artifacts",
+  "corpusPrefix": "bio/file-texts",
+  "targets": [
+    { "name": "andbot-join-staging", "config": "andbot-join/wrangler.staging.toml" },
+    { "name": "relink-relay-staging", "config": "relink-relay/live/wrangler.staging.toml" },
+    { "name": "bio-proxy", "config": "bio/worker/wrangler.toml", "health": { "url": "https://api.and.bot/", "status": 200, "json": { "name": "Bio Proxy" } } },
+    { "name": "card-render", "config": "card-render/wrangler.toml" },
+    { "name": "andbot-join", "config": "andbot-join/wrangler.toml" },
+    { "name": "instagent-connect", "config": "instagent-connect/wrangler.toml" },
+    { "name": "relink-relay", "config": "relink-relay/live/wrangler.toml" },
+    { "name": "relink-onepager", "config": "relink-onepager/wrangler.toml" },
+    { "name": "andbot-lab", "config": "relink-onepager/chat-site/wrangler.toml", "health": { "url": "https://lab.and.bot/", "status": 200, "text": "<html" } },
+    { "name": "andbot-aie", "config": "relink-onepager/aie-site/wrangler.toml", "health": { "url": "https://aie-origin.and.bot/", "status": 200, "text": "<html" } },
+    { "name": "relink-gate", "config": "relink-onepager/relink-gate/wrangler.toml" },
+    { "name": "instagent-neurips-contacts", "config": "relink-onepager/neurips-contacts/wrangler.toml" },
+    { "name": "instagent-neurips-agent", "config": "relink-onepager/neurips-site/wrangler.toml", "health": { "url": "https://www.neu.rip/pc/sessions", "status": 200, "text": "sessions" } }
+  ]
+}

@@ -1,0 +1,169 @@
+Poster by Kale-ab Tessera (first author), Leonard Hinckeldey, Riccardo Zamboni, David Abel and Amos Storkey, "Remembering the Markov Property in Cooperative MARL", RLC 2025; according to his homepage it won best poster (1st place out of 278 submissions). Linked from https://www.kaleabtessera.com/.
+
+[slide 1] REMEMBERING THE MARKOV PROPERTY
+IN COOPERATIVE MARL
+K. T ESSERA , L. H INCKELDEY , R. Z AMBONI , D. A BEL , A. S TORKEY
+[email removed]
+Do current MARL environments test genuine cooperative reasoning, the kind that requires behaviours
+grounded in observations and memory?
+1) P ROBLEM FORMULATION
+pTHE PROBLEM : R ECOVERING A MARKOV SIGNAL p
+Setting: Dec-POMDP
+M = (N , S, T, O, µ,{Ai}, {Oi}, R, γ); agents receive par-
+tial oit and act with πi(ait | hit).
+Goal: From histories hit, recover a Markovian signal : a be-
+lief/approx. over environment state and teammates’ be-
+haviour that is sufficient for control.
+Question: Do current MARL environments require recon-
+structing this signal? Do MARL agents do this?
+Update
+Agent
+State
+Belief/Memory
+Observe (o)
+Approx.
+Use
+Action (a)
+(a) POMDP: If you can’t see,
+you must remember
+Agent 2
+State
+Belief/Memory
+Agent 1
+Belief/Memory
+Approx. Approx.
+Approx.
+(b) Dec-POMDP: If you can’t
+see, you must predict
+pMUTUAL INFORMATION p
+Observation-grounding:
+• I(O; A): dependence be-
+tween actions and current
+observations
+• I(H; A): dependence be-
+tween actions and agent
+history (e.g., RNN hidden
+state)
+Memory:
+• Empirical test: Performance
+with and without memory
+• Compare I(H; A) and I(O; A)
+If I(H; A)I(O; A), agents rely
+more on memory than im-
+mediate observations.
+2) C ASE STUDY : B RITTLE CONVENTIONS VS . R OBUST COORDINATION
+Own Action Predictions
+... ...
+Agents
+Partial Observation
+Actions
+Reward - Prediction Acc.
+(a) Prediction Game
+Agents
+Learning Agents
+(b) Scenario A: Co-adapting
+Agents
+Heuristic Agents
+Learning Agents
+Cycle: 3 Cycle: 4
+(c) Scenario B: Mixed
+0 2 4 6 8 10
+Env Steps (Millions)
+4
+6
+8
+10Mean Return
+RNN
+FF
+RNN_blind
+FF_blind
+(a) Co-adapt: High Perf.
+0.0 0.2 0.4 0.6
+RNN
+FF
+RNN_blind
+FF_blind
+I(O, A) (b) Low I(O, A)
+0 2 4 6 8 10
+Env Steps (Millions)
+2
+4
+6
+8Mean Return
+RNN
+FF
+RNN_blind
+FF_blind (c) Mixed: High Perf.
+0.0 0.4 0.8 1.2
+RNN
+FF
+RNN_blind
+FF_blind
+I(O, A) (d) Higher I(O, A)
+pBRITTLE CONVENTIONS VS . R OBUST COORDINATION p
+Same method, but the mechanism for success changes with environment modifications
+(partner composition).
+Implication: Current MARL environments may enable fragile co-adaptation rather than
+robust cooperation.
+3) E XPERIMENTS : M ODERN ENVIRONMENTS
+Hanabi
+0.0 0.2 0.4 0.6 0.8 1.0
+Step 1e10
+5
+10
+15
+20Mean Return
+FF
+RNN
+Hanabi (Two-Players).
+1.96 2.00 2.04 2.08
+RNN
+FF
+I(O, A)
+I(O; A)max ≈ 3
+0.96 1.04 1.12
+RNN
+I(H, A) I(H; A)max ≈ 3
+MaBrax
+0.0 0.2 0.4 0.6 0.8 1.0
+Env Steps (Millions) 1e7
+0
+200
+400
+600
+800
+1000
+1200IQM Return
+FF
+RNN
+MaBrax Results (Across 5 settings)
+SMAX
+0 2 4 6 8 10
+Env Steps (Millions)
+0.4
+0.6
+0.8Mean Return
+RNN
+FF
+SMAX-v2 style (5 Units).
+0.00 0.25 0.50 0.75 1.00
+RNN
+FF
+I(O, A)
+I(O; A)max ≈ 2.30
+0.60 0.75 0.90
+RNN
+I(H, A) I(H; A)max ≈ 2.30
+pSUMMARY p
+Environment Obs-Grounded Memory-Based
+Hanabi ✓ ×
+MaBrax × ×
+SMAX ✓/× ✓
+TAKEAWAYS
+• Modern model-free recurrent MARL methods can learn robust cooperative behaviour when environments
+necessitate this.
+• Yet current MARL environments may inadvertently allow success through alternative means (e.g. blind
+conventions, memoryless coordination) rather than genuine cooperation.
+We therefore advocate for new cooperative environments built upon two core principles: (1) behaviours
+grounded in observations and (2) memory-based reasoning about other agents , ensuring success requires
+genuine multi-agent cooperative reasoning .

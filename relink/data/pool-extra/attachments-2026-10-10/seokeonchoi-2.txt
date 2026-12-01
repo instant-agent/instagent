@@ -1,0 +1,133 @@
+Poster by Seokeon Choi (first author), Sumin Lee, Youngeun Kim, Taekyung Kim and Changick Kim (KAIST), "Hi-CMD: Hierarchical Cross-Modality Disentanglement for Visible-Infrared Person Re-Identification", CVPR 2020. Linked from https://seokeon-choi-homepage.web.app/.
+
+[slide 1] Introduction
+[emails removed]
+https://github.com/bismex/HiCMD
+Contribution
+Framework
+Training
+Quantitative evaluation
+Datasets
+Datasets RegDB SYSU-MM01
+Methods R = 1 R = 10 mAP R = 1 R = 10 mAP
+Traditional feature
+extraction
+HOG 13.49 33.22 10.31 2.76 18.25 4.24
+LOMO 0.85 2.47 2.28 1.75 14.14 3.48
+MLBP 2.02 7.33 6.77 2.12 16.23 3.86
+Cross-domain matching GSM 17.28 34.47 15.06 5.29 33.71 8.00
+RGB-based person ReID SVDNET 17.24 34.12 19.04 14.64 53.28 15.17PCB 18.32 36.42 20.13 16.43 54.06 16.26
+Ours Hi-CMD 70.93 86.39 66.04 34.94 77.58 35.94
+Datasets RegDB SYSU-MM01
+Methods R = 1 R = 10 mAP R = 1 R = 10 mAP
+ICCV 2017 Zero padding 17.75 34.21 18.90 14.80 54.12 15.95
+AAAI 2018 TONE + HCML 24.44 47.53 20.80 14.32 53.16 16.16
+IJCAI 2018 BDTR 33.47 58.42 31.83 17.01 55.43 19.66
+sher 2019 eBDTR 34.62 58.96 33.46 22.42 64.61 24.11
+IJCAI 2018 cmGAN - - - 26.97 67.51 27.80
+CVPR 2019 D2RL 43.40 66.10 44.10 28.90 70.60 29.20
+AAAI 2019 D-HSME 50.85 73.36 47.00 20.68 62.74 23.12
+CVPR 2020 (Ours) Hi-CMD 70.93 86.39 66.04 34.94 77.58 35.94
+Methods RegDB SYSU-MM01
+Input set Loss Feature R = 1 mAP R = 1 mAP
+Original CE Attribute + Prototype 36.36 33.47 18.65 19.49
+Original CE+TRIP Attribute only 15.33 15.37 6.05 7.74
+Original CE+TRIP Prototype only 49.02 45.75 22.51 23.73
+Original CE+TRIP Attribute + Prototype 53.25 49.53 29.19 30.53
+Alternate
+sampling CE+TRIP Attribute + Prototype 70.93 66.04 34.94 34.94
+Comparison with conventional methods
+Comparison with state-of-the-arts in VI-ReID
+Ablation study of Hierarchical Feature Learning (HFL)
+Ablation study of PIG
+Disentangling illumination and pose attributes
+Interpolation of ID-excluded attributes
+𝑖: modality (1: RGB, 2: IR)
+𝒙𝑖: image for each modality
+𝒑𝑖 : prototype code (tensor)
+𝒂𝑖: attribute code (vector)
+𝒂𝑖=𝒂𝑖𝑠;𝒂𝑖𝑒𝑥 =𝒂𝑖𝑠;𝒂𝑖𝑐;𝒂𝑖𝑝
+𝒂𝑖𝑠 : style attribute code
+𝒂𝑖𝑒𝑥 : ID-excluded attribute code
+𝒂𝑖𝑐 : illumination attribute code
+𝒂𝑖𝑝 : pose attribute code
+𝐸𝑖𝑝: prototype encoder
+𝐸𝑖𝑎: attribute encoder
+𝐺: decoder
+𝐷𝑖: prototype encoder
+𝐻: feature embedding network
+ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑟𝑜𝑠𝑠=ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑟𝑜𝑠𝑠 +ℒ𝑟𝑒𝑐𝑜𝑛2𝑐𝑟𝑜𝑠𝑠
+Reconstructed codes
+ID-preserving Person Image Generation (ID-PIG) losses
+Cross-modality reconstruction ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑟𝑜𝑠𝑠 =𝔼 𝒙1−𝐺(𝒑2,𝒂2𝑠,𝒂1𝑒𝑥) 1
+Same-modality reconstruction ℒ𝑟𝑒𝑐𝑜𝑛1𝑠𝑎𝑚𝑒 =𝔼 𝒙1−𝐺(𝒑1,𝒂1𝑠,𝒂1𝑒𝑥) 1
+Cycle reconstruction ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑦𝑐𝑙𝑒 =𝔼 𝒙1−𝐺( 𝒑1, 𝒂1𝑠, 𝒂1𝑒𝑥) 1
+Code reconstruction ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑜𝑑𝑒 =𝔼 𝒂1𝑠− 𝒂1𝑠 1+𝔼 𝒂1𝑒𝑥− 𝒂1𝑒𝑥 1
+KL-divergence ℒ1𝑘𝑙=𝔼𝒟𝐾𝐿𝒂1𝑒𝑥∥𝑁0,1
+Adversarial
+ℒ1𝑎𝑑𝑣
+=𝔼𝑙𝑜𝑔 1−𝐷1 𝐺𝒑2,𝒂2𝑠,𝒂1𝑐,𝒂1𝑝
++𝔼𝑙𝑜𝑔 1−𝐷1 𝐺𝒑2,𝒂2𝑠,𝒂1𝑐,𝒂2𝑝
++𝔼𝑙𝑜𝑔𝐷1𝒙1
+Cross-entropy ℒ𝑐𝑒=𝔼−𝑙𝑜𝑔𝑝𝑦|𝒇
+Triplet ℒ𝑡𝑟𝑖𝑝=
+𝒇𝑎,𝒇𝑝,𝒇𝑛∈ℱ
+𝑑𝒇𝑎,𝒇𝑝 −𝑑𝒇𝑎,𝒇𝑛 +𝑚+
+ℒ=𝜆1ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑟𝑜𝑠𝑠+𝜆2ℒ𝑟𝑒𝑐𝑜𝑛𝑠𝑎𝑚𝑒+𝜆3ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑦𝑐𝑙𝑒+𝜆4ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑜𝑑𝑒
++𝜆𝑘𝑙ℒ𝑘𝑙+𝜆𝑎𝑑𝑣ℒ𝑎𝑑𝑣+𝜆𝑐𝑒ℒ𝑐𝑒+𝜆𝑡𝑟𝑖𝑝ℒ𝑡𝑟𝑖𝑝
+Ablation study of Hierarchical Feature Learning (HFL) losses
+Overall losses
+• We propose a Hierarchical Cross-Modality Disentanglement (Hi-CMD) method.
+It is an efficient learning structure that extracts pose- and illumination-invariant
+features for cross-modality matching. To the best of our knowledge, this is the
+first work to disentangle ID-discriminative factors and ID-excluded factors
+simultaneously from cross-modality images in VI-ReID.
+• The proposed ID-preserving Person Image Generation(ID-PIG) network makes it
+possible to change the pose and illumination attributeswhile maintaining the
+identity characteristic of a specific person. Exploring person attributes through ID-
+PIG demonstrates the effectiveness of our disentanglement approach.
+• Extensive experimental results show that our novel framework outperforms the
+state-of-the-art methods on two VI-ReID datasets. The visualization results of the
+ID-PIG network demonstrate the overwhelming performanceof our proposed
+method.
+Limitations of general re-identification
+• There are various lighting conditions in real world surveillance system (Indoor ↔ outdoor, day ↔ night)
+• General ReID (RGB-RGB) is greatly affected by lighting conditions
+Most surveillance cameras automatically switch from
+visible to the infrared mode in dark environments
+<Examples of various lighting conditions>
+Visible Infrared
+Visible-infrared re-identification
+• Cross-modality image retrieval problem
+• Challenging issues
+Intra-modality discrepancy
++ additional cross-modality discrepancy
+Motivation
+Disentangling
+ID
+discriminative factors
+and
+ID
+excluded factors
+from RGB
+IR images
+Hi-CMD: Hierarchical Cross-Modality Disentanglement
+<Disentanglement concept> <Disentanglement examples>
+Only use ID-discriminative features
+for cross-modality matching
+Retrieved samples (RegDB)
+Retrieved samples (SYSU-MM01)
+Qualitative evaluation
+Disentangling ID-discriminative and ID-excluded factors
+RegDB
+SYSU-MM01
+• Training set: 2060 RGB, 2060 IR, 206 IDs
+• Testing set: 2060 RGB (query), 2060 IR (gallery), 206 IDs
+• 2 cams (1 RGB / 1 IR), 10 trials with a random split
+• Far-infrared, only outdoor
+• Training set: 22258 RGB, 11909 IR, 395 IDs
+• Testing set: 3803 IR (query), 301 RGB (gallery), 96 IDs
+• 6 cams (4 RGB / 2 IR), 10 trials with a random split
+• Near-infrared, indoor / outdoor
+Failure casesFailure cases
+Features for test

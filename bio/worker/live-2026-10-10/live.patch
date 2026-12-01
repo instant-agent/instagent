@@ -1,0 +1,85 @@
+--- index.before.js	2026-10-10 10:17:13
++++ index.after.js	2026-10-11 01:15:51
+@@ -11049,23 +11049,77 @@
+   // Extra params per model (DeepSeek V4.1 Flash reasons by default; off for agent work).
+   static MODELS = {
+     "anthropic/claude-sonnet-4.6": {},
++    "anthropic/claude-sonnet-5.5": {},
+     "deepseek/deepseek-v4.1-flash": { reasoning: { enabled: false } }
+   };
+   async chat(req) {
+-    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+-      method: "POST",
+-      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
+-      body: JSON.stringify({
++    const body = JSON.stringify({
+         model: req.model && req.model in _LLM.MODELS ? req.model : "anthropic/claude-sonnet-4.6",
+         ...req.model && req.model in _LLM.MODELS ? _LLM.MODELS[req.model] : {},
+         // No max_tokens unless the caller asks: reasoning models spend part of it thinking.
+         ...req.max_tokens ? { max_tokens: req.max_tokens } : {},
+         messages: req.messages || []
+-      })
++      });
++    let r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
++      method: "POST",
++      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
++      body
+     });
++    // OpenRouter refuses Anthropic models when the visitor is in mainland China / Hong Kong (the Worker's
++    // subrequest carries their country). Retry from the US through the Vercel proxy, the same one /ask uses.
++    if (r.status === 403 && this.env.PROXY_SECRET) {
++      r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
++        method: "POST",
++        headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
++        body
++      });
++    }
+     if (!r.ok) return { ok: false, status: r.status, text: "" };
+     const j = await r.json();
+     return { ok: true, status: 200, text: (j.choices?.[0]?.message?.content || "").trim() };
++  }
++  // Same call, streamed: returns a byte stream of the reply text as it is generated, so callers can
++  // send each finished paragraph right away. Same CN/HK retry through the Vercel proxy.
++  async chatStream(req) {
++    const body = JSON.stringify({
++      model: req.model && req.model in _LLM.MODELS ? req.model : "anthropic/claude-sonnet-4.6",
++      ...req.model && req.model in _LLM.MODELS ? _LLM.MODELS[req.model] : {},
++      ...req.max_tokens ? { max_tokens: req.max_tokens } : {},
++      stream: true,
++      messages: req.messages || []
++    });
++    let r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
++      method: "POST",
++      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
++      body
++    });
++    if (r.status === 403 && this.env.PROXY_SECRET) {
++      r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
++        method: "POST",
++        headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
++        body
++      });
++    }
++    if (!r.ok || !r.body) throw new Error(`llm ${r.status}`);
++    const dec = new TextDecoder(), enc = new TextEncoder();
++    let buf = "";
++    return r.body.pipeThrough(new TransformStream({
++      transform(chunk, ctl) {
++        buf += dec.decode(chunk, { stream: true });
++        let i;
++        while ((i = buf.indexOf("\n")) >= 0) {
++          const line = buf.slice(0, i).trim();
++          buf = buf.slice(i + 1);
++          if (!line.startsWith("data:")) continue;
++          const d = line.slice(5).trim();
++          if (d === "[DONE]") continue;
++          try {
++            const t = JSON.parse(d).choices?.[0]?.delta?.content;
++            if (t) ctl.enqueue(enc.encode(t));
++          } catch {}
++        }
++      }
++    }));
+   }
+ };
+ export {

@@ -1,0 +1,43 @@
+# instagent-connect: a person's own calendars, Luma and Luma's emails → one agenda (worker.js). The relay reaches it
+# through a service binding (entrypoint "Connect"); people reach it only through one-time links and their calendar feeds.
+# Secrets (wrangler secret put): VAULT_KEY (32 random bytes, base64), COMPOSIO_API_KEY (project "instagent").
+name = "instagent-connect"
+main = "worker.js"
+compatibility_flags = ["nodejs_als"]
+compatibility_date = "2026-09-01"
+workers_dev = false
+keep_vars = true
+
+routes = [{ pattern = "connect.instagent.network", custom_domain = true }]
+
+[vars]
+LOG_ENV = "production"
+ORIGIN = "https://connect.instagent.network"
+
+[[durable_objects.bindings]]
+name = "VAULT"
+class_name = "Vault"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Vault"]
+
+# the NeurIPS side events andbot-join reads every hour (events/ev/<slug>.json): hosts, featured guests, questions
+[[r2_buckets]]
+binding = "JOIN_FILES"
+bucket_name = "andbot-join"
+
+[observability]
+enabled = true
+
+# after a sign-in, the agenda card goes into their chat through the relay they came from (11-17); the relay's
+# AgendaHook entrypoint (relink-relay/live/index.js) pushes it like any other message (connSend)
+[[services]]
+binding = "HOOK"
+service = "relink-relay"
+entrypoint = "AgendaHook"
+
+[[services]]
+binding = "HOOK_STAGING"
+service = "relink-relay-staging"
+entrypoint = "AgendaHook"

@@ -1,0 +1,30 @@
+{
+ "handle": "robertpei",
+ "name": "Robert Pei",
+ "name_alt": "裴晟",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Vice President, Head of Products, Visa Greater China (Visa全球副总裁，大中华区产品部总经理). Based in Shanghai.",
+ "focus": "Beyond Reasoning: Building Infrastructure for AI Agents That Act",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/robertpei"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry.",
+  "title": "theorg.com lists Robert Pei as Vice President, Head of Products, Greater China at Visa, Shanghai (unverified third-party), matching the official role.",
+  "not_used": "village.ai profile listing prior roles at Autohome and Ping An and a Feb 2022 Visa start: aggregator, not confirmed elsewhere, left out of affiliation. Chinese name 裴晟 comes only from the official site; no other source found."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Robert Pei (裴晟), Vice President, Head of Products, Visa Greater China. No bio. Talk 'Beyond Reasoning: Building Infrastructure for AI Agents That Act', 5 Nov 2026 14:40, AI applications breakout: identity, authorization, trust, credentials and execution for agents acting for users, drawing on Visa Intelligent Commerce (VIC)."
+  },
+  {
+   "id": "S2",
+   "label": "theorg.com: Robert Pei",
+   "url": "https://theorg.com/org/visa/org-chart/robert-pei",
+   "text": "Vice President, Head of Products, Greater China at Visa, Shanghai. Described as a 'seasoned entrepreneurial leader'. Marked unverified."
+  }
+ ]
+}

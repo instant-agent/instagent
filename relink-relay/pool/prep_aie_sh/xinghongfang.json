@@ -1,0 +1,29 @@
+{
+ "handle": "xinghongfang",
+ "name": "Xinghong Fang",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "AI Engineer, Optiver. Works on Optiver's internal LLM gateway, used by engineers, researchers and agents across regions.",
+ "focus": "Building a reliable, multi-region LLM gateway",
+ "links": {
+  "company": "https://www.optiver.com/what-we-do/technology/"
+ },
+ "verification": {
+  "company": "Given on the official programme entry (Optiver's technology page, not a personal page).",
+  "not_used": "GitHub 'javefang' (name Xinghong Fang; Tech Lead / Platform Architect / SRE, Kubernetes CKA/CKAD/CKS; Cambridge, UK). Plausible skill match but nothing on it mentions Optiver or LLM gateways, so not tied; left out. No LinkedIn or X found for the name."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "AI Engineer, Optiver. No bio. Talk 'Building a reliable, multi-region LLM gateway', 5 Nov 2026 16:15, Main stage: the gateway is critical infrastructure at Optiver for analysing market news and research and running automated workflows; design of protocol translation, scaling, provider failover, observability, multi-region HA, and the footguns met."
+  },
+  {
+   "id": "S2",
+   "label": "Optiver: What we do - Technology",
+   "url": "https://www.optiver.com/what-we-do/technology/",
+   "text": "Optiver's technology page, the link the programme gives for him; company page, no personal details."
+  }
+ ]
+}

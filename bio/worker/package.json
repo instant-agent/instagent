@@ -1,0 +1,19 @@
+{
+  "name": "bio-proxy",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@upstash/redis": "^1.36.3",
+    "hono": "^4.12.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250214.0",
+    "esbuild": "0.27.3",
+    "miniflare": "4.20260611.0",
+    "typescript": "^5.7.0",
+    "wrangler": "~4.100.0"
+  }
+}

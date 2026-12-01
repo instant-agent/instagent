@@ -1,0 +1,17 @@
+name = "relink-onepager"
+compatibility_date = "2026-09-01"
+workers_dev = false
+main = "worker.js"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/d/*", "/md/*", "/doc/*"]
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay"
+
+[[routes]]
+pattern = "onepager.and.bot"
+custom_domain = true

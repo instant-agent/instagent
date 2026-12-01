@@ -1,0 +1,1098 @@
+<title>Stealth Lab tool forms</title>
+<style>
+/* Layout: one phone-width iMessage thread (the lab.and.bot look), one short conversation per tool, a sticky tool index under the header. */
+:root{
+  --bg:#ffffff; --ink:#0b0b0d; --muted:#8a8a8e; --hair:rgba(0,0,0,.10);
+  --in:#e9e9eb; --in-ink:#0b0b0d; --out:#0a84ff; --out-ink:#ffffff;
+  --card:#ffffff; --card-2:#f4f4f7; --map:#eef1ec; --road:#ffffff; --water:#cfe3f5; --green-area:#d9ead3;
+  --glass:rgba(255,255,255,.82); --glass-edge:rgba(0,0,0,.07); --shadow:0 2px 16px rgba(0,0,0,.10);
+  --now:#1f9d55; --now-bg:rgba(52,199,89,.14); --amb:#5e5ce6; --amb-bg:rgba(94,92,230,.13);
+  --wx:#07c160; --wx-bg:#ededed; --wx-bubble:#95ec69; --wa:#25d366;
+  --warn:#c4620a; --warn-bg:rgba(255,149,0,.15); --hl:rgba(255,214,10,.42);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  --emoji:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#000000; --ink:#f5f5f7; --muted:#8d8d93; --hair:rgba(255,255,255,.14);
+  --in:#262629; --in-ink:#f5f5f7; --card:#1c1c1e; --card-2:#2a2a2d; --map:#1f2622; --road:#3a3f3c; --water:#1d3346; --green-area:#24331f;
+  --glass:rgba(38,38,41,.78); --glass-edge:rgba(255,255,255,.10); --shadow:0 2px 16px rgba(0,0,0,.6);
+  --now:#40d07a; --now-bg:rgba(52,199,89,.18); --amb:#8e8cff; --amb-bg:rgba(94,92,230,.22);
+  --wx-bg:#191919; --wx-bubble:#3eb575; --warn:#ffb340; --warn-bg:rgba(255,149,0,.18); --hl:rgba(255,214,10,.30); color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#000000; --ink:#f5f5f7; --muted:#8d8d93; --hair:rgba(255,255,255,.14);
+  --in:#262629; --in-ink:#f5f5f7; --card:#1c1c1e; --card-2:#2a2a2d; --map:#1f2622; --road:#3a3f3c; --water:#1d3346; --green-area:#24331f;
+  --glass:rgba(38,38,41,.78); --glass-edge:rgba(255,255,255,.10); --shadow:0 2px 16px rgba(0,0,0,.6);
+  --now:#40d07a; --now-bg:rgba(52,199,89,.18); --amb:#8e8cff; --amb-bg:rgba(94,92,230,.22);
+  --wx-bg:#191919; --wx-bubble:#3eb575; --warn:#ffb340; --warn-bg:rgba(255,149,0,.18); --hl:rgba(255,214,10,.30); color-scheme:dark }
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.32;-webkit-text-size-adjust:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--out);outline-offset:2px}
+.page{max-width:460px;margin:0 auto;padding-inline:16px;padding-block:0 120px}
+
+/* header: glass back, avatar + name pill, video (decorative, as on lab) */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;margin-inline:-16px;padding:8px 16px 6px;
+  background:linear-gradient(var(--bg) 70%, color-mix(in srgb, var(--bg) 0%, transparent))}
+.nav{position:relative;height:84px}
+.glassbtn{position:absolute;top:0;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.glassbtn.l{left:0}.glassbtn.r{right:0}
+.who{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.ava{width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#d5dae0,#a3abb5);display:flex;align-items:center;justify-content:center;font-size:35px;font-family:var(--emoji)}
+.pill{margin-top:-4px;height:31px;padding:0 11px 0 13px;border-radius:16px;display:flex;align-items:center;gap:4px;font-size:16px;font-weight:600;
+  background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.pill svg{color:var(--muted)}
+.toc{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:6px -16px 0;padding:2px 16px 4px}
+.toc::-webkit-scrollbar{display:none}
+.toc a{flex:none;text-decoration:none;font-size:13px;font-weight:500;padding:5px 11px;border-radius:999px;color:var(--out);
+  background:color-mix(in srgb, var(--out) 13%, var(--bg))}
+
+/* intro */
+.intro{margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:var(--card-2);font-size:14px;line-height:1.5;color:var(--muted)}
+.intro b{color:var(--ink);font-weight:600}
+.legend{margin-top:8px;line-height:2}
+.legend .tag{margin-right:4px}
+
+/* sections */
+.sec{display:flex;flex-direction:column;gap:3px;margin-top:34px;scroll-margin-top:150px}
+.sec-h{align-self:stretch;display:block;text-align:center;margin-bottom:10px;line-height:2}
+.sec-h > *{margin:0 3px;vertical-align:middle}
+.sec-t{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.tag{display:inline-block;font-size:11px;line-height:1.5;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.tag.now{color:var(--now);background:var(--now-bg)}
+.tag.amb{color:var(--amb);background:var(--amb-bg)}
+.tag.wx{color:var(--wx);background:color-mix(in srgb, var(--wx) 14%, var(--bg))}
+.sub{align-self:center;font-size:12px;color:var(--muted);margin:14px 0 6px;text-align:center}
+
+/* bubbles, with the iMessage tail on the last of a run */
+.msg{position:relative;max-width:78%;padding:9px 14px;border-radius:19px;white-space:pre-line;overflow-wrap:anywhere}
+.msg.in{align-self:flex-start;background:var(--in);color:var(--in-ink)}
+.msg.out{align-self:flex-end;background:var(--out);color:var(--out-ink)}
+.msg.in::before,.msg.out::before{content:"";position:absolute;bottom:0;width:20px;height:20px}
+.msg.in::after,.msg.out::after{content:"";position:absolute;bottom:0;width:26px;height:20px;background:var(--bg)}
+.msg.in::before{left:-7px;background:var(--in);border-bottom-right-radius:16px 14px}
+.msg.in::after{left:-26px;border-bottom-right-radius:10px}
+.msg.out::before{right:-7px;background:var(--out);border-bottom-left-radius:16px 14px}
+.msg.out::after{right:-26px;border-bottom-left-radius:10px}
+.msg.in:has(+ .msg.in)::before,.msg.in:has(+ .msg.in)::after,.msg.out:has(+ .msg.out)::before,.msg.out:has(+ .msg.out)::after{display:none}
+.msg.in + .msg.out,.msg.out + .msg.in,.att + .msg,.msg + .att,.att + .att{margin-top:8px}
+.sec{overflow-x:clip}
+.subj{display:block;font-weight:700;margin-bottom:2px}
+.note{align-self:center;font-size:12px;color:var(--muted);text-align:center;max-width:90%;margin:6px 0}
+.receipt{align-self:flex-end;font-size:12px;font-weight:600;color:var(--muted);margin:1px 4px 0 0}
+/* a reply that points back at an earlier message */
+.quote{align-self:flex-start;max-width:70%;margin:8px 0 -2px 14px;padding:5px 11px;border-radius:14px;font-size:13px;color:var(--muted);
+  border:1px solid var(--hair);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quote.r{align-self:flex-end;margin:8px 14px -2px 0}
+
+/* attachments drawn in HTML: cards, maps, contacts, files */
+.att{position:relative;align-self:flex-start;width:min(78%,300px);border-radius:18px;overflow:hidden;background:var(--card);box-shadow:0 0 0 .5px var(--hair)}
+.att.out{align-self:flex-end}
+.att .bd{padding:11px 13px 12px}
+.att .hd{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.att h4{margin:2px 0 4px;font-size:16px;font-weight:700;line-height:1.3;text-wrap:balance}
+.att p{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}
+.att .row{display:flex;align-items:center;gap:10px;padding:10px 13px;border-top:1px solid var(--hair);font-size:15px;text-decoration:none}
+.att .row .go{margin-left:auto;color:var(--muted)}
+.att .row.link{color:var(--out);font-weight:500}
+.map{height:130px;background:var(--map);display:block}
+.mini-ic{width:28px;height:28px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+.contact{display:flex;align-items:center;gap:11px;padding:10px 13px}
+.contact .circle{width:40px;height:40px;border-radius:50%;flex:none;background:linear-gradient(180deg,#b9bec6,#8b929c);color:#fff;font-weight:600;display:flex;align-items:center;justify-content:center;font-size:15px}
+.contact b{display:block;font-size:15px}
+.contact span{font-size:13px;color:var(--muted)}
+.file{display:flex;align-items:center;gap:11px;padding:11px 13px}
+.file .doc{width:34px;height:42px;border-radius:6px;background:var(--card-2);box-shadow:0 0 0 .5px var(--hair);display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;font-size:10px;font-weight:700;color:#e5484d}
+.driver{padding:16px 15px;text-align:left}
+.driver .big{font-size:22px;font-weight:700;line-height:1.3}
+.driver .en{font-size:15px;color:var(--muted);margin-top:6px}
+
+/* schedule */
+.sched .day{padding:9px 13px 4px;font-size:12px;font-weight:700;color:var(--muted);border-top:1px solid var(--hair)}
+.sched .day:first-of-type{border-top:0}
+.slot{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:6px 13px;font-size:14px;line-height:1.35}
+.slot .t{color:var(--muted);font-size:12px;padding-top:2px;font-variant-numeric:tabular-nums}
+.slot b{font-weight:600;display:block}
+.slot .who2{font-size:12px;color:var(--muted)}
+.clash{display:inline-block;margin-top:3px;font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);padding:1px 7px;border-radius:999px}
+.fine{padding:8px 13px 11px;font-size:11px;color:var(--muted)}
+
+/* slides strip */
+.strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:11px 13px 4px}
+.strip::-webkit-scrollbar{display:none}
+.slide{flex:0 0 150px;aspect-ratio:16/9;max-width:100%;border-radius:8px;background:var(--card-2);box-shadow:0 0 0 .5px var(--hair);padding:9px;display:flex;flex-direction:column;gap:5px}
+.slide i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb, var(--muted) 35%, transparent)}
+.slide i.t{height:8px;width:70%;background:color-mix(in srgb, var(--ink) 55%, transparent)}
+.slide.gen{border:1.5px dashed color-mix(in srgb, var(--warn) 70%, transparent);box-shadow:none;position:relative}
+.slide.gen::after{content:"Preview";position:absolute;right:6px;bottom:5px;font-size:10px;font-weight:700;color:var(--warn)}
+
+/* transcript and annotations */
+.tx{padding:12px 13px 10px;font-size:15px;line-height:1.55}
+.tx mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+.tx .src{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.notes-btn{display:inline-flex;align-items:center;gap:5px;margin:0 13px 11px;padding:4px 10px;border-radius:999px;border:0;cursor:pointer;font-size:13px;font-weight:600;
+  color:#8a6d00;background:var(--hl)}
+:root[data-theme="dark"] .notes-btn{color:#ffd60a}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]) .notes-btn{color:#ffd60a} }
+.notes{border-top:1px solid var(--hair);padding:4px 0 6px}
+.n{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:7px 13px;font-size:14px;line-height:1.45}
+.n .av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.n b{font-size:13px}
+.n .when{font-size:12px;color:var(--muted);margin-left:4px;font-weight:400}
+.n.reply{padding-left:49px}
+
+/* people cards for matching, with tapbacks */
+.deck{align-self:stretch;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding:16px 16px 6px 0;scroll-snap-type:x mandatory}
+.deck::-webkit-scrollbar{display:none}
+.pc{position:relative;flex:0 0 68%;scroll-snap-align:start;border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--hair);padding:14px 14px 13px;cursor:pointer;text-align:left;border:0}
+.pc .top2{display:flex;align-items:center;gap:10px}
+.pc .av{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:17px;flex:none}
+.pc b{display:block;font-size:16px}
+.pc .role{font-size:13px;color:var(--muted)}
+.pc .k{margin-top:10px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.pc .v{font-size:14px;line-height:1.45}
+.tb-badge{position:absolute;top:-12px;right:-6px;min-width:32px;height:32px;padding:0 6px;border-radius:16px;display:none;align-items:center;justify-content:center;
+  background:var(--out);color:#fff;font-size:17px;font-family:var(--emoji);box-shadow:0 0 0 2px var(--bg)}
+.pc.reacted .tb-badge{display:flex}
+.tapbar{position:fixed;z-index:40;display:none;gap:2px;padding:6px 8px;border-radius:26px;background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),0 8px 30px rgba(0,0,0,.18);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.tapbar.open{display:flex}
+.tapbar button{width:40px;height:40px;border-radius:50%;border:0;background:transparent;font-size:23px;font-family:var(--emoji);cursor:pointer}
+.tapbar button:hover{background:color-mix(in srgb, var(--ink) 8%, transparent)}
+.later{display:none}
+.later.show{display:block;animation:pop .28s ease-out}
+.att.later.show{display:block}
+@keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){ .later.show{animation:none} .confetti i{animation:none!important;display:none} }
+.confetti{position:relative;height:0}
+.confetti i{position:absolute;top:-40px;width:7px;height:11px;border-radius:2px;opacity:0;animation:fall 1.4s ease-in forwards}
+@keyframes fall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(120px) rotate(320deg)}}
+
+/* evidence */
+.verdict{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:8px}
+.verdict.ok{color:var(--now);background:var(--now-bg)}
+.verdict.self{color:var(--muted);background:color-mix(in srgb, var(--muted) 16%, transparent)}
+.verdict.no{color:var(--warn);background:var(--warn-bg)}
+.ev{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:9px 13px;border-top:1px solid var(--hair);font-size:14px;line-height:1.4}
+.ev .lvl{display:inline-block;font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:0 6px;margin-left:4px}
+.ev small{display:block;color:var(--muted);font-size:12px}
+
+/* quick replies (AMB) */
+.qr{align-self:flex-start;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.qr button{border:1.5px solid var(--out);color:var(--out);background:transparent;border-radius:999px;padding:6px 14px;font-size:15px;font-weight:600;cursor:pointer}
+.qr button[aria-pressed="true"]{background:var(--out);color:#fff}
+/* an AMB interactive bubble (list picker, time picker, form): a card with a call to action */
+.amb{align-self:flex-start;width:min(78%,290px);border-radius:18px;overflow:hidden;background:var(--in);color:var(--in-ink);cursor:pointer;border:0;text-align:left;padding:0}
+.amb .bd{display:block;padding:12px 14px}
+.amb .bd b{display:block;font-size:16px}
+.amb .bd span{display:block;font-size:13px;color:var(--muted)}
+.amb .cta{display:block;padding:10px 14px;border-top:1px solid var(--hair);color:var(--out);font-weight:600;font-size:15px}
+
+/* the AMB system sheet */
+.scrim{position:fixed;inset:0;z-index:50;display:none;background:rgba(0,0,0,.32)}
+.scrim.open{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:460px;margin:0 auto;max-height:78%;display:none;flex-direction:column;border-radius:22px 22px 0 0;
+  background:var(--card);box-shadow:0 -8px 30px rgba(0,0,0,.2);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sheet.open{display:flex;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:none;opacity:1}}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;border-bottom:1px solid var(--hair)}
+.sheet header b{font-size:17px}
+.sheet header button{border:0;background:transparent;color:var(--out);font-weight:600;font-size:16px;cursor:pointer}
+.sheet .body{overflow-y:auto;padding:4px 0 12px}
+.li{display:grid;grid-template-columns:36px 1fr 24px;gap:10px;align-items:center;width:100%;padding:9px 16px;border:0;background:transparent;text-align:left;cursor:pointer}
+.li .av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:14px}
+.li b{display:block;font-size:15px;font-weight:600}
+.li span{font-size:13px;color:var(--muted)}
+.li .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--hair);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.li[aria-checked="true"] .ck{background:var(--out);border-color:var(--out)}
+.days{display:flex;gap:6px;padding:10px 16px 4px}
+.days button{flex:1;border:0;border-radius:10px;padding:8px 0;background:var(--card-2);font-weight:600;font-size:14px;cursor:pointer}
+.days button[aria-pressed="true"]{background:var(--out);color:#fff}
+.ts{display:flex;align-items:center;justify-content:space-between;width:calc(100% - 32px);margin:6px 16px 0;padding:11px 14px;border-radius:12px;border:1px solid var(--hair);background:transparent;cursor:pointer;font-size:15px;font-variant-numeric:tabular-nums;text-align:left}
+.ts small{display:block;font-size:12px;color:var(--warn);font-weight:600}
+.ts[aria-pressed="true"]{border-color:var(--out);box-shadow:0 0 0 1px var(--out)}
+.loc{margin:12px 16px 0;padding:10px 12px;border-radius:12px;background:var(--card-2);font-size:13px;color:var(--muted)}
+
+/* AMB form */
+.form{align-self:flex-start;width:min(82%,310px);border-radius:18px;background:var(--card);box-shadow:0 0 0 .5px var(--hair);padding:13px 14px;display:flex;flex-direction:column;gap:10px}
+.form .q{font-size:14px;font-weight:600}
+.stars{display:flex;gap:4px}
+.stars button{border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:color-mix(in srgb, var(--muted) 45%, transparent);padding:0}
+.stars button.on{color:#ffb000}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}
+.chips2 button{border:1px solid var(--hair);background:transparent;border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer}
+.chips2 button[aria-pressed="true"]{background:var(--out);border-color:var(--out);color:#fff}
+.form textarea{width:100%;min-height:64px;border:1px solid var(--hair);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:transparent;color:var(--ink);resize:vertical}
+.form .send{align-self:flex-end;border:0;border-radius:999px;background:var(--out);color:#fff;font-weight:600;padding:7px 16px;cursor:pointer}
+
+/* settings card: real name or anonymous */
+.seg{display:flex;margin:10px 13px 4px;padding:2px;border-radius:9px;background:var(--card-2)}
+.seg button{flex:1;border:0;border-radius:7px;padding:6px 0;font-size:14px;font-weight:600;background:transparent;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seen{display:flex;align-items:center;gap:10px;padding:10px 13px}
+.seen .av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;background:#8e8e93}
+
+
+/* interest badges: a level on a real scale, where it came from, how it was checked */
+.badges{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px 10px 10px}
+.badge{min-width:0;border-radius:13px;background:var(--card-2);padding:9px 10px}
+.badge .what{font-size:12px;color:var(--muted)}
+.badge .lv{display:block;font-size:16px;font-weight:700;line-height:1.25;margin-top:1px}
+.badge .how{display:inline-block;margin-top:5px;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px}
+.how.api{color:var(--now);background:var(--now-bg)}
+.how.rec{color:var(--out);background:color-mix(in srgb, var(--out) 14%, transparent)}
+.how.shot{color:var(--warn);background:var(--warn-bg)}
+.how.self{color:var(--muted);background:color-mix(in srgb, var(--muted) 16%, transparent)}
+.vid{align-self:flex-end;position:relative;width:132px;aspect-ratio:9/16;max-width:100%;border-radius:16px;overflow:hidden;
+  background:linear-gradient(160deg,#2c3e50,#0b0b0d)}
+.vid .code{position:absolute;left:12px;right:12px;top:22%;height:26px;border-radius:8px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;padding:0 9px;letter-spacing:.08em}
+.vid .play{position:absolute;left:50%;top:56%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
+.vid .dur{position:absolute;right:8px;bottom:7px;font-size:11px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums}
+.pl{display:grid;grid-template-columns:64px 1fr;gap:11px;padding:12px 13px}
+.cover{width:64px;height:64px;border-radius:9px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr}
+.cover i{display:block}
+.pl b{display:block;font-size:15px;line-height:1.3}
+.pl small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.artists{display:flex;flex-wrap:wrap;gap:5px;padding:0 13px 10px}
+.artists span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--card-2)}
+.artists span.same{background:color-mix(in srgb, var(--out) 15%, transparent);color:var(--out);font-weight:600}
+/* tables tonight */
+.tbl{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;padding:10px 13px;border-top:1px solid var(--hair);font-size:14px;line-height:1.4}
+.tbl:first-of-type{border-top:0}
+.tbl .no{font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.tbl b{font-size:15px}
+.tbl small{display:block;color:var(--muted);font-size:12px}
+.seats{display:flex;gap:3px;margin-top:5px}
+.seats i{width:9px;height:9px;border-radius:50%;background:var(--out)}
+.seats i.free{background:transparent;box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 70%, transparent)}
+.deal{font-size:11px;font-weight:700;color:var(--now);background:var(--now-bg);padding:2px 7px;border-radius:999px;white-space:nowrap}
+.deal.full{color:var(--muted);background:color-mix(in srgb, var(--muted) 16%, transparent)}
+.ticket{padding:13px 14px;display:grid;gap:4px}
+.pick{border:1px solid var(--hair);background:transparent;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted)}
+.pick[aria-pressed="true"]{background:var(--out);border-color:var(--out);color:#fff}
+.ticket .pw{font-size:22px;font-weight:800;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+
+/* predictions: vote before and after a talk */
+.poll{display:flex;gap:8px;padding:0 13px 12px}
+.poll button{flex:1;border:1.5px solid var(--hair);background:transparent;border-radius:12px;padding:9px 0;font-size:15px;font-weight:600;cursor:pointer}
+.poll button[aria-pressed="true"]{border-color:var(--out);background:color-mix(in srgb, var(--out) 12%, transparent);color:var(--out)}
+.dist{padding:2px 13px 12px;display:grid;gap:7px}
+.dist .r{display:grid;grid-template-columns:82px 1fr 40px;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.dist .track{height:10px;border-radius:5px;background:var(--card-2);overflow:hidden}
+.dist .fill{height:100%;border-radius:5px;background:var(--out)}
+.dist .fill.no{background:color-mix(in srgb, var(--muted) 70%, transparent)}
+.dist .k2{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.shift{padding:0 13px 12px;font-size:14px}
+.dist.later.show{display:grid}
+.shift b{font-size:22px;font-weight:800;color:var(--out)}
+/* the bridge: two phones, one match */
+.bridge{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+@media (max-width:420px){ .bridge{grid-template-columns:1fr} }
+.ph{min-width:0;border-radius:22px;overflow:hidden;box-shadow:0 0 0 .5px var(--hair);background:var(--bg)}
+.ph .bar{display:flex;align-items:center;justify-content:center;gap:6px;height:38px;font-size:13px;font-weight:600;border-bottom:1px solid var(--hair)}
+.ph .body{display:flex;flex-direction:column;gap:6px;padding:10px}
+.ph.wx .bar{background:var(--wx-bg)}
+.ph.wx .body{background:var(--wx-bg)}
+.wxm{display:flex;gap:6px;align-items:flex-start}
+.wxm .av{width:26px;height:26px;border-radius:5px;flex:none;background:linear-gradient(180deg,#d5dae0,#a3abb5);display:flex;align-items:center;justify-content:center;font-family:var(--emoji);font-size:16px}
+.wxm .b{background:var(--card);border-radius:6px;padding:7px 9px;font-size:13px;line-height:1.45;min-width:0}
+.wxm.me{flex-direction:row-reverse}
+.wxm.me .b{background:var(--wx-bubble);color:#0b0b0d}
+.wxm .menu a{display:block;color:#576b95;text-decoration:none;font-weight:500;margin-top:3px}
+.minicard{border-radius:8px;background:var(--card-2);padding:8px;font-size:12px;line-height:1.4;margin-top:5px}
+.minicard b{font-size:13px}
+.ph.im .m{max-width:86%;padding:7px 11px;border-radius:15px;font-size:13px;line-height:1.4;align-self:flex-start;background:var(--in);color:var(--in-ink)}
+.ph.im .m.o{align-self:flex-end;background:var(--out);color:#fff}
+.ph.im .minicard{align-self:flex-start;max-width:86%;position:relative;background:var(--card);box-shadow:0 0 0 .5px var(--hair)}
+.ph.im .heart{position:absolute;top:-10px;right:-6px;width:24px;height:24px;border-radius:12px;background:var(--out);display:flex;align-items:center;justify-content:center;font-family:var(--emoji);font-size:13px;box-shadow:0 0 0 2px var(--bg)}
+.hub{margin-top:12px;border-radius:16px;background:var(--card-2);padding:12px 14px;font-size:14px;line-height:1.5}
+.hub .flow{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-weight:700;margin-bottom:8px;font-size:15px}
+.hub .flow span{padding:3px 10px;border-radius:999px;background:var(--card);box-shadow:0 0 0 .5px var(--hair)}
+.hub .flow .mid{background:var(--ink);color:var(--bg)}
+.hub ul{margin:0;padding-left:18px}
+.hub li{margin:3px 0}
+
+/* bottom bar (decorative) */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:15;max-width:460px;margin:0 auto;display:flex;gap:10px;align-items:center;padding:10px 20px calc(10px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(color-mix(in srgb, var(--bg) 0%, transparent), var(--bg) 45%)}
+.dock .plus{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow)}
+.dock .field{flex:1;height:38px;border-radius:19px;display:flex;align-items:center;padding:0 15px;color:var(--muted);font-size:15px;background:var(--glass);box-shadow:0 0 0 .5px var(--glass-edge),var(--shadow)}
+</style>
+<style>
+/* embedded in the Stealth Lab deck (?role=…&embed=1): one role's tools only, no intro, the thread starts under the header */
+[hidden]{display:none!important}
+/* tool chips sit above the input, as on lab.and.bot: three at most, then "More", which spreads every tool
+   over a see-through layer on the thread (right-aligned, tap outside or "Less" to fold) */
+.toc{display:none}
+.page{padding-block-end:170px}
+.qk{position:fixed;left:0;right:0;bottom:58px;z-index:16;max-width:460px;margin:0 auto;display:flex;gap:6px;justify-content:flex-end;flex-wrap:nowrap;overflow-x:auto;padding:6px 16px;scrollbar-width:none}
+.qk::-webkit-scrollbar{display:none}
+.qk button,.qk-list button{flex:none;white-space:nowrap;border:0;border-radius:999px;cursor:pointer;padding:6px 12px;font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--out);
+  background:color-mix(in srgb, color-mix(in srgb, var(--out) 16%, var(--bg)) 80%, transparent);-webkit-backdrop-filter:blur(10px) saturate(1.4);backdrop-filter:blur(10px) saturate(1.4);box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.qk .more,.qk-list .less{display:inline-flex;align-items:center;gap:5px}
+.qk-sheet{position:fixed;inset:0;z-index:30;display:none;
+  background:linear-gradient(to top, color-mix(in srgb, var(--bg) 88%, transparent) 0, color-mix(in srgb, var(--bg) 62%, transparent) 50%, color-mix(in srgb, var(--bg) 0%, transparent) 100%)}
+.qk-sheet.open{display:block}
+.qk-list{position:absolute;left:0;right:0;bottom:58px;max-width:460px;margin:0 auto;max-height:70%;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;padding:28px 16px 8px;
+  -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 28px);mask-image:linear-gradient(to bottom, transparent 0, #000 28px)}
+.qk-list::-webkit-scrollbar{display:none}
+.qk-list button{font-size:15px;line-height:20px;padding:8px 14px;animation:qkup .22s ease-out both;background:color-mix(in srgb, color-mix(in srgb, var(--out) 16%, var(--bg)) 95%, transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+@keyframes qkup{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.qk-open .qk{visibility:hidden}
+
+.ava.aie{overflow:hidden;background:#000}.ava.aie img{width:100%;height:100%;display:block}
+.wxm .av.aie,.ph .av.aie{overflow:hidden;background:#000;padding:0}.av.aie img{width:100%;height:100%;display:block}
+.embed .intro{display:none}
+.embed .sec:first-of-type{margin-top:14px}
+</style>
+
+<div class="page">
+  <header class="top">
+    <div class="nav" aria-hidden="true">
+      <span class="glassbtn l"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg></span>
+      <div class="who"><div class="ava aie"><img src="aie-icon.svg" alt="AIE Shanghai"></div><div class="pill">AIE Shanghai<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 5.5 6l-4 4.5"/></svg></div></div>
+      <span class="glassbtn r"><svg width="28" height="19" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="1.5" y="2.5" width="18" height="15" rx="4"/><path d="M19.5 8.3 27.2 4.2v11.6l-7.7-4.1"/></svg></span>
+    </div>
+    <nav class="toc" aria-label="Tools">
+      <a href="#route">Directions</a><a href="#sched">Schedule</a><a href="#slides">Slides</a><a href="#after">After the talk</a><a href="#tables">Tables</a><a href="#predict">Predictions</a><a href="#ask">Ask a bot</a><a href="#match">Match</a>
+      <a href="#evidence">Evidence</a><a href="#optin">Join</a><a href="#org-pulse">Who’s here</a><a href="#org-broadcast">Broadcast</a><a href="#org-requests">Requests</a><a href="#org-survey">Experience research</a><a href="#org-partners">Partners nearby</a><a href="#spk-setup">My session</a><a href="#spk-questions">Questions</a><a href="#spk-poll">Ask the room</a><a href="#spk-follow">Follow up</a><a href="#exh-booth">Booth</a><a href="#exh-leads">Leads</a><a href="#exh-sales">Sales</a><a href="#avail">Free time</a><a href="#find">Find people</a><a href="#msg">Messages</a><a href="#notes">Notes</a><a href="#name">Name or anonymous</a><a href="#survey">Survey</a><a href="#badges">Interest badges</a><a href="#bridge">Across apps</a>
+    </nav>
+  </header>
+
+  <div class="intro">
+    <b>What the AIE Shanghai agent looks like in iMessage</b>, using AI Engineer Shanghai 2026 as the example. One short thread per tool; anything that looks tappable is.
+    Talk titles and speakers come from the official site, transcripts from the World’s Fair archive; attendees, times, notes and messages are <b>examples</b>.
+    <a href="zh.html" style="display:inline-block;margin-top:8px;font-weight:600;color:var(--out);text-decoration:none">中文版 ›</a>
+    <div class="legend"><span class="tag now">Works now · LoopMessage</span><span class="tag amb">Needs Apple Messages for Business</span><span class="tag wx">WeChat via WeCom (企业微信)</span></div>
+  </div>
+
+  <!-- 1 route + contacts -->
+  <section class="sec" id="route">
+    <div class="sec-h"><span class="sec-t">Directions and contacts</span><span class="tag now">Works now</span></div>
+    <div class="msg out">How do I get to the venue?</div>
+    <div class="att">
+      <svg class="map" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Venue location">
+        <rect width="300" height="130" fill="var(--map)"/>
+        <rect x="190" y="0" width="110" height="46" fill="var(--green-area)"/>
+        <path d="M0 92 C80 84 140 100 300 78" stroke="var(--water)" stroke-width="12" fill="none"/>
+        <path d="M0 40 H300 M110 0 V130 M0 112 H300 M230 0 V130" stroke="var(--road)" stroke-width="7" fill="none"/>
+        <circle cx="150" cy="58" r="16" fill="#ff3b30" opacity=".18"/>
+        <path d="M150 34c-9 0-15 7-15 15 0 11 15 24 15 24s15-13 15-24c0-8-6-15-15-15Z" fill="#ff3b30"/>
+        <circle cx="150" cy="49" r="5.5" fill="#fff"/>
+      </svg>
+      <div class="bd"><div class="hd">Venue</div><h4>Hilton Shanghai Hongqiao</h4><p>上海虹桥希尔顿酒店 · Nov 5–6<br>Address as confirmed by the organizers</p></div>
+      <a class="row link" href="https://maps.apple.com/?q=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97" target="_blank" rel="noopener"><span class="mini-ic" style="background:#34c759">A</span>Open in Apple Maps<span class="go">›</span></a>
+      <a class="row link" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97&amp;city=%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener"><span class="mini-ic" style="background:#1e7cf2">高</span>Navigate with Amap<span class="go">›</span></a>
+    </div>
+    <div class="att driver"><div class="hd">Show the driver</div><div class="big">请送我到：上海虹桥希尔顿酒店</div><div class="en">Please take me to: Hilton Shanghai Hongqiao</div></div>
+    <div class="msg out">(shared a location)</div>
+    <div class="att out" aria-label="My location">
+      <svg class="map" viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Shared location">
+        <rect width="300" height="130" fill="var(--map)"/><path d="M0 70 H300 M170 0 V130" stroke="var(--road)" stroke-width="7"/>
+        <circle cx="170" cy="70" r="20" fill="#0a84ff" opacity=".18"/><circle cx="170" cy="70" r="8" fill="#0a84ff" stroke="#fff" stroke-width="3"/>
+      </svg>
+      <div class="bd"><h4>My location</h4><p>Shared location</p></div>
+    </div>
+    <div class="msg in">From where you are, your maps app works out the route and time with live traffic:</div>
+    <div class="att">
+      <a class="row link" style="border-top:0" href="https://maps.apple.com/?daddr=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97" target="_blank" rel="noopener"><span class="mini-ic" style="background:#34c759">A</span>Apple Maps · directions from here<span class="go">›</span></a>
+      <a class="row link" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97&amp;city=%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener"><span class="mini-ic" style="background:#1e7cf2">高</span>Amap · directions from here<span class="go">›</span></a>
+    </div>
+    <div class="msg out">Who do I talk to about rooms and press?</div>
+    <div class="att">
+      <div class="contact"><span class="circle">R</span><div><b>Event team · Rooms</b><span>Contact</span></div><span class="go" style="margin-left:auto;color:var(--muted)">›</span></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle">P</span><div><b>Press</b><span>Contact</span></div><span class="go" style="margin-left:auto;color:var(--muted)">›</span></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle">V</span><div><b>On-site volunteers</b><span>Contact</span></div><span class="go" style="margin-left:auto;color:var(--muted)">›</span></div>
+    </div>
+    <div class="note">Contact cards go out only once the organizers provide them and agree to share</div>
+  </section>
+
+  <!-- 2 schedule -->
+  <section class="sec" id="sched">
+    <div class="sec-h"><span class="sec-t">My schedule</span><span class="tag now">Works now</span><span class="tag amb">AMB: list picker</span></div>
+    <div class="msg out">I want the agent infrastructure and Physical AI talks</div>
+    <div class="att sched">
+      <div class="bd" style="padding-bottom:4px"><div class="hd">My schedule</div><h4>AI Engineer Shanghai 2026</h4></div>
+      <div class="day">Thu Nov 5 · afternoon · Infrastructure behind reliable agents</div>
+      <div class="slot"><span class="t">PM</span><div><b>Kubernetes Is Not Your Sandbox</b><span class="who2">Ivan Burazin · Daytona</span><br><span class="clash">Same slot, pick one</span></div></div>
+      <div class="slot"><span class="t">PM</span><div><b>Tokens Aren’t Money: Billing Infrastructure for AI</b><span class="who2">Meder Kamalov · Oimo (ex-fal)</span><br><span class="clash">Same slot, pick one</span></div></div>
+      <div class="day">Fri Nov 6 · morning · Spatial intelligence and the physical world</div>
+      <div class="slot"><span class="t">AM</span><div><b>Robot Data Needs a Build System</b><span class="who2">Ding Hao (Xuanwo) · LanceDB</span></div></div>
+      <div class="slot"><span class="t">AM</span><div><b>From 3D Generation to World Models</b><span class="who2">Gavin Luo · VAST / Tripo AI</span></div></div>
+      <div class="fine">The official site lists only morning or afternoon; exact times and tracks follow the official agenda</div>
+    </div>
+    <div class="att"><div class="file"><span class="doc">ICS</span><div><b style="font-size:15px">AIE_Shanghai_my_schedule.ics</b><br><span style="font-size:13px;color:var(--muted)">Calendar · one-way export, never reads your calendar</span></div></div></div>
+    <div class="msg out">What’s on now, and next?</div>
+    <div class="msg in">Now: Kubernetes Is Not Your Sandbox (you marked it).
+Next: Tokens Aren’t Money. They’re in the same slot; want to switch?</div>
+    <div class="sub">With AMB: pick talks from a list</div>
+    <button class="amb" type="button" data-sheet="list"><span class="bd"><b>Pick the talks you want</b><span>Two days · pick several</span></span><span class="cta">Choose</span></button>
+    <div class="msg out later" id="list-done">3 talks picked</div>
+  </section>
+
+  <!-- 3 slides -->
+  <section class="sec" id="slides">
+    <div class="sec-h"><span class="sec-t">Slides</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Are there slides for Ivan Burazin’s talk?</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="strip"><span class="slide"><i class="t"></i><i></i><i style="width:80%"></i></span><span class="slide"><i class="t"></i><i></i><i style="width:60%"></i></span><span class="slide"><i class="t"></i><i></i><i style="width:75%"></i></span></div>
+      <div class="bd" style="padding-top:6px"><h4>Kubernetes Is Not Your Sandbox</h4><p>Shared by the speaker · 12 slides</p></div>
+    </div>
+    <div class="msg in">If a speaker hasn’t shared theirs, I can draft a few preview slides from the title, abstract and their public material, marked like this:</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="strip"><span class="slide gen"><i class="t"></i><i></i><i style="width:70%"></i></span><span class="slide gen"><i class="t"></i><i></i><i style="width:55%"></i></span></div>
+      <div class="bd" style="padding-top:6px"><p style="color:var(--warn);font-weight:600">Drafted by the agent from public material, not the speaker’s own slides</p></div>
+    </div>
+  </section>
+
+  <!-- 4 after-event materials -->
+  <section class="sec" id="after">
+    <div class="sec-h"><span class="sec-t">After the talk: video and transcript</span><span class="tag now">Works now</span></div>
+    <div class="msg out">What was Ryan Dahl’s talk about?</div>
+    <div class="msg in">Why personal agents that run untrusted code need a sandboxed system and runtime, not just a compute sandbox. The key line:</div>
+    <div class="att">
+      <div class="tx">“…so that whatever agent software you're using doesn't ever actually see secret values.”<span class="src">Ryan Dahl · Deno · Security Firewall for Agents<br>World's Fair 2026 · Claws &amp; Personal Agents · transcript line 78</span></div>
+      <a class="row link" href="https://www.youtube.com/watch?v=MkRYPFIMCSA" target="_blank" rel="noopener"><span class="mini-ic" style="background:#ff3b30">▶</span>Watch the video<span class="go">›</span></a>
+      <a class="row link" href="https://ai.engineer/talks/MkRYPFIMCSA-security-firewall-agents" target="_blank" rel="noopener"><span class="mini-ic" style="background:#8e8e93">T</span>Full transcript<span class="go">›</span></a>
+    </div>
+  </section>
+
+  <!-- 16 tables -->
+  <section class="sec" id="tables">
+    <div class="sec-h"><span class="sec-t">Dinner tables: tables, not people</span><span class="tag now">Works now</span><span class="tag amb">Arranged with restaurants first</span></div>
+    <div class="msg in">Tables near the venue tonight. Reply with a number to join:</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="tbl"><span class="no">1</span><span><b>19:00 · Sichuan · table of 6</b><small>Agent infra · mostly Chinese</small><span class="seats"><i></i><i></i><i></i><i></i><i class="free"></i><i class="free"></i></span></span><span class="deal">10% off at 6</span></div>
+      <div class="tbl"><span class="no">2</span><span><b>19:30 · Japanese, private room · 8</b><small>Physical AI · mostly English, interpreter there</small><span class="seats"><i></i><i></i><i></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i><i class="free"></i></span></span><span class="deal">No room fee</span></div>
+      <div class="tbl"><span class="no">3</span><span><b>20:00 · Hot pot · 4</b><small>All NTRP 3.5+, tennis tomorrow morning</small><span class="seats"><i></i><i></i><i></i><i></i></span></span><span class="deal full">Full</span></div>
+      <div class="fine">Restaurants and deals are examples; real ones are agreed with restaurants by the organizers</div>
+    </div>
+    <div class="msg out">1</div>
+    <div class="msg in">You’re in. The table has 5 now, one seat left. Once it fills I’ll send the booking; I’ll check again at 18:00 and pass unconfirmed seats on.</div>
+    <div class="att">
+      <div class="ticket"><span class="hd">Booked · tonight 19:00</span><b style="font-size:16px">Sichuan (example) · table of 6</b><span style="font-size:13px;color:var(--muted)">Give the code at the door; 10% off at 6</span><span class="pw">AIE-7Q</span></div>
+      <a class="row link" href="https://uri.amap.com/search?keyword=%E4%B8%8A%E6%B5%B7%E8%99%B9%E6%A1%A5%E5%B8%8C%E5%B0%94%E9%A1%BF%E9%85%92%E5%BA%97&amp;city=%E4%B8%8A%E6%B5%B7" target="_blank" rel="noopener"><span class="mini-ic" style="background:#1e7cf2">高</span>Directions<span class="go">›</span></a>
+    </div>
+    <div class="msg out">Where’s Daniel? I’d like to say hi</div>
+    <div class="msg in">Daniel is at the 19:30 Japanese table (he allows people at this event to see that). No live location, and it stops showing after dinner.</div>
+  </section>
+
+
+  <!-- 17 predictions -->
+  <section class="sec" id="predict">
+    <div class="sec-h"><span class="sec-t">Predictions: once before the talk, once after</span><span class="tag now">Works now · tap 👍 / 👎</span><span class="tag amb">AMB: buttons</span></div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">Call it before the talk · Ivan Burazin</div><h4>Can Kubernetes serve as an agent sandbox as is?</h4><p>See how others called it after you do · locks when the talk starts</p></div>
+      <div class="poll" id="poll1" role="group" aria-label="Prediction before the talk"><button type="button" aria-pressed="false" data-v="yes">👍 Yes</button><button type="button" aria-pressed="false" data-v="no">👎 No</button></div>
+      <div class="dist later" id="dist1">
+        <div class="k2">Before · 214 called it (example)</div>
+        <div class="r"><span>Yes</span><span class="track"><span class="fill" style="display:block;width:38%"></span></span><span>38%</span></div>
+        <div class="r"><span>No</span><span class="track"><span class="fill no" style="display:block;width:62%"></span></span><span>62%</span></div>
+      </div>
+    </div>
+    <div class="msg in later" id="poll1-why">Done. Want to add a reason? Just reply to this; the speaker will see it (under your name or anonymously, as you’ve set).</div>
+    <div class="sub">After the talk</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">Call it again</div><h4>Can Kubernetes serve as an agent sandbox as is?</h4></div>
+      <div class="dist">
+        <div class="k2">Before → after (example)</div>
+        <div class="r"><span>Yes, before</span><span class="track"><span class="fill" style="display:block;width:38%"></span></span><span>38%</span></div>
+        <div class="r"><span>Yes, after</span><span class="track"><span class="fill" style="display:block;width:17%"></span></span><span>17%</span></div>
+      </div>
+      <div class="shift"><b>21%</b> changed their minds</div>
+    </div>
+    <div class="sub">What the speaker gets</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">To Ivan Burazin · talk feedback</div><h4>Your talk changed 21% of minds</h4><p>214 called it before, 187 after (example)</p></div>
+      <div class="ev" style="grid-template-columns:1fr"><div>“I thought namespace isolation was enough. Now I see how big the escape surface is.”<small>Shanghai attendee 4F2A · Yes → No</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div>“We’re small; K8s plus gVisor is enough. Still yes.”<small>Zhou Mu (example) · no change</small></div></div>
+    </div>
+    <div class="note">No real money, no prizes of value; in China it’s only ever called “predictions”. Two people who called it differently also make a good match or a good table.</div>
+  </section>
+
+  <!-- 5 asking another bot -->
+  <section class="sec" id="ask">
+    <div class="sec-h"><span class="sec-t">Ask someone’s bot</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Ask Zhou Mu: did they build their agent evals themselves?</div>
+    <div class="note">AIE Shanghai is asking Zhou Mu’s (example) bot</div>
+    <div class="att">
+      <details>
+        <summary class="row link" style="border-top:0;list-style:none;cursor:pointer"><span class="mini-ic" style="background:#8e8e93">✉︎</span>What this question carried<span class="go">›</span></summary>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>Who asks</b><span>You (by name, per your setting)</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>Why</b><span>Wants to know how the evals are built</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>Sent</b><span>This one line; that you’re at AIE Shanghai</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>Can they keep it</b><span>No</span></div>
+        <div class="ev" style="grid-template-columns:76px 1fr"><b>Wants</b><span>Facts, short · within 2 minutes</span></div>
+      </details>
+    </div>
+    <div class="msg in"><span class="subj" style="font-size:12px;color:var(--muted);font-weight:600">Zhou Mu’s bot answering · from 2 documents · not confirmed by him</span>Built in-house. They run public benchmarks first, then replay real production conversations as evals.</div>
+  </section>
+
+  <!-- 6 matching -->
+  <section class="sec" id="match">
+    <div class="sec-h"><span class="sec-t">Match: introduced only if both want it</span><span class="tag now">Works now · tapback</span><span class="tag amb">AMB: buttons</span></div>
+    <div class="msg in">3 people at AIE Shanghai overlap with you. <b>Long-press and ❤️</b> the card of anyone you’d like to meet; if they agree too, I’ll introduce you.</div>
+    <div class="deck" id="deck">
+      <button class="pc" type="button" data-name="Zhou Mu"><span class="tb-badge">❤️</span>
+        <span class="top2"><span class="av" style="background:#ff9f0a">Z</span><span><b>Zhou Mu (example)</b><span class="role">Agent infra engineer</span></span></span>
+        <span class="k">Your overlap</span><span class="v">Both work on agent sandboxes; he also marked Ivan Burazin’s talk</span>
+        <span class="k">He’s looking for</span><span class="v">People who build evals</span></button>
+      <button class="pc" type="button" data-name="Ava Lin"><span class="tb-badge">❤️</span>
+        <span class="top2"><span class="av" style="background:#bf5af2">A</span><span><b>Ava Lin (example)</b><span class="role">Founder, personal agents</span></span></span>
+        <span class="k">Your overlap</span><span class="v">Both care about agent memory and credential isolation</span>
+        <span class="k">She’s looking for</span><span class="v">Early users and partners</span></button>
+      <button class="pc" type="button" data-name="Chen Yifan"><span class="tb-badge">❤️</span>
+        <span class="top2"><span class="av" style="background:#30b0c7">C</span><span><b>Chen Yifan (example)</b><span class="role">Robot data platform</span></span></span>
+        <span class="k">Your overlap</span><span class="v">Both looking for robot data storage</span>
+        <span class="k">He’s looking for</span><span class="v">People who build vector databases</span></button>
+    </div>
+    <div class="note">Tap a card to try</div>
+    <div class="msg in later" id="match-1">Got it. I’ve asked <span id="match-name">Zhou Mu</span>’s bot; if he agrees too, I’ll tell you. If not, it won’t come up again.</div>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <div class="msg in later" id="match-2"><span class="subj">🎉 <span id="match-name2">Zhou Mu</span> wants to meet you too</span>You both marked the Nov 5 afternoon session. Swap contacts, or shall I pass messages both ways?</div>
+    <div class="sub">With AMB: buttons right under the card</div>
+    <div class="att"><div class="bd"><div class="hd">AIE Shanghai · may want to talk</div><h4>Zhou Mu (example)</h4><p>Both on agent sandboxes; he’s looking for people who build evals</p></div></div>
+    <div class="qr" role="group" aria-label="Quick replies"><button type="button" aria-pressed="false">Let’s talk</button><button type="button" aria-pressed="false">Later</button><button type="button" aria-pressed="false">No thanks</button></div>
+  </section>
+
+  <!-- 7 evidence -->
+  <section class="sec" id="evidence">
+    <div class="sec-h"><span class="sec-t">Evidence: does anything outside back it up?</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Zhou Mu says he’s built agent sandboxes for 3 years. Any evidence?</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="bd"><div class="hd">Claim</div><h4>3 years building agent sandboxes</h4><span class="verdict ok">✓ Backed outside</span></div>
+      <div class="ev"><span class="mini-ic" style="background:#24292f">GH</span><div>sandbox-runner repo, 41 commits in the last 90 days<span class="lvl">Public</span><small>GitHub · as of 2026-10-12</small></div></div>
+      <div class="ev"><span class="mini-ic" style="background:#b31b1b">arX</span><div>A paper on sandbox isolation, second author<span class="lvl">Public</span><small>arXiv · 2026-03</small></div></div>
+      <div class="ev"><span class="mini-ic" style="background:#0a66c2">in</span><div>Agent infra engineer since 2023<span class="lvl">His import</span><small>LinkedIn export</small></div></div>
+      <div class="fine">Identity: GitHub matches him (high) · example data. The two other verdicts: <span class="verdict self" style="margin:0 2px">Only his word</span><span class="verdict no" style="margin:0 2px">Contradicted outside</span></div>
+    </div>
+  </section>
+
+  <!-- 8 availability -->
+  <section class="sec" id="avail">
+    <div class="sec-h"><span class="sec-t">Free time: set up a meeting</span><span class="tag now">Works now</span><span class="tag amb">AMB: time picker</span></div>
+    <div class="msg out">20 minutes with Zhou Mu</div>
+    <div class="msg in">From both your schedules at this event, you’re both free:
+1　Nov 5 15:30–15:50
+2　Nov 5 17:10–17:30
+3　Nov 6 10:40–11:00
+Reply with a number.</div>
+    <div class="msg out">2</div>
+    <div class="msg in">Sent to Zhou Mu to confirm. Once it’s set I’ll send the spot at the venue too.</div>
+    <div class="sub">With AMB: a time picker that also flags clashes with your phone’s calendar</div>
+    <button class="amb" type="button" data-sheet="time"><span class="bd"><b>20 minutes with Zhou Mu</b><span>Hilton Shanghai Hongqiao</span></span><span class="cta">Pick a time</span></button>
+    <div class="msg out later" id="time-done">Nov 5 17:10</div>
+  </section>
+
+  <!-- 9 find people -->
+  <section class="sec" id="find">
+    <div class="sec-h"><span class="sec-t">Find people</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Who at AIE Shanghai talks about AI billing and inference cost?</div>
+    <div class="att" style="width:min(86%,330px)">
+      <div class="contact"><span class="circle" style="background:#5e5ce6">M</span><div><b>Meder Kamalov</b><span>Oimo (ex-fal) · talk “Tokens Aren’t Money: Billing Infrastructure for AI”</span></div></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle" style="background:#34c759">D</span><div><b>Do Tuan Anh</b><span>Techcombank · talk “The Efficiency Curve: When to Rent, Subscribe or Build LLM Inference”</span></div></div>
+      <div class="fine">Why: those are the topics of their talks</div>
+    </div>
+    <div class="note">1 more relevant person is in the network but not open to you</div>
+  </section>
+
+  <!-- 10 messages -->
+  <section class="sec" id="msg">
+    <div class="sec-h"><span class="sec-t">Messages: to the person, not into the bot</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Message Ava: after the event I’d love to learn about your agent memory setup. Could we connect on WeChat?</div>
+    <div class="msg in">Passed to Ava herself (not her bot). I’ll tell you when she replies.</div>
+    <div class="quote">Message Ava: after the event I’d love to learn about your agent memory setup…</div>
+    <div class="msg in"><span class="subj">Ava Lin (example) replied</span>Sure, find me at the Nov 5 afternoon break.</div>
+  </section>
+
+  <!-- 11 annotations -->
+  <section class="sec" id="notes">
+    <div class="sec-h"><span class="sec-t">Notes: pinned to the line that was said</span><span class="tag now">Works now</span></div>
+    <div class="att" style="width:min(86%,330px)" id="tx-card">
+      <div class="tx">“It holds credentials like AgentVault and can inject those credentials so that <mark>whatever agent software you're using doesn't ever actually see secret values.</mark>”<span class="src">Ryan Dahl · Security Firewall for Agents · line 78</span></div>
+      <button class="notes-btn" type="button" id="notes-btn" aria-expanded="false">✎ 3 notes</button>
+      <div class="notes" id="notes-list" hidden>
+        <div class="n"><span class="av" style="background:#8e8e93">?</span><div><b>Shanghai attendee 4F2A<span class="when">yesterday</span></b><br>Pairs well with the “Agent Identity, Access and Trust Boundaries” talk.</div></div>
+        <div class="n"><span class="av" style="background:#ff9f0a">Z</span><div><b>Zhou Mu (example)<span class="when">yesterday</span></b><br>We do the same: credentials only injected at the proxy layer, the agent process never has them.</div></div>
+        <div class="n reply"><span class="av" style="background:#bf5af2">A</span><div><b>Ava Lin (example)<span class="when">today</span></b><br>Is the proxy a sidecar or a separate service?</div></div>
+      </div>
+    </div>
+    <div class="quote r">Reply: “…doesn't ever actually see secret values.”</div>
+    <div class="msg out">If this proxy goes down, what happens to the agent?</div>
+    <div class="msg in">Pinned as a note under that line; other attendees and the speaker can see it. I’ll tell you when someone replies.</div>
+    <div class="note">Replying to a card in iMessage adds a note to that passage; to read the discussion, tap a note to open the web page</div>
+  </section>
+
+  <!-- 12 real name / anonymous -->
+  <section class="sec" id="name">
+    <div class="sec-h"><span class="sec-t">How others see you: name or anonymous</span><span class="tag now">Works now</span><span class="tag amb">AMB: buttons</span></div>
+    <div class="att">
+      <div class="bd" style="padding-bottom:0"><div class="hd">How others see you at AIE Shanghai</div></div>
+      <div class="seg" role="group" aria-label="How others see you"><button type="button" aria-pressed="true" data-mode="real">Name</button><button type="button" aria-pressed="false" data-mode="anon">Anonymous</button></div>
+      <div class="seen"><span class="av" id="seen-av" style="background:#0a84ff">L</span><div><b id="seen-name" style="font-size:15px">Li Ming (example) · @liming</b><br><span id="seen-desc" style="font-size:13px;color:var(--muted)">Shown on your questions, match cards, messages and notes</span></div></div>
+      <div class="fine">Anonymous is only toward other people; the network knows who you are, to deal with harassment. In a match, names show only after both agree. You can also just text “anonymous” or “name”.</div>
+    </div>
+  </section>
+
+  <!-- 13 organizer survey -->
+  <section class="sec" id="survey">
+    <div class="sec-h"><span class="sec-t">After the event: organizer survey and notices</span><span class="tag now">Works now</span><span class="tag amb">AMB: form</span></div>
+    <div class="msg in"><span class="subj">AI Engineer Shanghai · post-event survey (1/3)</span>What was most useful over the two days? Reply with a number:
+1　Agent infrastructure
+2　Physical AI
+3　Expo and demos
+4　Meeting people</div>
+    <div class="msg out">4</div>
+    <div class="msg in"><span class="subj">(2/3)</span>Coming back next year? Reply “yes”, “no” or “maybe”.</div>
+    <div class="note">From the organizers · reply “unsubscribe” to stop organizer messages</div>
+    <div class="sub">With AMB: one form</div>
+    <form class="form" id="form" novalidate>
+      <div class="q">Overall rating?</div>
+      <div class="stars" id="stars" role="group" aria-label="Rating"><button type="button" aria-label="1">★</button><button type="button" aria-label="2">★</button><button type="button" aria-label="3">★</button><button type="button" aria-label="4">★</button><button type="button" aria-label="5">★</button></div>
+      <div class="q">Most useful (pick any)</div>
+      <div class="chips2" id="chips2"><button type="button" aria-pressed="false">Agent infrastructure</button><button type="button" aria-pressed="false">Physical AI</button><button type="button" aria-pressed="false">Expo</button><button type="button" aria-pressed="false">Meeting people</button></div>
+      <label class="q" for="fb">Anything else</label>
+      <textarea id="fb" placeholder="Optional"></textarea>
+      <button class="send" type="submit" id="form-send">Submit</button>
+    </form>
+    <div class="msg out later" id="form-done">Survey submitted</div>
+  </section>
+
+
+  <!-- 15 interest badges -->
+  <section class="sec" id="badges">
+    <div class="sec-h"><span class="sec-t">Interest badges: specific records from life and work</span><span class="tag now">Works now · screenshots and screen recordings</span></div>
+    <div class="msg in">Zhou Mu lists 14 interests; here are the two that touch yours: you’re both NTRP 3.5, and his playlist has Omnipotent Youth Society, whom you play a lot.</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd" style="padding-bottom:6px"><div class="hd">Zhou Mu (example)’s interests</div></div>
+      <div class="badges">
+        <div class="badge"><span class="what">Tennis</span><span class="lv">NTRP 3.5</span><span class="how self">Self-reported</span></div>
+        <div class="badge"><span class="what">Marathon best</span><span class="lv">3:28:41</span><span class="how api">Official result</span></div>
+        <div class="badge"><span class="what">Strava · 2026 distance</span><span class="lv">1,240 km</span><span class="how api">Platform-confirmed</span></div>
+        <div class="badge"><span class="what">Mahjong Soul</span><span class="lv">Expert 2</span><span class="how rec">Screen recording</span></div>
+        <div class="badge"><span class="what">WeChat Read</span><span class="lv">312-day streak</span><span class="how shot">Screenshot</span></div>
+        <div class="badge"><span class="what">Douban · read in 2026</span><span class="lv">31 books</span><span class="how shot">Screenshot</span></div>
+        <div class="badge"><span class="what">Pour-over coffee</span><span class="lv">Roasts his own, 3 years</span><span class="how self">Self-reported</span></div>
+        <div class="badge"><span class="what">MBTI</span><span class="lv">INTJ</span><span class="how self">Self-reported · an opener only</span></div>
+      </div>
+      <div class="fine">As of Oct 17 · each badge has its own audience · no leaderboards</div>
+    </div>
+    <div class="sub">Asked only when it’s useful; works with none filled in</div>
+    <div class="msg in">Do you play tennis? 3 people at AIE Shanghai around NTRP 3.5 want a game tomorrow morning. Reply with your level, like 3.0 or 3.5; reply “no” and I won’t ask again.</div>
+    <div class="msg out">3.5</div>
+    <div class="msg in">Noted (self-reported). Want me to set up a game?</div>
+    <div class="sub">The agent spots them first; you only choose show or hide</div>
+    <div class="msg in">From the papers, repos and talks you gave me, I found these. Which should show?</div>
+    <div class="att" style="width:min(88%,340px)" id="suggest">
+      <div class="ev" style="border-top:0;grid-template-columns:1fr auto;align-items:center"><div><b>3 first-author papers</b><small>From your material · 3 PDFs</small></div><button type="button" class="pick" aria-pressed="true">Show</button></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>2 public talks</b><small>From your material · 2 videos</small></div><button type="button" class="pick" aria-pressed="true">Show</button></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>5 open-source repos with 100+ stars</b><small>GitHub · platform-confirmed</small></div><button type="button" class="pick" aria-pressed="false">Hide</button></div>
+      <div class="fine">Tap to switch; nobody sees them until you confirm</div>
+    </div>
+    <div class="sub">When you want to add more yourself</div>
+    <div class="msg out">How can you get to know me better?</div>
+    <div class="msg in">Send me numbers or records that say something about you: race times, reading streaks, tennis level, MBTI, or a folder of your work. One year-in-review screenshot can give several. I’m not making a digital twin of you, just giving your agent more touch points so other people’s agents can find what you really share.</div>
+    <div class="sub">Add a badge: verified by screen recording</div>
+    <div class="msg out">I want a Duolingo badge</div>
+    <div class="msg in">Record about 10 seconds of your screen: first type <b>7Q4K</b> into Duolingo’s search box, then open your profile and scroll down. The code is good for 10 minutes.</div>
+    <div class="vid" role="img" aria-label="Screen recording, 12 seconds"><span class="code">7Q4K</span><span class="play"><svg width="14" height="16" viewBox="0 0 14 16" fill="#0b0b0d"><path d="M1 1.5v13l12-6.5Z"/></svg></span><span class="dur">0:12</span></div>
+    <div class="msg in">Verified: Duolingo · Japanese · 205-day streak (as of Oct 17). The recording is deleted; only the numbers are kept.
+Who can see it? Reply 1 everyone, 2 people at AIE Shanghai, 3 only people you match with.</div>
+    <div class="msg out">2</div>
+    <div class="sub">Playlists</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="pl"><span class="cover" aria-hidden="true"><i style="background:#ff375f"></i><i style="background:#ff9f0a"></i><i style="background:#5e5ce6"></i><i style="background:#30b0c7"></i></span>
+        <span><b>On loop while coding</b><small>Zhou Mu (example) · 42 songs · NetEase Cloud Music</small><small>Creator name matches him</small></span></div>
+      <div class="artists"><span class="same">Omnipotent Youth Society</span><span class="same">Radiohead</span><span>No Party for Cao Dong</span><span>Ryuichi Sakamoto</span><span>Bonobo</span></div>
+      <div class="fine">Blue ones you play a lot too (you’re on Spotify, he’s on NetEase; matched by song and artist)</div>
+    </div>
+  </section>
+
+  <!-- 14 bridge -->
+  <section class="sec" id="bridge">
+    <div class="sec-h"><span class="sec-t">Across apps: one match, two phones</span><span class="tag wx">WeChat via WeCom</span><span class="tag now">iMessage works now</span></div>
+    <div class="bridge">
+      <div class="ph wx" aria-label="In WeChat">
+        <div class="bar">AIE Shanghai<span style="color:#07c160;font-weight:500">＠AI Engineer</span></div>
+        <div class="body">
+          <div class="wxm"><span class="av aie"><img src="aie-icon.svg" alt=""></span><div class="b">上海站有一位和你有交集的人：
+            <div class="minicard"><b>Daniel Park（示例）</b><br>从首尔来 · 做 agent 评测<br>交集：都标了 Ivan Burazin 那场</div>
+            <div class="menu"><a href="#bridge">想聊</a><a href="#bridge">以后再说</a><a href="#bridge">不了</a></div></div></div>
+          <div class="wxm me"><span class="av" style="background:#c7c7cc;font-family:var(--font);font-size:12px;color:#fff">我</span><div class="b">想聊</div></div>
+          <div class="wxm"><span class="av aie"><img src="aie-icon.svg" alt=""></span><div class="b">他也想认识你。我会把你的话翻成英文发给他，他的回复翻成中文给你。</div></div>
+        </div>
+      </div>
+      <div class="ph im" aria-label="In iMessage">
+        <div class="bar">AIE Shanghai</div>
+        <div class="body">
+          <div class="m">Someone at AIE Shanghai you may want to meet. Tap ❤️ on the card if so.</div>
+          <div class="minicard"><span class="heart">❤️</span><b>Li Ming (example)</b><br>Shanghai · agent sandboxes<br>You both marked Ivan Burazin's talk</div>
+          <div class="m">You both want to meet. Li Ming writes in Chinese; I'll translate both ways.</div>
+          <div class="m o">Great, say hi for me!</div>
+        </div>
+      </div>
+    </div>
+    <div class="hub">
+      <div class="flow"><span>WeChat</span>⇄<span class="mid">AIE Shanghai</span>⇄<span>iMessage · WhatsApp</span></div>
+      <ul>
+        <li>Everyone stays in their own app and language; the AIE Shanghai agent passes messages and translates in between.</li>
+        <li>Each side sees only what the other opened to them; contact details are swapped only when both agree.</li>
+        <li>Choices look different per app: tappable options in WeChat, ❤️ in iMessage, numbers in WhatsApp.</li>
+        <li>In WeChat, AIE Shanghai is a WeCom (企业微信) contact: guests scan a QR code at the venue and add it like a person, in their own WeChat. No service account to register, no mini program.</li>
+        <li>Each app has its own rules for when the agent may write first (WhatsApp: within 24 hours of the guest’s last message; iMessage: after the guest writes first). Past the window, it waits for their next message.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== Organizer: the agent keeps the organizer posted, and takes their instructions ===== -->
+  <section class="sec" id="org-pulse">
+    <div class="sec-h"><span class="sec-t">Who’s here: the agent keeps you posted</span><span class="tag now">Works now</span></div>
+    <div class="msg in"><span class="subj">Day 1 · 18:00 report</span>Here’s where things stand:</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="bd"><div class="hd">AIE Shanghai · day 1</div><h4>271 checked in</h4><p>312 opted in of 640 registered (example)</p></div>
+      <div class="dist">
+        <div class="k2">Opted in, by app</div>
+        <div class="r"><span>iMessage</span><span class="track"><span class="fill" style="display:block;width:45%"></span></span><span>141</span></div>
+        <div class="r"><span>SMS</span><span class="track"><span class="fill" style="display:block;width:31%"></span></span><span>96</span></div>
+        <div class="r"><span>WhatsApp</span><span class="track"><span class="fill" style="display:block;width:24%"></span></span><span>75</span></div>
+      </div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Top asks today</b><small>Wi-Fi 38 · where’s Hall B 21 · dinner tables 17 · slides 14</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Most-wanted people</b><small>Asked for by name: 3 speakers over 20 times each</small></div></div>
+    </div>
+    <div class="msg out">Who hasn’t checked in?</div>
+    <div class="msg in">41 people, sorted by company. 9 are speakers’ guests. Remind them tonight or at 8:00 tomorrow?</div>
+    <div class="qr" role="group" aria-label="Quick replies"><button type="button" aria-pressed="false">Tonight</button><button type="button" aria-pressed="false">Tomorrow 8:00</button></div>
+  </section>
+
+  <section class="sec" id="org-broadcast">
+    <div class="sec-h"><span class="sec-t">Broadcast: everyone, one track, or a list</span><span class="tag now">Works now</span><span class="tag amb">AMB: buttons</span></div>
+    <div class="msg out">Tell everyone: tomorrow’s 9:00 keynote moves to Hall B.</div>
+    <div class="msg in">Draft below. It goes to everyone who opted in, each in their own app and language.</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">Preview · to 312 people</div><h4>Keynote moves to Hall B</h4><p>Tomorrow 9:00 · 明早 9:00 主论坛改在 B 厅</p></div>
+    </div>
+    <div class="qr" role="group" aria-label="Quick replies"><button type="button" aria-pressed="false">Send</button><button type="button" aria-pressed="false">Track A only</button><button type="button" aria-pressed="false">Edit</button></div>
+    <div class="msg out">Send</div>
+    <div class="msg in">Sent. 309 delivered; 3 numbers bounced, list attached. 12 people replied with questions: I answered 10 and passed 2 to you.</div>
+    <div class="note">Opted-in attendees only; anyone can reply STOP</div>
+  </section>
+
+  <section class="sec" id="org-requests">
+    <div class="sec-h"><span class="sec-t">Requests: answered before they turn into complaints</span><span class="tag now">Works now</span></div>
+    <div class="msg in">Requests since noon, and who has them:</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="ev" style="border-top:0;grid-template-columns:1fr"><div><b>AC not cooling, room 1208</b><small>→ hotel ops · fixed in 12 min</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Vegetarian lunch ×6</b><small>→ catering · confirmed</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Lost badge</b><small>→ registration desk · reprinted</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Press passes for 2 journalists</b><small>→ waiting on you</small></div></div>
+      <div class="fine">Examples</div>
+    </div>
+    <div class="msg out">Approve the press passes.</div>
+    <div class="msg in">Done. Told them both, with where to pick them up.</div>
+  </section>
+
+  <section class="sec" id="org-survey">
+    <div class="sec-h"><span class="sec-t">Experience research: back to you, while it’s fresh</span><span class="tag now">Works now</span></div>
+    <div class="msg in"><span class="subj">Post-event survey · 208 replies so far</span>Overall 4.6 / 5 (example).</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="dist" style="border-top:0">
+        <div class="k2">Most useful</div>
+        <div class="r"><span>Meeting people</span><span class="track"><span class="fill" style="display:block;width:41%"></span></span><span>41%</span></div>
+        <div class="r"><span>Agent infra</span><span class="track"><span class="fill" style="display:block;width:33%"></span></span><span>33%</span></div>
+        <div class="r"><span>Physical AI</span><span class="track"><span class="fill" style="display:block;width:18%"></span></span><span>18%</span></div>
+        <div class="r"><span>Expo</span><span class="track"><span class="fill" style="display:block;width:8%"></span></span><span>8%</span></div>
+      </div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Coming back next year</b><small>yes 64% · maybe 29% · no 7%</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Biggest change of mind</b><small>Kubernetes Is Not Your Sandbox: 21% switched their prediction</small></div></div>
+    </div>
+    <div class="msg out">Send each speaker their own results.</div>
+    <div class="msg in">Sent to 22 speakers, each with only their own talk’s numbers and comments.</div>
+  </section>
+
+  <!-- ===== Speaker: the speaker texts the agent ===== -->
+  <section class="sec" id="spk-setup">
+    <div class="sec-h"><span class="sec-t">Your session: what attendees can get</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Share my slides after the talk, not before.</div>
+    <div class="msg in">Got it. Until you’re off stage, anyone who asks gets the title and abstract from the official site. No AI-drafted preview of your slides unless you allow it.</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">Your session</div><h4>Kubernetes Is Not Your Sandbox</h4><p>Thu Nov 5 · afternoon · Infrastructure behind reliable agents</p></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>Slides</b><small>Shared after the talk</small></div><span class="lvl">After</span></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>AI-drafted preview</b><small>Off</small></div><span class="lvl">Off</span></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>Recording and transcript</b><small>When published</small></div><span class="lvl">Auto</span></div>
+    </div>
+  </section>
+
+  <section class="sec" id="spk-questions">
+    <div class="sec-h"><span class="sec-t">Questions before the talk</span><span class="tag now">Works now</span></div>
+    <div class="msg in">64 questions from your audience so far. The top three, grouped (example):</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="ev" style="border-top:0;grid-template-columns:28px 1fr"><b>1</b><div>How do you stop container escapes?<small>19 people asked</small></div></div>
+      <div class="ev" style="grid-template-columns:28px 1fr"><b>2</b><div>gVisor or Firecracker for agents?<small>14 people asked</small></div></div>
+      <div class="ev" style="grid-template-columns:28px 1fr"><b>3</b><div>What does a sandbox cost per task at scale?<small>9 people asked</small></div></div>
+    </div>
+    <div class="msg out">Send me all of them.</div>
+    <div class="att"><div class="file"><span class="doc">CSV</span><div><b style="font-size:15px">Questions_your_session.csv</b><br><span style="font-size:13px;color:var(--muted)">64 questions · names shown only for people who allowed it</span></div></div></div>
+  </section>
+
+  <section class="sec" id="spk-poll">
+    <div class="sec-h"><span class="sec-t">Ask the room: a prediction, before and after</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Ask my audience: can Kubernetes serve as an agent sandbox as is?</div>
+    <div class="msg in">Set for the 186 people booked for your session. Open now, locks when you start; I’ll ask again when you finish.</div>
+    <div class="sub">After your talk</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">Talk feedback</div><h4>Your talk changed 21% of minds</h4><p>214 called it before, 187 after (example)</p></div>
+      <div class="dist">
+        <div class="r"><span>Yes, before</span><span class="track"><span class="fill" style="display:block;width:38%"></span></span><span>38%</span></div>
+        <div class="r"><span>Yes, after</span><span class="track"><span class="fill" style="display:block;width:17%"></span></span><span>17%</span></div>
+      </div>
+      <div class="ev" style="grid-template-columns:1fr"><div>“I thought namespace isolation was enough. Now I see how big the escape surface is.”<small>Shanghai attendee 4F2A · Yes → No</small></div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="spk-follow">
+    <div class="sec-h"><span class="sec-t">After the talk: follow up with the room</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Send everyone who came my slides and the repo link.</div>
+    <div class="msg in">Sent to the 171 who checked into your session. 23 replied; 4 would like a call. Want them as a list?</div>
+    <div class="msg out">Yes</div>
+    <div class="att">
+      <div class="contact"><span class="circle" style="background:#ff9f0a">Z</span><div><b>Zhou Mu (example)</b><span>Wants to compare sandbox setups</span></div></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle" style="background:#bf5af2">A</span><div><b>Ava Lin (example)</b><span>Asks about credential isolation</span></div></div>
+      <div class="fine">Contact details only for people who agreed to share them</div>
+    </div>
+  </section>
+
+  <!-- ===== Exhibitor (grouped with speakers) ===== -->
+  <section class="sec" id="exh-booth">
+    <div class="sec-h"><span class="sec-t">Your booth: who’s coming, what they ask</span><span class="tag now">Works now</span></div>
+    <div class="msg in"><span class="subj">Booth B12 · day 1 so far</span>Here’s who asked about you (example):</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="bd"><div class="hd">Booth B12</div><h4>86 people asked about you</h4><p>54 texted before walking over</p></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Top asks</b><small>pricing for teams 22 · self-hosting 17 · availability in China 12</small></div></div>
+      <div class="ev" style="grid-template-columns:1fr"><div><b>Demo slots</b><small>18 of 24 booked for tomorrow</small></div></div>
+    </div>
+    <div class="msg out">Who should I talk to myself?</div>
+    <div class="msg in">5 people building agent infra at companies over 500 staff, all asking about self-hosting. Names shown for the 2 who allowed it:</div>
+    <div class="att">
+      <div class="contact"><span class="circle" style="background:#30b0c7">C</span><div><b>Chen Yifan (example)</b><span>Robot data platform · asked about self-hosting</span></div></div>
+      <div class="contact" style="border-top:1px solid var(--hair)"><span class="circle" style="background:#ff9f0a">Z</span><div><b>Zhou Mu (example)</b><span>Agent infra · booked a demo, 10:40 tomorrow</span></div></div>
+    </div>
+  </section>
+
+  <section class="sec" id="exh-leads">
+    <div class="sec-h"><span class="sec-t">After the expo: follow up, with consent</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Send our booth visitors the self-hosting guide.</div>
+    <div class="msg in">Sent to the 54 who opted in to hear from you. 9 asked for a call; the others can reply any time.</div>
+    <div class="att"><div class="file"><span class="doc">PDF</span><div><b style="font-size:15px">Self-hosting guide.pdf</b><br><span style="font-size:13px;color:var(--muted)">Delivered 54 · opened 31</span></div></div></div>
+    <div class="note">Exhibitors reach only people who opted in to hear from them</div>
+  </section>
+
+  <section class="sec" id="org-partners">
+    <div class="sec-h"><span class="sec-t">Partners nearby: coupons that reach the right people</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Add the café and the two restaurants next door as partners for both days.</div>
+    <div class="msg in">Done. Each offer goes only to attendees who’d want it, at the right time: coffee before the morning sessions, dinner tables after 18:00. No blasts.</div>
+    <div class="att" style="width:min(90%,350px)">
+      <div class="bd"><div class="hd">Partners · day 1 (example)</div><h4>212 offers sent, 87 redeemed</h4></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>Café, lobby level</b><small>Second coffee free, before 9:30</small></div><span class="lvl">54 used</span></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>Sichuan restaurant</b><small>10% off tables of 6</small></div><span class="lvl">21 used</span></div>
+      <div class="ev" style="grid-template-columns:1fr auto;align-items:center"><div><b>Japanese, private rooms</b><small>No room fee</small></div><span class="lvl">12 used</span></div>
+      <div class="fine">Partners see counts, never who redeemed</div>
+    </div>
+  </section>
+
+  <section class="sec" id="exh-sales">
+    <div class="sec-h"><span class="sec-t">From booth to sale</span><span class="tag now">Works now</span></div>
+    <div class="msg out">Where are the booth leads now?</div>
+    <div class="att" style="width:min(88%,340px)">
+      <div class="bd"><div class="hd">Booth B12 · 3 weeks later (example)</div><h4>From 86 conversations</h4></div>
+      <div class="dist" style="border-top:0">
+        <div class="r"><span>Opted in</span><span class="track"><span class="fill" style="display:block;width:63%"></span></span><span>54</span></div>
+        <div class="r"><span>Demo</span><span class="track"><span class="fill" style="display:block;width:21%"></span></span><span>18</span></div>
+        <div class="r"><span>Trial</span><span class="track"><span class="fill" style="display:block;width:9%"></span></span><span>8</span></div>
+        <div class="r"><span>Paid</span><span class="track"><span class="fill" style="display:block;width:3.5%"></span></span><span>3</span></div>
+      </div>
+    </div>
+    <div class="msg in">Two trials went quiet last week. Their bots say one is waiting on a security review. Want me to send your security doc?</div>
+  </section>
+
+  <!-- ===== Guest: joins by texting, leaves any time ===== -->
+  <section class="sec" id="optin">
+    <div class="sec-h"><span class="sec-t">Joining is up to you</span><span class="tag now">Works now</span></div>
+    <div class="msg out">AIESH26</div>
+    <div class="msg in">Welcome to AIE Shanghai. I can help with directions, your schedule, finding people and more. Nothing about you is shared unless you say so. Reply STOP any time to leave.</div>
+    <div class="note">Guests join only by texting the event code themselves</div>
+  </section>
+</div>
+
+<div class="qk" id="qk" aria-label="Tools"></div>
+<div class="qk-sheet" id="qk-sheet"><div class="qk-list" id="qk-list"></div></div>
+<div class="dock" aria-hidden="true"><span class="plus"><svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M9 2v14M2 9h14"/></svg></span><span class="field">Preview only, can’t send</span></div>
+
+<div class="tapbar" id="tapbar" role="menu" aria-label="Tapback">
+  <button type="button" role="menuitem" aria-label="Heart">❤️</button><button type="button" role="menuitem" aria-label="Like">👍</button><button type="button" role="menuitem" aria-label="Dislike">👎</button>
+  <button type="button" role="menuitem" aria-label="Haha">😂</button><button type="button" role="menuitem" aria-label="Emphasize">‼️</button><button type="button" role="menuitem" aria-label="Question">❓</button>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <header><b id="sheet-title"></b><button type="button" id="sheet-done">Done</button></header>
+  <div class="body" id="sheet-body"></div>
+</div>
+
+<script>
+(function(){
+  var $ = function(s, r){ return (r || document).querySelector(s); }, $$ = function(s, r){ return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function show(id){ var e = document.getElementById(id); if (e) e.classList.add('show'); }
+
+  /* ?role=organizer|speaker|guest shows that role's tools only (the deck embeds one per phone); ?embed=1 drops the intro */
+  var qs = new URLSearchParams(location.search), ROLES = {
+    organizer: ['org-pulse', 'org-broadcast', 'org-requests', 'org-survey', 'org-partners'],
+    speaker: ['spk-setup', 'spk-questions', 'spk-poll', 'spk-follow', 'exh-booth', 'exh-leads', 'exh-sales'],
+    guest: ['optin', 'route', 'sched', 'find', 'match', 'ask', 'avail', 'tables', 'predict', 'slides', 'after', 'notes', 'msg', 'evidence', 'name', 'badges', 'survey', 'bridge']
+  }, keep = ROLES[qs.get('role')];
+  if (qs.get('embed')) document.documentElement.classList.add('embed');
+  if (!keep) keep = ROLES.guest;
+  if (keep) {
+    $$('section.sec').forEach(function(s){ s.hidden = keep.indexOf(s.id) < 0; });
+    var toc = $('.toc'); keep.forEach(function(id){ var a = $('.toc a[href="#' + id + '"]'); if (a) toc.appendChild(a); });
+    $$('.toc a').forEach(function(a){ a.hidden = keep.indexOf(a.getAttribute('href').slice(1)) < 0; });
+    var page = $('.page'); keep.forEach(function(id){ page.appendChild(document.getElementById(id)); });
+  }
+
+
+  /* chips above the input: three tools, then "More" (lab.and.bot's pattern) */
+  (function(){
+    var links = $$('.toc a').filter(function(a){ return !a.hidden && !$(a.getAttribute('href')).hidden; });
+    var qk = $('#qk'), sh = $('#qk-sheet'), list = $('#qk-list'), FEW = 3;
+    var GRID = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="5" height="5" rx="1.4"/><rect x="7" y="0" width="5" height="5" rx="1.4"/><rect x="0" y="7" width="5" height="5" rx="1.4"/><rect x="7" y="7" width="5" height="5" rx="1.4"/></svg>';
+    function go(a){ close(); var s = $(a.getAttribute('href')); window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY - 140, behavior: 'smooth' }); }
+    function btn(a){ var b = document.createElement('button'); b.type = 'button'; b.textContent = a.textContent; b.addEventListener('click', function(e){ e.stopPropagation(); go(a); }); return b; }
+    function open(){
+      list.innerHTML = '';
+      links.forEach(function(a, i){ var b = btn(a); b.style.animationDelay = Math.min(i, 20) * 14 + 'ms'; list.appendChild(b); });
+      var l = document.createElement('button'); l.type = 'button'; l.className = 'less';
+      l.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg><span>Less</span>';
+      l.addEventListener('click', function(e){ e.stopPropagation(); close(); }); list.appendChild(l);
+      sh.classList.add('open'); document.documentElement.classList.add('qk-open'); list.scrollTop = list.scrollHeight;
+    }
+    function close(){ sh.classList.remove('open'); document.documentElement.classList.remove('qk-open'); }
+    links.slice(0, FEW).forEach(function(a){ qk.appendChild(btn(a)); });
+    if (links.length > FEW) { var m = document.createElement('button'); m.type = 'button'; m.className = 'more'; m.innerHTML = GRID + '<span>More</span>'; m.addEventListener('click', open); qk.appendChild(m); }
+    sh.addEventListener('click', function(e){ if (e.target === sh || e.target === list) close(); });
+    document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });
+  })();
+
+  /* matching: tap a card, pick a tapback */
+  var bar = $('#tapbar'), target = null;
+  $$('#deck .pc').forEach(function(c){
+    c.addEventListener('click', function(e){
+      e.stopPropagation(); target = c;
+      var r = c.getBoundingClientRect();
+      bar.classList.add('open');
+      var w = bar.offsetWidth, x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+      bar.style.left = x + 'px'; bar.style.top = Math.max(8, r.top - 58) + 'px';
+    });
+  });
+  $$('#tapbar button').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation(); if (!target) return;
+      var em = b.textContent; target.querySelector('.tb-badge').textContent = em; target.classList.add('reacted');
+      bar.classList.remove('open');
+      if (em === '❤️' || em === '👍') {
+        var n = target.getAttribute('data-name');
+        $('#match-name').textContent = n; $('#match-name2').textContent = n;
+        show('match-1');
+        setTimeout(function(){
+          var c = $('#confetti'); c.innerHTML = '';
+          var colors = ['#ff3b30','#ff9f0a','#ffd60a','#34c759','#0a84ff','#bf5af2'];
+          for (var i = 0; i < 26; i++) { var p = document.createElement('i'); p.style.left = (i * 3.8) + '%'; p.style.background = colors[i % colors.length]; p.style.animationDelay = (i % 7) * 60 + 'ms'; c.appendChild(p); }
+          show('match-2');
+        }, 1100);
+      }
+      target = null;
+    });
+  });
+  document.addEventListener('click', function(){ bar.classList.remove('open'); target = null; });
+  window.addEventListener('scroll', function(){ bar.classList.remove('open'); }, { passive: true });
+
+  /* AMB quick replies */
+  $$('.qr').forEach(function(g){ $$('button', g).forEach(function(b){ b.addEventListener('click', function(){ $$('button', g).forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); }); }); });
+
+  /* AMB list picker and time picker sheets */
+  var sheet = $('#sheet'), scrim = $('#scrim'), body = $('#sheet-body'), mode = null;
+  var TALKS = [['I','#5e5ce6','Kubernetes Is Not Your Sandbox','Ivan Burazin · Nov 5'],['M','#34c759','Tokens Aren’t Money: Billing Infrastructure for AI','Meder Kamalov · Nov 5'],['N','#ff9f0a','Agent Identity, Access and Trust Boundaries','Nancy Wang · 1Password'],
+    ['D','#30b0c7','Robot Data Needs a Build System','Ding Hao (Xuanwo) · Nov 6'],['G','#bf5af2','From 3D Generation to World Models','Gavin Luo · Nov 6'],['X','#ff375f','Beyond VLA: Rethinking Physical AI','Xinghua Jia · Pegasus Technology']];
+  var SLOTS = { d1: [['15:30–15:50',''],['17:10–17:30','Clashes with “Investor call” in your calendar'],['17:40–18:00','']], d2: [['10:40–11:00',''],['14:00–14:20','']] };
+  function openSheet(m){
+    mode = m; body.innerHTML = '';
+    if (m === 'list') {
+      $('#sheet-title').textContent = 'Pick the talks you want';
+      TALKS.forEach(function(t, i){
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'li'; b.setAttribute('role', 'checkbox'); b.setAttribute('aria-checked', i < 3 ? 'true' : 'false');
+        b.innerHTML = '<span class="av" style="background:' + t[1] + '">' + t[0] + '</span><span><b></b><span></span></span><span class="ck">✓</span>';
+        b.querySelector('b').textContent = t[2]; b.querySelector('span span').textContent = t[3];
+        b.addEventListener('click', function(){ b.setAttribute('aria-checked', b.getAttribute('aria-checked') === 'true' ? 'false' : 'true'); });
+        body.appendChild(b);
+      });
+    } else {
+      $('#sheet-title').textContent = '20 minutes with Zhou Mu';
+      var days = document.createElement('div'); days.className = 'days';
+      days.innerHTML = '<button type="button" aria-pressed="true" data-d="d1">Thu, Nov 5</button><button type="button" aria-pressed="false" data-d="d2">Fri, Nov 6</button>';
+      body.appendChild(days);
+      var list = document.createElement('div'); body.appendChild(list);
+      var loc = document.createElement('div'); loc.className = 'loc'; loc.textContent = 'At Hilton Shanghai Hongqiao. Once picked, add it to your calendar with the address; your maps app can navigate from there.'; body.appendChild(loc);
+      function fill(d){
+        list.innerHTML = '';
+        SLOTS[d].forEach(function(s){
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'ts'; b.setAttribute('aria-pressed', 'false');
+          b.innerHTML = '<span><span class="tm"></span>' + (s[1] ? '<small></small>' : '') + '</span><span>›</span>';
+          b.querySelector('.tm').textContent = s[0]; if (s[1]) b.querySelector('small').textContent = s[1];
+          b.addEventListener('click', function(){ $$('.ts', list).forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); b.dataset.pick = (d === 'd1' ? 'Nov 5 ' : 'Nov 6 ') + s[0].split('–')[0]; });
+          list.appendChild(b);
+        });
+      }
+      $$('button', days).forEach(function(b){ b.addEventListener('click', function(){ $$('button', days).forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); fill(b.dataset.d); }); });
+      fill('d1');
+    }
+    scrim.classList.add('open'); sheet.classList.add('open'); $('#sheet-done').focus();
+  }
+  function closeSheet(done){
+    if (done && mode === 'list') { var n = $$('.li[aria-checked="true"]', body).length; var e = $('#list-done'); e.textContent = n ? n + ' talks picked' : 'None for now'; e.classList.add('show'); }
+    if (done && mode === 'time') { var p = $('.ts[aria-pressed="true"]', body); if (p) { var t = $('#time-done'); t.textContent = p.dataset.pick + ', added to calendar'; t.classList.add('show'); } }
+    scrim.classList.remove('open'); sheet.classList.remove('open'); mode = null;
+  }
+  $$('[data-sheet]').forEach(function(b){ b.addEventListener('click', function(){ openSheet(b.getAttribute('data-sheet')); }); });
+  $('#sheet-done').addEventListener('click', function(){ closeSheet(true); });
+  scrim.addEventListener('click', function(){ closeSheet(false); });
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') { closeSheet(false); bar.classList.remove('open'); } });
+
+  /* annotations */
+  var nb = $('#notes-btn'), nl = $('#notes-list');
+  nb.addEventListener('click', function(){ var open = nl.hidden; nl.hidden = !open; nb.setAttribute('aria-expanded', String(open)); nb.textContent = open ? '✎ Hide notes' : '✎ 3 notes'; });
+
+  /* real name or anonymous */
+  $$('.seg button').forEach(function(b){
+    b.addEventListener('click', function(){
+      $$('.seg button').forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true');
+      var anon = b.getAttribute('data-mode') === 'anon';
+      $('#seen-name').textContent = anon ? 'Shanghai attendee 7C1E' : 'Li Ming (example) · @liming';
+      $('#seen-av').textContent = anon ? '?' : 'L'; $('#seen-av').style.background = anon ? '#8e8e93' : '#0a84ff';
+      $('#seen-desc').textContent = anon ? 'This code is only for AIE Shanghai; another event gets another' : 'Shown on your questions, match cards, messages and notes';
+    });
+  });
+
+  /* badges suggested from the person's own material */
+  $$('#suggest .pick').forEach(function(b){ b.addEventListener('click', function(){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Show' : 'Hide'; }); });
+
+  /* predictions: vote, then see how others voted */
+  $$('#poll1 button').forEach(function(b){ b.addEventListener('click', function(){ $$('#poll1 button').forEach(function(x){ x.setAttribute('aria-pressed', 'false'); }); b.setAttribute('aria-pressed', 'true'); show('dist1'); show('poll1-why'); }); });
+
+  /* AMB form */
+  var stars = $$('#stars button');
+  stars.forEach(function(s, i){ s.addEventListener('click', function(){ stars.forEach(function(x, j){ x.classList.toggle('on', j <= i); }); }); });
+  stars.forEach(function(x, j){ x.classList.toggle('on', j <= 3); });
+  $$('#chips2 button').forEach(function(b, i){ if (i === 0 || i === 3) b.setAttribute('aria-pressed', 'true'); b.addEventListener('click', function(){ b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); }); });
+  $('#form').addEventListener('submit', function(e){ e.preventDefault(); show('form-done'); $('#form-send').textContent = 'Submitted'; $('#form-send').disabled = true; });
+})();
+</script>

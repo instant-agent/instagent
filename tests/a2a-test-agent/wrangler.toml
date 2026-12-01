@@ -1,0 +1,5 @@
+# a test A2A agent on workers.dev for and.bot's connect flow (not a release target)
+name = "andbot-a2a-test-agent"
+main = "worker.js"
+compatibility_date = "2026-09-01"
+workers_dev = true

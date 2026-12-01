@@ -1,0 +1,241 @@
+Paper by Jingdong Zhang (first author) et al., "BridgeNet: Comprehensive and Effective Feature Interactions via Bridge Feature for Multi-task Dense Predictions", IEEE TPAMI. PDF hosted on his homepage http://evergreen0929.github.io. Excerpt from the start of the paper and its conclusion.
+
+IEEE TRANSACTIONS ON PATTERN ANAL YSIS AND MACHINE INTELLIGENCE 1
+BridgeNet: Comprehensive and Effective
+Feature Interactions via Bridge Feature for
+Multi-task Dense Predictions
+Jingdong Zhang, Jiayuan Fan*, Peng Y e, Bo Zhang, Hancheng Y e, Baopu Li, Y ancheng Cai,Tao
+Chen, Senior Member, IEEE
+Abstract—Multi-task dense prediction aims at handling multiple pixel-wise prediction tasks within a unified network simultaneously for
+visual scene understanding. However, cross-task feature interactions of current methods are still suffering from incomplete levels of
+representations, less discriminative semantics in feature participants, and inefficient pair-wise task interaction processes. To tackle
+these under-explored issues, we propose a novel BridgeNet framework, which extracts comprehensive and discriminative intermediate
+Bridge Features, and conducts interactions based on them. Specifically, a Task Pattern Propagation (TPP) module is firstly applied to
+ensure highly semantic task-specific feature participants are prepared for subsequent interactions, and a Bridge Feature Extractor
+(BFE) is specially designed to selectively integrate both high-level and low-level representations to generate the comprehensive bridge
+features. Then, instead of conducting heavy pair-wise cross-task interactions, a Task-Feature Refiner (TFR) is developed to efficiently
+take guidance from bridge features and form final task predictions. To the best of our knowledge, this is the first work considering the
+completeness and quality of feature participants in cross-task interactions. Extensive experiments are conducted on NYUD-v2,
+Cityscapes and PASCAL Context benchmarks, and the superior performance shows the proposed architecture is effective and
+powerful in promoting different dense prediction tasks simultaneously.
+Index Terms—Multi-task Learning, Dense Prediction, Representation Learning.
+1 I NTRODUCTION
+D
+ENSE prediction tasks that predict the pixel-wise label
+for an image have received much attention in many
+fields such as self-driving [22], [25], surveillance [4], [20],
+etc. With the aid of Convolution Neural Networks (CNNs),
+a large number of dense prediction works have made great
+progress recently, including pose estimation [8], [31], [36],
+[45], semantic segmentation [1], [6], [23], [27], [33], [56], and
+depth estimation [12], [13], [19], [50]. However, these works
+mainly focus on one specific task and the high relevance
+between different dense prediction tasks is under-explored.
+Multi-task Learning (MTL) aims to learn a model that
+handles multiple different tasks simultaneously. Recently,
+deep learning-based MTL methods [15], [18], [24], [39],
+[51], [55] have achieved great progress in multiple dense
+prediction tasks. By sharing parameters of the heavy image
+encoders, MTL methods can also achieve joint training and
+inference of different tasks with high efficiency. Besides, the
+• Jingdong Zhang is with the School of Information Science and
+Technology, Fudan University, Shanghai 200433, China, and also with
+the Department of Computer Science, Texas A &M University, College
+Station, TX 77843 USA (e-mail: [email removed]).
+• Jiayuan Fan is with the Academy for Engineering and Technology,
+and Peng Ye, Hancheng Ye, Yancheng Cai, Tao Chen are with the
+School of Information Science and Technology, Fudan University,
+Shanghai 200433, China (Corresponding author: Jiayuan Fan, E-mail:
+[email removed]).
+• Bo Zhang is with the Shanghai AI Laboratory, Shanghai 200232, China
+(e-mail: [email removed]).
+• Baopu Li is an independent researcher, 100 Oracle Pkwy, Redwood City,
+CA 94065 (E-mail: [email removed]).
+high relevance among different dense prediction tasks can
+be further explored by designing a task-interactive module,
+which leads to mutual boosting of multi-task performance.
+According to where task interactions happen, exist-
+ing multi-task works are roughly divided into encoder-
+focused and decoder-focused methods [38]. In particular, the
+encoder-focused methods conduct interactions of different
+tasks in the encoding stage, as shown in Fig. 1 (a), task-
+specific features interact directly with task-generic features
+produced by the shared backbone, to gain knowledge from
+multi-task shared representations and thus achieve indirect
+cross-task interactions. Since the image backbone/encoder
+is usually initialized with pre-trained parameters that con-
+tain abundant visual prior knowledge, and are supervised
+by gradients from all tasks during the training, it can
+produce stronger representation with rich low-level repre-
+sentations, i.e. fundamental image details such as edges,
+corners, textures, etc., as shown in the right legend of
+Fig. 1. For pixel-level dense prediction tasks like semantic
+segmentation, these representations are essential in gain-
+ing basic pixel relations and forming accurate semantic
+masks. However, for joint dense predictions among mul-
+tiple tasks, these low-level representations are task-generic,
+which means they only contain general image structures,
+but lack distinguishable semantics that relate to each specific
+task. Directly conducting interactions based on task-generic
+features is sub-optimal, since the mining of discriminative
+task-specific features is insufficient and consequently limits
+the role of cross-task interaction [38].
+To alleviate the above issue, the decoder-focused meth-
+ods conducting interactions in the decoding stage have
+arXiv:2312.13514v2 [cs.CV] 23 Nov 2024
+
+IEEE TRANSACTIONS ON PATTERN ANAL YSIS AND MACHINE INTELLIGENCE 2
+(a) (b) (c)
+Low-level Representations ✓
+High-level Representations ✘
+Interaction Complexity 𝑂(𝑛)
+Low-level Representations ✘
+High-level Representations ✓
+Interaction Complexity 𝑂(𝑛2)
+Low-level Representations ✓
+High-level Representations ✓
+Interaction Complexity 𝑂(𝑛)
+Task-agnostic
+Feature
+Task-specific
+Features
+Interaction
+Feature Flow
+Bridge Feature
+Low-level
+Representations
+High-level
+Representations
+Semantic Depth
+Fig. 1. Illustration of multi-task interaction strategies. (a) Encoder-focused [2], [15], [16], [24], [28], [30], [37]: the task-specific features directly interact
+with the task-generic features from the common backbone. The task-generic features contain rich low-level representations but lack high-level
+representations. The interaction complexity isO (n). (b) Decoder-focused [3], [10], [49], [51], [55], [57]: the task-specific features are firstly produced
+by deep supervision, and then interactions are conducted only based on task-specific features, which has discriminative high-level representations,
+but low-level representations are absent. The pair-wise interaction complexity is O
+n2 . (c) BridgeNet (ours): the bridge features are produced
+from both task-generic and task-specific features and have both rich high-level and low-level representations. The subsequent interactions based
+on bridge features only have O (n) complexity. On the right part of the legend, we show some examples of representations from different levels
+in the feature map: the low-level representations contain less discriminative task information but are rich in details like boundaries, corners and
+textures, on the contrary, the high-level representations are smooth with less image details, but highly correlated to the task properties, like the
+highlighted floor with semantic, or areas with larger distance from the depth sensor.
+been developed, where discriminative high-level represen-
+tations, i.e. abstract and semantic representations derived
+from images such as key-points, objects, geometries, etc.,
+is perceived from ground-truth labels to facilitate feature
+interactions, as shown in the right legend of Fig. 1. Specif-
+ically, the initial task predictions are firstly produced by
+preliminary decoders with deep supervision in the early
+decoding stage [39], [49], [51], [55], [57], aiming to decouple
+the generic encoder features and discover task-specific high-
+level representations according to the corresponding la-
+bels. Subsequently, the cross-task interactions are conducted
+based on high-level representations by modules such as
+multi-modal distillation [49] or the ATRC [3]. These meth-
+ods try to model task-pair relations, as shown in Fig. 1 (b),
+by extracting and transferring useful task knowledge from
+one task to another based on task-specific features, most of
+them achieve better performance compared with encoder-
+focused methods.
+Despite the promising performance improvement, these
+previous methods still face challenges:
+i) Firstly, the cross-task interactions are suffering from in-
+complete levels of representations in the participants, i.e.
+either task-generic features with low-level representations
+or task-specific features with high-level representations are
+exploited in prior works, which leads to incomplete par-
+ticipants for feature interaction. Though decoder-focused
+methods have validated that the interactions with discrim-
+inative task-specific features are more effective, in which
+high-level representations are gained in the initial decoding
+stage. However, the essential low-level representations with
+abundant basic image details gradually disappear since
+they are not directly required by supervision signals, and
+subsequently, in the following task interaction stage, only
+high-level representations are involved while low-level rep-
+resentations that produce essential dense prediction priors
+among different tasks are absent, leading to incomplete task
+interactions and limiting the model performance.
+ii) Secondly, the cross-task interactions are also suffering
+from less discriminative semantics in the participants. We
+observe that the task-specific features produced by the
+preliminary decoders are usually of low quality with less
+discriminative representations (as shown in Fig 3 right),
+which negatively affects the subsequent interactions based
+on them. By analyzing the task patterns, which are defined
+as the attention distributions or feature structures specifi-
+cally related to a certain task (as shown in Fig. 3 left), we
+discovered that task patterns significantly differ on differ-
+ent tasks. While in the task-generic features produced by
+the shared encoder, patterns are usually highly entangled,
+which makes it difficult to decompose each specific task
+pattern, and simply imposing supervision on preliminary
+decoders is not able to fundamentally solve this task-pattern
+entanglement issue. Thus a more effective way of disen-
+tangling meaningful and semantically high-level represen-
+tations from the shared task-generic features is required for
+producing high-quality interaction participants.
+iii) The cross-task interaction way is inefficient with high
+extension costs. Here exemplified by Fig. 1 (b). Since previ-
+ous decoder-focused models need to consider pair-wise task
+relations [3], [39], [49], [51], with the task number increasing,
+the complexity of task interactions will increase in O
+n2 ,
+which is costly and limits the extension of previous methods
+on the settings with more tasks.
+To this end, we focus on improving the interaction
+quality for superior Multi-task Learning from the above
+three aspects, and propose a novel BridgeNet framework,
+which is based on the interaction with a comprehensive
+intermediate feature, namely the Bridge Feature. As shown
+in Fig. 1 (c), to solve the first challenge, we propose to
+extract and take advantage of the bridge feature which
+contains both rich low-level and high-level representations
+to ensure the integrity of feature interactions. To solve the
+second challenge, we propose to disentangle task patterns
+by jointly learning and distributing task patterns to cor-
+responding tasks, in order to produce high-quality task-
+specific features serving as interaction participants. And to
+
+IEEE TRANSACTIONS ON PATTERN ANAL YSIS AND MACHINE INTELLIGENCE 3
+Fig. 2. The overview of our proposed method. We take depth estimation and semantic segmentation as examples. We use a shared image
+backbone to encode task-generic features, and a set of preliminary decoders with deep supervision are used for task-specific feature extraction.
+Different from decoder-focused methods, a TPP is added before the initial predictions are formed to tackle the task-pattern-entanglement issue. The
+produced high-quality task-specific features are not used for interaction directly, they are firstly processed by BFE at each scale to gain low-level
+representations and form the bridge features. Then, the multi-scale bridge features are used to gradually refine task-specific features by TFR. The
+outputs of TFR are aggregated and fed into task-specific heads for final predictions. The detailed structures of TPP (Sec. 3.2, Fig. 4 (a)), BFE (Sec.
+3.3, Fig. 5) and TFR (Sec. 3.4, Fig. 4 (b)) will be given later.
+solve the third challenge, we propose to conduct interac-
+tions directly between the bridge features and each task-
+specific feature, which only involves O (n) complexity of
+task interactions. Specifically, our proposed method consists
+of a shared encoder backbone for the task-generic features
+production, the preliminary decoders with Task Pattern
+Propagation (TPP) in the early decoding stage producing
+high-quality task-specific features and handling the task-
+pattern-entanglement issue. The specially designed Bridge
+Feature Extractor (BFE), which has a transformer-based
+structure with cross-attention. By globally querying task-
+specific features with the task-generic features at each scale,
+the BFE selects high-level representations correlated to ev-
+ery task and injects them into the task-generic features with
+rich low-level representations. Thus the extracted powerful
+bridge features contain comprehensive task representations
+in both high-level and low-level, and fertilize the forma-
+tion of final predictions by the Task Feature Refiner (TFR).
+The overall bridge-feature-based multi-task framework is
+named as BridgeNet.
+The main contributions of our work are three-fold:
+1) We discover that incomplete, low-quality interaction
+participants and inefficient interaction processes ex-
+ist in current cross-task interaction designs of multi-
+task dense prediction frameworks. To tackle these
+issues, we propose the novel BridgeNet framework,
+which performs a comprehensive interaction based
+on the bridge features containing both low-level and
+high-level representations. To the best of our knowl-
+edge, bridge features with comprehensive types of
+representations are involved in the multi-task dense
+prediction for the first time, which are exploited to
+transfer cross-task knowledge and fertilize the final
+task predictions.
+2) A Task Pattern Propagation (TPP) module is firstly

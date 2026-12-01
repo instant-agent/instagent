@@ -1,0 +1,135 @@
+Presentation slides by Seokeon Choi (first author) for "Hi-CMD: Hierarchical Cross-Modality Disentanglement for Visible-Infrared Person Re-Identification", CVPR 2020 (KAIST). Linked from https://seokeon-choi-homepage.web.app/.
+
+[slide 1] [emails removed]
+
+[slide 2] Introduction
+Limitations of general re-identification
+ There are various lighting conditions in real world surveillance system.
+(Indoor ↔ outdoor, day ↔ night)
+ General ReID (RGB-RGB) is greatly affected by lighting conditions.
+2
+<Examples of various lighting conditions[∗]>
+Most surveillance cameras automatically switch from
+visible to the infrared mode in dark environments
+Visible
+Infrared
+
+[slide 3] Introduction
+ What is visible-infrared re-identification?
+ Cross-modality image retrieval problem
+3
+ Challenging issues
+ Coexistence of Intra-modality discrepancy
+and additional cross-modality discrepancy
+
+[slide 4] Motivation
+4<Disentanglement concept> <Disentanglement examples>
+ Disentangling ID-discriminative factors and
+ID-excluded factors from RGB-IR images
+Only use ID-discriminative features
+for cross-modality matching
+
+[slide 5] Framework
+5
+ID-PIG learns the disentangled representation
+by generating a new cross-modality image
+with different poses and illuminations while
+preserving a person’s identity
+HFL enables both encoders to explicitly
+extract the common ID-discriminative
+characteristic between visible-infrared images.
+Features for test
+
+[slide 6] Training
+ ID-PIG
+ Cross-modality reconstruction loss: ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑟𝑜𝑠𝑠 =𝔼 𝒙1−𝐺(𝒑2,𝒂2𝑠,𝒂1𝑒𝑥) 1
+ Same-modality reconstruction loss: ℒ𝑟𝑒𝑐𝑜𝑛1𝑠𝑎𝑚𝑒 =𝔼 𝒙1−𝐺(𝒑1,𝒂1𝑠,𝒂1𝑒𝑥) 1
+ Cycle reconstruction loss: ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑦𝑐𝑙𝑒 =𝔼 𝒙1−𝐺( 𝒑1, 𝒂1𝑠, 𝒂1𝑒𝑥) 1
+ Code reconstruction loss: ℒ𝑟𝑒𝑐𝑜𝑛1𝑐𝑜𝑑𝑒 =𝔼 𝒂1𝑠− 𝒂1𝑠 1 +𝔼 𝒂1𝑒𝑥− 𝒂1𝑒𝑥 1
+ KL divergence loss: ℒ1𝑘𝑙=𝔼 𝒟𝐾𝐿 𝒂1𝑒𝑥∥𝑁 0,1
+ Adversarial loss: ℒ1𝑎𝑑𝑣=𝔼 𝑙𝑜𝑔 1−𝐷1 𝐺 𝒑2,𝒂2𝑠,𝒂1𝑐,𝒂1𝑝 +𝔼 𝑙𝑜𝑔 1−𝐷1 𝐺 𝒑2,𝒂2𝑠,𝒂1𝑐,𝒂2𝑝 +𝔼 𝑙𝑜𝑔 𝐷1 𝒙1
+ HFL
+ Cross-entropy loss: ℒ𝑐𝑒=𝔼 −𝑙𝑜𝑔 𝑝 𝑦|𝒇
+ Triplet loss: ℒ𝑡𝑟𝑖𝑝= 𝒇𝑎,𝒇𝑝,𝒇𝑛∈ℱ 𝑑 𝒇𝑎,𝒇𝑝 −𝑑 𝒇𝑎,𝒇𝑛 +𝑚 +
+ Overall loss
+ ℒ=𝜆1ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑟𝑜𝑠𝑠 +𝜆2ℒ𝑟𝑒𝑐𝑜𝑛𝑠𝑎𝑚𝑒 +𝜆3ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑦𝑐𝑙𝑒 +𝜆4ℒ𝑟𝑒𝑐𝑜𝑛𝑐𝑜𝑑𝑒 +𝜆𝑘𝑙ℒ𝑘𝑙+𝜆𝑎𝑑𝑣ℒ𝑎𝑑𝑣+𝜆𝑐𝑒ℒ𝑐𝑒+𝜆𝑡𝑟𝑖𝑝ℒ𝑡𝑟𝑖𝑝 6
+𝑖: modality (1: RGB, 2: IR)
+𝒙𝑖: image for each modality
+𝒑𝑖 : prototype code (tensor)
+𝒂𝑖: attribute code (vector)
+𝒂𝑖= 𝒂𝑖𝑠;𝒂𝑖𝑒𝑥 = 𝒂𝑖𝑠;𝒂𝑖𝑐;𝒂𝑖𝑝
+𝒂𝑖𝑠 : style attribute code
+𝒂𝑖𝑒𝑥 : ID-excluded attribute code
+𝒂𝑖𝑐 : illumination attribute code
+𝒂𝑖𝑝 : pose attribute code
+𝐸𝑖𝑝: prototype encoder
+𝐸𝑖𝑎: attribute encoder
+𝐺: decoder
+𝐷𝑖: prototype encoder
+𝐻: feature embedding network
+
+[slide 7] Quantitative evaluation
+Comparison with state-of-the-art methods
+7
+Datasets RegDB SYSU-MM01
+Methods R = 1 R = 10 mAP R = 1 R = 10 mAP
+ECCV 2018 PCB 18.32 36.42 20.13 16.43 54.06 16.26
+ICCV 2017 Zero padding 17.75 34.21 18.90 14.80 54.12 15.95
+AAAI 2018 TONE + HCML 24.44 47.53 20.80 14.32 53.16 16.16
+IJCAI 2018 BDTR 33.47 58.42 31.83 17.01 55.43 19.66
+sher 2019 eBDTR 34.62 58.96 33.46 22.42 64.61 24.11
+IJCAI 2018 cmGAN - - - 26.97 67.51 27.80
+CVPR 2019 D2RL 43.40 66.10 44.10 28.90 70.60 29.20
+AAAI 2019 D-HSME 50.85 73.36 47.00 20.68 62.74 23.12
+CVPR 2020 (Ours) Hi-CMD 70.93 86.39 66.04 34.94 77.58 35.94
++19.04 mAP +6.74 mAP
+Note that this comparison indicates the effectiveness
+of our disentanglement approach for bridging the
+cross-modality and intra-modality gaps
+RGB-based
+re-ID
+Visible Infrared-ReID
+
+[slide 8] Qualitative evaluation
+Disentangling ID-discriminative and ID-excluded factors
+8
+The images in (a) are
+changed to the pose
+and illumination
+attributes of the
+reference images,
+while the clothes and
+patterns of the input
+image are retained.
+The images in (b) are
+synthesized with the
+clothes of the
+reference images,
+while maintaining the
+pose and illumination
+attributes of the input
+image.
+The visualization of ID-PIG proves that the shapes, patterns, and styles of clothes are
+important factors for cross-modality matching.
+
+[slide 9] Qualitative evaluation
+Retrieved examples
+9
+<Original (RGBIR) >
+RegDB SYSU-MM01
+<Reversed> <Original (IRRGB) > <Reversed>
+Failure cases
+Green color: correct
+Red color: wrong
+
+[slide 10] Thank you
+10
+https://github.com/bismex/HiCMD
+Github (code, pytorch)
+ https://github.com/bismex/HiCMD
+Email
+ [email removed] (Seokeon Choi)
+Homepage:
+ https://sites.google.com/site/seokeonchoi/
+Linkedin:
+ https://www.linkedin.com/in/seokeon/

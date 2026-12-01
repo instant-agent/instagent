@@ -1,0 +1,3 @@
+Social marks except `linkedin.svg` are from https://github.com/simple-icons/simple-icons/tree/develop/icons (retrieved 2026-10-31), under CC0; see LICENSE.md. `douyin.svg` uses the TikTok mark. `linkedin.svg` is a local text badge. These icons indicate imported public-profile material, not OAuth, verified ownership, endorsement or a signed-in account connection.
+
+The `.png` marks (`linkedin`, `jike`, `scholar`, `sspai`, `xueqiu`, `xiaoyuzhou`, `feishu`) are each site's own favicon (11-03), for the sites simple-icons has no mark for; `linkedin.svg` is no longer used. `a-network*.svg` is the octopus redrawn 11-03 (round head, two eyes, four arms).

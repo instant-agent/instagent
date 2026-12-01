@@ -1,0 +1,90 @@
+Curriculum vitae of Boxuan Zhang (PhD student, Computer Science, Rutgers University). Linked from https://zbox1005.github.io/. Contact details (phone, email, address) removed.
+
+BOXUAN ZHANG
+Ph.D. Student in Computer Science, Rutgers University
+♂phone [phone removed] | ✉ [email removed] | /h⌢me Homepage
+/linkedin LinkedIn | /github GitHub | /graduati⌢n-cap Google Scholar
+RESEARCH INTERESTS
+My research focuses on building trustworthy AI systems , with an emphasis on Agentic AI and LLM Reasoning.
+• Trustworthy Agentic AI: I focus on making autonomous and multi-agent systems more reliable during
+deployment. My work focuses on auditing agent trajectories as they unfold so that failures are predicted and
+corrected before they propagate, and evaluating emerging risks such as uncontrolled self-replication.
+• LLM Post-Training and Reasoning: I work on post-training methods that improve model reasoning, as well as on
+making a model’s confidence better reflect the correctness of its reasoning.
+• Reliable Visual Perception: I study how to determine when vision models can be trusted, with a focus on
+detecting out-of-distribution inputs and distinguishing AI-generated images from real ones.
+EDUCATION
+• Rutgers University 2025.09 - 2029.05 (Expected)
+Ph.D. in CS, Department of Computer Science Advisor: Prof. Ruixiang (Ryan) Tang
+• Wuhan University 2022.09 - 2024.06
+M.Eng. in AI, School of Computer Science Advisor: Prof. Zengmao Wang and Prof. Bo Du
+• Wuhan University 2018.09 - 2022.06
+B.Eng. in CS, School of Computer Science Advisor: Prof. Jing Xiao
+INTERNSHIP EXPERIENCE
+• Advanced Micro Devices (AMD) 2026.05 - Present
+Research Scientist Intern, AMD GenAI T eam Mentor: Dr. Jiang Liu
+• Shanghai Artificial Intelligence Laboratory 2025.03 - 2025.07
+Research Scientist Intern, Center for Safe & T rustworthy AI Mentors: Dr. Yi Yu and Dr. Dongrui Liu
+SELECTED PUBLICATIONS * I NDICATES EQUAL CONTRIBUTION
+Trustworthy Agentic AI
+• NeurIPS 2026 [Link]: Boxuan Zhang* , Jianing Zhu*, Zeru Shi, Dongfang Liu, and Ruixiang Tang,
+“AgentForesight: Online Auditing for Early Failure Prediction in Multi-Agent Systems ”. In Advances in
+Neural Information Processing Systems .
+• arXiv 2026 [Link]: Boxuan Zhang , Jianing Zhu, Xiaotian Han, and Ruixiang Tang, “Dream2Discern: Learning
+from Hard Latent Variants for Runtime Failure Prediction in Multi-Agent Systems ”.
+• arXiv 2025 [Link]: Boxuan Zhang* , Yi Yu*, Jiaxuan Guo, and Jing Shao, “Dive into the Agent Matrix: A
+Realistic Evaluation of Self-Replication Risk in LLM Agents ”.
+• EMNLP 2026 [Link]: Jiaqian Li, Yanshu Li, Boxuan Zhang, Ruixiang Tang, and Kuan-Hao Huang, “TRACES:
+Proactive Safety Auditing for Multi-Turn LLM Agents via Trajectory-State Modeling ”. In Conference on
+Empirical Methods in Natural Language Processing (Main) .
+• arXiv 2026 [Link]: Minghao Guo*, Qingyue Jiao*, Zeru Shi*, Yihao Quan, Boxuan Zhang, Danrui Li, Liwei Che,
+Wujiang Xu, Shilong Liu, Zirui Liu, Mubbasir Kapadia, Vladimir Pavlovic, Jiang Liu, Mengdi Wang, Yiyu Shi,
+Dimitris N. Metaxas, and Ruixiang Tang, “MemEye: A Visual-Centric Evaluation Framework for Multimodal
+Agent Memory ”.
+LLM Reasoning and Uncertainty
+• ACL 2025 [Link]: Boxuan Zhang and Ruqi Zhang, “CoT-UQ: Improving Response-wise Uncertainty
+Quantification in LLMs with Chain-of-Thought ”. In Findings of the Association for Computational Linguistics .
+
+• arXiv 2025 [Link]: Zicong He*, Boxuan Zhang*, Weihao Liu*, Ruixiang Tang, and Lu Cheng, “What Shapes a
+Creative Machine Mind? Comprehensively Benchmarking Creativity in Foundation Models ”.
+• ICME 2026 [Link]: Yanchuan Tang*, Taowen Wang*, Yuefei Chen,Boxuan Zhang, Qiang Guan, and Ruixiang
+Tang, “Shifting Uncertainty to Critical Moments: Towards Reliable Uncertainty Quantification for VLA
+Model”. In IEEE International Conference on Multimedia and Expo . (Best Paper Candidate)
+Reliable Visual Perception
+• IJCV 2026 [Link]: Boxuan Zhang* , Jianing Zhu*, Zengmao Wang, Tongliang Liu, Bo Du, and Bo Han, “Unveiling
+Representation Expansion: A New Lens on Out-of-Distribution Detection ”. In International Journal of
+Computer Vision (IF = 10.3).
+• NeurIPS 2024 [Link]: Boxuan Zhang* , Jianing Zhu*, Zengmao Wang, Tongliang Liu, Bo Du, and Bo Han, “What
+If the Input is Expanded in OOD Detection? ” In Advances in Neural Information Processing Systems .
+• arXiv 2026 [Link]: Boxuan Zhang , Jianing Zhu, Qifan Wang, Jiang Liu, and Ruixiang Tang, “Micro-Defects
+Expose Macro-Fakes: Detecting AI-Generated Images via Local Distributional Shifts ”.
+• IEEE GRSL 2024 [Link]: Boxuan Zhang , Zengmao Wang, and Bo Du, “Boosting Semisupervised Object
+Detection in Remote-Sensing Images With Active Teaching ”. In IEEE Geoscience and Remote Sensing Letters
+(IF = 4.4).
+Additional Publications
+• arXiv 2026 [Link]: Guangxun Zhang, Brian Cai, Boxuan Zhang, Chao Chen, and Ruixiang Tang, “JIVE:
+Jacobian-Informed Volume Expansion for Diverse Generative Sampling ”.
+• Technical Report 2025 [Link]: Shanghai AI Lab: Xiaoyang Chen, Yunhao Chen, ..., Boxuan Zhang, ... [30+
+authors], “Frontier AI Risk Management Framework in Practice: A Risk Analysis Technical Report ”.
+SELECTED AWARDS AND HONORS
+• 2025–2026 Excellent TA Award, Department of Computer Science, Rutgers University 2026.06
+• Gold Reviewer, International Conference on Machine Learning (ICML 2026) 2026.05
+• Best Paper Award Candidate, IEEE International Conference on Multimedia and Expo (ICME 2026) 2026.03
+SERVICES
+Area Chair
+AI-Native Academia Workshop @ Neural Information Processing Systems (NeurIPS) 2026
+Conference Reviewer
+Neural Information Processing Systems (NeurIPS) 2025 - 2026
+International Conference on Learning Representations (ICLR) 2026 - 2027
+International Conference on Machine Learning (ICML) 2026
+AAAI Conference on Artificial Intelligence (AAAI) 2027
+Journal Reviewer
+ISPRS Journal of Photogrammetry and Remote Sensing (IF = 12.2) 2024 - Present
+TEACHING
+Teaching Assistant, Rutgers University 2025.09 - Present
+CS 344: Design and Analysis of Computer Algorithms
+CS 439: Introduction to Data Science
+SKILLS
+Programming: Python, C/C++, Linux, Git, LATEX
+LLM Training & Inference: PyTorch, verl (RL post-training), vLLM, multi-node multi-GPU training, AMD ROCm
+Languages: English (professional working proficiency), Chinese (native proficiency)

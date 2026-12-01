@@ -1,0 +1,132 @@
+Slides by Jinen Setpal for his talk "Interpretability Tools as Feedback Loops: porting post-hoc techniques to intrinsically interpretable neural networks", Toronto Machine Learning Summit 2022, 2022-11-30. Linked from https://jinen.setpal.net/.
+
+[slide 1] Interpretability Tools as Feedback Loops
+Toronto Machine Learning Summit 2022
+J. Setpal
+November 30, 2022
+J. Setpal Leveraging Machine Interpretability November 30, 2022 1 / 16
+
+[slide 2] Outline
+1 Setting the Stage
+2 Baselining Interpretability
+3 Leveraging Interpretability
+
+[slide 3] Here’s a Scenario
+Consider the following:
+a. We want to build a classifier (classifiers are cool).
+b. This classifier differentiates between an Orca and a Leopard.
+c. We use the Caltech-256 dataset to obtain images of both:
+d. There are 188 leopard images and 89 orca images.
+
+[slide 4] More Scenario Stuff
+Here’s our model architecture:
+16@192x192
+16@96x96
+64@48x48
+32@24x24
+1x128 1x128
+1x64 1x321x1
+
+[slide 5] Last Bit of Scenario, I Promise
+We use:
+a. Optimizer: Adam
+- Learning Rate: 10−2
+- Epsilon: 10−8
+b. Loss: BinaryCrossEntropy
+After training, we achieve a test accuracy of0.5000. This sucks.
+Here are some misclassified samples:
+How can we diagnose the cause of this?
+
+[slide 6] Outline
+1 Setting the Stage
+2 Baselining Interpretability
+3 Leveraging Interpretability
+
+[slide 7] What even is Interpretability?
+Interpretability within Machine
+Learning is thedegree to which we
+can understand thecause of a
+decision, and use it to consistently
+predict the model’s prediction.
+This is easy for shallow learning.For
+deep learning however, it is alot
+harder.
+
+[slide 8] What even is Interpretability?
+Interpretability within Machine
+Learning is thedegree to which we
+can understand thecause of a
+decision, and use it to consistently
+predict the model’s prediction.
+This is easy for shallow learning.
+For
+deep learning however, it is alot
+harder.
+
+[slide 9] What even is Interpretability?
+Interpretability within Machine
+Learning is thedegree to which we
+can understand thecause of a
+decision, and use it to consistently
+predict the model’s prediction.
+This is easy for shallow learning.For
+deep learning however, it is alot
+harder.
+
+[slide 10] A Cautionary Tale
+https://interaktiv.br.de/ki-bewerbung/en/
+Start-up attempting to make
+the application process
+‘faster, but also more
+objective and fair’.
+They were not successful.
+
+[slide 11] Class Activation Mappings
+For deep learning, interpretability techniques today involve a fairly
+straightforward formula:
+- Split hidden layers.
+- Expose weights.
+- Observe!
+We’ll focus today’s discussion onClass Activation Mappings (CAMs) :
+
+[slide 12] Building Feedback Loops
+Finding optimal model weights is anNP-hard problem.
+Model Search Space
+We can’t speed this up. However, we
+do have information about our
+training set that we can use to
+motivate training behaviour .
+So, the idea here is simple: use shared knowledge(+ common sense) to
+modify how we train our models.
+
+[slide 13] Outline
+1 Setting the Stage
+2 Baselining Interpretability
+3 Leveraging Interpretability
+
+[slide 14] Getting Back to the Challenge
+There are some obvious causes for why it performs poorly:
+a. There are too few, unbalanced training samples.
+Solution: Data Augmentation
+b. The images have a sharp color dominance.
+
+[slide 15] Diagnosing the Model
+When we obtain a Class Activation Map of a sample image, we observe:
+It does not use the leopard to base it’s prediction! This is prevalent
+across the dataset.
+Observation: The targets in our entire training dataset are centered.
+Q: Can we exploit this?
+
+[slide 16] Introducing CAMLoss!
+Here’s the idea:
+a. In addition to the prediction, we output the class activation map.
+b. We extract a random subset of thetop portion of the map.
+c. We return the mean of the weights. Weights∝ 1Fit Quality
+d. This is our additional self-supervised loss function!
+Obtaining the Class Activation Map of the updated model, we observe:
+Great Success!
+
+[slide 17] Thank you!
+Have an awesome rest of your day! Any questions for me?
+Code, Experiments, Data, Slides:
+https://dagshub.com/jinensetpal/tmls22.git

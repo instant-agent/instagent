@@ -1,0 +1,32 @@
+name = "relink-onepager"
+keep_vars = true
+compatibility_flags = ["nodejs_als"]
+compatibility_date = "2026-09-01"
+workers_dev = false
+main = "worker.js"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/d/*", "/md/*", "/doc/*"]
+
+[[services]]
+binding = "RELAY"
+service = "relink-relay"
+
+# instagent.network and onepager.and.bot are both attached to the relink-gate worker, which asks the question and
+# then hands requests to this worker through a service binding (11-17, the user: "onepager这一页还是需要回答问题进入的，
+# instagent.network如果要放这一页，应该也是"); onepager.and.bot now sends every request to instagent.network. Do not
+# add a custom domain here: a deploy would take the domain from the gate and open the site.
+
+# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[vars]
+LOG_ENV = "production"

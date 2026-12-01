@@ -1,0 +1,33 @@
+{
+  "handle": "chenyusen",
+  "name": "Chen Yusen (陈宇森)",
+  "affiliation": "Alibaba Group — VP; CEO of Qwen Office (千问办公) and DingTalk",
+  "city": "",
+  "focus": "Enterprise agents: Qwen Office, Enterprise Context (\"Context is All You Need\")",
+  "sources": [
+    {
+      "id": "S1",
+      "label": "Profile (compiled from public reports)",
+      "url": "https://eu.36kr.com/en/p/3848257719899140",
+      "text": "# Chen Yusen (陈宇森)\n\nCompiled from public news reports (36Kr, IT之家, 同花顺, 华尔街见闻, 新华网), not from his own posts. Treat as a public profile.\n\n## Background\n- Born in 1992. Graduated from Zhejiang University.\n- At 22, right after university, co-founded Chaitin Technology (长亭科技), which became a well-known Chinese network security company.\n- Chaitin was acquired by Alibaba Cloud in 2019; the brand and team kept operating independently after the acquisition.\n- Described in the press as a technical, hands-on manager and serial entrepreneur.\n\n## Roles at Alibaba\n- Vice President of Alibaba Cloud Intelligence Group, and the person in charge of MuleRun (an agent product), as of May 2026.\n- June 11, 2026: Alibaba announced he would take over as CEO of DingTalk (钉钉), succeeding Chen Hang. This made him Alibaba's youngest business-unit CEO.\n- About a week after taking office he sent his first all-hands letter announcing an organisational restructuring.\n- July 2026: Alibaba merged three agent product lines — QoderWork (desktop AI agent), Wukong (悟空, enterprise collaborative office agent) and MuleRun (agent execution engine) — into Qwen Office (千问办公), under his unified charge. QoderWork was the base, being Alibaba's agent product with the largest user base and best reputation.\n- July 27, 2026: Qwen Office website went live, with Windows and macOS betas. August: public beta, embedded in DingTalk.\n- He is Vice President of Alibaba Group and CEO of Qwen Office. Shu Junliang (formerly MuleRun CTO) is VP of Qwen Office, heading product and R&D.\n"
+    },
+    {
+      "id": "S2",
+      "label": "Yunqi Conference 2026 talk: Context is All You Need",
+      "url": "https://wallstreetcn.com/articles/3782295",
+      "text": "# Yunqi (Apsara) Conference, September 2026 — first public talk as Qwen Office CEO\n\nAbout 100 days after taking office, Chen Yusen gave his first public speech, titled \"Context is All You Need\".\n\n## His argument\n- The key for enterprise agents is whether they understand the business context of the enterprise.\n- Model capability is advancing fast, but what decides whether a company actually puts agents to work is not how smart the model is; it is whether the company can turn its data into context that agents can call on demand.\n- A general chatbot cannot answer \"what was our gross margin in East China last quarter?\", because the AI does not know which company \"our company\" is.\n- For agents to land in real enterprise settings they must understand the business, collaborate inside the organisation the way people do, and every task execution must have boundaries and be traceable.\n- Earlier remarks (as head of MuleRun): enterprise AI use has two stages, a Copilot phase and an AI-Native phase; doing well means \"simple, stable, and easy to use\"; \"a good enough prompt has great commercial value\"; and on trusting AI, \"if you don't let go, you can't achieve AI-Native\".\n\n## Launched at the conference\n- Enterprise Context: a product that manages enterprise context from documents, meetings and chats, so companies can build \"digital employees who understand the business\". Reported as the industry's first enterprise-level agent product of its kind.\n- QwenNote A2: AI note-taking hardware with speech-to-text; it does not keep the original audio, only text and meeting minutes.\n- Eva: a desktop robot.\n- Models: Qwen 3.8 Flash (small enough for hardware with 128GB unified memory) and Qwen 3.8 Omni Flash (multimodal, video).\n- Qwen Office's mascot is a small green octopus. Competitors named in the press: Tencent WorkBuddy and ByteDance Doubao Work.\n"
+    },
+    {
+      "id": "S3",
+      "label": "MuleRun (public figures, May 2026)",
+      "url": "https://eu.36kr.com/en/p/3848257719899140",
+      "text": "# MuleRun\n\nAn agent product in the Alibaba Cloud ecosystem that Chen Yusen led before Qwen Office. It provides AI-native transformation for enterprises and individuals.\n\nReported figures as of May 2026:\n- Served users in 43+ countries, including China, Japan, Brazil and Mexico.\n- 34% of users pay more than $200 a month.\n- Active users use it 2.6 working days a week, completing on average 13 end-to-end tasks per week.\n"
+    },
+    {
+      "id": "S4",
+      "label": "What he is looking for at NeurIPS (stated by the network operator)",
+      "url": "https://onepager.and.bot/",
+      "text": "# Looking for at NeurIPS 2026\n\nStated for this network by its operator, as the sponsor's goals:\n- Researchers with deep work on enterprise context for agents.\n- Forward deployed engineers (FDE) who can serve customers in North America and Latin America.\n- Researchers who have used Qwen models in their work and might be interested in joining Qwen.\n- People who enjoy gaming (internet-cafe style) for an evening esports gathering.\n"
+    }
+  ]
+}

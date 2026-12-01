@@ -1,0 +1,25 @@
+name = "card-render"
+keep_vars = true
+main = "index.js"
+compatibility_date = "2026-09-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+
+[browser]
+binding = "BROWSER"
+
+[[kv_namespaces]]
+binding = "RL"
+id = "17ecd0d6f90d44919d0036ce2a53e9c6"
+
+# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+invocation_logs = true
+
+[vars]
+LOG_ENV = "production"

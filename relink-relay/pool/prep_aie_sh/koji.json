@@ -1,0 +1,39 @@
+{
+ "handle": "koji",
+ "name": "Koji",
+ "name_alt": "杨远骋",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Founder, Crossing (十字路口), an AI podcast / media and founder-community brand (podcast, WeChat account, offline AI open-mic events); also started AI Hacker House and is a Venture Partner at ZhenFund (真格基金). Earlier co-founded 街旁, 新世相 and 躺岛.",
+ "focus": "Community in the AI era (panel)",
+ "links": {
+  "jike": "https://m.okjike.com/users/06A99B7B-2D30-4035-A871-84DF21717FB6",
+  "podcast": "https://podcasts.apple.com/us/podcast/%E5%8D%81%E5%AD%97%E8%B7%AF%E5%8F%A3crossing/id1729552193",
+  "xiaoyuzhou": "https://www.xiaoyuzhoufm.com/podcast/60502e253c92d4f62c2a9577"
+ },
+ "verification": {
+  "jike": "Profile '杨远骋Koji', bio verbatim: 「十字路口」创始人/真格基金投资合伙人/AI Hacker House 发起人 — matches name and company.",
+  "podcast": "Apple Podcasts show 十字路口Crossing; host intro in first person: 'I founded 十字路口, started AI Hacker House, Venture Partner at 真格基金', lists @Koji杨远骋 on video platforms.",
+  "xiaoyuzhou": "Same show 十字路口Crossing on Xiaoyuzhou (from search; not opened).",
+  "not_used": "Koji (US link-in-bio startup) and Koji Shimizu are unrelated. 罗永浩的十字路口 is a different show. Earlier ventures (街旁, 新世相, 躺岛) come from a search summary only."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Koji / 杨远骋（Koji）, Founder, Crossing (十字路口). Panelist: 'Community in the AI era' (Nov 5, 13:00, Main stage): four community founders on quality, member contributions, and turning conversations into projects and lasting collaboration."
+  },
+  {
+   "id": "S2",
+   "label": "Jike profile",
+   "url": "https://m.okjike.com/users/06A99B7B-2D30-4035-A871-84DF21717FB6",
+   "text": "杨远骋Koji: 「十字路口」创始人/真格基金投资合伙人/AI Hacker House 发起人; ~40k followers."
+  },
+  {
+   "id": "S3",
+   "label": "十字路口Crossing on Apple Podcasts",
+   "url": "https://podcasts.apple.com/us/podcast/%E5%8D%81%E5%AD%97%E8%B7%AF%E5%8F%A3crossing/id1729552193",
+   "text": "「AI 正在给各行各业带来改变，我们在「十字路口」关注变革与机会，寻找、访谈和凝聚 AI 时代的「积极行动者」」. Host: 「我创办了十字路口，发起了 AI Hacker House 这个新一代 AI 创业者的社群空间，在真格基金担任 Venture Partner 投资合伙人。」"
+  }
+ ]
+}

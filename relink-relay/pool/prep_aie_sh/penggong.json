@@ -1,0 +1,30 @@
+{
+ "handle": "penggong",
+ "name": "Peng Gong",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Staff Engineer, Meta / Instagram. One of the founding Android engineers on Instagram Edits; built agentic verification for the Edits Android app (2,000+ agent verification workflows a week).",
+ "focus": "Beyond Screenshots: Building Agent-Native Verification for Mobile Apps",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/pgong/"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry. Page not opened (login wall); indexed text mentions Instagram's photo-sharing rebuild with Jetpack Compose.",
+  "background": "Founding Edits Android engineer and the 2,000+/week figure come from his own talk abstract on the official site.",
+  "not_used": "linkedin.com/in/gongpeng (a different Peng Gong, Instagram Feed Ranking / ads, Menlo Park); Peng (Patrick) Gong at Nike; a Peng Gong chemist at UChicago; X @pengsonal. All different people."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "Staff Engineer, Meta / Instagram. Talk 'Beyond Screenshots: Building Agent-Native Verification for Mobile Apps', 5 Nov 2026 14:55, AI applications breakout. In his words: 'As one of the founding Android engineers on Instagram Edits, this talk shares my first-hand lessons from making Instagram Edits on Android agentic.' Agents run 2,000+ verification workflows per week across agentic QA, developer feedback loops, stress testing and debugging."
+  },
+  {
+   "id": "S2",
+   "label": "LinkedIn pgong (search index snippet)",
+   "url": "https://www.linkedin.com/in/pgong/",
+   "text": "Indexed text mentions Instagram's photo-sharing rebuild with Jetpack Compose. Not opened (login wall)."
+  }
+ ]
+}

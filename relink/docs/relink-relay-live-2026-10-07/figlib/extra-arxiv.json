@@ -1,0 +1,16 @@
+{
+ "hanangani": [
+  {
+   "url": "https://arxiv.org/html/2610.12453",
+   "label": "NeurIPS 2026 paper (found on arXiv by title)",
+   "kind": "paper"
+  }
+ ],
+ "naotoiwase": [
+  {
+   "url": "https://arxiv.org/html/2605.05873",
+   "label": "NeurIPS 2026 paper (found on arXiv by title)",
+   "kind": "paper"
+  }
+ ]
+}

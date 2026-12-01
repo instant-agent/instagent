@@ -1,0 +1,88 @@
+Slides used by Zhengzhong Tu (faculty of CS at Texas A&M) for his talk on "COVER: A Comprehensive Video Quality Evaluator" (CVPRW 2024, winner of the AIS 2024 UGC Video Quality Challenge) at a Video Quality Experts Group (VQEG) meeting. Linked from his lab page http://taco-group.github.io.
+
+[slide 1] COVER: A Comprehensive
+Video Quality Evaluator
+Chenlong He1 Qi Zheng1 RuoXi Zhu1 XiaoYang Zeng1
+Yibo Fan1 Zhengzhong Tu2
+1 Fudan University 2 University of Texas at Austin
+CVPRW 2024
+Winner of AIS 2024 UGC
+Video Quality Challenge 🏆
+Now faculty of
+CS at Texas A&M
+
+[slide 2] Problem statement
+● UGC videos often suffer from various unpredictable distortions at different levels,
+such as low-level technical, mid-to-high-level aesthetic, and high-level semantic,
+which impact users' quality-of-experience (QoE)
+● Existing VQA models are mainly designed to quantify quality from the technical
+aspect, such as distortions like noise, blur, compression artifacts.
+● The demand for high-resolution and high-frame-rate videos on social media
+platforms presents new challenges for VQA tasks, as they must ensure
+effectiveness while also meeting real-time requirements
+→ To develop a highly efficient and comprehensive evaluator for UGC
+
+[slide 3] Our model: COVER
+Semantic Perspective
+Aesthetic Perspective
+Technical Perspective
+-0.085
+-0.025
+0.287
+Overall Score
+0.177
+Code
+Space
+
+[slide 4] Our model: COVER
+COVER processes the input video in five steps:
+I. Temporal Sampling
+II. Spatial Sampling
+III. Feature Extraction huM Feature Fusion
+V. Quality Regression
+
+[slide 5] Step I: Temporal Sampling
+- The semantic branch randomly samples one picture from every second of an input video
+- The aesthetic branch randomly samples two picture from every second of an input video
+- The technical branch randomly samples two picture from every second of an input video
+
+[slide 6] Step II: Spatial Sampling
+- The semantic branch resizes the frames from their original size to 512x512 (CLIP pre-trained input)
+- The aesthetic branch resizes the frames from their original size to 224x224 (Aesthetics is robust to size)
+- The technical branch sampled fragments* the pictures to 224x224 (inspired from Fast-VQA*)
+* H. Wu et al, FAST-VQA: Efficient End-to-end Video Quality Assessment with Fragment Sampling, ECCV 2022
+
+[slide 7] Step III: Feature Extraction
+- The image encoder of CLIP* is used as the backbone of the semantic branch; A ConvNet is
+used for the aesthetic branch; a Swin Transformer is used for the technical branch
+- During training, the backbone of the semantic branch is ❄
+frozen, while the backbones of the aesthetic
+branch and the technical branch are 🔥
+fine-tuned
+* OpenAI, Contrastive Language–Image Pre-training
+
+[slide 8] Step IV: Feature Fusion
+- To enable feature interactions, the semantic feature is used to perform channel-wise cross-gating* on
+both the technical feature and the aesthetic feature
+- Simple Cross-Gating Block (SCGB) retains only one gating pathway and channel-wise interactions,
+eliminating operations related to spatial interactions
+* Z. Tu et al, MAXIM: Multi-Axis MLP for Image Processing, CVPR 2022
+
+[slide 9] Step V: Quality Regression
+- The features from each branch are individually fed into an MLP header to predict quality scores. The final
+predicted quality score is the sum of the quality scores from the three branches
+- While training MLP headers, COVER minimizes the relative loss between the predictions of each branch
+and the overall opinion MOS
+
+[slide 10] Experiments
+
+[slide 11] Ablation Study
+- No.1-3: The technical branch has the best performance among the three branches
+- No.4-6: Combining either the aesthetic branch or the semantic branch with the technical branch can lead to
+significant performance improvements
+- No.7-8: Adding the SCGB feature fusion block can further push the performance limit by approximately 1.5%
+in SROCC
+
+[slide 12] Thank you!
+COVER
+CodeSpace

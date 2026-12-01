@@ -1,0 +1,86 @@
+{
+ "handle": "pengkuang",
+ "name": "Peng Kuang",
+ "affiliation": "University of Illinois at Urbana-Champaign",
+ "city": "Atlanta",
+ "session": "Atlanta Poster Session 1 · 2026-12-09T07:00",
+ "focus": "KV-PRM: Efficient Process Reward Modeling via KV-Cache Transfer for Multi-Agent Test-Time Scaling",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/150635",
+  "x": "https://x.com/Krumper2312",
+  "arxiv": "https://arxiv.org/abs/2607.09153v1",
+  "homepage": "http://krumperisok.github.io",
+  "linkedin": "https://www.linkedin.com/in/peng-kuang-a8110026a/"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://arxiv.org/abs/2607.09153v1",
+   "text": "KV-PRM: Efficient Process Reward Modeling via KV-Cache Transfer for Multi-Agent Test-Time Scaling\n\nProcess Reward Models (PRMs) have been proven to be highly effective in guiding test-time scaling (TTS) methods, which significantly boost the capabilities of LLM-based multi-agent systems. However, existing PRMs are text-based: they re-encode the entire trajectory text from scratch. In long multi-agent rollouts, the scoring cost, growing quadratically with respect to sequence length L, creates a severe computational bottleneck, severely limiting PRMs' application in long-context scenarios. To resolve this, we introduce KV-PRM, a highly efficient process reward model that eliminates the heavy text re-encoding by directly reading the KV cache produced naturally during the LLM's generation phase. By processing a single \"verify token\" against the pre-existing KV cache, KV-PRM reduces the scoring cost from O(L^2) to O(L). We formally prove that the KV cache contains strictly greater information capacity than text, and is more efficient for downstream reward modeling. Empirically, across the MATH, GSM8K, and AIME benchmarks, KV-PRM matches or strictly outperforms text-PRMs under various TTS methods such as Beam Search, MCTS, and Weighted Voting, with up to a 5,000x reduction in scoring FLOPs, a 37x reduction in latency, and a 34x reduction in per-sequence memory footprint compared to text-based PRMs.\n\nPresented at NeurIPS 2026, Atlanta Poster Session 1.\n\nAuthors (official schedule): Peng Kuang, Haibo Jin, Xiaoyu Han, Yanli Wang, Xiaopeng Yuan, Ye Yu, Kaidi Xu, Haohan Wang\nPeng Kuang is author 1 of 8.",
+   "id": "S1",
+   "role": "lead",
+   "author_pos": "1/8"
+  },
+  {
+   "label": "x posts (own)",
+   "url": "https://x.com/Krumper2312",
+   "text": "Bio: PhD Student @ UIUC  | Researh Intern @ Alibaba Qwen\n\n[2026-10-01] More efficiency results across different trajectory lengths / settings 👇\n\n[2026-10-01] 🎉 Our work KV-PRM has been accepted to NeurIPS 2026!\n\nProcess reward models repeatedly re-encode the full trajectory every time they score it. As agent trajectories get longer, this becomes increasingly expensive.\nBut the model has already encoded the trajectory once during generation — why do it again?\n\nKV-PRM directly reuses the generator’s KV cache for reward modeling, reducing scoring complexity from O(L²) to O(L) while matching or outperforming text-based PRMs across multiple test-time scaling settings.\nUp to 5,000× fewer scoring FLOPs, 37× lower latency, and 34× lower memory.\n\n📄 Paper: https://arxiv.org/abs/2607.09153\n🌐 Project: https://krumperisok.github.io/KV-PRM/\n💻 Code: https://github.com/KrumperIsOK/KV-PRM  (engagement 3)",
+   "id": "S2",
+   "role": "self"
+  },
+  {
+   "label": "Personal homepage",
+   "url": "http://krumperisok.github.io",
+   "text": "Peng Kuang — AI Researcher Skip to content Peng Kuang . PhD student · UIUC Peng Kuang . Towards reliable & trustworthy AI. I am currently a PhD student at UIUC, supervised by Prof. Haohan Wang. Previously, I was a Research Intern at Qwen Multilingual Team. Before that, I obtained my master's degree from the College of Computer Science and Technology, Zhejiang University, supervised by Prof. Zhibo Wang, and my Bachelor's degree from Wuhan University, majoring in Computer Science and Technology. Email ↗ Scholar ↗ GitHub ↗ Twitter ↗ LinkedIn ↗ Peng Kuang Research directions Making AI more dependable. My overarching academic goal is to contribute to the development of reliable and trustworthy artificial intelligence. 01 / Reliable Agentic AI Developing comprehensive frameworks to build and verify multi-step autonomous agents, focusing on reasoning consistency, tool integration, and preventing error propagation in complex environments. 02 / Trustworthy Generative Systems Investigating intrinsic system robustness and safety to ensure reliable model behavior, moving beyond static evaluation toward dynamic, real-world alignment. Selected work Publications All publications on Scholar ↗ arXiv 2026 Latest work KV-PRM: Efficient Process Reward Modeling via KV-Cache Transfer for Multi-Agent Test-Time Scaling Peng Kuang , Haibo Jin, Xiaoyu Han, Yanli Wang, Xiaopeng Yuan, Ye Yu, Kaidi Xu, Haohan Wang We propose KV-PRM, an efficient process reward model that reuses an agent's KV cache for verification, reducing scoring FLOPs by up to 5,000 times compared with conventional text-based process reward models. Read paper ↗ ICML 2026 Agent Primitives: Reusable Latent Building Blocks for Multi-Agent Systems Haibo Jin, Kuang Peng , Ye Yu, Xiaopeng Yuan, Haohan Wang We propose Agent Primitives, a framework that decomposes multi-agent systems into reusable primitives communicating through key-value cache rather than natural language, improving stability and reducing information loss while achieving 12.0-16.5% accuracy gains over single-agent baselines with 3-4x reduced token usage. Read paper ↗ ICLR 2026 Optimal Aggregation of LLM and PRM Signals for Efficient Test-Time Scaling Peng Kuang , Yanli Wang, Xiaoyu Han, Yaowenqi Liu, Kaidi Xu, Haohan Wang We develop a theoretical framework showing that optimal combination of language model and process reward model signals involves weighted aggregation, and introduce efficient pre-computation calibration methods that achieve comparable performance to standard weighted majority voting while using only ~21.3% of the computation. Read paper ↗ arXiv 2026 Beyond Surface Statistics: Robust Conformal Prediction for LLMs via Internal Representations Yanli Wang, Peng Kuang , Xiaoyu Han, Kaidi Xu, Haohan Wang We propose a conformal prediction framework that leverages internal model representations rather than surface-level outputs to improve the reliability of deployed large language models, demonstrating superior validity-efficiency trade-offs especially under cross-domain distribution shifts. Read paper ↗ arXiv 2025 TIM-PRM: Verifying Multimodal Reasoning with Tool-Integrated PRM Peng Kuang , Xiangxiang Wang, Wentao Liu, Jian Dong, Kaidi Xu We propose TIM-PRM, an agentic framework that converts verification of multimodal reasoning into an active, tool-augmented investigation rather than passive classification, employing Independent Question Asking to query evidence through external tools and reducing confirmation bias. Read paper ↗ arXiv 2024 Rethinking Debiasing: Real-World Bias Analysis and Mitigation Peng Kuang , Zhibo Wang, Zhixuan Chu, Jingyi Wang, Kui Ren We empirically and theoretically uncovered critical characteristics of real-world biases that not only largely differ from previous assumptions but also cause failure of existing debiasing methods. Through in-depth analysis from a data-centric perspective, We further proposed a principled approach that effectively improves the robustness of models to real-world biases within training data. Read paper ↗ Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies 2023 Echo: Reverberation-Based Fast Black-Box Adversarial Attacks on Intelligent Audio Systems Meng Xue, Kuang Peng , Xueluan Gong, Qian Zhang, Yanjiao Chen, Routing Li We propose Echo, a physical adversarial attack that leverages natural reverberation to create imperceptible perturbations for attacking audio systems. Our method generates robust adversarial examples that remain effective in real-world environments with varying room sizes and background noise, achieving successful attacks in both digital and physical scenarios. Read paper ↗",
+   "id": "S3",
+   "role": "self"
+  },
+  {
+   "label": "x replies with context (own)",
+   "url": "https://x.com/Krumper2312/with_replies",
+   "text": "Each item: the post being replied to (context), then this person's reply.\n\n[2026-10-01] ↳ context — (own earlier in thread) 🎉 Our work KV-PRM has been accepted to NeurIPS 2026!\n\nProcess reward models repeatedly re-encode the full trajectory every time they score it. As agent trajectories get longer, this becomes increasingly expensive.\nBut the model has already encoded the trajectory once during generation — why do it again?\n\nKV-PRM directly reuses the generator’s KV cache for reward modeling, reducing scoring complex\n   Krumper2312 replied: More efficiency results across different trajectory lengths / settings 👇",
+   "id": "S4",
+   "role": "self"
+  },
+  {
+   "label": "LinkedIn profile (own)",
+   "url": "https://www.linkedin.com/in/peng-kuang-a8110026a/",
+   "text": "## Profile\nPeng Kuang\nPhD Student @ UIUC  | Researh Intern @ Alibaba Qwen\nUrbana-Champaign Area\n美国伊利诺伊大学香槟分校\nOpen to work\nUnited States | On-site · Hybrid · Remote\nShow details\nSales Insights\nKey signals\nPast colleague from Alibaba Group\nView 2 signals\nPeople who can introduce you\nNo connections found. Currently there's no common connection between you and Peng.\nClaim 1 month for $0\n1-month free trial with 24/7 support. We’ll remind you a week before your trial ends.\nActivity\n15 followers\nPosts\nImages\nPeng Kuang\nPhD Student @ UIUC  | Researh Intern @ Alibaba Qwen\n5d • Edited •\nI’m happy to share that our work, “KV-PRM: Efficient Process Reward Modeling via KV-Cache Transfer for Multi-Agent Test-Time Scaling,” has been accepted to NeurIPS 2026!\nAs agent trajectories grow longer, verification becomes increasingly expensive. Conventional process reward models repeatedly re-encode the full trajectory from text for scoring.\nKV-PRM reuses the generator’s KV cache directly for reward modeling, reducing scoring complexity from O(L²) to O(L). It achieves up to 5,000× fewer scoring FLOPs, 37× lower latency, and 34× lower memory, while matching text-based PRMs across multiple test-time scaling settings.\nGrateful to all my collaborators who made this work possible.\n📄 Paper: https://lnkd.in/gem2_s2G\n🌐 Project: https://lnkd.in/gCEaV79J\n💻 Code: https://lnkd.in/gu6WCJGt\n#NeurIPS2026 #MachineLearning #LLM #AIAgents #MultiAgentSystems #UIUC\n… more\n1/2\n3 reactions\n2 reposts\n2 reposts\nLike\nComment\nRepost\nSend\n\n## Experience\nExperience\n研究助理\n阿里巴巴集团 · Internship\nMar 2026 - Aug 2026 · 6 mos\nChaoyang District, Beijing, China · On-site\nResearch Intern at Alibaba Qwen Multilingual Team.\n编程语言 and 学术研究",
+   "id": "S5",
+   "role": "self"
+  },
+  {
+   "label": "LinkedIn posts (own)",
+   "url": "https://www.linkedin.com/in/peng-kuang-a8110026a/recent-activity/all/",
+   "text": "Posts\nImages\nReactions\nLoaded 1 Posts post\nPeng Kuang\nPhD Student @ UIUC | Researh Intern @ Alibaba Qwen\n5d • Edited •\nI’m happy to share that our work, “KV-PRM: Efficient Process Reward Modeling via KV-Cache Transfer for Multi-Agent Test-Time Scaling,” has been accepted to NeurIPS 2026!\nAs agent trajectories grow longer, verification becomes increasingly expensive. Conventional process reward models repeatedly re-encode the full trajectory from text for scoring.\nKV-PRM reuses the generator’s KV cache directly for reward modeling, reducing scoring complexity from O(L²) to O(L). It achieves up to 5,000× fewer scoring FLOPs, 37× lower latency, and 34× lower memory, while matching text-based PRMs across multiple test-time scaling settings.\nGrateful to all my collaborators who made this work possible.\n📄 Paper: https://lnkd.in/gem2_s2G\n🌐 Project: https://lnkd.in/gCEaV79J\n💻 Code: https://lnkd.in/gu6WCJGt\nhashtag\n#NeurIPS2026\nhashtag\n#MachineLearning\nhashtag\n#LLM\nhashtag\n#AIAgents\nhashtag\n#MultiAgentSystems\nhashtag\n#UIUC\n…more\nActivate to view larger image,\n2 reposts\nLike\nComment\nRepost\nSend",
+   "id": "S6",
+   "role": "self"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), author #1 of 8",
+  "x": "@Krumper2312 announced this paper on X (title overlap 3)",
+  "arxiv": "title match + name in arXiv author list",
+  "homepage": "linked from their own X/GitHub profile + contains their name"
+ },
+ "via": "x-funnel",
+ "x_stats": {
+  "followers": 2,
+  "tweets": 4
+ },
+ "coauthors": [
+  "Peng Kuang",
+  "Haibo Jin",
+  "Xiaoyu Han",
+  "Yanli Wang",
+  "Xiaopeng Yuan",
+  "Ye Yu",
+  "Kaidi Xu",
+  "Haohan Wang"
+ ],
+ "enriched": true,
+ "social": {
+  "x": "Krumper2312"
+ },
+ "social_done": true
+}

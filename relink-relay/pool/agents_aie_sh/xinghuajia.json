@@ -1,0 +1,28 @@
+{
+ "handle": "xinghuajia",
+ "name": "Xinghua Jia",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Pegasus Technology — Executive Vice President (执行副总裁)",
+ "focus": "Beyond VLA: Rethinking Physical AI / 超越 VLA：重新思考物理 AI",
+ "links": {
+  "event": "https://ai.engineer/shanghai/2026",
+  "linkedin": "https://www.linkedin.com/in/xinghua-jia-robotics/",
+  "linkedin_alt": "https://www.linkedin.com/in/xinghua-jia-170153aa/"
+ },
+ "verification": {
+  "official": "AI Engineer Shanghai 2026 official speaker listing (ai.engineer/shanghai/2026, read from the site's JS bundle into official.json): Xinghua Jia, Executive Vice President, Pegasus Technology; session \"Beyond VLA: Rethinking Physical AI\". No personal links on the official listing.",
+  "company": "The official listing names the company only as 'Pegasus Technology' (EN and CN fields both in English). Most likely match (inference, not confirmed by any page about him): Pegasus Technology Holdings, Inc. — business-profile listings describe it as a 2021 L4/L5 self-driving company with offices in San Jose and Shanghai (Pujiang) and co-founder/CTO Jingao (John) Wang; Chinese media (Gasgoo 2022-03-30, QbitAI 2022-03) identify the same startup as 云骥智行 (Pegasus), CTO 王京傲, and later reports describe its move into embodied-AI compute ('域脑' platform on NVIDIA Jetson for humanoid robots). Its site pegasus.tech / www.pegasus.tech did not resolve on 2026-10-15, so no company team or news page naming him could be read.",
+  "linkedin": "Not read (login required). Two LinkedIn URLs appear in web-search results titled 'Xinghua Jia - Pegasus Technology Holdings, Inc.' (one also shown as 'Robotics & Vision Perception Lead'; snippet: robotics and embodied AI engineering leader, 10+ years). They may be the same profile under an old and a new vanity URL. The snippets give an engineering-lead title, not 'Executive Vice President', so the title on the official listing could not be confirmed.",
+  "rejected": "Not used because nothing ties them to Pegasus Technology and the EVP role: GitHub 'wutongy1' (name Xinghua Jia, company ULC Robotics, Hauppauge; one 2019 haptic-device repo); Google Scholar and ResearchGate profiles of a robotics researcher Xinghua Jia (Midea Group / Ohio State) — linked to Pegasus only through data-broker (ZoomInfo) snippets, which were not used; a 2022 WeChat post (青浦党建) quoting a 贾兴华 of 美的集团(上海) advanced research, a possible Chinese name but unconnected to Pegasus on any page; numerous unrelated 贾兴华 / Xinghua Jia namesakes (agriculture, chemistry, schools, poetry).",
+  "searched": "Checked 2026-10-15 without login: web search (EN/CN: Xinghua Jia, 贾兴华, Pegasus Technology / Pegasus Technology Holdings, 云骥智行 执行副总裁, Beyond VLA), Sogou WeChat article search (Xinghua Jia, 贾兴华 + 云骥智行/具身智能/人形机器人/触觉, 云骥智行 贾), GitHub user search, the ai.engineer/shanghai/2026 page and JS bundle (no links or extra bio for him). Found no own posts, articles, talks, podcasts, X or GitHub account verifiably his. Only the official session listing is kept."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 session: Beyond VLA: Rethinking Physical AI",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "AI Engineer Shanghai 2026 (AI Engineer 上海 2026), 2026-11-05 to 2026-11-06, Hilton Shanghai Hongqiao. Organized by Standup Partners with AIE and local partner Arogo Intelligence; English and Mandarin with live translation.\n\nOfficial session listing for Xinghua Jia — Executive Vice President (执行副总裁), Pegasus Technology.\n\nSession title: Beyond VLA: Rethinking Physical AI\n中文标题：超越 VLA：重新思考物理 AI\n\nAbstract (official, English):\nPhysical AI must move beyond vision-language-action models toward richer embodied perception and continuous interaction. This session proposes a layered framework spanning tactile sensing, force, proprioception, world modeling, robot foundation models, action generation, simulation, data engines, and lifelong learning.\n\n摘要（官方中文）：\n物理 AI 需要超越视觉—语言—动作模型，走向更丰富的具身感知和持续交互。本场分享提出一个分层框架，覆盖触觉、力觉、本体感知、世界模型、机器人基础模型、动作生成、仿真、数据引擎与终身学习。\n\nTags: Physical AI (物理 AI); Robotics (机器人); Multimodal Perception (多模态感知); World Models (世界模型); Infrastructure (基础设施)",
+   "role": "about"
+  }
+ ]
+}

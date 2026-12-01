@@ -1,0 +1,4 @@
+.state/
+.wrangler/
+.state-live/
+.dev.vars

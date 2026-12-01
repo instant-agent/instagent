@@ -1,0 +1,5175 @@
+{
+ "event": {
+  "id": "aie-shanghai-2026",
+  "name": "AI Engineer Shanghai 2026",
+  "name_cn": "AI Engineer 上海 2026",
+  "dates": {
+   "from": "2026-11-05",
+   "to": "2026-11-06"
+  },
+  "venue": "Hilton Shanghai Hongqiao",
+  "url": "https://ai.engineer/shanghai/2026",
+  "about": "Two days of technical talks and demos with the people behind World Labs, Kimi, HeyGen, Vercel and more: open models, real infrastructure, physical AI. English and Mandarin with live translation. Organized by Standup Partners with AIE and local partner Arogo Intelligence.",
+  "tracks": [
+   "Track A — Open Source Models & AI Infra",
+   "Track B — Physical AI"
+  ],
+  "sources": [
+   "https://ai.engineer/shanghai/2026/program",
+   "https://ai.engineer/_next/static/chunks/2815-832659025a30c7dc.js"
+  ],
+  "updated": {
+   "en": "Updated November 4, 2026",
+   "cn": "更新于2026年11月4日"
+  },
+  "rooms": {
+   "main": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "applications": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "booths": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   }
+  },
+  "timezone": "Asia/Shanghai (UTC+8)",
+  "program_pdf": {
+   "cn": "https://ai.engineer/shanghai/AIE-Shanghai-2026-Program-ZH.pdf",
+   "en": "https://ai.engineer/shanghai/AIE-Shanghai-2026-Program-EN.pdf"
+  }
+ },
+ "days": [
+  {
+   "date": {
+    "en": "Thursday · November 5",
+    "cn": "11月5日 · 周四"
+   },
+   "title": {
+    "en": "Open models, agents & infrastructure",
+    "cn": "开放模型、Agent与基础设施"
+   },
+   "description": {
+    "en": "A ten-minute video opening with swyx leads into Marco Casalaina's keynote, followed by Langfuse co-founder Clemens Rawert, Ryo Lu and talks on inference and evaluation. The afternoon opens with AJ, Koji, 高宁 and Kai Qu on community in the AI era, before Yubo opens the AI applications breakout. Rapid Fire sessions, including Kimi, stay on the main stage.",
+    "cn": "swyx以10分钟视频致辞开场，紧接Marco Casalaina的keynote，随后由Langfuse联合创始人Clemens Rawert、Ryo Lu及其他嘉宾带来Agent、推理与评测分享。下午先由AJ、Koji、高宁、曲凯讨论AI时代的社区，再由玉伯开启AI应用分会场。Kimi等Rapid Fire安排在主会场。"
+   },
+   "blocks": [
+    {
+     "id": "morning",
+     "period": {
+      "en": "Morning",
+      "cn": "上午"
+     },
+     "room": {
+      "en": "Main stage",
+      "cn": "主会场"
+     },
+     "title": {
+      "en": "Enterprise agents, product design, inference & evals",
+      "cn": "企业Agent、产品设计、推理与评测"
+     },
+     "description": {
+      "en": "Microsoft's opening keynote, Langfuse on agent observability, Cursor product design and You.com, followed by inference and evaluation.",
+      "cn": "由Microsoft的keynote开启现场分享，接续Langfuse的Agent可观测性、Cursor产品设计及You.com实践，再进入推理与评测。"
+     },
+     "speakers": [
+      "marco-casalaina",
+      "clemens-rawert",
+      "ryo-lu"
+     ],
+     "sessions": [
+      "marco-casalaina",
+      "clemens-rawert",
+      "ryo-lu",
+      "david-li-alex-triplett",
+      "chen-wang",
+      "chen-peng"
+     ],
+     "opening": true
+    },
+    {
+     "id": "afternoon-main",
+     "period": {
+      "en": "Afternoon",
+      "cn": "下午"
+     },
+     "room": {
+      "en": "Main stage",
+      "cn": "主会场"
+     },
+     "title": {
+      "en": "Agent runtimes, search, data & evals",
+      "cn": "Agent运行、搜索、数据与评测"
+     },
+     "description": {
+      "en": "After the community conversation: agent runtimes, search, production data, then Rapid Fire on inference costs and model systems.",
+      "cn": "社区对谈之后，接续Agent运行、搜索与生产数据，最后是推理成本与模型系统Rapid Fire。"
+     },
+     "speakers": [
+      "vincent-koc",
+      "ivan-burazin",
+      "fan-bin"
+     ],
+     "sessions": [
+      "ailing-teng",
+      "vincent-koc",
+      "zhou-you",
+      "ivan-burazin",
+      "fan-bin",
+      "jakub-hojsan",
+      "charles-xie",
+      "xinghong-fang",
+      "lux-li",
+      "do-tuan-anh",
+      "tinsley-shi",
+      "tang-feihu"
+     ],
+     "communityPanel": true
+    },
+    {
+     "id": "afternoon-applications",
+     "period": {
+      "en": "In parallel",
+      "cn": "下午 · 同时进行"
+     },
+     "room": {
+      "en": "AI applications breakout",
+      "cn": "AI应用分会场"
+     },
+     "title": {
+      "en": "Personal agents & enterprise applications",
+      "cn": "Personal Agent与企业AI应用"
+     },
+     "description": {
+      "en": "After the community panel: YouMind, Harvey and Dify on adoption and delivery, followed by application short talks on coding, data context, agents and game creation.",
+      "cn": "社区对谈结束后，由YouMind、Harvey、Dify等团队分享应用采用与可靠交付，接续编程、数据上下文、Agent应用与游戏创作短讲。"
+     },
+     "speakers": [
+      "baoping-wang",
+      "joey-wang",
+      "andy-dify"
+     ],
+     "sessions": [
+      "baoping-wang",
+      "joey-wang",
+      "andy-dify",
+      "robert-pei",
+      "peng-gong",
+      "davin-dong",
+      "roman-shirochenko",
+      "alyssa-lee",
+      "peter-hoffmann",
+      "harrison-zhao",
+      "utsav-singhal",
+      "sac",
+      "susan-peng"
+     ]
+    }
+   ]
+  },
+  {
+   "date": {
+    "en": "Friday · November 6",
+    "cn": "11月6日 · 周五"
+   },
+   "title": {
+    "en": "World models, physical AI & AI-native products",
+    "cn": "世界模型、Physical AI与AI原生产品"
+   },
+   "description": {
+    "en": "One main stage, opening with World Labs' Christoph Lassner, HeyGen's Bin Liu and Ying Yang, followed by manufacturing AI with HICAP's Shihui Zhu, evaluation with Daily's James Hush and real-time speech. The founder/investor conversation opens the afternoon; MiniMax follows in the early-afternoon program, alongside physical AI and engineering practice. The day ends with focused rapid-fire talks. Changes will be communicated.",
+    "cn": "回到同一个主会场，上午由World Labs的Christoph Lassner、HeyGen的Bin Liu与杨滢（屠龙的胭脂井）带来重点分享，随后由海普智联朱世辉分享制造业AI落地，并讨论Daily James Hush的评测实践与实时语音。午休后以创业与投资对谈开场，MiniMax安排在午后前段，接续Physical AI与工程实践；尾段为聚焦具体问题的Rapid Fire短分享。如有调整另行通知。"
+   },
+   "blocks": [
+    {
+     "id": "morning",
+     "period": {
+      "en": "Morning",
+      "cn": "上午"
+     },
+     "room": {
+      "en": "Main stage",
+      "cn": "主会场"
+     },
+     "title": {
+      "en": "World models, AI-native products & enterprise AI",
+      "cn": "世界模型、AI原生产品与企业AI"
+     },
+     "description": {
+      "en": "Spatial intelligence, generative video, manufacturing AI, real-time speech and evaluation.",
+      "cn": "空间智能、生成式视频、制造业AI、实时语音与评测。"
+     },
+     "speakers": [
+      "christoph-lassner",
+      "bin-liu",
+      "ying-yang"
+     ],
+     "sessions": [
+      "christoph-lassner",
+      "bin-liu",
+      "ying-yang",
+      "shihui-zhu",
+      "james-hush",
+      "satvik-sinha"
+     ]
+    },
+    {
+     "id": "afternoon",
+     "period": {
+      "en": "Afternoon",
+      "cn": "下午"
+     },
+     "room": {
+      "en": "Main stage",
+      "cn": "主会场"
+     },
+     "title": {
+      "en": "Models, physical AI & engineering practice",
+      "cn": "模型、Physical AI与工程实践"
+     },
+     "description": {
+      "en": "MiniMax, embodied AI, world generation, on-device models and sovereign-agent communication, finishing with production-system rapid fires.",
+      "cn": "从MiniMax、具身智能与世界生成，到端侧模型、主权Agent通信和生产系统实践，尾段为工程Rapid Fire短分享。"
+     },
+     "speakers": [
+      "ronny-he"
+     ],
+     "sessions": [
+      "ronny-he",
+      "xinghua-jia",
+      "gavin-luo",
+      "leonie-monigatti",
+      "mingke-luo",
+      "dicong-qiu",
+      "jun-lv",
+      "zhong-shen",
+      "grace-li",
+      "zheng-hao",
+      "xuanwo",
+      "siwei-gu",
+      "yanlong-wang"
+     ],
+     "panel": true
+    }
+   ]
+  }
+ ],
+ "sessions": [
+  {
+   "id": "aiesh26-d1-main-0930-welcome",
+   "kind": "welcome",
+   "title": {
+    "en": "Welcome",
+    "cn": "开场"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T09:30:00+08:00",
+   "end": "2026-11-05T09:35:00+08:00"
+  },
+  {
+   "id": "aiesh26-swyx-opening",
+   "kind": "video",
+   "title": {
+    "en": "Opening with swyx · Video",
+    "cn": "swyx视频开场"
+   },
+   "abstract": {
+    "en": "AI Engineer and Latent Space co-founder swyx opens the conference with a ten-minute video message to the Shanghai audience.",
+    "cn": "AI Engineer与Latent Space联合创始人swyx将以10分钟视频致辞，与上海现场观众一起开启大会。"
+   },
+   "speakers": [
+    {
+     "name": "Shawn “swyx” Wang",
+     "handle": "swyx",
+     "role": "video message"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T09:35:00+08:00",
+   "end": "2026-11-05T09:45:00+08:00",
+   "code": "t01"
+  },
+  {
+   "id": "aiesh26-marco-casalaina",
+   "kind": "talk",
+   "title": {
+    "en": "From Models to Working Enterprise Agents",
+    "cn": "从模型到企业工作流：Agent真正落地需要什么"
+   },
+   "abstract": {
+    "en": "How models, data, tools and execution boundaries come together in a useful enterprise workflow, and what changes when an agent moves from a demo into ongoing use.",
+    "cn": "从一个真实工作流Demo出发，看模型、数据、工具和执行边界如何组成可用产品。"
+   },
+   "status": "proposed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Marco Casalaina",
+      "cn": "Marco Casalaina"
+     },
+     "company": {
+      "en": "Microsoft",
+      "cn": "微软"
+     },
+     "role": "speaker",
+     "handle": "marcocasalaina"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T09:45:00+08:00",
+   "end": "2026-11-05T10:10:00+08:00",
+   "code": "t02"
+  },
+  {
+   "id": "aiesh26-clemens-rawert",
+   "kind": "talk",
+   "title": {
+    "en": "Building Agents: Yesterday, Today, Tomorrow",
+    "cn": "构建Agent：昨天、今天与明天"
+   },
+   "abstract": {
+    "en": "The way agents get built has changed fast.\n\nYesterday: chains and RAG, debugged by eyeballing prompts.\nToday: tool-calling agents in long loops, kept reliable by traces, datasets built from production failures, and evals that gate releases.\nTomorrow (the best teams are already on this): telemetry becomes an interface for the agent. Coding agents pull scored traces from your application, cluster failures, propose fixes and evals, and back-test them. Today a human is still in the loop - in the future perhaps not?\n\nI'll cover which signals to expose to agents, where humans should stay in control for now, and what changes when agents become the heaviest readers of your traces.",
+    "cn": "Agent的构建方式正在快速变化。\n\n昨天：通过chains与RAG构建应用，靠人工检查提示词来调试。\n今天：工具调用Agent在长循环中运行，通过trace、由生产失败构建的数据集，以及作为发布门槛的评测保持可靠。\n明天（最好的团队已经在这样做）：遥测数据成为Agent的接口。Coding Agent从应用中读取带评分的trace、聚类失败、提出修复与评测方案，再进行回测。今天人仍在闭环中，未来是否如此？\n\n本次分享将讨论应该向Agent暴露哪些信号、人目前应保留哪些控制权，以及当Agent成为trace最主要的读取者时会发生什么变化。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Clemens Rawert",
+      "cn": "Clemens Rawert"
+     },
+     "company": {
+      "en": "Langfuse by ClickHouse",
+      "cn": "Langfuse by ClickHouse"
+     },
+     "role": "speaker",
+     "handle": "clemensrawert"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T10:10:00+08:00",
+   "end": "2026-11-05T10:25:00+08:00",
+   "code": "t03"
+  },
+  {
+   "id": "aiesh26-ryo-lu",
+   "kind": "talk",
+   "title": {
+    "en": "When we can do anything, do we still know what we want?",
+    "cn": "当我们什么都能做，还知道自己想做什么吗？"
+   },
+   "abstract": {
+    "en": "AI is narrowing the distance between imagination and reality. But as execution becomes easier, doing more, faster becomes the default. We keep producing, reviewing and keeping up, while losing the time to form ideas of our own. If everyone can create but ends up making similar things, what have we actually liberated?\n\nDrawing on building tools at Notion and Cursor, creating ryOS, and leaving San Francisco for Taipei, Ryo explores creativity, judgment and autonomy in the AI era. This is not an argument against speed, but a reconsideration of what deserves acceleration, what needs time, and how tools can give life back to people rather than turn life into another production line.",
+    "cn": "AI正在缩短想象与现实的距离。但当执行变得容易，‘做得更多、更快’也逐渐成为预设。我们不断产出、审核、追赶，却失去形成自己想法的时间。如果每个人都能创造，最后却做出相似的东西，我们究竟解放了什么？\n\n从在Notion、Cursor打造工具，到创作ryOS，再到离开旧金山、移居台北，Ryo将结合产品实践与生活转变，探讨AI时代的创作、判断与自主性。这不是一场反对速度的演讲，而是重新思考：什么值得加速，什么需要时间，以及如何让工具把生活还给人，而不是把人生变成另一条生产线。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Ryo Lu",
+      "cn": "Ryo Lu"
+     },
+     "company": {
+      "en": "ex-Cursor",
+      "cn": "前Cursor"
+     },
+     "role": "speaker",
+     "handle": "ryolu"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T10:25:00+08:00",
+   "end": "2026-11-05T10:45:00+08:00",
+   "code": "t04"
+  },
+  {
+   "id": "aiesh26-d1-main-1045-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T10:45:00+08:00",
+   "end": "2026-11-05T10:50:00+08:00"
+  },
+  {
+   "id": "aiesh26-david-li-alex-triplett",
+   "kind": "talk",
+   "title": {
+    "en": "Post-Training at the Frontier: Teaching Open Models to Search and Browse the Web",
+    "cn": "前沿模型后训练：教开放模型搜索和浏览网页"
+   },
+   "abstract": {
+    "en": "In this session, You.com’s engineering team will share how we post-trained Nemotron 3.5 Lightning, an open-weight 30B model, to become a stronger agent for web search and browsing, using You.com’s real-time web search API, NeMo Gym, supervised fine-tuning, and reinforcement learning. We’ll walk through the technical approach that enabled the team to iterate rapidly. It lifted accuracy on BrowseComp, a benchmark for agentic web search and browsing, from 37% to 45%, while making the agent more efficient with fewer tool calls. We will cover topics ranging from dataset preparation, supervised fine-tuning, and reinforcement learning to the agent harness and search infrastructure that made fast iteration possible. We’ll end with a blueprint for post-training and improving LLMs on real-world search tasks as well as a look at what’s next. This work was done in collaboration with NVIDIA and CoreWeave.",
+    "cn": "从数据、SFT、RL到Agent harness，看You.com团队如何改进开放模型的网页搜索与浏览能力。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "David Li",
+      "cn": "李正楠"
+     },
+     "company": {
+      "en": "You.com",
+      "cn": "You.com"
+     },
+     "role": "speaker",
+     "handle": "davidli"
+    },
+    {
+     "name": {
+      "en": "Alex Triplett",
+      "cn": "Alex Triplett"
+     },
+     "company": {
+      "en": "You.com",
+      "cn": "You.com"
+     },
+     "role": "speaker",
+     "handle": "alextriplett"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T10:50:00+08:00",
+   "end": "2026-11-05T11:10:00+08:00",
+   "code": "t05"
+  },
+  {
+   "id": "aiesh26-chen-wang",
+   "kind": "talk",
+   "title": {
+    "en": "Full-Stack Inference Engineering: Latency, Throughput and Cost",
+    "cn": "开源模型推理的全栈工程：延迟、吞吐与成本"
+   },
+   "abstract": {
+    "en": "Open-source model inference is becoming a compelling option for enterprises, especially those building AI-native applications. Delivering fast, efficient, and reliable inference requires engineering across the full stack, from CUDA kernels and Kubernetes orchestration to quantization, caching, and disaggregation. This talk explores the key design decisions and emerging techniques shaping production inference systems, with practical insights into balancing latency, throughput, cost, and reliability.",
+    "cn": "从kernel、量化、缓存到编排，理解生产推理里哪些优化值得做、哪些只是转移瓶颈。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Chen Wang",
+      "cn": "Chen Wang"
+     },
+     "company": {
+      "en": "Baseten",
+      "cn": "Baseten"
+     },
+     "role": "speaker",
+     "handle": "chenwang"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T11:10:00+08:00",
+   "end": "2026-11-05T11:25:00+08:00",
+   "code": "t06"
+  },
+  {
+   "id": "aiesh26-chen-peng",
+   "kind": "talk",
+   "title": {
+    "en": "Measure the frontier of AI for real world use",
+    "cn": "怎样衡量模型在真实使用中的表现"
+   },
+   "abstract": {
+    "en": "In this session we will discuss the AI eval products and services Arena provides to help frontier model labs and neo labs measure and improve the performance of their models on the global stage.",
+    "cn": "理解面向真实使用的评测与反馈，分清公开评测和自己业务的模型选择分别回答什么问题。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Chen Peng",
+      "cn": "Chen Peng"
+     },
+     "company": {
+      "en": "Arena",
+      "cn": "Arena"
+     },
+     "role": "speaker",
+     "handle": "chenpeng"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T11:25:00+08:00",
+   "end": "2026-11-05T11:40:00+08:00",
+   "code": "t07"
+  },
+  {
+   "id": "aiesh26-d1-main-1145-lunch",
+   "kind": "lunch",
+   "title": {
+    "en": "Lunch · On your own",
+    "cn": "午休 · 自行用餐"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T11:40:00+08:00",
+   "end": "2026-11-05T13:00:00+08:00"
+  },
+  {
+   "id": "aiesh26-community-panel",
+   "kind": "panel",
+   "title": {
+    "en": "Community in the AI era",
+    "cn": "AI时代的社区"
+   },
+   "abstract": {
+    "en": "What makes an AI community worth returning to? Four community founders discuss quality, member contributions, and how conversations turn into projects and lasting collaboration.",
+    "cn": "什么让AI社区值得持续参与？四位社区创始人讨论内容质量、成员贡献，以及如何让交流变成真实项目与长期协作。"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "AJ",
+      "cn": "AJ"
+     },
+     "company": {
+      "en": "WaytoAGI",
+      "cn": "WaytoAGI"
+     },
+     "role": "panelist",
+     "handle": "aj"
+    },
+    {
+     "name": {
+      "en": "Koji",
+      "cn": "杨远骋（Koji）"
+     },
+     "company": {
+      "en": "Crossing",
+      "cn": "十字路口"
+     },
+     "role": "panelist",
+     "handle": "koji"
+    },
+    {
+     "name": {
+      "en": "Kai Qu",
+      "cn": "曲凯"
+     },
+     "company": {
+      "en": "42 Chapters",
+      "cn": "42章经"
+     },
+     "role": "panelist",
+     "handle": "kaiqu"
+    },
+    {
+     "name": {
+      "en": "高宁",
+      "cn": "高宁"
+     },
+     "company": {
+      "en": "Linkloud",
+      "cn": "Linkloud"
+     },
+     "role": "moderator",
+     "handle": "gaoning"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T13:00:00+08:00",
+   "end": "2026-11-05T13:40:00+08:00",
+   "code": "t08"
+  },
+  {
+   "id": "aiesh26-d1-main-1340-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T13:40:00+08:00",
+   "end": "2026-11-05T13:45:00+08:00"
+  },
+  {
+   "id": "aiesh26-ailing-teng",
+   "kind": "talk",
+   "title": {
+    "en": "From Model Intelligence to Agent Harness: Enabling Long-Horizon Agents",
+    "cn": "从模型智能到Agent Harness：让Agent持续完成长程任务"
+   },
+   "abstract": {
+    "en": "As agents take on longer and more complex tasks, sustaining performance becomes a central engineering challenge. Drawing on Step 5 Preview, StepFun’s latest flagship foundation model, and Step Code, its open-source agent harness, this talk explores how models and harnesses work together to help agents stay on track and deliver reliable results in real-world applications.",
+    "cn": "当Agent承担更长、更复杂的任务时，持续保持性能成为核心工程挑战。本次分享结合阶跃星辰最新旗舰基础模型Step 5 Preview与开源Agent Harness Step Code，探讨模型与Harness如何共同帮助Agent保持任务方向，并在真实应用中可靠交付。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Ailing Teng",
+      "cn": "Ailing Teng"
+     },
+     "company": {
+      "en": "StepFun",
+      "cn": "阶跃星辰"
+     },
+     "role": "speaker",
+     "handle": "ailingteng"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T13:45:00+08:00",
+   "end": "2026-11-05T14:05:00+08:00",
+   "code": "t09"
+  },
+  {
+   "id": "aiesh26-vincent-koc",
+   "kind": "talk",
+   "title": {
+    "en": "Dark Factory to Lobsterville: Intent Engineering for Persistent Multiplayer Agents",
+    "cn": "从Dark Factory到Lobsterville：持续运行的多人协作Agent的意图工程"
+   },
+   "abstract": {
+    "en": "Early 2026 we built the Dark Factory to ship OpenClaw the larget open source agent platform in China and the world, parallel agents running overnight, thousands of commits, pure throughput. It scaled until the output stopped matching what we actually wanted. The bottleneck was intent. Agents produced volume without a durable reason to do any of it.\n\nI walk though the city of systems \"Lobsterville\" we are building at OpenClaw to build OpenClaw. From meat proxies to multiplayer steering and the fundamentals of intent handoff and intent engineering to build the future of AI with agents in a collaborative way.",
+    "cn": "2026年初，Vincent的团队构建Dark Factory来开发OpenClaw：Agent整夜并行运行，产出数千次提交。但当产出不再符合真实意图，瓶颈就从吞吐量转向了意图本身。\n\n本次分享将介绍团队用于构建OpenClaw的系统之城Lobsterville，从人工代理、多人协同引导，到意图交接与意图工程的基础，讨论人与Agent如何协作构建未来的AI。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Vincent Koc",
+      "cn": "Vincent Koc"
+     },
+     "company": {
+      "en": "OpenClaw Foundation",
+      "cn": "OpenClaw Foundation"
+     },
+     "role": "speaker",
+     "handle": "vincentkoc"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T14:05:00+08:00",
+   "end": "2026-11-05T14:25:00+08:00",
+   "code": "t11"
+  },
+  {
+   "id": "aiesh26-d1-main-1425-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T14:25:00+08:00",
+   "end": "2026-11-05T14:30:00+08:00"
+  },
+  {
+   "id": "aiesh26-zhou-you",
+   "kind": "talk",
+   "title": {
+    "en": "On-Device AI: Bringing Intelligence Closer to Everyone",
+    "cn": "端侧AI：让智能与每个人0距离"
+   },
+   "abstract": {
+    "en": "How can useful AI run directly on phones, PCs and other personal devices rather than depending on the cloud? This talk explores memory bottlenecks in on-device models, using early expert routing and flash streaming to reduce the resident memory footprint. It also covers combining millisecond-scale local decisions with larger on-device models, with examples from headphones, robots and smart glasses.",
+    "cn": "从专家提前路由与闪存流式加载切入端侧模型的内存瓶颈，讨论快慢模型协同，并结合耳机、机器人与智能眼镜案例，介绍离线智能如何走向真实产品。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Alex",
+      "cn": "周游（Alex）"
+     },
+     "company": {
+      "en": "AutoArk",
+      "cn": "无界方舟AutoArk"
+     },
+     "role": "speaker",
+     "handle": "zhouyou"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T14:30:00+08:00",
+   "end": "2026-11-05T14:50:00+08:00",
+   "code": "t14"
+  },
+  {
+   "id": "aiesh26-mislav-ivanda",
+   "kind": "talk",
+   "title": {
+    "en": "Kubernetes Is Not Your Sandbox",
+    "cn": "Kubernetes不等于Agent沙箱"
+   },
+   "abstract": {
+    "en": "Teams are reaching for Kubernetes to run agent sandboxes, and it's the wrong tool. Kubernetes is built to keep things alive and hold them in a steady state. A sandbox is born, forked, and killed before any of that machinery catches up.\n\nThe mismatch compounds because the sandbox keeps gaining requirements without shedding any. In eighteen months it went from a fast code-snippet runner, to a stateful box for long-running agents, to ten thousand ephemeral environments that fork for RL rollouts and die in under a second. It has to be all of those at once, a contradiction set no orchestrator was designed to hold.\n\nThe cost shows up the moment you measure it. We ran the same 50-action bug-fix trajectory across five stacks and got a 12x spread: 12.9s on the fastest, 161.5s on the slowest. The gap isn't compute, it's lifecycle overhead per action. We name every stack and explain the mechanism behind each number.",
+    "cn": "Agent环境不断创建、分叉、恢复和销毁。理解生命周期开销如何吞掉任务速度。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Mislav Ivanda",
+      "cn": "Mislav Ivanda"
+     },
+     "company": {
+      "en": "Daytona",
+      "cn": "Daytona"
+     },
+     "role": "speaker",
+     "handle": "mislavivanda"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T14:50:00+08:00",
+   "end": "2026-11-05T15:10:00+08:00",
+   "code": "t16"
+  },
+  {
+   "id": "aiesh26-fan-bin",
+   "kind": "talk",
+   "title": {
+    "en": "AI-Native Work at Manus: One Monorepo, Open Tasks",
+    "cn": "Manus 的 AI 原生工作方式：一个 Monorepo，任务全公开"
+   },
+   "abstract": {
+    "en": "Most teams add AI tools to an old workflow. At Manus, we rebuilt our workflow around agents.\n\nWe keep all our repositories, team rules, and agent skills in one shared workspace, called Manus mono. Mono connects to almost every service in the company, so an agent can write code, run tests, check logs, work with databases, and ship to production from one place. Because of this, anyone in the company can open a PR. Engineers, product managers, designers, and operations staff all fix the bugs they find.\n\nOn top of this, every task in our team is visible to everyone. This decouples a task from the person who started it. When a task needs information, you send the link to the person who knows, and the task continues after they answer. When a colleague is away, someone else can take over. Open tasks also give us data on how people actually work with AI.\n\nIn this talk, I share how we built this way of working, what went wrong, and how it changed the way our team collaborates.",
+    "cn": "用一个 Monorepo 和全公开的任务，Manus 团队围绕 Agent 重建了日常工作。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Fan Bin",
+      "cn": "Fan Bin"
+     },
+     "company": {
+      "en": "Manus AI",
+      "cn": "Manus AI"
+     },
+     "role": "speaker",
+     "handle": "fanbin"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T15:10:00+08:00",
+   "end": "2026-11-05T15:30:00+08:00",
+   "code": "t18"
+  },
+  {
+   "id": "aiesh26-d1-main-1530-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T15:30:00+08:00",
+   "end": "2026-11-05T15:35:00+08:00"
+  },
+  {
+   "id": "aiesh26-jakub-hojsan",
+   "kind": "talk",
+   "title": {
+    "en": "Powering open source personal agents with Exa search",
+    "cn": "用Exa搜索为开源Personal Agent提供实时信息"
+   },
+   "abstract": {
+    "en": "Power open-source personal agents with Exa’s live web search, Places, weather, and research through a single API.",
+    "cn": "通过一个API，为开源Personal Agent接入Exa的实时网页搜索、地点、天气与研究能力。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Jakub Hojsan",
+      "cn": "Jakub Hojsan"
+     },
+     "company": {
+      "en": "Exa",
+      "cn": "Exa"
+     },
+     "role": "speaker",
+     "handle": "jakubhojsan"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T15:35:00+08:00",
+   "end": "2026-11-05T15:55:00+08:00",
+   "code": "t21"
+  },
+  {
+   "id": "aiesh26-rentong-guo",
+   "kind": "talk",
+   "title": {
+    "en": "Your Agent's Memory Is Next Quarter's Training Data",
+    "cn": "Agent的记忆，也是下一轮训练数据"
+   },
+   "abstract": {
+    "en": "An agent that runs twenty steps doesn't issue one retrieval — it issues dozens, and it writes about as much as it reads. The trace it leaves behind is write-heavy, time-ordered, and queried at three granularities: step, span, trajectory.\n\nThat's the same shape as an RL rollout store. Not similar to — the same. The model labs hit this two years earlier under different names: semantic dedup, decontamination, hard-negative mining.\n\nAgent memory and training data are converging on one set of operators — operational writes and analytical scans over the same data, with no ETL in between. That convergence is why we took Milvus from a vector database to a Vector Lakebase. This talk walks through the workloads that forced the shift, and what the architecture looks like underneath.",
+    "cn": "从Agent轨迹与强化学习数据的相似结构出发，看向量数据库怎样同时承接运行写入与训练分析。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Rentong Guo",
+      "cn": "郭人通"
+     },
+     "company": {
+      "en": "Zilliz",
+      "cn": "Zilliz"
+     },
+     "role": "speaker",
+     "handle": "rentongguo"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T15:55:00+08:00",
+   "end": "2026-11-05T16:15:00+08:00",
+   "code": "t24"
+  },
+  {
+   "id": "aiesh26-xinghong-fang",
+   "kind": "talk",
+   "title": {
+    "en": "Building a reliable, multi-region LLM gateway",
+    "cn": "搭建可靠的多区域LLM网关"
+   },
+   "abstract": {
+    "en": "The LLM gateway has become a critical piece of infrastructure at Optiver. Engineers, researchers and agents rely on it daily for a variety of tasks, from analysing large volumes of market news and research to running automated workflows. When the gateway goes down, the impact is expensive and quickly noticed. Keeping LLM traffic running reliably across multiple regions and providers has been challenging, with many of the failures outside our control.\n\nIn this talk, we share our experience building and scaling a multi-region LLM gateway. We walk through the key design decisions behind protocol translation, scaling, provider failover, observability and multi-region high availability, as well as the tradeoffs and footguns we encountered along the way.",
+    "cn": "Optiver分享协议转换、跨供应商故障切换、可观测性和多区域高可用的工程取舍。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Xinghong Fang",
+      "cn": "Xinghong Fang"
+     },
+     "company": {
+      "en": "Optiver",
+      "cn": "Optiver"
+     },
+     "role": "speaker",
+     "handle": "xinghongfang"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T16:15:00+08:00",
+   "end": "2026-11-05T16:35:00+08:00",
+   "code": "t25"
+  },
+  {
+   "id": "aiesh26-d1-main-1635-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T16:35:00+08:00",
+   "end": "2026-11-05T16:40:00+08:00"
+  },
+  {
+   "id": "aiesh26-lux-li",
+   "kind": "talk",
+   "title": {
+    "en": "Nobody Planned AI Infra: How AI Builders Pushed a Database Beyond the Database",
+    "cn": "没人计划过AI Infra：数据库如何被AI创业者推向未来"
+   },
+   "abstract": {
+    "en": "AI builders keep asking for capabilities that stretch a database beyond its original boundaries: one database per agent, memory across sessions and state that survives disposable sandboxes. This talk follows the production needs that drove those changes, and the resulting choices around isolation, consistency, recovery and observability.",
+    "cn": "一个Agent一个数据库、跨会话记忆、沙箱消失后的状态：真实客户需求如何改变基础设施边界。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Lux Li",
+      "cn": "李粒"
+     },
+     "company": {
+      "en": "TiDB / PingCAP",
+      "cn": "TiDB / PingCAP"
+     },
+     "role": "speaker",
+     "handle": "luxli"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T16:40:00+08:00",
+   "end": "2026-11-05T17:00:00+08:00",
+   "code": "t29"
+  },
+  {
+   "id": "aiesh26-d1-main-1700-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T17:00:00+08:00",
+   "end": "2026-11-05T17:10:00+08:00"
+  },
+  {
+   "id": "aiesh26-do-tuan-anh",
+   "kind": "talk",
+   "title": {
+    "en": "Optimizing Organization-Wide LLM Inference Cost: Seat License, Pay-per-Token, or Provisioned, and Beyond",
+    "cn": "优化组织级LLM推理成本：席位订阅、按Token计费、预置容量及更多方案"
+   },
+   "abstract": {
+    "en": "Enterprises buy LLM inference through three structurally different pricing models: credit-based subscriptions, pay-per-token APIs, and self-hosted GPU capacity, with little guidance on which to use at a given volume or what signals it's time to switch. This talk introduces the Efficiency Curve: cost per token under the cheapest procurement mode at each volume, and its crossover points. Using a July-2026 pricing snapshot across three model quality tiers, I show a counter-intuitive finding: the subscription-to-API crossover often never economically materializes; a credit plan's idealized per-token rate can undercut every API price at scale, so the real boundary is a terms-of-service seat limit, not economics. The self-hosting crossover, by contrast, is a genuine price crossover, landing between roughly 360-899M tokens/month depending on tier, and it shifts with output-token share. I walk through the derivation and share a monitoring framework that ties each metric to the procurement decision it should inform, drawn from running AI infrastructure inside a regulated bank.",
+    "cn": "用业务量和质量要求计算成本交叉点，分清价格、席位与服务条款分别限制了什么。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Model systems",
+    "cn": "Rapid Fire · 模型系统"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Do Tuan Anh",
+      "cn": "Do Tuan Anh"
+     },
+     "company": {
+      "en": "Techcombank",
+      "cn": "Techcombank"
+     },
+     "role": "speaker",
+     "handle": "dotuananh"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T17:10:00+08:00",
+   "end": "2026-11-05T17:25:00+08:00",
+   "code": "t31"
+  },
+  {
+   "id": "aiesh26-tinsley-shi",
+   "kind": "talk",
+   "title": {
+    "en": "Reinforcement Learning at Scale on Agent Substrate: Orchestrating Millions of Sandboxes",
+    "cn": "百万沙箱背后的Agent强化学习基础设施"
+   },
+   "abstract": {
+    "en": "RL post-training for coding and agentic models turns every rollout into a sandbox: a fresh environment with a task image, a few commands, a reward, and teardown. A single training run can need Millions of these per hour across thousands of distinct images, with starts arriving in bursts of hundreds and lifetimes measured in seconds.\nThis talk highlights what we learned running 1M sandboxes using an open-source harness on top of Kubernetes called Substrate, and all the various technological innovations in the stack - warm pooling, image acceleration, low latency scalable storage,microVMs, gVisor, golden\nsnapshot and more. We cover the complete stack orchestration layers that make this work in state of the art Al labs including benchmarks and latency \nassessment.",
+    "cn": "从预热池、镜像加速、存储到隔离机制，拆解大规模强化学习rollout的编排与延迟。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Model systems",
+    "cn": "Rapid Fire · 模型系统"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Tinsley Shi",
+      "cn": "Tinsley Shi"
+     },
+     "company": {
+      "en": "Google",
+      "cn": "Google"
+     },
+     "role": "speaker",
+     "handle": "tinsleyshi"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T17:25:00+08:00",
+   "end": "2026-11-05T17:35:00+08:00",
+   "code": "t32"
+  },
+  {
+   "id": "aiesh26-tang-feihu",
+   "kind": "talk",
+   "title": {
+    "en": "Life of a Game Developer in AI era",
+    "cn": "AI时代，游戏开发者的工作如何改变"
+   },
+   "abstract": {
+    "en": "AI is systematically absorbing the technical core of game development. Code generation tools now produce gameplay scripts, shaders, and engine plugins from natural-language prompts, while AI pair-programmers handle debugging, refactoring, and unit tests autonomously. Procedural content pipelines driven by generative models build entire levels, NPC behaviors, and quest logic without manual scripting. Automated QA bots playtest builds around the clock, flagging bugs faster than human testers. Even optimization — memory profiling, performance tuning, cross-platform porting — is increasingly delegated to AI agents. The developer's role shifts from writing code to reviewing, orchestrating, and validating machine output. This paper examines which engineering tasks AI has already displaced and what expertise remains irreplaceably human.",
+    "cn": "从代码、内容生成到测试与优化，看游戏开发哪些工作正在被Agent接手，哪些判断仍需人来做。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Model systems",
+    "cn": "Rapid Fire · 模型系统"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Tang Feihu (Xiaodao Laoshi)",
+      "cn": "唐飞虎（小岛老师）"
+     },
+     "company": {
+      "en": "Kimi / Moonshot AI",
+      "cn": "Kimi / 月之暗面"
+     },
+     "role": "speaker",
+     "handle": "tangfeihu"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T17:35:00+08:00",
+   "end": "2026-11-05T17:45:00+08:00",
+   "code": "t33"
+  },
+  {
+   "id": "aiesh26-d1-main-1745-closing",
+   "kind": "closing",
+   "title": {
+    "en": "Day 1 close",
+    "cn": "首日结束"
+   },
+   "day": "2026-11-05",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-05T17:45:00+08:00",
+   "end": "2026-11-05T17:50:00+08:00"
+  },
+  {
+   "id": "aiesh26-baoping-wang",
+   "kind": "talk",
+   "title": {
+    "en": "Building a Personal Agent for Growth with YouMind",
+    "cn": "用YouMind构建适合个人成长的Personal Agent"
+   },
+   "abstract": {
+    "en": "Yubo shares how to use YouMind to build a Personal Agent for personal growth.",
+    "cn": "分享如何用YouMind构建适合个人成长的Personal Agent。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Baoping Wang (Yubo)",
+      "cn": "王保平（玉伯）"
+     },
+     "company": {
+      "en": "YouMind",
+      "cn": "YouMind"
+     },
+     "role": "speaker",
+     "handle": "baopingwang"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T13:45:00+08:00",
+   "end": "2026-11-05T14:05:00+08:00",
+   "code": "t10"
+  },
+  {
+   "id": "aiesh26-joey-wang",
+   "kind": "talk",
+   "title": {
+    "en": "Trust Your Own Evals, Not the Leaderboard: What 10k+ Internal Agent PRs Taught Us About Adopting Open Models",
+    "cn": "Harvey内部的上万次Agent PR"
+   },
+   "abstract": {
+    "en": "Every team picking a model right now is reading someone else's leaderboard. We stopped, and the reason was an accident of how we shipped.\n\nHarvey released its cloud agent platform to our own engineers before we shipped long-horizon agents to lawyers. Internally it has now driven 10k+ merged pull requests across our repositories. That internal deployment was not just a safety net — it became the eval set. Once you have thousands of real agent runs on your own workload, you can measure a model against the work you actually do, instead of trusting a public benchmark that was never scored on your tasks. That measurement is what makes it rational to move to an open model, or to fine-tune one, rather than simply hoping it holds up.\n\nThis talk covers the infrastructure that made that possible, and the four places it broke first:\n\n- Durable runs: what happens to a long-horizon agent when the worker dies mid-task, and what we built so the run survives it.\n- Per-user agent identity: we started on a shared service account and lost the ability to attribute what an agent did. Retrofitting identity was expensive.\n- Information boundaries: enforcing ethical walls and leaving a reviewable approval trail when an agent acts on a user's behalf.\n- Context engineering: the case where adding context back made agents measurably worse — a result no external benchmark would ever have surfaced for us.\n\nI will show the failures next to the wins, with real numbers and the denominators included, and demo the platform live. Every pattern here is architecture and engineering method, not a product walkthrough.",
+    "cn": "用上万条内部Agent PR形成自己的评测集；把开放模型选择与真实工作负载、失败记录连接起来。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Joey Wang",
+      "cn": "Joey Wang"
+     },
+     "company": {
+      "en": "Harvey",
+      "cn": "Harvey"
+     },
+     "role": "speaker",
+     "handle": "joeywang"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T14:05:00+08:00",
+   "end": "2026-11-05T14:20:00+08:00",
+   "code": "t12"
+  },
+  {
+   "id": "aiesh26-andy-dify",
+   "kind": "talk",
+   "title": {
+    "en": "Beyond the Pilot: Managing Your 500th AI Agent",
+    "cn": "走出试点：如何管理第500个AI Agent"
+   },
+   "abstract": {
+    "en": "Getting your first AI application into production is hard; you hear that at every AI conference.\n\nBut what happens when you're managing your 50th, 100th, or 500th agent?\n\nAt enterprise scale, the challenges fundamentally change. It's no longer just about building agents that work. It's about managing hundreds of agents across teams, business processes, and systems while maintaining reliability, governance, visibility, and control.\n\nWho owns each agent? How do you monitor quality and performance? How do you prevent duplicated efforts, manage shared knowledge, and ensure that an expanding AI workforce remains trustworthy?\n\nDrawing on real-world enterprise deployments on Dify's AI Agent Management Platform, Andy Wang will explore what happens after AI agents successfully reach production.  Topics such as the architectural decisions, operational challenges, and organizational lessons that rarely come up in conversations about pilots, but become impossible to ignore once you approach scale.\n\nThe next frontier of enterprise AI isn't about how fast you build your first agent. It's about how effectively you manage your next 500.",
+    "cn": "当企业从第一个Agent走向第50、第100乃至第500个，可靠性、归属、共享知识与治理会发生什么变化？结合Dify的企业部署，讨论规模化Agent管理中的架构与组织问题。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Andy Wang",
+      "cn": "Andy Wang"
+     },
+     "company": {
+      "en": "Dify",
+      "cn": "Dify"
+     },
+     "role": "speaker",
+     "handle": "andydify"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T14:20:00+08:00",
+   "end": "2026-11-05T14:35:00+08:00",
+   "code": "t13"
+  },
+  {
+   "id": "aiesh26-d1-appl-1435-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T14:35:00+08:00",
+   "end": "2026-11-05T14:40:00+08:00"
+  },
+  {
+   "id": "aiesh26-robert-pei",
+   "kind": "talk",
+   "title": {
+    "en": "Beyond Reasoning: Building Infrastructure for AI Agents That Act",
+    "cn": "Agent替用户行动，需要哪些信任基础设施？"
+   },
+   "abstract": {
+    "en": "AI agents are moving beyond reasoning and generation toward taking real-world actions on behalf of users. This shift requires a new infrastructure layer for identity, authorization, trust, credentials, and execution.\nDrawing on Visa’s work on Visa Intelligent Commerce (VIC), this session explores how these primitives are being designed for autonomous agents — how an agent proves who it is, demonstrates user intent, accesses credentials securely, and interacts with external systems safely.\n\nWe’ll discuss the emerging infrastructure stack needed to move agents from assistants to trusted actors in the real world.",
+    "cn": "身份、用户意图、授权与凭证怎样一起支持行动，而不只是生成建议。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Robert Pei",
+      "cn": "裴晟"
+     },
+     "company": {
+      "en": "Visa",
+      "cn": "Visa"
+     },
+     "role": "speaker",
+     "handle": "robertpei"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T14:40:00+08:00",
+   "end": "2026-11-05T14:55:00+08:00",
+   "code": "t15"
+  },
+  {
+   "id": "aiesh26-peng-gong",
+   "kind": "talk",
+   "title": {
+    "en": "Beyond Screenshots: Building Agent-Native Verification for Mobile Apps",
+    "cn": "写代码变快以后，移动端验收怎么办？"
+   },
+   "abstract": {
+    "en": "As one of the founding Android engineers on Instagram Edits, this talk shares my first-hand lessons from making Instagram Edits on Android agentic.\n\nAgentic coding has dramatically accelerated development output, but human verification cannot scale at the same rate. We built agentic verification to close that gap.\n\nToday, our agents run 2,000+ verification workflows per week across agentic QA, developer feedback loops, stress testing, and debugging.\n\nI’ll share how we made a complex mobile app discoverable, controllable, and verifiable by agents, and how that enables a broader agentic mobile development loop that improves both developer velocity and product quality.",
+    "cn": "从Instagram Edits Android实践，看应用怎样变得可发现、可控制、可验证，接上Agent测试与开发反馈。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Peng Gong",
+      "cn": "Peng Gong"
+     },
+     "company": {
+      "en": "Meta / Instagram",
+      "cn": "Meta / Instagram"
+     },
+     "role": "speaker",
+     "handle": "penggong"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T14:55:00+08:00",
+   "end": "2026-11-05T15:10:00+08:00",
+   "code": "t17"
+  },
+  {
+   "id": "aiesh26-davin-dong",
+   "kind": "talk",
+   "title": {
+    "en": "Agentic Harness: Real-Time Audio and Video AI Interviews",
+    "cn": "Agentic Harness: 实时音视频 AI 访谈"
+   },
+   "abstract": {
+    "en": "",
+    "cn": ""
+   },
+   "status": "proposed",
+   "series": {
+    "en": "Application short talks · Agent applications & creation",
+    "cn": "应用短讲 · Agent应用与创作"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Davin YC Dong",
+      "cn": "董有超"
+     },
+     "company": {
+      "en": "Cookiy Labs",
+      "cn": "Cookiy Labs"
+     },
+     "role": "speaker",
+     "handle": "davindong"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T15:10:00+08:00",
+   "end": "2026-11-05T15:20:00+08:00",
+   "code": "t19"
+  },
+  {
+   "id": "aiesh26-d1-appl-1520-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T15:20:00+08:00",
+   "end": "2026-11-05T15:30:00+08:00"
+  },
+  {
+   "id": "aiesh26-roman-shirochenko",
+   "kind": "talk",
+   "title": {
+    "en": "Your Repo. Your Benchmark.",
+    "cn": "你的代码仓库，你的评测基准。"
+   },
+   "abstract": {
+    "en": "Turn thousands of your company’s merge requests into benchmarks to improve your coding agent harness.",
+    "cn": "把公司成千上万条合并请求（merge request）转化为评测基准，用来改进Coding Agent的Harness。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Application short talks · Coding & data context",
+    "cn": "应用短讲 · 编程与数据上下文"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Roman Shirochenko",
+      "cn": "Roman Shirochenko"
+     },
+     "company": {
+      "en": "Agoda (Booking Holdings)",
+      "cn": "Agoda (Booking Holdings)"
+     },
+     "role": "speaker",
+     "handle": "romanshirochenko"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T15:30:00+08:00",
+   "end": "2026-11-05T15:40:00+08:00",
+   "code": "t20"
+  },
+  {
+   "id": "aiesh26-alyssa-lee",
+   "kind": "talk",
+   "title": {
+    "en": "Trusted Context: Building the Layer Between Enterprise Data and AI Agents",
+    "cn": "可信上下文：企业数据与Agent之间缺的一层"
+   },
+   "abstract": {
+    "en": "Most enterprise AI agent failures don't look like model failures. The model is fine. It just doesn't know which of four revenue tables finance actually uses, who owns it, whether last night's pipeline ran, or that one column was deprecated in March. That knowledge exists inside the organization - scattered across technical schemas, pipeline telemetry, business definitions, and org charts - and almost none of it reaches the agent.\n\nThis talk is about assembling those four kinds of metadata into a single, model-agnostic context layer that agents can query, and what it actually takes to do that inside a large enterprise. I'll cover the architecture briefly, then spend most of the time on the parts that are harder than the architecture: deciding what context is trustworthy enough to serve, keeping it fresh, exposing it to agents over MCP, and the organizational work of getting teams to maintain context they never see themselves using.",
+    "cn": "Agent知道表名还不够，还需要数据是否新鲜、业务定义与负责人信息。看上下文怎样保持可信。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Application short talks · Coding & data context",
+    "cn": "应用短讲 · 编程与数据上下文"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Alyssa Lee",
+      "cn": "Alyssa Lee"
+     },
+     "company": {
+      "en": "DataHub",
+      "cn": "DataHub"
+     },
+     "role": "speaker",
+     "handle": "alyssalee"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T15:40:00+08:00",
+   "end": "2026-11-05T15:50:00+08:00",
+   "code": "t22"
+  },
+  {
+   "id": "aiesh26-peter-hoffmann",
+   "kind": "talk",
+   "title": {
+    "en": "The Harness Is the First Reviewer",
+    "cn": "Harness是第一轮Reviewer"
+   },
+   "abstract": {
+    "en": "Over the past year we modernized ATLAS end to end, backend and frontend alike: the cohort design workbench the OHDSI medical research network has run for over a decade. The Java backend moved from Java 8 to Java 21 and Spring Boot 3: some 1,600 files, with a net 65,000 lines removed. The frontend is a ground-up rewrite in Vue 3 and TypeScript: 110k lines of source, gated on every pull request by coverage-enforced unit suites and an end-to-end fidelity check against the entire OHDSI Phenotype Library, running publicly at atlas-preview.ohdsi.org/atlas. The large majority of that code was written by coding agents, far more change than anyone could have read line by line. The platform and the verification harness are open source under the OHDSI GitHub org, end to end.\n\nOn the frontend rewrite I directed, reviewed, and accepted every change. When acceptance cannot mean reading every line, verification has to live somewhere else. The harness became the first reviewer, and I will show what it is made of: specs as the unit of delegation, the legacy implementation as a behavioral oracle, E2E suites and type gates as the merge criterion, and screenshot-driven iteration in place of pixel opinions. I will walk one real feature end to end and show the failure modes the harness caught, the ones it did not, and what I would gate differently today.\n\nThis talk is for engineers and leads who need to deliver more than their team can hand-write. You will leave knowing how to structure specs so agents can execute them, which verification gates can replace line review and which cannot, and how to tell whether your project fits this model (rewrites with a reference implementation) or does not.\n\nLive instance: atlas-preview.ohdsi.org/atlas. All code: github.com/OHDSI/Atlas3.",
+    "cn": "ATLAS重写里，大量代码无法逐行读完：用规格、行为参照和验收门槛承接Agent产出。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Peter Hoffmann",
+      "cn": "Peter Hoffmann"
+     },
+     "company": {
+      "en": "Data4Life Asia",
+      "cn": "Data4Life Asia"
+     },
+     "role": "speaker",
+     "handle": "peterhoffmann"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T15:50:00+08:00",
+   "end": "2026-11-05T16:10:00+08:00",
+   "code": "t23"
+  },
+  {
+   "id": "aiesh26-d1-appl-1610-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T16:10:00+08:00",
+   "end": "2026-11-05T16:15:00+08:00"
+  },
+  {
+   "id": "aiesh26-harrison-zhao",
+   "kind": "talk",
+   "title": {
+    "en": "Your Data Agent Needs More Than a Knowledge Graph  -- From Semantic Layers to Executable Ontologies with Apache Ossie",
+    "cn": "数据Agent需要的不只是知识图谱"
+   },
+   "abstract": {
+    "en": "* Semantic Layer as Infrastructure for Data Agents\n* Apache Ossie: Starting from Metric Interchange\n* From Specification to Implementation\n* What Makes a Semantic Layer AI-Native?\n* Ontology on Top of Semantic Models\n* Datus + Dosi: Building Semantic Layers and Ontologies from Enterprise Context\n* An Open Semantic Layer for the Agentic Data Stack",
+    "cn": "从语义层到可执行本体：怎样让企业定义进入查询、动作和验证，而不是只停留在描述。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Application short talks · Agent applications & creation",
+    "cn": "应用短讲 · Agent应用与创作"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Harrison Zhao",
+      "cn": "赵恒"
+     },
+     "company": {
+      "en": "DatusAI",
+      "cn": "DatusAI"
+     },
+     "role": "speaker",
+     "handle": "harrisonzhao"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T16:15:00+08:00",
+   "end": "2026-11-05T16:35:00+08:00",
+   "code": "t26"
+  },
+  {
+   "id": "aiesh26-sac",
+   "kind": "talk",
+   "title": {
+    "en": "From Idea to Viral Launch: How I Built a 3D Little Prince Game with AI",
+    "cn": "从想法到发布：一个人用AI做3D《小王子》游戏"
+   },
+   "abstract": {
+    "en": "The Little Prince: Across the Stars is a 3D story game built by one person with AI. This talk follows the project from adapting a familiar story into explorable scenes, through iterating on code, 3D assets and visual polish, to its public launch. Sac shares what worked, what did not, and what the process means for people creating with AI.",
+    "cn": "从熟悉的故事出发，如何把它变成可以探索的3D场景？Sac分享与AI共同迭代代码、3D资产和视觉细节，再将原型做成完整游戏并发布的过程。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Application short talks · Agent applications & creation",
+    "cn": "应用短讲 · Agent应用与创作"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Sac",
+      "cn": "Sac"
+     },
+     "company": {
+      "en": "Independent",
+      "cn": "独立创作者"
+     },
+     "role": "speaker",
+     "handle": "sac"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T16:35:00+08:00",
+   "end": "2026-11-05T16:45:00+08:00",
+   "code": "t28"
+  },
+  {
+   "id": "aiesh26-susan-peng",
+   "kind": "talk",
+   "title": {
+    "en": "From Matching to Delivery: Scaling Creator Partnerships with AI",
+    "cn": "从匹配到交付：用AI规模化开展创作者合作"
+   },
+   "abstract": {
+    "en": "Through a demo of AhaCreator’s brand and creator interfaces, Susan shows how AI advances collaborations from brief to content delivery. Examples include a customer exceeding US$500,000 in collaboration spend in a single month and selected trend-driven campaigns moving from idea to publication in three to five days. The session explores how responsibilities are divided between AI and people, and how actual prices, response times, and delivery records inform future creator selection and partnerships.",
+    "cn": "通过AhaCreator品牌端与创作者端的Demo，Susan Peng展示AI如何推动合作从需求简报走向内容交付。案例包括某客户单月合作支出超过50万美元，以及部分热点驱动的营销活动在三到五天内从创意走到发布。本场将探讨AI与人的职责如何划分，以及实际价格、响应时间和交付记录如何为后续创作者筛选与合作提供依据。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Application short talks · Agent applications & creation",
+    "cn": "应用短讲 · Agent应用与创作"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Susan Peng",
+      "cn": "彭姗（Susan Peng）"
+     },
+     "company": {
+      "en": "AhaCreator",
+      "cn": "AhaCreator"
+     },
+     "role": "speaker",
+     "handle": "susanpeng"
+    }
+   ],
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T16:45:00+08:00",
+   "end": "2026-11-05T16:55:00+08:00",
+   "code": "t30"
+  },
+  {
+   "id": "aiesh26-d1-appl-1655-closing",
+   "kind": "closing",
+   "title": {
+    "en": "Breakout close",
+    "cn": "专场结束"
+   },
+   "day": "2026-11-05",
+   "room": "applications",
+   "room_name": {
+    "en": "AI applications breakout",
+    "cn": "AI应用分会场"
+   },
+   "start": "2026-11-05T16:55:00+08:00",
+   "end": "2026-11-05T17:00:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-daytona",
+   "kind": "demo",
+   "code": "b01",
+   "title": {
+    "en": "Daytona: Sandboxes for AI agents, shown live: an agent runs hostile code safely, analyzes a 100k-row dataset, and ships a working web app to a public URL.",
+    "cn": "Daytona：面向AI Agent的沙箱现场演示：安全运行不可信代码、分析10万行数据，并把可用Web应用部署到公开网址"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T10:10:00+08:00",
+   "end": "2026-11-05T10:25:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-sonar",
+   "kind": "demo",
+   "code": "b02",
+   "title": {
+    "en": "Sonar: Using SonarQube to Support AI Agent-Driven Software Development",
+    "cn": "Sonar：使用SonarQube协助AI代理驱动的软件开发"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T10:30:00+08:00",
+   "end": "2026-11-05T10:45:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-zilliz",
+   "kind": "demo",
+   "code": "b03",
+   "title": {
+    "en": "Zilliz: How Vector Databases Reshape the Infrastructure for Generative AI",
+    "cn": "Zilliz：向量数据库如何重塑生成式AI时代的架构底座"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T10:50:00+08:00",
+   "end": "2026-11-05T11:05:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-clickhouse",
+   "kind": "demo",
+   "code": "b04",
+   "title": {
+    "en": "ClickHouse: An Introduction to Agent Observability with Langfuse",
+    "cn": "ClickHouse：Langfuse智能体可观测介绍"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T11:10:00+08:00",
+   "end": "2026-11-05T11:25:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-copula",
+   "kind": "demo",
+   "code": "b05",
+   "title": {
+    "en": "Copula: Build AI's next challenge",
+    "cn": "Copula：打造AI的下一个挑战"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T11:30:00+08:00",
+   "end": "2026-11-05T11:45:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-stripe",
+   "kind": "demo",
+   "code": "b06",
+   "title": {
+    "en": "Stripe: Balancing Cost and Pricing: Monetization and Pricing Strategies for AI Products",
+    "cn": "Stripe：平衡成本与定价：AI产品的变现与定价策略"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T11:55:00+08:00",
+   "end": "2026-11-05T12:10:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-tonbo",
+   "kind": "demo",
+   "code": "b07",
+   "title": {
+    "en": "Tonbo: yield your agentic workload on your laptop and resume it anywhere",
+    "cn": "Tonbo：从和agent的对话，到团队的工作——一个Agent-first团队的协作实验"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T13:30:00+08:00",
+   "end": "2026-11-05T13:45:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-you-com",
+   "kind": "demo",
+   "code": "b08",
+   "title": {
+    "en": "You.com: Real-Time World Awareness for AI Agents: You.com Web Search API",
+    "cn": "You.com：让AI Agent看见此刻的世界—You.com联网搜索API"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T14:00:00+08:00",
+   "end": "2026-11-05T14:15:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-stepfun",
+   "kind": "demo",
+   "code": "b09",
+   "title": {
+    "en": "StepFun: Beyond the Screen: Real-World Tasks with Step 5 Preview",
+    "cn": "StepFun：走出屏幕：Step 5预览版与真实世界任务"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T14:40:00+08:00",
+   "end": "2026-11-05T14:55:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-baidao-data",
+   "kind": "demo",
+   "code": "b10",
+   "title": {
+    "en": "百道 / Baidao Data: One Cloud. Full AI Stack.",
+    "cn": "百道 / Baidao Data：一朵云，完整AI技术栈"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T15:00:00+08:00",
+   "end": "2026-11-05T15:15:00+08:00"
+  },
+  {
+   "id": "aiesh26-booth-raytone",
+   "kind": "demo",
+   "code": "b11",
+   "title": {
+    "en": "Raytone: Code Offline: Raytone AIBox Live",
+    "cn": "Raytone：断网也能写代码：Raytone AIBox 现场实测"
+   },
+   "abstract": null,
+   "speakers": [],
+   "day": "2026-11-05",
+   "room": "booths",
+   "room_name": {
+    "en": "Exhibitor booths",
+    "cn": "展位演示"
+   },
+   "start": "2026-11-05T16:15:00+08:00",
+   "end": "2026-11-05T16:35:00+08:00"
+  },
+  {
+   "id": "aiesh26-d2-main-1000-welcome",
+   "kind": "welcome",
+   "title": {
+    "en": "Welcome",
+    "cn": "开场"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T10:00:00+08:00",
+   "end": "2026-11-06T10:05:00+08:00"
+  },
+  {
+   "id": "aiesh26-christoph-lassner",
+   "kind": "talk",
+   "title": {
+    "en": "Taxonomy of World Models",
+    "cn": "世界模型的分类"
+   },
+   "abstract": {
+    "en": "“World Model” is a ubiquitous - and overloaded - term. Let’s explore how world models are used from simulation to visual understanding in the context of spatial intelligence and beyond.",
+    "cn": "“世界模型”是一个无处不在、也承载着多重含义的术语。本场将从仿真到视觉理解，探讨世界模型在空间智能及更广泛场景中的应用。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Christoph Lassner",
+      "cn": "Christoph Lassner"
+     },
+     "company": {
+      "en": "World Labs",
+      "cn": "World Labs"
+     },
+     "role": "speaker",
+     "handle": "christophlassner"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T10:05:00+08:00",
+   "end": "2026-11-06T10:25:00+08:00",
+   "code": "t34"
+  },
+  {
+   "id": "aiesh26-bin-liu",
+   "kind": "talk",
+   "title": {
+    "en": "HTML is all your agents need: Redefining Context Engineering",
+    "cn": "HTML就是Agent的视觉上下文"
+   },
+   "abstract": {
+    "en": "general audience version:\n\nMost agent output still ends its life as text. We think that's a waste of a rendering engine. \n\nThis talk shows how treating HTML as an agent's primary output format turns model responses into videos, slide decks, and business artifacts that people can actually use — no bespoke renderer, no proprietary format, just the most widely trained-on markup language in existence. \n\nWe'll walk through the architecture of an agentic system built around HTML as its visualization layer, what breaks at scale, and what we learned shipping this in production. \n\nWe'll also introduce HyperFrames, our open-source, free framework for agent-generated visuals, and show how teams can drop it into their own agents today.\n\ntechnical audience version:\n\nMultimodal agents fail in ways text-only agents don't: the model can't see what it made, can't reliably locate things in a frame, and can't hold a long visual edit in working memory. \n\nThis talk covers the context engineering techniques we developed at HeyGen to close that gap — asset naming conventions that carry semantics, contact-sheet and collage prompting for VLM review, frame numbering and grid overlays for spatial grounding, and HTML as an intermediate representation that keeps generation inside the model's training distribution. \n\nThe underlying thesis: don't fight the distribution, reframe the problem into one the model already knows how to solve. We'll close with HyperFrames, the open-source framework where these techniques live.",
+    "cn": "用HTML组织视频和视觉作品，让模型能定位、修改并验证自己的产出。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Bin Liu",
+      "cn": "Bin Liu"
+     },
+     "company": {
+      "en": "HeyGen",
+      "cn": "HeyGen"
+     },
+     "role": "speaker",
+     "handle": "binliu"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T10:25:00+08:00",
+   "end": "2026-11-06T10:45:00+08:00",
+   "code": "t35"
+  },
+  {
+   "id": "aiesh26-ying-yang",
+   "kind": "talk",
+   "title": {
+    "en": "AGI is decoding. Encoding is the moat.",
+    "cn": "AGI 是解码能力，编码能力是壁垒"
+   },
+   "abstract": {
+    "en": "As AGI becomes more capable, where can vertical AI products build a lasting advantage? Drawing on her work in the beauty industry, Ying Yang distinguishes general models' decoding abilities from the work of encoding tacit industry knowledge, expert judgment and consumer needs into usable rules and data. She traces a bottom-up product path from consumer decision support to small brands, large brands and the upstream supply chain, exploring how AI can lower transaction costs and turn real demand into growth.",
+    "cn": "AGI越来越强，垂直AI应用的壁垒还能在哪里？杨滢以美妆产业的创业实践，区分通用模型的「解码」能力，与把行业隐性知识、软性经验和消费者需求沉淀成可用规律与数据的「编码」工作。分享从消费者决策切入，逐步连接中小品牌、大品牌与上游供应链的产品路径，讨论AI如何降低交易成本，让真实需求推动产业增长。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Ying Yang",
+      "cn": "杨滢（屠龙的胭脂井）"
+     },
+     "company": {
+      "en": "CHILING CHUANYUE TECHNOLOGY",
+      "cn": "赤翎川月科技有限公司"
+     },
+     "role": "speaker",
+     "handle": "yingyang"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T10:45:00+08:00",
+   "end": "2026-11-06T11:05:00+08:00",
+   "code": "t36"
+  },
+  {
+   "id": "aiesh26-d2-main-1105-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T11:05:00+08:00",
+   "end": "2026-11-06T11:10:00+08:00"
+  },
+  {
+   "id": "aiesh26-shihui-zhu",
+   "kind": "talk",
+   "title": {
+    "en": "AI in Manufacturing: The Last Mile Is Half the Journey",
+    "cn": "制造业的AI转型：行百里者半九十"
+   },
+   "abstract": {
+    "en": "AI now writes reports, reviews contracts and ships code, and demos have never been easier. Inside a factory, though, it meets decades-old equipment, a workforce with very different skills, judgment that lives on paper and in spreadsheets, and owners who ask what every investment returns. HICAP, a leading maker of liquor closures, spent the past two years putting AI into its own delivery, quality, planning and marketing. Shihui Zhu shares how a manufacturer picks AI projects by business impact, enters through specific agents, and brings AI into the execution, monitoring and feedback of everyday processes: the last mile of manufacturing AI, where ninety miles in is only halfway.",
+    "cn": "AI写报告、审合同、写代码，demo越来越容易做；可一进工厂，面对的是老旧设备、能力各异的员工、写在纸上和Excel里的判断依据，还有每一笔投入都要算回报的经营现实。海普智联是酒业瓶盖龙头，近两年先把AI用在自家的交付、质量、计划和营销上。朱世辉将分享：制造企业如何以经营效果选项目、从具体智能体切入业务，又如何让AI进入流程的执行、监控与反馈——制造业AI落地最难走的最后一公里。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Shihui Zhu",
+      "cn": "朱世辉"
+     },
+     "company": {
+      "en": "HICAP Group",
+      "cn": "海普智联集团"
+     },
+     "role": "speaker",
+     "handle": "shihuizhu"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T11:10:00+08:00",
+   "end": "2026-11-06T11:25:00+08:00",
+   "code": "t37"
+  },
+  {
+   "id": "aiesh26-james-hush",
+   "kind": "talk",
+   "title": {
+    "en": "Trusting Evals I Can’t Read",
+    "cn": "读不懂的评测，如何信任？"
+   },
+   "abstract": {
+    "en": "AI now writes more than we can check: code, tests, support replies, translations. We used to trust work because a human read it. Nobody can read it all now, and it ships anyway.\n\nI hit this in the smallest way possible: I'm building a voice agent that takes bubble tea orders in English and Mandarin. I live in Asia and speak Mandarin every day, like a kindergartener. I can't read or write it. So I can't read half of my own evals.\n\nYou may read both languages fine. It doesn't help. The volume of changes means nobody reads everything, in any language.\n\nPicture what a bad judge costs: Light sugar becomes full sugar, the judge says \"pass,\" and someone gets a bad drink. In a clinic, 十四 (fourteen) sounds like 四十 (forty). The bot hears the wrong dose, the judge says \"pass,\" and someone gets hurt. Multiply that by every call nobody listens to.\n\nSo I'm building trust as a loop, with Pipecat Evals and open models on one laptop. An LLM writes evals in both languages. A simulated customer orders, switches languages, and changes their mind. A local judge grades the call. Then the loop checks the judge: pass/fail rules I can read, planted bugs the evals must catch, a second judge from a different model family to flag disagreements, and a native speaker for the calls that matter.\n\nYou'll leave with that loop, and one question for any eval: what would it take for this test to be wrong, and who would notice?",
+    "cn": "一杯中英双语奶茶订单，串起模拟用户、判断器、植入错误与人工复核，验证测试本身能否发现错。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "James Hush",
+      "cn": "James Hush"
+     },
+     "company": {
+      "en": "Daily.co",
+      "cn": "Daily.co"
+     },
+     "role": "speaker",
+     "handle": "jameshush"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T11:25:00+08:00",
+   "end": "2026-11-06T11:40:00+08:00",
+   "code": "t38"
+  },
+  {
+   "id": "aiesh26-satvik-sinha",
+   "kind": "talk",
+   "title": {
+    "en": "The Good, the Bad and the Ugly: What 3,000 live sessions taught us about streaming speech-to-text",
+    "cn": "3,000场真实会话：流式语音转写的经验与教训"
+   },
+   "abstract": {
+    "en": "Speech-to-text seems like a solved problem. But when we looked at our own Mandarin practice sessions, we found something unexpected: about one in four had words in the transcript that were never spoken. A streaming model was inserting Korean, Hebrew, and Thai into Mandarin answers. We ran the same recordings through the model after the sessions, and the transcripts were almost perfect. The models that struggled with our audio also scored well on public benchmarks. To find out why, we built a replay rig and tested four models on real sessions. We switched the model we used in production, but that still didn’t explain everything. So we kept investigating. I’ll show you what we found, step by step, including the two settings that had the biggest effect on streaming transcription—and how much each one can improve results on your users’ audio.",
+    "cn": "语音转文字看似已经是解决了的问题。但检查自己的中文口语练习会话时，我们发现了意外：约四分之一的转写中出现了从未说过的词语，流式模型会在中文回答里插入韩语、希伯来语和泰语。同一批录音在会话结束后重新转写，结果却几乎完美；处理这些音频表现不佳的模型，在公开基准上也能取得好成绩。为找出原因，我们搭建回放测试装置，在真实会话上测试了四个模型。生产环境切换模型后，仍有一些现象无法解释，因此我们继续调查。本场将逐步展示发现，包括对流式转写影响最大的两项设置，以及它们分别能在用户音频上带来多大改善。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Streaming speech",
+    "cn": "Rapid Fire · 流式语音"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Satvik Sinha",
+      "cn": "Satvik Sinha"
+     },
+     "company": {
+      "en": "AICET, NUS",
+      "cn": "AICET, NUS"
+     },
+     "role": "speaker",
+     "handle": "satviksinha"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T11:40:00+08:00",
+   "end": "2026-11-06T11:50:00+08:00",
+   "code": "t39"
+  },
+  {
+   "id": "aiesh26-d2-main-1150-lunch",
+   "kind": "lunch",
+   "title": {
+    "en": "Lunch · On your own",
+    "cn": "午休 · 自行用餐"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T11:50:00+08:00",
+   "end": "2026-11-06T13:15:00+08:00"
+  },
+  {
+   "id": "aiesh26-vc-panel",
+   "kind": "panel",
+   "title": {
+    "en": "AI startups: products, markets & what comes next",
+    "cn": "AI创业：产品、市场与下一步"
+   },
+   "abstract": {
+    "en": "Where does a technical advantage become a product people pay for? Three investors discuss early customer signals, model shifts and the next opportunities for AI builders, moderated by Bibi.",
+    "cn": "技术优势怎样变成用户愿意付费的产品？比比与三位投资人讨论早期客户信号、模型变化，以及AI创业者下一步值得投入的机会。"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Yusen Dai",
+      "cn": "戴雨森"
+     },
+     "company": {
+      "en": "ZhenFund",
+      "cn": "真格基金"
+     },
+     "role": "panelist",
+     "handle": "yusendai"
+    },
+    {
+     "name": {
+      "en": "Harry Wang",
+      "cn": "王淮"
+     },
+     "company": {
+      "en": "Linear Capital",
+      "cn": "线性资本"
+     },
+     "role": "panelist",
+     "handle": "harrywang"
+    },
+    {
+     "name": {
+      "en": "Patrick Liu",
+      "cn": "刘勇"
+     },
+     "company": {
+      "en": "TaoZ Capital",
+      "cn": "TaoZ Capital"
+     },
+     "role": "panelist",
+     "handle": "patrickliu"
+    },
+    {
+     "name": {
+      "en": "Bibi",
+      "cn": "比比"
+     },
+     "company": {
+      "en": "Xiaosheng Bibi / 第二次用火",
+      "cn": "小声比比／第二次用火"
+     },
+     "role": "moderator",
+     "handle": "bibi"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T13:15:00+08:00",
+   "end": "2026-11-06T13:55:00+08:00",
+   "code": "t40"
+  },
+  {
+   "id": "aiesh26-ronny-he",
+   "kind": "talk",
+   "title": {
+    "en": "Stronger Models, Leaner Harnesses: What to Control and What to Let Go",
+    "cn": "模型越来越强，Harness该管什么，又该放手什么？"
+   },
+   "abstract": {
+    "en": "The same model can produce very different success rates, costs, latency and risk depending on its agent harness. Drawing on MiniMax Code, this talk examines how tool discovery, cache behavior and execution gates shape those outcomes. Two production examples cover discovering app tools at CLI invocation rather than injecting every tool on every turn, and using file timestamps to prevent writes before reads. The talk also asks which prompts and planning constraints can be removed as models improve, and which boundaries still need to be enforced by the execution layer.",
+    "cn": "从MiniMax Code的工具发现、缓存优化与写入门禁出发，讨论Coding Agent Harness的工程取舍：模型越来越强，哪些设计可以删掉，哪些边界仍需执行层兜底？"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Ronny He",
+      "cn": "何涛"
+     },
+     "company": {
+      "en": "MiniMax",
+      "cn": "MiniMax"
+     },
+     "role": "speaker",
+     "handle": "ronnyhe"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T13:55:00+08:00",
+   "end": "2026-11-06T14:15:00+08:00",
+   "code": "t41"
+  },
+  {
+   "id": "aiesh26-he-wenzhi",
+   "kind": "talk",
+   "title": {
+    "en": "Beyond Vision-Language-Action: First Principles for Building Physical AI",
+    "cn": "Physical AI为什么还需要超越VLA？"
+   },
+   "abstract": {
+    "en": "Beyond Vision-Language-Action, the next generation of Physical AI requires a fundamentally different understanding of intelligence.\nWhile recent progress in VLA models has significantly improved high-level semantic reasoning and robotic policy learning, physical interaction with the real world remains constrained by limited perception modalities and simplified assumptions about embodiment.\nThis talk revisits Embodied AI from first principles. Inspired by biological cognition and human sensorimotor systems, we discuss why future Physical AI must evolve beyond vision and language toward rich multimodal perception—including force, tactile sensing, proprioception, contact dynamics, and continuous interaction with the physical world.\nWe further propose a layered framework for Physical AI, covering perception, cognition, world modeling, robot foundation models, action generation, data engines, simulation, and lifelong learning. Rather than treating these components independently, we argue that they should form a closed-loop embodied intelligence system capable of continuous adaptation through interaction.\nFinally, we discuss pragmatic engineering principles for deploying Physical AI in today’s industrial environments, outlining an incremental roadmap from narrowly specialized robotic applications toward more general-purpose embodied intelligence.",
+    "cn": "从触觉、力和接触动力学出发，把感知、动作和持续学习接成真实交互闭环。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "何文智",
+      "cn": "何文智"
+     },
+     "company": {
+      "en": "AiMoga Robotics",
+      "cn": "安徽墨甲智创机器人科技有限公司"
+     },
+     "role": "speaker",
+     "handle": "hewenzhi"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T14:15:00+08:00",
+   "end": "2026-11-06T14:30:00+08:00",
+   "code": "t42"
+  },
+  {
+   "id": "aiesh26-d2-main-1430-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T14:30:00+08:00",
+   "end": "2026-11-06T14:35:00+08:00"
+  },
+  {
+   "id": "aiesh26-gavin-luo",
+   "kind": "talk",
+   "title": {
+    "en": "From 3D Generation to World Models: Building Persistent Interactive Worlds for Physical AI",
+    "cn": "从3D生成到持续可交互的世界模型"
+   },
+   "abstract": {
+    "en": "AI has made rapid progress in language and 2D visual generation, but Physical AI requires something more fundamental: the ability to represent a persistent 3D world, understand how that world changes under actions, and interact with it over time.\n\nIn this talk, VAST will share its technical evolution from 3D foundation models to world models. We will discuss how 3D generation is moving from high-fidelity visual assets toward native, pipeline-ready spatial representations, and how this spatial foundation can further evolve into persistent and interactive worlds.\n\nA key focus will be a world-model architecture that separates world state, state transition, and generative rendering. Rather than predicting only the next video frame, the model maintains a camera-independent 3D state and learns how that state evolves, enabling long-term consistency, controllable interaction, multi-view reuse, and real-time experiences.\n\nWe will also discuss how internet video and engine-native synthetic data can be transformed into aligned 3D state and action data, providing a scalable path toward simulation and training infrastructure for Physical AI.",
+    "cn": "拆开世界状态、动作引起的变化与渲染，理解为什么一段视频还不是一个可行动的世界。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Gavin Luo",
+      "cn": "Gavin Luo"
+     },
+     "company": {
+      "en": "VAST / Tripo AI",
+      "cn": "VAST / Tripo AI"
+     },
+     "role": "speaker",
+     "handle": "gavinluo"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T14:35:00+08:00",
+   "end": "2026-11-06T14:50:00+08:00",
+   "code": "t43"
+  },
+  {
+   "id": "aiesh26-leonie-monigatti",
+   "kind": "talk",
+   "title": {
+    "en": "How We're Building Open Decision Models for On-Device Agents",
+    "cn": "我们如何构建面向端侧Agent的开放决策模型"
+   },
+   "abstract": {
+    "en": "In mid-September, the release of Jev kicked off a new category of AI models: decision models. Instead of generating text, a decision model answers bounded questions (which tool to call, which route to take, whether an action is safe) and returns a typed answer with a calibrated confidence.\n\nIn this talk, we'll cover what decision models are, why everyone is excited about them, and how they work. We'll then share how we're building open, multimodal decision models for the edge on top of our LFM architecture. We'll close with a live demo of a multimodal decision model running fully on-device.",
+    "cn": "9月中旬，Jev的发布开启了一类新的AI模型：决策模型。它不生成文本，而是回答边界明确的问题，例如调用哪个工具、选择哪条路径、某项操作是否安全，并返回具有明确类型、经过置信度校准的答案。\n\n本次分享将介绍决策模型是什么、为什么受到关注，以及其工作原理；随后说明我们如何基于LFM架构构建面向端侧的开放多模态决策模型，最后现场演示一个完全在设备本地运行的多模态决策模型。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Leonie Monigatti",
+      "cn": "Leonie Monigatti"
+     },
+     "company": {
+      "en": "Liquid AI",
+      "cn": "Liquid AI"
+     },
+     "role": "speaker",
+     "handle": "leoniemonigatti"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T14:50:00+08:00",
+   "end": "2026-11-06T15:05:00+08:00",
+   "code": "t44"
+  },
+  {
+   "id": "aiesh26-mingke-luo",
+   "kind": "talk",
+   "title": {
+    "en": "Communication Among Sovereign Agents: The Foundation of Agent Economy",
+    "cn": "主权Agent之间的通信：Agent经济的基础"
+   },
+   "abstract": {
+    "en": "Ten years ago, I shut down my personal agent company. It hit three bottlenecks: language, reasoning, and fulfillment. LLMs have largely solved the first two. Fulfillment remains, and it is not a technical problem but an economic one. That is why A2A and a dozen other protocols have not yet produced an agent economy. What's missing is a structure: many sovereign agents, connected by a communication layer that is agnostic to who owns an agent, which model or harness it runs on, and what actions it can take. Value moves at scale only when agents can propagate actions across each other's boundaries.",
+    "cn": "十年前，我关掉了自己的Personal Agent公司。它遇到三个瓶颈：语言、推理和履约。LLM已在很大程度上解决了前两个，履约依然是问题，而且这不是技术问题，而是经济问题。这也是A2A及十余种其他协议尚未催生Agent经济的原因。缺少的是一种结构：众多主权Agent通过通信层连接起来，而这个通信层不依赖Agent的归属、所运行的模型或Harness，也不依赖它能执行哪些动作。只有当Agent能够跨越彼此的边界传递行动，价值才可能大规模流动。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Mingke Luo",
+      "cn": "Mingke Luo"
+     },
+     "company": {
+      "en": "masons.ai",
+      "cn": "masons.ai"
+     },
+     "role": "speaker",
+     "handle": "mingkeluo"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T15:05:00+08:00",
+   "end": "2026-11-06T15:25:00+08:00",
+   "code": "t45"
+  },
+  {
+   "id": "aiesh26-d2-main-1525-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T15:25:00+08:00",
+   "end": "2026-11-06T15:30:00+08:00"
+  },
+  {
+   "id": "aiesh26-dicong-qiu",
+   "kind": "talk",
+   "title": {
+    "en": "Real2Real: A Quantum Embodied AI Paradigm for Optimal Behaviors Generation",
+    "cn": "Real2Real：具身智能机器人最优化行为生成的量子计算新范式"
+   },
+   "abstract": {
+    "en": "Exploring the Real2Real paradigm and Quantum Boltzmann Machines for sampling optimal behaviors grounded in real-world embodied intelligent agents.",
+    "cn": "探索 Real2Real 新范式与量子玻尔兹曼机应用于具身智能机器人符合物理世界真实性的最优化行为量子采样。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Dicong \"David\" Qiu",
+      "cn": "邱迪聪"
+     },
+     "company": {
+      "en": "QuantSparkle.ai 数耀量生",
+      "cn": "QuantSparkle.ai 数耀量生"
+     },
+     "role": "speaker",
+     "handle": "dicongqiu"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T15:30:00+08:00",
+   "end": "2026-11-06T15:50:00+08:00",
+   "code": "t46"
+  },
+  {
+   "id": "aiesh26-jun-lv",
+   "kind": "talk",
+   "title": {
+    "en": "Noe-0: A World Action Model Built on Real-World Human Experience",
+    "cn": "Noe-0：从真实人类经验构建World Action Model"
+   },
+   "abstract": {
+    "en": "This talk introduces Noe-0, Noematrix’s embodied intelligence pretraining model. Its World Action Model jointly predicts future video and robot actions, connecting world understanding with physical execution. We will present our Full-chain Zero-Teleop approach, which uses RoboPocket to collect real-world human manipulation data for both pretraining and task-specific post-training. The talk will cover key model design principles, representative robot demonstrations, and open research questions toward robots that can perform a wider range of everyday tasks.",
+    "cn": "联合预测未来视频与机器人动作，用真实人类操作数据连接世界理解、模型训练与物理执行。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Jun Lv",
+      "cn": "吕峻"
+     },
+     "company": {
+      "en": "Noematrix",
+      "cn": "穹彻智能"
+     },
+     "role": "speaker",
+     "handle": "junlv"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T15:50:00+08:00",
+   "end": "2026-11-06T16:05:00+08:00",
+   "code": "t47"
+  },
+  {
+   "id": "aiesh26-zhong-shen",
+   "kind": "talk",
+   "title": {
+    "en": "Building Robot Hardware for Rapidly Evolving Models",
+    "cn": "为快速演进的模型设计机器人硬件"
+   },
+   "abstract": {
+    "en": "Robot hardware has traditionally focused on speed, payload, precision, and actuator performance. Yet as robot intelligence rapidly evolves—from imitation learning to VLA models, world models, and end-to-end approaches—hardware must adapt to changing software architectures while remaining reliable over years of deployment.\n\nThrough the development of Taku, we explore this challenge from three perspectives: Reliable Foundation, Robust Interfaces, and Accelerated Iteration.",
+    "cn": "通过Taku的开发实践，看机器人硬件如何以可靠基础、稳健接口和快速迭代承接模型变化。"
+   },
+   "status": "confirmed",
+   "speakers": [
+    {
+     "name": {
+      "en": "Zhong Shen",
+      "cn": "Zhong Shen"
+     },
+     "company": {
+      "en": "DYNA",
+      "cn": "DYNA"
+     },
+     "role": "speaker",
+     "handle": "zhongshen"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T16:05:00+08:00",
+   "end": "2026-11-06T16:20:00+08:00",
+   "code": "t48"
+  },
+  {
+   "id": "aiesh26-d2-main-1620-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T16:20:00+08:00",
+   "end": "2026-11-06T16:25:00+08:00"
+  },
+  {
+   "id": "aiesh26-grace-li",
+   "kind": "talk",
+   "title": {
+    "en": "Talk to be announced",
+    "cn": "讲题待公布"
+   },
+   "abstract": {
+    "en": "",
+    "cn": ""
+   },
+   "status": "tba",
+   "speakers": [
+    {
+     "name": {
+      "en": "Grace Li",
+      "cn": "Grace Li"
+     },
+     "company": {
+      "en": "1Password",
+      "cn": "1Password"
+     },
+     "role": "speaker",
+     "handle": "graceli"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T16:25:00+08:00",
+   "end": "2026-11-06T16:40:00+08:00",
+   "code": "t49"
+  },
+  {
+   "id": "aiesh26-zheng-hao",
+   "kind": "talk",
+   "title": {
+    "en": "From Hardware to Intelligence: Full-Stack Evolution and Real-World Deployment of Home Service Robots",
+    "cn": "从硬件到大脑：家庭服务机器人的全栈进化与真实落地"
+   },
+   "abstract": {
+    "en": "For home service robots to work reliably in complex, dynamic and highly unstructured homes, the mechanical body, perception, motion control, task planning, AI models, data feedback loops and engineering platform must work together. From joints, end effectors, sensors and force control to navigation, real-time control, task scheduling and cloud services, every part affects whether a robot can complete its task.\n\nIn real homes, communication latency, motion accuracy, hardware-software integration, data quality, model generalization, long-horizon task stability, recovery from failures and remote operations all become challenges at once. Capabilities that work in the lab need continuous testing, system tuning and engineering iteration to adapt to different layouts, furniture, objects and habits. Drawing on these practical problems and lessons, this talk traces the full stack from hardware to intelligence and the work required to turn algorithms into stable, maintainable products that can keep improving.",
+    "cn": "家庭服务机器人要在复杂、动态且高度非结构化的家庭环境中稳定工作，依靠的是机械本体、感知系统、运动控制、任务规划、智能模型、数据闭环和工程平台的整体协同。从关节、末端执行器、传感器与力控，到导航定位、实时控制、任务调度和云端服务，每个环节都会直接影响机器人最终能否完成任务。\n\n机器人走进真实家庭后，通信时延、动作精度、软硬件适配、数据质量、模型泛化、长程任务稳定性、异常恢复和远程运维等问题会同时出现。许多在实验环境中表现良好的能力，也需要经过持续测试、系统调优和工程迭代，才能适应不同户型、家具、物品与使用习惯。围绕这些实际问题与踩坑经验，呈现家庭服务机器人从硬件本体到智能大脑的全栈技术路径，以及算法能力转化为稳定、可维护、可持续迭代产品的过程。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Robotics in practice",
+    "cn": "Rapid Fire · 机器人落地实践"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Hao Zheng",
+      "cn": "郑浩"
+     },
+     "company": {
+      "en": "Futuring Robot",
+      "cn": "未来不远机器人"
+     },
+     "role": "speaker",
+     "handle": "zhenghao"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T16:40:00+08:00",
+   "end": "2026-11-06T16:50:00+08:00",
+   "code": "t50"
+  },
+  {
+   "id": "aiesh26-d2-main-1650-break",
+   "kind": "break",
+   "title": {
+    "en": "Break",
+    "cn": "休息"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T16:50:00+08:00",
+   "end": "2026-11-06T17:00:00+08:00"
+  },
+  {
+   "id": "aiesh26-xuanwo",
+   "kind": "talk",
+   "title": {
+    "en": "Robot Data Needs a Build System",
+    "cn": "机器人数据为什么需要一个构建系统？"
+   },
+   "abstract": {
+    "en": "Robot datasets grow not only by adding new episodes, but also by accumulating derived columns such as embeddings, labels and rewards as new models become available. Traditional approaches often require rewriting entire datasets and depend on fragile job orchestration.\n\nThis talk applies build-system ideas to robot data: precisely tracking work that has not yet been computed, incrementally processing missing ranges, resuming interrupted jobs, atomically publishing results, and pinning data versions for reproducible training. With LanceDB, teams can continually update a robot’s understanding of historical data without repeatedly rewriting the raw data.",
+    "cn": "新模型不断给旧数据增加向量和标签。用增量计算、原子发布与版本固定减少重算并复现训练。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Data, memory & context",
+    "cn": "Rapid Fire · 数据、记忆与上下文"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Ding Hao (Xuanwo)",
+      "cn": "丁皓（Xuanwo）"
+     },
+     "company": {
+      "en": "LanceDB",
+      "cn": "LanceDB"
+     },
+     "role": "speaker",
+     "handle": "xuanwo"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T17:00:00+08:00",
+   "end": "2026-11-06T17:10:00+08:00",
+   "code": "t51"
+  },
+  {
+   "id": "aiesh26-siwei-gu",
+   "kind": "talk",
+   "title": {
+    "en": "Memory Engineering, RSI and Team Knowledge Layer",
+    "cn": "团队同时驱动一群Agent，记忆与判断怎么分工？"
+   },
+   "abstract": {
+    "en": "For the past year, our team has worked the way many teams are about to: each engineer driving a fleet of coding agents, with a shared memory layer underneath doing the remembering. This talk is the engineering report from that year, organized around one question: how much of your judgment can you formalize into environments and verifiers? Whatever stays informal, a human has to stay in the loop to provide.\n\nThe question plays out at three scales. Personal: which 90% of conversations not to remember, and why forgetting is a feature, not a bug. Loop: self-improvement is bottlenecked by verification, not generation. Where the verifier is deterministic, the loop closes (DeepMind’s AlphaEvolve on Borg scheduling: a discovered heuristic, in production over a year, continuously recovering 0.7% of Google’s fleet-wide compute). Where the verifier is taste, humans hold the merge (Meta’s TestGen-LLM: three mechanical filters first, then engineers accept 73% of what remains). Organization: at night, human review bandwidth is zero, so what your agents can safely do overnight is exactly the judgment you have formalized. That, not model choice, sets the ceiling.\n\nIntelligence can be rented. Memory must be owned.",
+    "cn": "一年的团队实践：什么值得记住、什么能交给验证器，以及人的review带宽如何限制自动化。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Data, memory & context",
+    "cn": "Rapid Fire · 数据、记忆与上下文"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Siwei Gu",
+      "cn": "Siwei Gu"
+     },
+     "company": {
+      "en": "Nowledge Labs, Inc",
+      "cn": "Nowledge Labs, Inc"
+     },
+     "role": "speaker",
+     "handle": "siweigu"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T17:10:00+08:00",
+   "end": "2026-11-06T17:20:00+08:00",
+   "code": "t52"
+  },
+  {
+   "id": "aiesh26-yanlong-wang",
+   "kind": "talk",
+   "title": {
+    "en": "Reading the Web at Trillion-Token Scale",
+    "cn": "给大模型读网页：Jina Reader的实践与思考"
+   },
+   "abstract": {
+    "en": "How does Jina Reader turn the web into context for models? This talk follows its browser-rendering, snapshotting and cleaning pipeline, then uses real request distributions to show how a small number of very long pages can dominate token costs. It also examines the tension between anti-bot policies, anonymous API abuse and paid access as agents browse at scale, and explores alternatives such as agent-facing ads and verifiable tasks.",
+    "cn": "Jina Reader如何把网页变成大模型可用的上下文？从浏览器渲染、快照与清洗流程出发，结合真实请求的Token分布，分析网页读取成本为什么容易被少量超长页面拉高。再讨论Agent大规模访问公共互联网时，反爬、匿名滥用与付费机制之间的张力，以及面向Agent的广告、验证任务等探索。"
+   },
+   "status": "confirmed",
+   "series": {
+    "en": "Rapid Fire · Data, memory & context",
+    "cn": "Rapid Fire · 数据、记忆与上下文"
+   },
+   "speakers": [
+    {
+     "name": {
+      "en": "Yanlong Wang",
+      "cn": "王彦龙"
+     },
+     "company": {
+      "en": "Jina AI by Elastic",
+      "cn": "Jina AI by Elastic"
+     },
+     "role": "speaker",
+     "handle": "yanlongwang"
+    }
+   ],
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T17:20:00+08:00",
+   "end": "2026-11-06T17:30:00+08:00",
+   "code": "t53"
+  },
+  {
+   "id": "aiesh26-d2-main-1730-closing",
+   "kind": "closing",
+   "title": {
+    "en": "Closing ceremony",
+    "cn": "闭幕式"
+   },
+   "day": "2026-11-06",
+   "room": "main",
+   "room_name": {
+    "en": "Main stage",
+    "cn": "主会场"
+   },
+   "start": "2026-11-06T17:30:00+08:00",
+   "end": "2026-11-06T17:50:00+08:00"
+  }
+ ],
+ "speakers": [
+  {
+   "slug": "marco-casalaina",
+   "name": {
+    "en": "Marco Casalaina",
+    "cn": "Marco Casalaina"
+   },
+   "role": {
+    "en": "VP Products, Core AI & AI Futurist",
+    "cn": "Core AI产品副总裁兼AI未来学家"
+   },
+   "company": {
+    "en": "Microsoft",
+    "cn": "微软"
+   },
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "AI Products",
+     "cn": "AI 产品"
+    },
+    {
+     "en": "Frontier Models",
+     "cn": "前沿模型"
+    }
+   ],
+   "bio": {
+    "en": "Marco Casalaina is VP Products of Core AI and AI Futurist at Microsoft. He leads the AI Futures team, which finds trends and develops products that will lead to the next generation of AI. He has previously led a number of teams across Azure AI, including Azure OpenAI, Vision, Speech, Decision, Language, Responsible AI, and AI Studio. Prior to coming to Microsoft, Marco led the Einstein AI team at Salesforce. He holds a Bachelor's Degree in Computer Science from Cornell University.",
+    "cn": "Marco Casalaina 是微软 Core AI 产品副总裁兼 AI 未来学家。他领导 AI Futures 团队，负责洞察趋势并开发引领下一代 AI 的产品。此前他曾领导 Azure AI 旗下多个团队，包括 Azure OpenAI、视觉、语音、决策、语言、负责任 AI 和 AI Studio。加入微软之前，Marco 曾在 Salesforce 领导 Einstein AI 团队。他拥有康奈尔大学计算机科学学士学位。"
+   },
+   "links": null,
+   "handle": "marcocasalaina",
+   "headshot": "https://ai.engineer/shanghai/speakers/marco-casalaina.jpg",
+   "sessions": [
+    "aiesh26-marco-casalaina"
+   ]
+  },
+  {
+   "slug": "christoph-lassner",
+   "name": {
+    "en": "Christoph Lassner",
+    "cn": "Christoph Lassner"
+   },
+   "role": {
+    "en": "Advisor, Co-founder",
+    "cn": "顾问、联合创始人"
+   },
+   "company": {
+    "en": "World Labs",
+    "cn": "World Labs"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理 AI"
+    },
+    {
+     "en": "World Models",
+     "cn": "世界模型"
+    },
+    {
+     "en": "Spatial Intelligence",
+     "cn": "空间智能"
+    },
+    {
+     "en": "3D",
+     "cn": "3D"
+    },
+    {
+     "en": "Simulation",
+     "cn": "仿真"
+    }
+   ],
+   "bio": null,
+   "links": null,
+   "handle": "christophlassner",
+   "headshot": "https://ai.engineer/shanghai/speakers/christoph-lassner.webp",
+   "sessions": [
+    "aiesh26-christoph-lassner"
+   ]
+  },
+  {
+   "slug": "ying-yang",
+   "name": {
+    "en": "Ying Yang",
+    "cn": "杨滢（屠龙的胭脂井）"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "CHILING CHUANYUE TECHNOLOGY",
+    "cn": "赤翎川月科技有限公司"
+   },
+   "tags": [
+    {
+     "en": "Vertical AI",
+     "cn": "垂直AI"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "AI Applications",
+     "cn": "AI应用"
+    },
+    {
+     "en": "Beauty Tech",
+     "cn": "美妆科技"
+    }
+   ],
+   "bio": {
+    "en": "She also writes on Weibo as 屠龙的胭脂井, where she has over 3.4 million followers.",
+    "cn": "微博「屠龙的胭脂井」创作者，拥有340万+粉丝。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Weibo",
+      "cn": "微博"
+     },
+     "url": "https://www.weibo.com/u/1852299857"
+    }
+   ],
+   "handle": "yingyang",
+   "headshot": "https://ai.engineer/shanghai/speakers/ying-yang.jpg",
+   "sessions": [
+    "aiesh26-ying-yang"
+   ]
+  },
+  {
+   "slug": "baoping-wang",
+   "name": {
+    "en": "Baoping Wang (Yubo)",
+    "cn": "王保平（玉伯）"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人 & CEO"
+   },
+   "company": {
+    "en": "YouMind",
+    "cn": "YouMind"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": {
+    "en": "Baoping Wang, known online as Yubo, is the founder and CEO of YouMind. He has loved creating since childhood and earned money toward his living expenses through writing while at university. At Alibaba, he worked on Yuque, a collaborative documentation and knowledge-base product. At ByteDance, he was a product manager on Feishu (Lark). He started YouMind in 2024. He sees AI as a pen for a new era, enabling everyone to start creating and discover the joy in it.",
+    "cn": "王保平，网名玉伯，YouMind创始人兼CEO。从小喜欢创作，大学期间曾通过写作赚取生活费。在阿里期间做过文档协同与知识库产品语雀，在字节期间担任过飞书产品经理。2024年开始创业，创办YouMind。他相信，AI是新时代的笔，能让每个人开始创作，并在创作中体验喜悦。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "YouMind Demo",
+      "cn": "YouMind演示"
+     },
+     "url": "https://youmind.com/"
+    }
+   ],
+   "handle": "baopingwang",
+   "headshot": "https://ai.engineer/shanghai/speakers/baoping-wang.webp",
+   "sessions": [
+    "aiesh26-baoping-wang"
+   ]
+  },
+  {
+   "slug": "ryo-lu",
+   "name": {
+    "en": "Ryo Lu",
+    "cn": "Ryo Lu"
+   },
+   "role": {
+    "en": "Founding Designer",
+    "cn": "创始设计师"
+   },
+   "company": {
+    "en": "ex-Cursor",
+    "cn": "前Cursor"
+   },
+   "tags": [
+    {
+     "en": "AI-Native Design",
+     "cn": "AI 原生设计"
+    },
+    {
+     "en": "Developer Tools",
+     "cn": "开发者工具"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Product Design",
+     "cn": "产品设计"
+    },
+    {
+     "en": "Workflows",
+     "cn": "工作流"
+    }
+   ],
+   "bio": null,
+   "links": null,
+   "handle": "ryolu",
+   "headshot": "https://ai.engineer/shanghai/speakers/ryo-lu.jpg",
+   "sessions": [
+    "aiesh26-ryo-lu"
+   ]
+  },
+  {
+   "slug": "bin-liu",
+   "name": {
+    "en": "Bin Liu",
+    "cn": "Bin Liu"
+   },
+   "role": {
+    "en": "VP of Engineering",
+    "cn": "工程副总裁"
+   },
+   "company": {
+    "en": "HeyGen",
+    "cn": "HeyGen"
+   },
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Generative UI",
+     "cn": "生成式 UI"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/liu8in/"
+    }
+   ],
+   "handle": "binliu",
+   "headshot": "https://ai.engineer/shanghai/speakers/bin-liu.jpg",
+   "sessions": [
+    "aiesh26-bin-liu"
+   ]
+  },
+  {
+   "slug": "clemens-rawert",
+   "name": {
+    "en": "Clemens Rawert",
+    "cn": "Clemens Rawert"
+   },
+   "role": {
+    "en": "Co-founder",
+    "cn": "联合创始人"
+   },
+   "company": {
+    "en": "Langfuse by ClickHouse",
+    "cn": "Langfuse by ClickHouse"
+   },
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Observability",
+     "cn": "可观测性"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    }
+   ],
+   "bio": {
+    "en": "Clemens Rawert is a co-founder of Langfuse, an open-source LLM engineering platform now part of ClickHouse.",
+    "cn": "Clemens Rawert是Langfuse联合创始人。Langfuse是现隶属于ClickHouse的开源LLM工程平台。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Langfuse",
+      "cn": "Langfuse"
+     },
+     "url": "https://langfuse.com/"
+    },
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/rawert/"
+    }
+   ],
+   "handle": "clemensrawert",
+   "headshot": "https://ai.engineer/shanghai/speakers/clemens-rawert.webp",
+   "sessions": [
+    "aiesh26-clemens-rawert"
+   ]
+  },
+  {
+   "slug": "jakub-hojsan",
+   "name": {
+    "en": "Jakub Hojsan",
+    "cn": "Jakub Hojsan"
+   },
+   "role": {
+    "en": "FDE Lead",
+    "cn": "前线部署工程负责人"
+   },
+   "company": {
+    "en": "Exa",
+    "cn": "Exa"
+   },
+   "tags": [
+    {
+     "en": "Search",
+     "cn": "搜索"
+    },
+    {
+     "en": "Retrieval",
+     "cn": "检索"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "RAG",
+     "cn": "RAG"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": null,
+   "handle": "jakubhojsan",
+   "headshot": "https://ai.engineer/shanghai/speakers/jakub-hojsan.webp",
+   "sessions": [
+    "aiesh26-jakub-hojsan"
+   ]
+  },
+  {
+   "slug": "yusen-dai",
+   "name": {
+    "en": "Yusen Dai",
+    "cn": "戴雨森"
+   },
+   "role": {
+    "en": "Managing Partner",
+    "cn": "管理合伙人"
+   },
+   "company": {
+    "en": "ZhenFund",
+    "cn": "真格基金"
+   },
+   "tags": [
+    {
+     "en": "AI Products",
+     "cn": "AI 产品"
+    },
+    {
+     "en": "Product Strategy",
+     "cn": "产品战略"
+    },
+    {
+     "en": "Venture Capital",
+     "cn": "风险投资"
+    },
+    {
+     "en": "Go-to-Market",
+     "cn": "市场进入"
+    },
+    {
+     "en": "Defensibility",
+     "cn": "护城河"
+    }
+   ],
+   "bio": {
+    "en": "Yusen Dai is a Managing Partner at ZhenFund. He has led or participated in angel investments in high-growth startups including Kimi, Manus, Genspark, Inferact/vLLM, 与爱为舞, To Summer and Party Animal. Before joining ZhenFund, he left Stanford to return to China and build a business that went public on the New York Stock Exchange. He holds a bachelor's degree in Industrial Engineering from Tsinghua University.",
+    "cn": "戴雨森是真格基金管理合伙人，主导和参与投资了Kimi、Manus、Genspark、Inferact/vLLM、与爱为舞、观夏、Party Animal等高成长创业公司的天使轮。在加入真格基金之前，他从斯坦福大学退学回国创业并在纽交所上市。戴雨森拥有清华大学工业工程系学士学位。"
+   },
+   "links": null,
+   "handle": "yusendai",
+   "headshot": "https://ai.engineer/shanghai/speakers/yusen-dai.webp",
+   "sessions": [
+    "aiesh26-vc-panel"
+   ]
+  },
+  {
+   "slug": "ronny-he",
+   "name": {
+    "en": "Ronny He",
+    "cn": "何涛"
+   },
+   "role": {
+    "en": "Head of MiniMax Code R&D",
+    "cn": "MiniMax Code研发负责人"
+   },
+   "company": {
+    "en": "MiniMax",
+    "cn": "MiniMax"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "X",
+      "cn": "X"
+     },
+     "url": "https://x.com/Ronny_MiniMax"
+    }
+   ],
+   "handle": "ronnyhe",
+   "headshot": "https://ai.engineer/shanghai/speakers/ronny-he.webp",
+   "sessions": [
+    "aiesh26-ronny-he"
+   ]
+  },
+  {
+   "slug": "vincent-koc",
+   "name": {
+    "en": "Vincent Koc",
+    "cn": "Vincent Koc"
+   },
+   "role": {
+    "en": "Chief Architect",
+    "cn": "首席架构师"
+   },
+   "company": {
+    "en": "OpenClaw Foundation",
+    "cn": "OpenClaw Foundation"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Tool Use",
+     "cn": "工具调用"
+    },
+    {
+     "en": "Security",
+     "cn": "安全"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": null,
+   "handle": "vincentkoc",
+   "headshot": "https://ai.engineer/shanghai/speakers/vincent-koc.png",
+   "sessions": [
+    "aiesh26-vincent-koc"
+   ]
+  },
+  {
+   "slug": "fan-bin",
+   "name": {
+    "en": "Fan Bin",
+    "cn": "Fan Bin"
+   },
+   "role": {
+    "en": "Agent Engineer Lead",
+    "cn": "Agent工程负责人"
+   },
+   "company": {
+    "en": "Manus AI",
+    "cn": "Manus AI"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/bin-fan-789a0419a/"
+    }
+   ],
+   "handle": "fanbin",
+   "headshot": "https://ai.engineer/shanghai/speakers/fan-bin.webp",
+   "sessions": [
+    "aiesh26-fan-bin"
+   ]
+  },
+  {
+   "slug": "chen-peng",
+   "name": {
+    "en": "Chen Peng",
+    "cn": "Chen Peng"
+   },
+   "role": {
+    "en": "Head of Data & Applied ML",
+    "cn": "数据与应用机器学习负责人"
+   },
+   "company": {
+    "en": "Arena",
+    "cn": "Arena"
+   },
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Frontier Models",
+     "cn": "前沿模型"
+    },
+    {
+     "en": "Applied AI",
+     "cn": "应用 AI"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/chen-peng-4a728b19/"
+    }
+   ],
+   "handle": "chenpeng",
+   "headshot": "https://ai.engineer/shanghai/speakers/chen-peng.jpg",
+   "sessions": [
+    "aiesh26-chen-peng"
+   ]
+  },
+  {
+   "slug": "ailing-teng",
+   "name": {
+    "en": "Ailing Teng",
+    "cn": "Ailing Teng"
+   },
+   "role": {
+    "en": "General Manager, Developer Business, Product and Ecosystem",
+    "cn": "开发者业务、产品与生态总经理"
+   },
+   "company": {
+    "en": "StepFun",
+    "cn": "阶跃星辰"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/ailingteng/"
+    }
+   ],
+   "handle": "ailingteng",
+   "headshot": "https://ai.engineer/shanghai/speakers/ailing-teng.webp",
+   "sessions": [
+    "aiesh26-ailing-teng"
+   ]
+  },
+  {
+   "slug": "gavin-luo",
+   "name": {
+    "en": "Gavin Luo",
+    "cn": "Gavin Luo"
+   },
+   "role": {
+    "en": "VP, Strategy & Partnership",
+    "cn": "战略负责人"
+   },
+   "company": {
+    "en": "VAST / Tripo AI",
+    "cn": "VAST / Tripo AI"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理 AI"
+    },
+    {
+     "en": "World Models",
+     "cn": "世界模型"
+    },
+    {
+     "en": "3D",
+     "cn": "3D"
+    },
+    {
+     "en": "Simulation",
+     "cn": "仿真"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/gavinluoxw/"
+    }
+   ],
+   "handle": "gavinluo",
+   "headshot": "https://ai.engineer/shanghai/speakers/gavin-luo.jpg",
+   "sessions": [
+    "aiesh26-gavin-luo"
+   ]
+  },
+  {
+   "slug": "lux-li",
+   "name": {
+    "en": "Lux Li",
+    "cn": "李粒"
+   },
+   "role": {
+    "en": "Head of AI Product",
+    "cn": "AI产品负责人"
+   },
+   "company": {
+    "en": "TiDB / PingCAP",
+    "cn": "TiDB / PingCAP"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": {
+    "en": "Lux Li leads TiDB's AI business and products, focusing on product innovation and real-world deployment for AI-native applications and agents. He advances TiDB as a unified data infrastructure for AI applications, combining distributed transactions, databases for agents at scale, vector and full-text search, and persistent workspaces. His work helps teams simplify their data architecture and build stable, scalable, production-grade AI applications faster.",
+    "cn": "TiDB AI 业务及产品负责人，聚焦 AI 原生应用与 Agent 的产品创新和商业落地。他推动 TiDB 为 AI 应用提供统一的数据基础设施，融合分布式事务、海量 Agent 数据库、向量与全文检索，以及持久化工作空间等能力，帮助团队简化数据架构，更快构建稳定、可扩展的生产级 AI 应用。"
+   },
+   "links": [],
+   "handle": "luxli",
+   "headshot": "https://ai.engineer/shanghai/speakers/lux-li.webp",
+   "sessions": [
+    "aiesh26-lux-li"
+   ]
+  },
+  {
+   "slug": "harry-wang",
+   "name": {
+    "en": "Harry Wang",
+    "cn": "王淮"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "Linear Capital",
+    "cn": "线性资本"
+   },
+   "tags": [
+    {
+     "en": "Venture Capital",
+     "cn": "风险投资"
+    },
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": {
+    "en": "Harry Wang is the founder and CEO of Linear Capital, investing in AI-driven frontier technology. He was an early investor in Horizon Robotics, Agile Robots, Manycore Tech, Rokid and Tezign. Previously, he was Facebook's second Chinese engineer and first R&D manager. He holds a bachelor's degree in computer science from Zhejiang University and an MS in Management Science and Engineering from Stanford.",
+    "cn": "王淮是线性资本创始人兼CEO，关注AI驱动的前沿科技投资，是地平线、思灵机器人、群核科技、Rokid、特赞等项目的早期投资人。此前，他是Facebook总部第二位中国籍工程师和第一位研发经理。拥有浙江大学计算机学士及斯坦福大学管理科学与工程硕士学位。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Linear Capital profile",
+      "cn": "线性资本个人介绍"
+     },
+     "url": "https://www.linear.vc/team/harry-wang"
+    }
+   ],
+   "handle": "harrywang",
+   "headshot": "https://ai.engineer/shanghai/speakers/harry-wang.webp",
+   "sessions": [
+    "aiesh26-vc-panel"
+   ]
+  },
+  {
+   "slug": "patrick-liu",
+   "name": {
+    "en": "Patrick Liu",
+    "cn": "刘勇"
+   },
+   "role": {
+    "en": "Founder",
+    "cn": "创始人"
+   },
+   "company": {
+    "en": "TaoZ Capital",
+    "cn": "TaoZ Capital"
+   },
+   "tags": [
+    {
+     "en": "Venture Capital",
+     "cn": "风险投资"
+    },
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": {
+    "en": "Patrick Liu is the founder of TaoZ Capital and a former investment partner at BlueRun Ventures. A serial entrepreneur and investor, he co-teaches AI Entrepreneurship and Investment at Peking University, focusing on how technical progress, costs and timing shape AI startup opportunities.",
+    "cn": "刘勇是TaoZ Capital创始人、前蓝驰创投投资合伙人，也是连续创业者。他参与北京大学《AI创业与投资》课程的联合授课，关注技术进步、成本变化与时机如何塑造AI创业机会。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Peking University course profile",
+      "cn": "北京大学课程介绍"
+     },
+     "url": "https://sie.pku.edu.cn/xwgg/xwdt/ad36af1cac9f4b21a470672376bc3c21.htm"
+    }
+   ],
+   "handle": "patrickliu",
+   "headshot": "https://ai.engineer/shanghai/speakers/patrick-liu.webp",
+   "sessions": [
+    "aiesh26-vc-panel"
+   ]
+  },
+  {
+   "slug": "bibi",
+   "name": {
+    "en": "Bibi",
+    "cn": "比比"
+   },
+   "role": {
+    "en": "Founder · VC panel moderator",
+    "cn": "创始人 · VC对谈主持人"
+   },
+   "company": {
+    "en": "Xiaosheng Bibi / 第二次用火",
+    "cn": "小声比比／第二次用火"
+   },
+   "tags": [
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    },
+    {
+     "en": "Media",
+     "cn": "媒体"
+    }
+   ],
+   "bio": {
+    "en": "Bibi founded the technology WeChat publication Xiaosheng Bibi and the AI podcast 第二次用火. His WeChat articles regularly reach more than 100,000 reads, and he has more than five million followers across platforms. He has received recognition from Tencent's Sunshine Media program and Sina Technology. A Feishu AI ambassador, he has worked as a new-media adviser and instructor for Tencent, Alibaba and Meituan. His AI experiments include a widely discussed million-yuan stock-trading challenge with DeepSeek. He moderates the VC conversation at AIE Shanghai.",
+    "cn": "比比是科技公众号“小声比比”、AI播客“第二次用火”创始人。公众号文章常获10万+阅读，全网粉丝500万+。曾获腾讯阳光媒体人、新浪科技年度作者，担任飞书AI大使，长期为腾讯、阿里、美团等公司做新媒体顾问和讲师。策划过DeepSeek百万炒股等AI挑战，多次登上平台热搜。本次担任AIE上海VC对谈主持人。"
+   },
+   "links": null,
+   "handle": "bibi",
+   "headshot": "https://ai.engineer/shanghai/speakers/bibi.webp",
+   "sessions": [
+    "aiesh26-vc-panel"
+   ]
+  },
+  {
+   "slug": "leonie-monigatti",
+   "name": {
+    "en": "Leonie Monigatti",
+    "cn": "Leonie Monigatti"
+   },
+   "role": {
+    "en": "Member of Technical Staff",
+    "cn": "技术团队成员"
+   },
+   "company": {
+    "en": "Liquid AI",
+    "cn": "Liquid AI"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理AI"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/804250ab/"
+    }
+   ],
+   "handle": "leoniemonigatti",
+   "headshot": "https://ai.engineer/shanghai/speakers/leonie-monigatti.webp",
+   "sessions": [
+    "aiesh26-leonie-monigatti"
+   ]
+  },
+  {
+   "slug": "shihui-zhu",
+   "name": {
+    "en": "Shihui Zhu",
+    "cn": "朱世辉"
+   },
+   "role": {
+    "en": "General Manager, Haiwei Software",
+    "cn": "海维软件总经理"
+   },
+   "company": {
+    "en": "HICAP Group",
+    "cn": "海普智联集团"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Enterprise AI",
+     "cn": "企业AI"
+    },
+    {
+     "en": "Manufacturing",
+     "cn": "制造业"
+    }
+   ],
+   "bio": {
+    "en": "Shihui Zhu is General Manager of Haiwei Software at HICAP Group, with more than ten years of experience in packaging and digital transformation for the alcoholic-beverage industry. He led the rollout of code-management platforms and item-level digital supply chains for over 700 clients. Over the past two years, he has brought AI into the group's own delivery, quality, planning and marketing workflows, building the HiWork enterprise AI workspace, which was recognized as an annual innovation case at AIIC 2026.",
+    "cn": "朱世辉，海普智联集团海维软件总经理。深耕酒业包装与数字化10余年，主导“码中台+一物一码”酒业数智供应链体系落地700余家客户；近两年把AI先装进自家交付、质量、计划、营销场景，做出HiWork企业AI工作台，获AIIC2026年度创新案例。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "官网"
+     },
+     "url": "https://www.hicap.cn/"
+    }
+   ],
+   "handle": "shihuizhu",
+   "headshot": "https://ai.engineer/shanghai/speakers/shihui-zhu.webp",
+   "sessions": [
+    "aiesh26-shihui-zhu"
+   ]
+  },
+  {
+   "slug": "david-li-alex-triplett",
+   "name": {
+    "en": "David Li & Alex Triplett",
+    "cn": "李正楠、Alex Triplett"
+   },
+   "role": {
+    "en": "Member of Technical Staff / Chief Operating Officer",
+    "cn": "技术团队成员／首席运营官"
+   },
+   "company": {
+    "en": "You.com",
+    "cn": "You.com"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://linkedin.com/in/davidli3100"
+    }
+   ],
+   "handle": "davidlialextriplett",
+   "headshot": "https://ai.engineer/shanghai/speakers/david-li.webp",
+   "sessions": []
+  },
+  {
+   "slug": "joey-wang",
+   "name": {
+    "en": "Joey Wang",
+    "cn": "Joey Wang"
+   },
+   "role": {
+    "en": "Engineering Lead",
+    "cn": "工程负责人"
+   },
+   "company": {
+    "en": "Harvey",
+    "cn": "Harvey"
+   },
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/zongziwang"
+    }
+   ],
+   "handle": "joeywang",
+   "headshot": "https://ai.engineer/shanghai/speakers/joey-wang.webp",
+   "sessions": [
+    "aiesh26-joey-wang"
+   ]
+  },
+  {
+   "slug": "grace-li",
+   "name": {
+    "en": "Grace Li",
+    "cn": "Grace Li"
+   },
+   "role": {
+    "en": "Senior Principal Applied AI Engineer",
+    "cn": "高级首席应用AI工程师"
+   },
+   "company": {
+    "en": "1Password",
+    "cn": "1Password"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": {
+    "en": "Grace Li is Senior Principal Applied AI Engineer at 1Password. Her engineering background spans agentic systems, cloud-native distributed services and technical architecture.",
+    "cn": "Grace Li现任1Password高级首席应用AI工程师，拥有Agent系统、云原生分布式服务与技术架构方面的工程经验。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/ligrace1/"
+    }
+   ],
+   "handle": "graceli",
+   "headshot": null,
+   "sessions": [
+    "aiesh26-grace-li"
+   ]
+  },
+  {
+   "slug": "jun-lv",
+   "name": {
+    "en": "Jun Lv",
+    "cn": "吕峻"
+   },
+   "role": {
+    "en": "Head of Models",
+    "cn": "模型负责人"
+   },
+   "company": {
+    "en": "Noematrix",
+    "cn": "穹彻智能"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理AI"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "个人主页"
+     },
+     "url": "https://lyuj1998.github.io"
+    }
+   ],
+   "handle": "junlv",
+   "headshot": "https://ai.engineer/shanghai/speakers/jun-lv.webp",
+   "sessions": [
+    "aiesh26-jun-lv"
+   ]
+  },
+  {
+   "slug": "tinsley-shi",
+   "name": {
+    "en": "Tinsley Shi",
+    "cn": "Tinsley Shi"
+   },
+   "role": {
+    "en": "Product Manager, Agentic Infrastructure",
+    "cn": "Agent基础设施产品经理"
+   },
+   "company": {
+    "en": "Google",
+    "cn": "Google"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/tinsley-shi-b64889282?utm_source=share_via&utm_content=profile&utm_medium=member_android"
+    }
+   ],
+   "handle": "tinsleyshi",
+   "headshot": "https://ai.engineer/shanghai/speakers/tinsley-shi.webp",
+   "sessions": [
+    "aiesh26-tinsley-shi"
+   ]
+  },
+  {
+   "slug": "tang-feihu",
+   "name": {
+    "en": "Tang Feihu (Xiaodao Laoshi)",
+    "cn": "唐飞虎（小岛老师）"
+   },
+   "role": {
+    "en": "Developer Relations & Software Engineering",
+    "cn": "开发者关系与软件工程"
+   },
+   "company": {
+    "en": "Kimi / Moonshot AI",
+    "cn": "Kimi / 月之暗面"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Production AI",
+     "cn": "生产级 AI"
+    },
+    {
+     "en": "Agent Engineering",
+     "cn": "智能体工程"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Reliability",
+     "cn": "可靠性"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "个人主页"
+     },
+     "url": "https://www.shuizilong.com/house"
+    }
+   ],
+   "handle": "tangfeihu",
+   "headshot": "https://ai.engineer/shanghai/speakers/tang-feihu.jpg",
+   "sessions": [
+    "aiesh26-tang-feihu"
+   ]
+  },
+  {
+   "slug": "andy-dify",
+   "name": {
+    "en": "Andy Wang",
+    "cn": "Andy Wang"
+   },
+   "role": {
+    "en": "CMO & GM, North America",
+    "cn": "首席营销官兼北美总经理"
+   },
+   "company": {
+    "en": "Dify",
+    "cn": "Dify"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/andydwang/"
+    }
+   ],
+   "handle": "andydify",
+   "headshot": "https://ai.engineer/shanghai/speakers/andy-dify.webp",
+   "sessions": [
+    "aiesh26-andy-dify"
+   ]
+  },
+  {
+   "slug": "zhong-shen",
+   "name": {
+    "en": "Zhong Shen",
+    "cn": "Zhong Shen"
+   },
+   "role": {
+    "en": "Head of Hardware",
+    "cn": "硬件负责人"
+   },
+   "company": {
+    "en": "DYNA",
+    "cn": "DYNA"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理AI"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/zhong-shen-04796b126/"
+    }
+   ],
+   "handle": "zhongshen",
+   "headshot": "https://ai.engineer/shanghai/speakers/zhong-shen.webp",
+   "sessions": [
+    "aiesh26-zhong-shen"
+   ]
+  },
+  {
+   "slug": "zhou-you",
+   "name": {
+    "en": "Alex",
+    "cn": "周游（Alex）"
+   },
+   "role": {
+    "en": "CTO",
+    "cn": "CTO"
+   },
+   "company": {
+    "en": "AutoArk",
+    "cn": "无界方舟AutoArk"
+   },
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": {
+    "en": "Alex is CTO of AutoArk, working on agent architecture and cloud-edge collaboration for AI systems.",
+    "cn": "周游（Alex）是无界方舟AutoArk的CTO，负责Agent系统架构与AI系统的云端、端侧协同。"
+   },
+   "links": null,
+   "handle": "zhouyou",
+   "headshot": "https://ai.engineer/shanghai/speakers/zhou-you.webp",
+   "sessions": [
+    "aiesh26-zhou-you"
+   ]
+  },
+  {
+   "slug": "robert-pei",
+   "name": {
+    "en": "Robert Pei",
+    "cn": "裴晟"
+   },
+   "role": {
+    "en": "Vice President, Head of Products, Visa Greater China",
+    "cn": "Visa全球副总裁，大中华区产品部总经理"
+   },
+   "company": {
+    "en": "Visa",
+    "cn": "Visa"
+   },
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/robertpei"
+    }
+   ],
+   "handle": "robertpei",
+   "headshot": "https://ai.engineer/shanghai/speakers/robert-pei.webp",
+   "sessions": [
+    "aiesh26-robert-pei"
+   ]
+  },
+  {
+   "slug": "chen-wang",
+   "name": {
+    "en": "Chen Wang",
+    "cn": "Chen Wang"
+   },
+   "role": {
+    "en": "Head of Partner Engineering",
+    "cn": "合作伙伴工程负责人"
+   },
+   "company": {
+    "en": "Baseten",
+    "cn": "Baseten"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/chenwang1364/"
+    }
+   ],
+   "handle": "chenwang",
+   "headshot": "https://ai.engineer/shanghai/speakers/chen-wang.webp",
+   "sessions": [
+    "aiesh26-chen-wang"
+   ]
+  },
+  {
+   "slug": "yanlong-wang",
+   "name": {
+    "en": "Yanlong Wang",
+    "cn": "王彦龙"
+   },
+   "role": {
+    "en": "Principal Engineer",
+    "cn": "首席工程师"
+   },
+   "company": {
+    "en": "Jina AI by Elastic",
+    "cn": "Jina AI by Elastic"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/nomagick/"
+    }
+   ],
+   "handle": "yanlongwang",
+   "headshot": "https://ai.engineer/shanghai/speakers/yanlong-wang.webp",
+   "sessions": [
+    "aiesh26-yanlong-wang"
+   ]
+  },
+  {
+   "slug": "xuanwo",
+   "name": {
+    "en": "Ding Hao (Xuanwo)",
+    "cn": "丁皓（Xuanwo）"
+   },
+   "role": {
+    "en": "Senior Engineer",
+    "cn": "高级工程师"
+   },
+   "company": {
+    "en": "LanceDB",
+    "cn": "LanceDB"
+   },
+   "tags": [
+    {
+     "en": "Robotics",
+     "cn": "机器人"
+    },
+    {
+     "en": "Data Infrastructure",
+     "cn": "数据基础设施"
+    },
+    {
+     "en": "Build Systems",
+     "cn": "构建系统"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "Reproducibility",
+     "cn": "可复现性"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/xuanwo/"
+    }
+   ],
+   "handle": "xuanwo",
+   "headshot": "https://ai.engineer/shanghai/speakers/xuanwo.png",
+   "sessions": [
+    "aiesh26-xuanwo"
+   ]
+  },
+  {
+   "slug": "alyssa-lee",
+   "name": {
+    "en": "Alyssa Lee",
+    "cn": "Alyssa Lee"
+   },
+   "role": {
+    "en": "Chief of Staff / Community",
+    "cn": "Chief of Staff / 社区"
+   },
+   "company": {
+    "en": "DataHub",
+    "cn": "DataHub"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/alyssakaylie/"
+    }
+   ],
+   "handle": "alyssalee",
+   "headshot": "https://ai.engineer/shanghai/speakers/alyssa-lee.webp",
+   "sessions": [
+    "aiesh26-alyssa-lee"
+   ]
+  },
+  {
+   "slug": "harrison-zhao",
+   "name": {
+    "en": "Harrison Zhao",
+    "cn": "赵恒"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "DatusAI",
+    "cn": "DatusAI"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/harrison-zhao-ba920621/"
+    }
+   ],
+   "handle": "harrisonzhao",
+   "headshot": "https://ai.engineer/shanghai/speakers/harrison-zhao.webp",
+   "sessions": [
+    "aiesh26-harrison-zhao"
+   ]
+  },
+  {
+   "slug": "siwei-gu",
+   "name": {
+    "en": "Siwei Gu",
+    "cn": "Siwei Gu"
+   },
+   "role": {
+    "en": "Co-founder & CEO",
+    "cn": "联合创始人兼CEO"
+   },
+   "company": {
+    "en": "Nowledge Labs, Inc",
+    "cn": "Nowledge Labs, Inc"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "个人主页"
+     },
+     "url": "https://x.com/wey_gu"
+    }
+   ],
+   "handle": "siweigu",
+   "headshot": "https://ai.engineer/shanghai/speakers/siwei-gu.webp",
+   "sessions": [
+    "aiesh26-siwei-gu"
+   ]
+  },
+  {
+   "slug": "mingke-luo",
+   "name": {
+    "en": "Mingke Luo",
+    "cn": "Mingke Luo"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "masons.ai",
+    "cn": "masons.ai"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "Open Source",
+     "cn": "开源"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Observability",
+     "cn": "可观测性"
+    }
+   ],
+   "bio": {
+    "en": "Mingke Luo is the founder and CEO of masons.ai. At AIE Shanghai, he will discuss communication among sovereign agents and the foundations of an agent economy.",
+    "cn": "Mingke Luo是masons.ai创始人兼CEO。本次分享聚焦主权Agent之间的通信，以及Agent经济所需的基础结构。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/mingke/"
+    },
+    {
+     "label": {
+      "en": "masons.ai",
+      "cn": "masons.ai"
+     },
+     "url": "https://masons.ai/"
+    }
+   ],
+   "handle": "mingkeluo",
+   "headshot": "https://ai.engineer/shanghai/speakers/mingke-luo.webp",
+   "sessions": [
+    "aiesh26-mingke-luo"
+   ]
+  },
+  {
+   "slug": "peter-hoffmann",
+   "name": {
+    "en": "Peter Hoffmann",
+    "cn": "Peter Hoffmann"
+   },
+   "role": {
+    "en": "SVP Engineering",
+    "cn": "工程高级副总裁"
+   },
+   "company": {
+    "en": "Data4Life Asia",
+    "cn": "Data4Life Asia"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://sg.linkedin.com/in/peter-hoffmann-ab2252190"
+    }
+   ],
+   "handle": "peterhoffmann",
+   "headshot": "https://ai.engineer/shanghai/speakers/peter-hoffmann.webp",
+   "sessions": [
+    "aiesh26-peter-hoffmann"
+   ]
+  },
+  {
+   "slug": "xinghong-fang",
+   "name": {
+    "en": "Xinghong Fang",
+    "cn": "Xinghong Fang"
+   },
+   "role": {
+    "en": "AI Engineer",
+    "cn": "AI工程师"
+   },
+   "company": {
+    "en": "Optiver",
+    "cn": "Optiver"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "个人主页"
+     },
+     "url": "https://www.optiver.com/what-we-do/technology/"
+    }
+   ],
+   "handle": "xinghongfang",
+   "headshot": "https://ai.engineer/shanghai/speakers/xinghong-fang.webp",
+   "sessions": [
+    "aiesh26-xinghong-fang"
+   ]
+  },
+  {
+   "slug": "roman-shirochenko",
+   "name": {
+    "en": "Roman Shirochenko",
+    "cn": "Roman Shirochenko"
+   },
+   "role": {
+    "en": "Engineering Manager",
+    "cn": "工程经理"
+   },
+   "company": {
+    "en": "Agoda (Booking Holdings)",
+    "cn": "Agoda (Booking Holdings)"
+   },
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/rshirochenko"
+    }
+   ],
+   "handle": "romanshirochenko",
+   "headshot": "https://ai.engineer/shanghai/speakers/roman-shirochenko.webp",
+   "sessions": [
+    "aiesh26-roman-shirochenko"
+   ]
+  },
+  {
+   "slug": "davin-dong",
+   "name": {
+    "en": "Davin YC Dong",
+    "cn": "董有超"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "Cookiy Labs",
+    "cn": "Cookiy Labs"
+   },
+   "tags": [
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": {
+    "en": "Davin YC Dong is Founder and CEO of Cookiy Labs. He was an early employee at Instagram, a GM at TikTok, a Director at Tencent, and Chief Product Officer at MeetSocial. Cookiy Labs aims to be the Human Layer in the AI era, turning human perspectives, experience and data into value for brands and frontier AI.",
+    "cn": "董有超（Davin YC Dong）是Cookiy Labs创始人兼CEO。曾任Instagram早期员工、TikTok GM、腾讯总监、飞书深诺(MeetSocial)首席产品官。Cookiy Labs致力于成为AI时代的Human Layer：把人类的观点、经验与数据，转化为品牌和前沿AI都用得上的价值。"
+   },
+   "links": null,
+   "handle": "davindong",
+   "headshot": "https://ai.engineer/shanghai/speakers/davin-dong.webp",
+   "sessions": [
+    "aiesh26-davin-dong"
+   ]
+  },
+  {
+   "slug": "susan-peng",
+   "name": {
+    "en": "Susan Peng",
+    "cn": "彭姗（Susan Peng）"
+   },
+   "role": {
+    "en": "Co-founder & CGO",
+    "cn": "联合创始人兼CGO"
+   },
+   "company": {
+    "en": "AhaCreator",
+    "cn": "AhaCreator"
+   },
+   "tags": [
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": {
+    "en": "Susan Peng is Co-founder and CGO of AhaCreator, responsible for commercialization, growth and marketing. She previously worked across commercialization, platform operations and global supply at Pinduoduo and TEMU.",
+    "cn": "彭姗（Susan Peng）是AhaCreator联合创始人兼CGO，负责公司的商业化与增长，并统筹市场工作。此前在拼多多和TEMU从事商业化、平台经营与全球供给业务。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Personal website",
+      "cn": "个人网站"
+     },
+     "url": "https://peng-shan.com/"
+    }
+   ],
+   "handle": "susanpeng",
+   "headshot": "https://ai.engineer/shanghai/speakers/susan-peng.webp",
+   "sessions": [
+    "aiesh26-susan-peng"
+   ]
+  },
+  {
+   "slug": "peng-gong",
+   "name": {
+    "en": "Peng Gong",
+    "cn": "Peng Gong"
+   },
+   "role": {
+    "en": "Staff Engineer",
+    "cn": "资深工程师"
+   },
+   "company": {
+    "en": "Meta / Instagram",
+    "cn": "Meta / Instagram"
+   },
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/pgong/"
+    }
+   ],
+   "handle": "penggong",
+   "headshot": "https://ai.engineer/shanghai/speakers/peng-gong.webp",
+   "sessions": [
+    "aiesh26-peng-gong"
+   ]
+  },
+  {
+   "slug": "sac",
+   "name": {
+    "en": "Sac",
+    "cn": "Sac"
+   },
+   "role": {
+    "en": "Indie Developer",
+    "cn": "独立开发者"
+   },
+   "company": {
+    "en": "Independent",
+    "cn": "独立创作者"
+   },
+   "tags": [
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "X",
+      "cn": "X"
+     },
+     "url": "https://x.com/Saccc_c"
+    }
+   ],
+   "handle": "sac",
+   "headshot": "https://ai.engineer/shanghai/speakers/sac.webp",
+   "sessions": [
+    "aiesh26-sac"
+   ]
+  },
+  {
+   "slug": "satvik-sinha",
+   "name": {
+    "en": "Satvik Sinha",
+    "cn": "Satvik Sinha"
+   },
+   "role": {
+    "en": "AI Engineer",
+    "cn": "AI工程师"
+   },
+   "company": {
+    "en": "AICET, NUS",
+    "cn": "AICET, NUS"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "AI Products",
+     "cn": "AI产品"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "个人主页"
+     },
+     "url": "https://www.satviksinha.dev/"
+    }
+   ],
+   "handle": "satviksinha",
+   "headshot": "https://ai.engineer/shanghai/speakers/satvik-sinha.webp",
+   "sessions": [
+    "aiesh26-satvik-sinha"
+   ]
+  },
+  {
+   "slug": "james-hush",
+   "name": {
+    "en": "James Hush",
+    "cn": "James Hush"
+   },
+   "role": {
+    "en": "",
+    "cn": ""
+   },
+   "company": {
+    "en": "Daily.co",
+    "cn": "Daily.co"
+   },
+   "tags": [
+    {
+     "en": "Evaluation",
+     "cn": "评测"
+    },
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/jameshush"
+    }
+   ],
+   "handle": "jameshush",
+   "headshot": "https://ai.engineer/shanghai/speakers/james-hush.webp",
+   "sessions": [
+    "aiesh26-james-hush"
+   ]
+  },
+  {
+   "slug": "dicong-qiu",
+   "name": {
+    "en": "Dicong \"David\" Qiu",
+    "cn": "邱迪聪"
+   },
+   "role": {
+    "en": "Co-founder & CTO",
+    "cn": "联合创始人兼CTO"
+   },
+   "company": {
+    "en": "QuantSparkle.ai 数耀量生",
+    "cn": "QuantSparkle.ai 数耀量生"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理AI"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "Website",
+      "cn": "个人主页"
+     },
+     "url": "https://davidqiu.com/"
+    }
+   ],
+   "handle": "dicongqiu",
+   "headshot": "https://ai.engineer/shanghai/speakers/dicong-qiu.webp",
+   "sessions": [
+    "aiesh26-dicong-qiu"
+   ]
+  },
+  {
+   "slug": "do-tuan-anh",
+   "name": {
+    "en": "Do Tuan Anh",
+    "cn": "Do Tuan Anh"
+   },
+   "role": {
+    "en": "Senior Manager, Data & AI Engineering",
+    "cn": "数据与AI工程高级经理"
+   },
+   "company": {
+    "en": "Techcombank",
+    "cn": "Techcombank"
+   },
+   "tags": [
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    },
+    {
+     "en": "Inference",
+     "cn": "推理"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "AI Economics",
+     "cn": "AI 经济"
+    },
+    {
+     "en": "FinOps",
+     "cn": "FinOps"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/tuananh071219/"
+    }
+   ],
+   "handle": "dotuananh",
+   "headshot": "https://ai.engineer/shanghai/speakers/do-tuan-anh.webp",
+   "sessions": [
+    "aiesh26-do-tuan-anh"
+   ]
+  },
+  {
+   "slug": "zheng-hao",
+   "name": {
+    "en": "Hao Zheng",
+    "cn": "郑浩"
+   },
+   "role": {
+    "en": "CTO",
+    "cn": "CTO"
+   },
+   "company": {
+    "en": "Futuring Robot",
+    "cn": "未来不远机器人"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理AI"
+    }
+   ],
+   "bio": {
+    "en": "Hao Zheng is CTO of Futuring Robot. His AI Engineer Shanghai talk explores the full-stack engineering and real-world deployment of home service robots.",
+    "cn": "郑浩是未来不远机器人CTO，本次分享聚焦家庭服务机器人的全栈工程与真实家庭环境中的落地实践。"
+   },
+   "links": [
+    {
+     "label": {
+      "en": "Company website",
+      "cn": "公司官网"
+     },
+     "url": "https://ai.futuringrobot.com/"
+    }
+   ],
+   "handle": "zhenghao",
+   "headshot": "https://ai.engineer/shanghai/speakers/zheng-hao.webp",
+   "sessions": [
+    "aiesh26-zheng-hao"
+   ]
+  },
+  {
+   "slug": "aj",
+   "name": {
+    "en": "AJ",
+    "cn": "AJ"
+   },
+   "role": {
+    "en": "Founder",
+    "cn": "创始人"
+   },
+   "company": {
+    "en": "WaytoAGI",
+    "cn": "WaytoAGI"
+   },
+   "handle": "aj",
+   "panelist_only": true,
+   "sessions": [
+    "aiesh26-community-panel"
+   ]
+  },
+  {
+   "slug": "koji",
+   "name": {
+    "en": "Koji",
+    "cn": "杨远骋（Koji）"
+   },
+   "role": {
+    "en": "Founder",
+    "cn": "创始人"
+   },
+   "company": {
+    "en": "Crossing",
+    "cn": "十字路口"
+   },
+   "handle": "koji",
+   "panelist_only": true,
+   "sessions": [
+    "aiesh26-community-panel"
+   ]
+  },
+  {
+   "slug": "gao-ning",
+   "name": {
+    "en": "高宁",
+    "cn": "高宁"
+   },
+   "role": {
+    "en": "Co-founder",
+    "cn": "联合创始人"
+   },
+   "company": {
+    "en": "Linkloud",
+    "cn": "Linkloud"
+   },
+   "handle": "gaoning",
+   "panelist_only": true,
+   "sessions": [
+    "aiesh26-community-panel"
+   ]
+  },
+  {
+   "slug": "kai-qu",
+   "name": {
+    "en": "Kai Qu",
+    "cn": "曲凯"
+   },
+   "role": {
+    "en": "Founder & CEO",
+    "cn": "创始人兼CEO"
+   },
+   "company": {
+    "en": "42 Chapters",
+    "cn": "42章经"
+   },
+   "handle": "kaiqu",
+   "panelist_only": true,
+   "sessions": [
+    "aiesh26-community-panel"
+   ]
+  },
+  {
+   "slug": "mislav-ivanda",
+   "name": {
+    "en": "Mislav Ivanda",
+    "cn": "Mislav Ivanda"
+   },
+   "role": {
+    "en": "Developer Experience Engineer",
+    "cn": "开发者体验工程师"
+   },
+   "company": {
+    "en": "Daytona",
+    "cn": "Daytona"
+   },
+   "tags": [
+    {
+     "en": "Agents",
+     "cn": "智能体"
+    },
+    {
+     "en": "Sandboxes",
+     "cn": "沙箱"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "Kubernetes",
+     "cn": "Kubernetes"
+    },
+    {
+     "en": "Performance",
+     "cn": "性能"
+    }
+   ],
+   "bio": null,
+   "links": [
+    {
+     "label": {
+      "en": "LinkedIn",
+      "cn": "LinkedIn"
+     },
+     "url": "https://www.linkedin.com/in/mislav-ivanda-975b86259/"
+    }
+   ],
+   "handle": "mislavivanda",
+   "headshot": "https://ai.engineer/shanghai/speakers/mislav-ivanda.webp",
+   "sessions": [
+    "aiesh26-mislav-ivanda"
+   ]
+  },
+  {
+   "slug": "rentong-guo",
+   "name": {
+    "en": "Rentong Guo",
+    "cn": "郭人通"
+   },
+   "role": {
+    "en": "Co-founder & VP of Product",
+    "cn": "联合创始人兼产品副总裁"
+   },
+   "company": {
+    "en": "Zilliz",
+    "cn": "Zilliz"
+   },
+   "tags": [
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    },
+    {
+     "en": "LLMs",
+     "cn": "大语言模型"
+    }
+   ],
+   "bio": {
+    "en": "Rentong Guo is Co-founder and VP of Product at Zilliz and a core architect of Milvus. He holds a PhD from Huazhong University of Science and Technology and has extensive experience in large-scale AI data infrastructure and distributed systems. He is advancing data infrastructure for the next generation of agents and AI applications.",
+    "cn": "郭人通，Zilliz联合创始人兼产品副总裁、Milvus核心架构师，华中科技大学博士，深耕大规模AI数据基础设施与分布式系统，现推动面向下一代Agent与AI应用的数据基础设施演进。"
+   },
+   "links": [],
+   "handle": "rentongguo",
+   "headshot": "https://ai.engineer/shanghai/speakers/rentong-guo.webp",
+   "sessions": [
+    "aiesh26-rentong-guo"
+   ]
+  },
+  {
+   "slug": "he-wenzhi",
+   "name": {
+    "en": "何文智",
+    "cn": "何文智"
+   },
+   "role": {
+    "en": "Product Director, Industrial Embodied Robotics Business Unit",
+    "cn": "工业具身机器人事业部产品总监"
+   },
+   "company": {
+    "en": "AiMoga Robotics",
+    "cn": "安徽墨甲智创机器人科技有限公司"
+   },
+   "tags": [
+    {
+     "en": "Physical AI",
+     "cn": "物理 AI"
+    },
+    {
+     "en": "Robotics",
+     "cn": "机器人"
+    },
+    {
+     "en": "Multimodal Perception",
+     "cn": "多模态感知"
+    },
+    {
+     "en": "World Models",
+     "cn": "世界模型"
+    },
+    {
+     "en": "Infrastructure",
+     "cn": "基础设施"
+    }
+   ],
+   "bio": {
+    "en": "何文智 is Product Director of the Industrial Embodied Robotics Business Unit at AiMoga Robotics.",
+    "cn": "何文智现任安徽墨甲智创机器人科技有限公司工业具身机器人事业部产品总监。"
+   },
+   "links": [],
+   "handle": "hewenzhi",
+   "headshot": "https://ai.engineer/shanghai/speakers/he-wenzhi.webp",
+   "sessions": [
+    "aiesh26-he-wenzhi"
+   ]
+  }
+ ],
+ "organizers": [],
+ "organizer_note": null,
+ "side_events": [
+  {
+   "title": "Daytona AI Builders — Shanghai",
+   "url": "https://luma.com/ai-builders-shanghai",
+   "startsAt": "2026-11-04T18:00:00+08:00",
+   "endsAt": "2026-11-04T20:30:00+08:00",
+   "slot": {
+    "en": "November 4 · 18:00–20:30 · Shanghai time",
+    "cn": "11月4日 · 18:00–20:30 · 上海时间"
+   },
+   "description": {
+    "en": "Meet builders before the conference for talks on agent infrastructure and an evening of conversation, with pizza and drinks.",
+    "cn": "大会前一晚，与开发者一起讨论Agent基础设施，听技术分享，在小食与饮料间继续交流。"
+   },
+   "registration": {
+    "en": "Separate free registration, subject to host approval. Location shared by the host after registration.",
+    "cn": "独立免费报名，需主办方审核；具体地点由边会主办方告知。"
+   }
+  }
+ ]
+}

@@ -1,0 +1,244 @@
+Paper by Yichuan Wang, Zhifei Li, Zirui Wang, Paul Teiletche, Lesheng Jin, Matei Zaharia, Joseph E. Gonzalez and Sewon Min, "PixelRAG: Web Screenshots Beat Text for Retrieval-Augmented Generation". Linked from his homepage https://zwcolin.github.io/.
+
+PIXEL RAG: Web Screenshots Beat Text for
+Retrieval-Augmented Generation
+Yichuan Wang∗1 Zhifei Li∗2,5 Zirui Wang1 Paul Teiletche3 Lesheng Jin4
+Matei Zaharia†1 Joseph E. Gonzalez †1 Sewon Min†1
+1UC Berkeley 2Princeton University 3EPFL 4Databricks 5Renmin University of China
+[email removed] [email removed]
+Abstract
+Augmenting large language models (LLMs) with retrieved web text has become a
+dominant paradigm, yet the web is not natively textual: existing systems depend on
+complex parsing pipelines that linearize HTML and discard layout, visual structure,
+and formatting. We introduce PIXEL RAG, a new retrieval-augmented method
+that represents websites in their native visual form and performs retrieval and
+reading entirely in pixel space, enabling an end-to-end architecture that eliminates
+text abstraction. P IXEL RAG is, to our knowledge, the first pipeline to operate
+over a full Wikipedia corpus in this form, scaling to a datastore of 30 million
+screenshot images with an efficient visual retrieval index. Built on an existing visual
+embedding model (i.e., Qwen3-VL-Embedding), P IXEL RAG further fine-tunes this
+model on screenshot data with carefully curated contrastive training data. Retrieved
+screenshots are then fed directly as pixel inputs to a VLM, without intermediate text
+conversion. P IXEL RAG consistently outperforms both no-retrieval and text-based
+RAG baselines, most surprisingly on widely studied text-centric tasks such as NQ
+and SimpleQA. It also achieves strong gains on multimodal open-domain QA (e.g.,
+MMSearch), benchmarks over noisy news corpora (e.g., LiveVQA), and agentic
+benchmarks (e.g., MoNaCo), improving accuracy by up to 18.1% over text-based
+baselines. Finally, pixel representations enable a new efficiency lever for RAG
+through image compression, achieving up to 3× token cost reduction at lower
+resolutions while maintaining accuracy. Our results challenge the necessity of text
+representations in web retrieval, suggesting that web RAG can operate directly in
+the web’s native visual form while improving both performance and efficiency. Our
+code is available at https://github.com/StarTrail-org/PixelRAG.
+1 Introduction
+Retrieval-augmented generation (RAG) has become a dominant paradigm for grounding large lan-
+guage models (LLMs) in external knowledge, powering open-domain question answering, search-
+augmented agents, and deep-research systems [ 1–6]. Among retrieval sources, the web is the largest
+and most diverse knowledge base: an increasing number of LLM applications rely on web retrieval to
+stay current and factually grounded [ 7–9].
+Text-based RAG assumes access to clean text documents for retrieval and reading, but hinges on
+a critical, often overlooked step: HTML parsing. Clean text is not free: HTML-to-text extraction
+*Equal contribution.
+†Equal advising.
+
+Webpage assets Text-Based RAG
+PixelRAG
+Parse
+Statistics
+Post-match
+As a result of
+Inter's victory,
+Italy held onto
+rankings and its
+fourth berth in
+the 2010â11 UEFA
+A: The answer
+cannot be
+determined from
+the given context.
+Render
+2010 UEFA Champions League final
+| Event | 2009â10 UEFA Champions League | ||||||
+|---|---|---|---|---|---|---|---|
+| Date | 22 May 2010 | ||||||
+| Venue | Santiago BernabÃ©u, Madrid | ||||||
+| UEFA Man of the Match | Diego Milito (Inter Milan)[1] |
+| Fans' Man of the Match | Wesley Sneijder (Inter Milan) |
+| Referee | Howard Webb (England)[2] | ||||||
+| Attendance | 73,490[1] | ||||||
+| Weather | Sunny 25 Â°C (77 Â°F) 32% humidity[3] | ||||||
+The 2010 UEFA Champions League final was an association
+football match played at the Santiago BernabÃ©u Stadium, home
+of Real Madrid,[4] on 22 May 2010, to determine the winners of
+the 2009â10 UEFA Champions League. It was the first Champions
+League final to be played on a weekend, rather than the
+traditional Wednesday.[5] The match was won by Inter Milan, who
+beat Bayern Munich 2â0 to complete the treble, a feat never
+before achieved by any team from either Italy or Germany. The
+refereeing team came from England and was led by Howard
+Webb.[2]
+Ã±o were also present at the ceremony.[24][25]
+Match ball
+The official match ball for the 2010 Champions League final,
+the Adidas Finale Madrid, was unveiled on 9 March 2010. It was
+the tenth ball to use the "Starball" design that had become
+synonymous with the UEFA Champions League. Each of the stars on
+the ball featured an element of the logos of each of the last
+10 Champions League finals, drawn in gold. In reference to the
+colours of the Spanish flag, each gold star has a red border,
+while the base colour of the ball referred to the white of Real
+Madrid's kit. The ball retained the "goosebump" texture of the
+previous two versions, but the panel configuration was changed
+for the Finale Madrid, with the panels following the star
+pattern on the ball.[26][27]
+Officials
+The referee for the 2010 UEFA Champions League final was Howard
+Webb, representing The Football Association of England.[2] Webb
+became an international referee in 2005,[28] and took charge of
+his first UEFA Champions League match in the August of that
+year, when he officiated the match between Haka and VÃ¥lerenga
+in the second qualifying round. His first appointment in the
+Champions League proper came a year later with the group stage
+encounter between Steaua BucureÈti and Lyon on 26 September
+Statistics
+|||Post-match
+As a result of Inter's victory, Italy held onto its position in
+the top three of the UEFA country coefficient rankings and
+would therefore retain its fourth berth in the 2010â11 UEFA
+Champions League. If Bayern had won or the match had gone to
+penalties, Germany would have overtaken Italy and received an
+extra entry in 2010â11.[42] Having beaten Roma both in the 2010
+Coppa Italia Final and to the 2009â10 Serie A title, Inter won
+the treble for the first time in Italian football history.[43]
+Despite winning the treble, JosÃ© Mourinho resigned as manager
+of Inter on 28 May to take over from Manuel Pellegrini as
+manager of Real Madrid, citing a desire to become the first
+manager to win the Champions League with three clubs.[44]
+However, he was unable to accomplish this feat, being
+eliminated in three successive semi-finals before returning to
+his former club Chelsea in June 2013,[45] with Carlo Ancelotti
+replacing him at Real Madrid (who went on to win the club's
+tenth title in his first season).[46]
+As winners of the Champions League, Inter played in the 2010
+UEFA Super Cup against 2009â10 UEFA Europa League winners
+AtlÃ©tico Madrid. They lost the match 2â0, with goals from
+JosÃ© Antonio Reyes and Sergio AgÃ¼ero. They also took part in
+Images
+HTML
+.wikitable {
+color: var(--
+color-base,
+#202122);
+margin: 1em 0;
+border-collapse:
+collapse;
+CSS
+Reader Model
+7
+Retriever
+Table
+missing
+Q: How many shots on target did Inter
+have in the 2010 UCL final vs Bayern?
+Retriever
+Reader Model
+7
+Screenshot Tiles
+Q: How many shots on target did Inter
+have in the 2010 UCL final vs Bayern?
+Text Chunks
+<h2 id="statistics">Statistics </h2>
+<table class="wikitable">
+<thead> <tr>
+<th rowspan="2">Statistic</th>
+<th colspan="2">First half</th>
+<th colspan="2">Second half</th>
+<th colspan="2">Overall</th> </th>
+<th>Bayern Munich</th>
+Figure 1: Overview of P IXEL RAG. Text-based RAG (top) parses HTML into a text index and
+retrieves text chunks for the reader model. PIXEL RAG (bottom, ours) renders each webpage, builds
+a visual index, and retrieves screenshot tiles for the reader — no parser required, fully visual.
+is complex, heavily engineered, and error-prone [ 10–12]. Even state-of-the-art parsers [ 13–15] are
+brittle and inherently lossy, discarding visual cues (e.g., emphasis, layout) and structured content
+such as tables, charts, and images. These losses cascade: the retriever indexes a degraded view of the
+page, and the reader must reason over linearized, noisy text that may be difficult to comprehend.
+In this work, we ask: can RAG operate directly in pixel space—on the web as users see it—bypassing
+complex and lossy HTML parsing? Concretely, this would index web screenshots, retrieve pages
+as images, and feed them to a VLM as context. While ambitious, recent advances in VLMs that
+significantly improved visual understanding, enabling capabilities such as OCR, document, and
+chart understanding, make this approach feasible [ 16–21]. As information-seeking increasingly
+involves structured and visual content, this approach also enables a unified representation without
+separate text and vision representations. Prior work has explored this paradigm in curated, small-scale
+domains such as PDFs [ 22–27], but it remains largely unexplored for the web—the dominant source
+of open-domain knowledge.
+We introduce PIXEL RAG, to our knowledge, the first end-to-end screenshot-based RAG approach
+at web scale, operating over the full Wikipedia corpus (7M articles) and news corpora from CNN,
+AP News, and BBC. While scalable data collection is non-trivial, we build a pipeline that first
+collects rendering assets (HTML, CSS, images) and reconstructs pages locally to produce screenshots
+at scale. Retrieval is powered by a Qwen3-VL-Embedding model [ 28], which we further adapt
+to screenshot data via efficient contrastive fine-tuning with synthetic QA pairs and dynamic hard-
+negative mining [ 29, 3]. Retrieved images are then fed directly as pixel inputs to a VLM reader,
+bypassing intermediate text representations.
+Our experiments show that P IXEL RAG consistently outperforms no retrieval and text-based RAG
+baselines across benchmarks, most surprisingly on widely used text-centric Wikipedia QA tasks such
+as NQ [ 30] and SimpleQA [ 31], where most, if not all, questions are answerable from text alone.
+PIXEL RAG also delivers strong gains on multimodal QA, benchmarks over noisy news corpora
+(LiveVQA [32]), and agentic benchmarks [ 33]. Further analysis suggests that gains on text-centric
+tasks arise from leveraging 2D structural cues (e.g., tables, infoboxes) and avoiding information
+loss observed in HTML-to-text parsing. Notably, these gains scale with VLM capability, suggesting
+further headroom as models continue to improve.
+Finally, pixel representations introduce a new, underexplored dimension for improving token effi-
+ciency in RAG via image compression, in line with recent work [ 34, 35]. Training the VLM reader to
+tolerate lower resolutions further improves the accuracy–efficiency Pareto frontier, enabling up to 3×
+token cost reduction while maintaining accuracy. To summarize, our contributions are fourfold:
+2
+
+1. We introduce P IXEL RAG, the first end-to-end pixel-space RAG system at web scale, operating
+directly over rendered screenshots and bypassing HTML-to-text parsing. This simplifies the
+pipeline, preserves visual cues, and avoids information loss.
+2. We develop a scalable pipeline for constructing screenshot-based corpora from the web, along with
+a visual embedding model trained on screenshot data via synthetic QA pairs and hard negatives.
+3. We show that pixel-space retrieval on web data can consistently outperform text-based baselines
+across diverse benchmarks, including well-studied text-centric ones (e.g., NQ, SimpleQA).
+4. We identify a new efficiency dimension via image compression, achieving up to 3× token cost
+reduction. These gains suggest an emerging shift toward pixel-space RAG as multimodal models
+continue to improve.
+2 Related Work & Motivation
+Retrieval-Augmented Generation (RAG). RAG operates over large corpora of text documents, us-
+ing a retrieval model to identify relevant text and a reader model to generate grounded answers [3, 1, 2],
+powering search-augmented agents [ 5, 36] and deep research systems [ 37]. In open-domain settings,
+these corpora are predominantly web-derived, including knowledge sources such as Wikipedia.
+Despite this reliance on web data, most prior work assumes that clean textual documents are readily
+available, largely abstracting away the upstream HTML-to-text parsing step that converts raw web
+pages into the textual representations ultimately consumed by retrieval and reader models.
+Text Parsing from Web Data. Text-based RAG over web data, therefore, relies on HTML-to-text
+parsers as a standard preprocessing layer for constructing retrievable text corpora. In large-scale data
+curation, reliable web parsing has long been recognized as a critical challenge [ 38, 11]: web pages
+vary enormously in structure, interleaving natural language passages with tables, infoboxes, figures,
+charts, and dynamically rendered content. Current pipelines typically rely on heuristic extractors
+such as trafilatura [13], resiliparse [39], and mwparserfromhell [40], or learned parsers such as
+ReaderLM [14] and Dripper [ 15].
+However, even state-of-the-art parsers remain brittle and inherently lossy, often discarding visual cues
+(e.g., emphasis and layout) and structured content such as tables, charts, and images. Recent work
+shows that parser choice alone can substantially affect downstream performance [ 38, 11]: a single
+extractor may discard over 40% of recoverable webpage text [ 10]. Similar effects have also been
+observed in RAG systems, both in prior work [ 8] and in our own experiments (§ 5.2), where the gap
+between the two strongest parsing methods yields nearly a 10% absolute difference on SimpleQA.
+Vision-Language Models for Text-Rich Images. At the same time, recent vision-language models
+(VLMs) are becoming increasingly capable of understanding text rendered as pixels, narrowing the
+gap with text-input models [ 41–43, 16]. Concurrently, systems such as DeepSeek-OCR [ 34] and
+Glyph [35] demonstrate that representing documents visually can sometimes be more token-efficient
+than fully textual pipelines. Together, these advances suggest that directly modeling rendered web
+pages as images may be a promising alternative to HTML-to-text parsing.
+Visual Document Retrieval. Motivated by these advances, a growing line of work explores
+retrieving documents directly from their rendered visual representations [ 22, 44, 24], primarily on
+small-scale, visually rich benchmarks built from PDFs and slides [ 45–47]. Our work is inspired by
+
+[...]
+
+6 Conclusion
+RAG over web data is critical for grounding LLMs, yet extracting clean text from diverse webpages
+remains a persistent challenge. P IXEL RAG sidesteps this problem by performing retrieval and
+generation directly over rendered screenshots, with no HTML parsing or text extraction in the loop.
+We scale this approach to over 30M tiles covering all of Wikipedia, and show that this pixel-native
+pipeline outperforms text-based RAG even on text-centric benchmarks where no visual reasoning is

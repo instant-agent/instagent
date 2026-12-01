@@ -1,0 +1,35 @@
+{
+ "handle": "zhenghao",
+ "name": "郑浩",
+ "name_alt": "Hao Zheng",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "CTO, 未来不远机器人 (Futuring Robot), a home general-purpose/service robot company founded by 张翼 (founder of 掌门教育), which raised a 2亿元 angel round led by 真格基金 (Jan 2026) and close to 10亿元 Pre-A (Jul 2026). His own public background not verified beyond the official entry.",
+ "focus": "从硬件到大脑：家庭服务机器人的全栈进化与真实落地 (From Hardware to Intelligence: Full-Stack Evolution and Real-World Deployment of Home Service Robots)",
+ "links": {
+  "company": "https://ai.futuringrobot.com/"
+ },
+ "verification": {
+  "company": "Given on the official programme entry. Company facts from press (Sina/Zhihu on the Pre-A round, aitntnews on the angel round); none of these articles name him.",
+  "not_used": "郑浩 at 北航杭州创新研究院 (wearable robots researcher) is a different/unconfirmed person, not linked. No personal page tying 郑浩 to 未来不远 found."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "CTO, 未来不远机器人 (Futuring Robot). Bio: CTO; talk on full-stack engineering and real-home deployment of home service robots. Talk 2026-11-06 16:40, Main stage: body, perception, motion control, task planning, models, data loop and platform must work together; in real homes latency, accuracy, data quality, generalization, long-horizon stability, failure recovery and remote ops all surface at once."
+  },
+  {
+   "id": "S2",
+   "label": "新浪科技: 未来不远机器人完成近10亿元融资",
+   "url": "https://finance.sina.com.cn/tech/roll/2026-07-22/doc-iniisawe8784088.shtml",
+   "text": "Futuring Robot (未来不远机器人) completed a Pre-A round of nearly 10亿元, described as a record for home general-purpose robots; founder 张翼 previously founded 掌门教育."
+  },
+  {
+   "id": "S3",
+   "label": "AITNT: 2亿元天使轮",
+   "url": "https://m.aitntnews.com/newDetail.html?newId=21563",
+   "text": "Angel round of 2亿元 led by 真格基金; robots already in trial use in over a hundred real homes."
+  }
+ ]
+}

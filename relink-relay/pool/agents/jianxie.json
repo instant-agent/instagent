@@ -1,0 +1,112 @@
+{
+ "handle": "jianxie",
+ "name": "Jian Xie",
+ "affiliation": "The Ohio State University",
+ "city": "Atlanta",
+ "session": "Atlanta Poster Session 2 · 2026-12-09T13:30",
+ "focus": "Quest: Training Frontier Deep Research Agents with Fully Synthetic Tasks",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/150926",
+  "x": "https://x.com/jianxie_",
+  "arxiv": "https://arxiv.org/abs/2605.24218v1",
+  "github": "https://github.com/hsaest",
+  "homepage": "https://jianxie.xyz/"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://arxiv.org/abs/2605.24218v1",
+   "text": "QUEST: Training Frontier Deep Research Agents with Fully Synthetic Tasks\n\nDeep research agents extend the role of search engines from retrieving keyword-matched pages to synthesizing knowledge, fundamentally changing how humans interact with information. However, frontier systems remain proprietary, while existing open agents often generalize poorly across different task types, leaving unclear how to train a broadly capable deep research agent. We release QUEST, a family of open models (ranging from 2B to 35B) that serve as general-purpose deep research agents designed to handle a wide range of long-horizon search tasks, with strong capabilities in fact seeking, citation grounding, and report synthesis. To build QUEST, we propose an effective training recipe combining mid-training, supervised fine-tuning, and reinforcement learning. Central to this recipe is a curated data synthesis pipeline based on unified rubric trees, which applies to different task types and enables synthesizing training data with verifiable rewards without human annotation. In addition, QUEST incorporates a built-in context management mechanism that enables effective long-horizon reasoning and knowledge synthesis. Using only 8K synthesized tasks, QUEST approaches or even surpasses frontier closed-source agents across eight deep research benchmarks spanning diverse task types, and achieves the best overall performance among recent open-weight agents. We released everything: models, data, and training scripts.\n\nPresented at NeurIPS 2026, Atlanta Poster Session 2.\n\nAuthors (official schedule): Jian Xie, Tianhe Lin, Zilu Wang, Yuting Ning, Yuekun Yao, Tianci Xue, Zhehao Zhang, Zhongyang Li, Kai Zhang, Yufan Wu, Shijie Chen, Boyu Gou, Mingzhe Han, Yifei Wang, Vint Lee, Xinpeng Wei, XJ Wang, Yu Su, Huan Sun\nJian Xie is author 1 of 19.",
+   "id": "S1",
+   "role": "lead",
+   "author_pos": "1/19"
+  },
+  {
+   "label": "X bio + NeurIPS announcement (own)",
+   "url": "https://x.com/jianxie_",
+   "text": "Bio: second-year PhD student @osunlp. Doing the things I believe in.\n\nAnnouncement: Quest: Training Frontier Deep Research Agents with Fully Synthetic Tasks",
+   "id": "S2",
+   "role": "self"
+  },
+  {
+   "label": "GitHub profile",
+   "url": "https://github.com/hsaest",
+   "text": "Jian Xie · The Ohio State University\nBio: Stay passionate about studying the world.\r\n\nTop repositories:\n- Agent-Planning-Analysis (★13): [NAACL'25] \"Revealing the Barriers of Language Agents in Planning\"\n- QUERT (★10): [KDD 2023] \"QUERT: Continual Pre-training of Language Model for Query Understanding in Travel Domain Search\"\n- Entity-Type-Compatible-Unknown-Word-Substitution (★0): ICASSP accepted paper \"Improving NER in Social Media via Entity Type-Compatible Unknown Word Substitution\" resource code",
+   "id": "S3",
+   "role": "self"
+  },
+  {
+   "label": "Personal homepage",
+   "url": "https://jianxie.xyz/",
+   "text": "Jian Xie's Home Page --> --> Jian Xie --> I am Jian Xie (Pronounced as \"Jyen Shyeh\", 谢健), a second-year Ph.D. student at The Ohio State University, where I am fortunate to work under the guidance of Prof. Yu Su . I have a broad interest in Natural Language Processing, with a current focus on Language Agents. My primary interests lie in agentic training , including mid-training and post-training , with a focus on digital agents . Feel free to reach out to me if you have any questions or want to collaborate! News 2026. Sep. QUEST is accepted to NeurIPS 2026! Thanks to all collaborators! 2026. May. I started my summer internship at Meta Superintelligence Lab , working on self-evolving agents. Feel free to grab a coffee or chat if you are in the Bay Area! 2026. May. Thrilled to release QUEST , a family of open models ranging from 2B to 35B that serve as general-purpose deep research agents designed to handle a wide range of search tasks! 2026. May. ARM2 is accepted to ACL 2026 Findings; Agent Learning via Early Experience is accepted to ICML 2026! Thanks to all collaborators! 2025. Oct. ARM2 : Adaptive Reasoning Model with Vision Understanding and Executable Code is out! 2025. Sep. Mind2Web 2 and ARM are accepted to NeurIPS 2025! ARM got a Spotlight (3%) ! 2025. May. Thrilled to release ARM : A reasoning model able to adaptively select reasoning formats based on the task, achieving a better trade-off between effectiveness and efficiency! 2025. May. AAAR-1.0 is accepted to ICML 2025; Mechanistic Interpretability of Implicit Reasoning in Transformers is accepted to ACL 2025 Findings! Thanks to all collaborators! 2025. Jan. One paper is accepted to NAACL 2025. 2024. Oct. New Preprint: An in-depth analysis of why language agents struggle with planning tasks , while also exploring the mechanisms and limitations of the follow-up strategies. Some potential solutions are in the works! 2024. Oct. Got the national scholarship—it's been a dream of mine since undergrad! 2024. Aug. I will present at ACL2024@Bangkok and share our paper Irrelevant Information . Looking forward to chatting with old friends and meeting new ones! 2024. Jul. Two papers, Irrelevant Information and Deductive Beam Search , are accepted to COLM 2024. Thanks to all collaborators! 2024. Jun. Invited talk on language agent planning at CUHK, AITIME, and ByteDance. 2024. May. TravelPlanner has been accepted as a Spotlight (3.5%) at ICML 2024! 2024. Feb. New Preprint TravelPlanner : a benchmark crafted for evaluating language agents in tool-use and complex planning within multiple constraints. 2024. Jan. Two papers have been accepted to ICLR 2024. Knowledge Conflict got a Spotlight (5%) ! See you in Vienna, Austria! Featured Publications QUEST: Training Frontier Deep Research Agents with Fully Synthetic Tasks Jian Xie , Tianhe Lin, Zilu Wang, Yuting Ning, Yuekun Yao, Tianci Xue, Zhehao Zhang, Zhongyang Li, Kai Zhang, Yufan Wu, Shijie Chen, Boyu Gou, Mingzhe Han, Yifei Wang, Vint Lee, Xinpeng Wei, Xiangjun Wang, Yu Su, Huan Sun NeurIPS 2026 Preview Link --> --> TravelPlanner: A Benchmark for Real-World Planning with Language Agents Jian Xie , Kai Zhang , Jiangjie Chen, Tinghui Zhu, Renze Lou, Yuandong Tian, Yanghua Xiao, Yu Su ICML 2024 Spotlight (3.5%) --> --> Preview Link --> --> Adaptive Chameleon or Stubborn Sloth: Revealing the Behavior of Large Language Models in Knowledge Conflicts Jian Xie , Kai Zhang , Jiangjie Chen, Renze Lou, Yu Su ICLR 2024 Spotlight (5%) --> --> Preview Link --> --> ARM: Adaptive Reasoning Model Siye Wu, Jian Xie , Yikai Zhang, Aili Chen, Kai Zhang, Yu Su, Yanghua Xiao --> NeurIPS 2025 Spotlight (3%) See More Visitors",
+   "id": "S4",
+   "role": "self"
+  },
+  {
+   "label": "Homepage: publication/index.html",
+   "url": "https://jianxie.xyz/publication/index.html",
+   "text": "Jian Xie's Website --> --> Publications (# indicates work supervised by me) Preprints CODA: Difficulty-Aware Compute Allocation for Adaptive Reasoning Siye Wu, Jian Xie , Yikai Zhang, Yanghua Xiao arXiv Preprint 2026 QUEST: Training Frontier Deep Research Agents with Fully Synthetic Tasks Jian Xie , Tianhe Lin, Zilu Wang, Yuting Ning, Yuekun Yao, Tianci Xue, Zhehao Zhang, Zhongyang Li, Kai Zhang, Yufan Wu, Shijie Chen, Boyu Gou, Mingzhe Han, Yifei Wang, Vint Lee, Xinpeng Wei, Xiangjun Wang, Yu Su, Huan Sun NeurIPS 2026 ARM2: Adaptive Reasoning Model with Vision Understanding and Executable Code Jian Xie ,Zhendong Chu , Aoxiao Zhong, Kai Zhang, Mingzhe Han, Xing Fan, Jialie Shen, Qingsong Wen ACL 2026 Findings Agent Learning via Early Experience Kai Zhang, Xiangchao Chen, Bo Liu, Tianci Xue, Zeyi Liao, Zhihan Liu, Xiyao Wang, Yuting Ning, Zhaorun Chen, Xiaohan Fu, Jian Xie , Yuxuan Sun, Boyu Gou, Qi Qi, Zihang Meng, Jianwei Yang, Ning Zhang, Xian Li, Ashish Shah, Dat Huynh, Hengduo Li, Zi Yang, Sara Cao, Lawrence Jang, Shuyan Zhou, Jiacheng Zhu, Huan Sun, Jason Weston, Yu Su, Yifan Wu ICML 2026 2025 Mind2Web 2: Evaluating Agentic Search with Agent-as-a-Judge Boyu Gou , Zanming Huang , Yuting Ning , Yu Gu, Michael Lin, Weijian Qi, Andrei Kopanev, Botao Yu, Bernal Jiménez Gutiérrez, Yiheng Shu, Chan Hee Song, Jiaman Wu, Shijie Chen, Hanane Nour Moussa, Tianshu Zhang, Jian Xie , Yifei Li, Tianci Xue, Zeyi Liao, Kai Zhang, Boyuan Zheng, Zhaowei Cai, Viktor Rozgic, Morteza Ziyadi, Huan Sun, Yu Su --> NeurIPS 2025 --> # ARM: Adaptive Reasoning Model Siye Wu, Jian Xie , Yikai Zhang, Aili Chen, Kai Zhang, Yu Su, Yanghua Xiao --> NeurIPS 2025 Spotlight (3%) --> # Implicit Reasoning in Transformers is Reasoning through Shortcuts Tianhe Lin, Jian Xie , Siyu Yuan, Deqing Yang --> ACL 2025 Findings --> AAAR-1.0: Assessing AI's Potential to Assist Research Renze Lou, Hanzi Xu, Sijia Wang, Jiangshu Du, Ryo Kamoi, Xiaoxin Lu, Jian Xie , Yuxuan Sun, Yusen Zhang, Jihyun Janice Ahn, Hongchao Fang, Zhuoyang Zou, Wenchao Ma, Xi Li, Kai Zhang, Congying Xia, Lifu Huang, Wenpeng Yin --> ICML 2025 --> Revealing the Barriers of Language Agents in Planning Jian Xie , Kexun Zhang , Jiangjie Chen , Siyu Yuan, Kai Zhang, Yikai Zhang, Lei Li, Yanghua Xiao --> NAACL 2025 --> 2024 From Persona to Personalization: A Survey on Role-Playing Language Agents Jiangjie Chen , Xintao Wang , Rui Xu , Siyu Yuan , Yikai Zhang , Wei Shi , Jian Xie , Shuang Li, Ruihan Yang, Tinghui Zhu, Aili Chen, Nianqi Li, Lida Chen, Caiyu Hu, Siye Wu, Scott Ren, Ziquan Fu, Yanghua Xiao --> TMLR --> # How Easily do Irrelevant Inputs Skew the Responses of Large Language Models? Siye Wu , Jian Xie , Jiangjie Chen, Tinghui Zhu, Kai Zhang, Yanghua Xiao --> COLM 2024 & KnowledgeNLP@ACL 2024 (Oral) --> Deductive Beam Search: Decoding Deducible Rationale for Chain-of-Thought Reasoning Tinghui Zhu , Kai Zhang , Jian Xie , Yu Su --> COLM 2024 --> TravelPlanner: A Benchmark for Real-World Planning with Language Agents Jian Xie , Kai Zhang , Jiangjie Chen, Tinghui Zhu, Renze Lou, Yuandong Tian, Yanghua Xiao, Yu Su --> ICML 2024 Spotlight (3.5%) --> Chameleon or Stubborn Sloth: Revealing the Behavior of Large Language Models in Knowledge Conflicts Jian Xie , Kai Zhang , Jiangjie Chen, Renze Lou, Yu Su --> ICLR 2024 Spotlight (5%) Empowering Biomedical Named Entity Recognition through Multi-Tagger Collaboration Jin Zhao, Jian Xie , Tinghui Zhu, Qian Guo, Yanghua Xiao, Zhixu Li ECAI 2024 --> MUFFIN: Curating Multi-Faceted Instructions for Improving Instruction-Following Renze Lou, Kai Zhang, Jian Xie , Yuxuan Sun, Janice Ahn, Hanzi Xu, Yu Su, Wenpeng Yin --> ICLR 2024 2023 QUERT: Continual Pre-training of Language Model for Query Understanding in Travel Domain Search Jian Xie , Yidan Liang, Jingping Liu, Yanghua Xiao, Baohua Wu, Shenghua Ni --> KDD 2023 2021 Improving NER in Social Media via Entity Type-Compatible Unknown Word Substitution Jian Xie , Kai Zhang , Lin Sun, Yindu Su, Chenxiang Xu --> ICASSP 2021",
+   "id": "S5",
+   "role": "self"
+  },
+  {
+   "label": "Repo README: Agent-Planning-Analysis",
+   "url": "https://github.com/hsaest/Agent-Planning-Analysis",
+   "text": "# Agent-Planning-Analysis\n\n## Environments\n\n```.sh\nconda create -n agent-planning python==3.9.20\nconda activate agent-planning\npip install -r requirements.txt\ncd code/captum\npip install -e .\n\n```\n\n## Environments\n\nCompute attribution scores.\n\n```.sh\ncd code/AttrScoreCalc\n# for blocksworld\npython blocksWorld.py \n# for travelplanner\npython travelPlanner.py \n```\n\nIf you want to analyze the obtained attribution scores, just open and running two jupyter notebooks in code/analysis.\n\n## Model Release\n\nWe fine-tune **Llama3.1-8B-Instruct** and **Qwen2-7B-Instruct** on BlocksWorld and TravelPlanner. The fine-tuned model weights are available on the HuggingFace 🤗.\n\n- **[Llama-3.1-8B-Instruct-blocksworld-SFT](https://huggingface.co/hsaest/Llama-3.1-8B-Instruct-blocksworld-SFT)**\n- **[Llama-3.1-8B-Instruct-travelplanner-SFT](https://huggingface.co/hsaest/Llama-3.1-8B-Instruct-travelplanner-SFT)**\n- **[Qwen2-7B-Instruct-blocksworld-SFT](https://huggingface.co/hsaest/Qwen2-7B-Instruct-blocksworld-SFT)**\n- **[Qwen2-7B-Instruct-travelplanner-SFT](https://huggingface.co/hsaest/Qwen2-7B-Instruct-travelplanner-SFT)**\n\n## Citation Information\n\nIf our paper or related resources prove valuable to your research, we kindly ask for a citation. \n\n   \n\n```\n@inproceedings{xie-etal-2025-revealing,\n    title = \"Revealing the Barriers of Language Agents in Planning\",\n    author = \"Xie, Jian  and\n      Zhang, Kexun  and\n      Chen, Jiangjie  and\n      Yuan, Siyu  and\n      Zhang, Kai  and\n      Zhang, Yikai  and\n      Li, Lei  and\n      Xiao, Yanghua\",\n    booktitle = \"Proceedings of the 2025 Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics: Human Language Technologies (Volume 1: Long Papers)\",\n    year = \"2025\",\n    url = \"https://aclanthology.org/2025.naacl-long.93/\",\n}\n```",
+   "id": "S6",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: QUERT",
+   "url": "https://github.com/hsaest/QUERT",
+   "text": "Resources for our KDD 2023 paper: \"[QUERT: Continual Pre-training of Language Model for Query Understanding in Travel Domain Search](https://dl.acm.org/doi/pdf/10.1145/3580305.3599891)\".\n\n#### TODO\n\n- [x] Release downstream tasks\n- [ ] Check the early version code\n\n## Dependencies\n\n- `pytorch==1.8.0`\n- `transformers==4.18.0`\n- `datasets`\n\nFor convenience, you can also run `pip3 install -r requirements.txt`\n\n## Code Structure Explanation\n\n- `config.json` Configuration for the model\n- `data_collator.py` Training data batch generation\n- `model.py` Model Structure\n- `data_preprocess.py` Corpus preprocessing code\n- `run.py` Model training code\n- `train.sh` Launched by shell script\n\n## Parameter Explaination\n- `geohash_open` - Whether to enable the geohash pre-training task, default is true\n- `nsp_open` - Whether to enable the NSP task (query[SEP]item), default is false\n- `cl_open` - Whether to enable contrastive learning (i.e., UCBL task), default is true\n- `order_open` - Whether to enable order prediction task, default is true\n- `geo_aware_open` - Whether to enable the Geo-MP task, default is true, if closed, it degrades to the original MLM\n- `mlm_open` - Whether to enable the MLM task, default is true\n- `hard_negative` - Whether to enable hard negative sample learning for contrastive learning (data needs to be prepared in advance, default is false)\n- `triplet_open` - Whether to use triplet loss (under this setting, contrastive learning needs to be turned off), default is false\n\n## Data Processing\nFirst, run the `data_preprocess.py` file. \n\nThe input file format is `[query, item, geo_in_query, geo_in_item, query_tag (tokenized query), query_json, geo_hash, similar_query]`, separated by `\\t` with each line being a data column.\n\nExample: \n\n`318川藏线全包 定制旅行西藏川藏线318自驾稻城亚丁包车拼车定制旅游 none 稻城亚丁 318川藏线;全包 [{\"term\": \"318川藏线\", \"first_cate\": \"division2poi\", \"second_cate\": \"division2poi\", \"codes\": \"\"}, {\"term\": \"全包\", \"first_cate\": \"abstract\", \"second_cate\": \"abstract\", \"codes\": \"\"}] w j p 3 f h 西藏`\n\n## Run\n\n```bash\nexport TRAIN_FILE=path/to/your/training_file.txt\nexport VALIDATION_FILE=path/to/your/validation_file.txt\nexport TRAIN_SINGLE_REF_FILE=path/to/your/training_single_reference_file.txt\nexport TRAIN_COVER_REF_FILE=path/to/your/training_cover_reference_file.txt\nexport TRAIN_ORDER_REF_FILE=path/to/your/training_order_reference_file.txt\nexport TRAIN_GEOHASH_FILE=path/to/your/training_geohash_reference_file.txt\nexport VALIDATION_SINGLE_REF_FILE=path/to/your/validation_single_reference_file.txt\nexport VALIDATION_COVER_REF_FILE=path/to/your/validation_cover_reference_file.txt\nexport VALIDATION_ORDER_REF_FILE=path/to/your/validation_order_reference_file.txt\nexport VALIDATION_GEOHASH_FILE=path/to/your/validation_geohash_reference_file.txt\nexport OUTPUT_DIR=path/to/your/output_directory\n\npython run.py \\\n    --model_name_or_path bert-base-chinese \\\n    --tokens_order_size 64 \\\n    --phrases_order_size 64 \\\n    --cl_open True \\\n    --geohash_open True \\\n    --order_open True \\\n    --mlm_open True  \\\n    --nsp_open False  \\\n    --geo_aware_open True \\\n    --hard_negative False \\\n    --triplet_open False \\\n    --pooler_type \"cls\" \\\n    --temp 0.1 \\\n    --overwrite_output_dir \\\n    --pos_shuffle_probability 0.15 \\\n    --train_file $TRAIN_FILE \\\n    --validation_file $VALIDATION_FILE \\\n    --train_single_geo_ref_file $TRAIN_SINGLE_REF_FILE \\\n    --train_cover_geo_ref_file $TRAIN_COVER_REF_FILE \\\n    --train_order_ref_file $TRAIN_ORDER_REF_FILE \\\n    --train_geohash_file $TRAIN_GEOHASH_FILE \\\n    --val_single_geo_ref_file $VALIDATION_SINGLE_REF_FILE \\\n    --val_cover_geo_ref_file $VALIDATION_COVER_REF_FILE \\\n    --val_order_ref_file $VALIDATION_ORDER_REF_FILE \\\n    --val_geohash_file $VALIDATION_GEOHASH_FILE \\\n    --do_train \\\n    --do_eval \\\n    --output_dir $OUTPUT_DIR \\\n    --eval_steps 5000\\\n    --save_total_limit 2 \\\n    --evaluation_strategy steps \\\n    --load_best_model_at_end True \\\n    --num_train_epochs 10 \\\n    --save_steps 5000 \\\n    --per_device_train_batch_size 16 \\\n    --per_device_eval_batch_size 32\n```\n\n## Citation\n\nIf our paper or related resources prove valuable to your research, we kindly ask for citation. Please feel free to contact us with any inquiries.\n\n```bib\n@inproceedings{10.1145/3580305.3599891,\nauthor = {Xie, Jian and Liang, Yidan and Liu, Jingping and Xiao, Yanghua and Wu, Baohua and Ni, Shenghua},\ntitle = {QUERT: Continual Pre-Training of Language Model for Query Understanding in Travel Domain Search},\nyear = {2023},\nisbn = {9798400701030},\npublisher = {Association for Computing Machinery},\naddress = {New York, NY, USA},\nurl = {https://doi.org/10.1145/3580305.3599891},\ndoi = {10.1145/3580305.3599891},\nbooktitle = {Proceedings of the 29th ACM SIGKDD Conference on Knowledge Discovery and Data Mining},\npages = {5282–5291},\nnumpages = {10},\nkeywords = {query understanding, continual pre-training, travel domain search},\nlocation = {Long Beach, CA, USA},\nseries = {KDD '23}\n}\n```\n\n## Question\n\nIf you find any questions, please feel free to contact Jian Xie `jianx0321@gmail.com` .  \n\nYou can also create new issue directly.",
+   "id": "S7",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: Entity-Type-Compatible-Unknown-Word-Substitution",
+   "url": "https://github.com/hsaest/Entity-Type-Compatible-Unknown-Word-Substitution",
+   "text": "# ETC\r\n\r\nCode for our  ICASSP 2021 paper : \"[Improving NER in Social Media via Entity Type-Compatible Unknown Word Substitution](https://ieeexplore.ieee.org/document/9414304)\"\r\n\r\n#### OS:\r\n\r\nDistributor ID:\tUbuntu\r\nDescription:\tUbuntu 16.04.1 LTS\r\nRelease:\t16.04\r\n\r\n#### GPU:\r\n\r\nNVIDIA Tesla V100\r\n\r\n#### Language:\r\n\r\nPython 3.6.9\r\n\r\n#### Required packages:\r\n\r\n```\r\npip install flair==0.5.1\r\npip install transformers==3.2.0\r\npip install torch==1.6.0 torchvision==0.7.0\r\n```\r\n\r\nOR install with:\r\n\r\n> pip install -r requirements.txt\r\n\r\n\r\n### Evaluation Metrics:\r\n\r\n>  Systems are evaluated using a modified version of conlleval.py, provided by WNUT-17 Committee\r\n\r\n> [F1 Score](https://noisy-text.github.io/2017/files/wnuteval.py)\r\n\r\n\r\n\r\n### Resources:\r\n\r\nThe datasets can be downloaded from (https://noisy-text.github.io/2017/emerging-rare-entities.html)\r\n\r\nThe crawl vocab is extracted from [fastText Crawl](https://fasttext.cc/docs/en/english-vectors.html)\r\n\r\nThe POS tagging model can be downloaded from (https://nlp.informatik.hu-berlin.de/resources/models/upos/en-pos-ontonotes-v0.4.pt)\r\n\r\n### Run:\r\n\r\n#### NER WordEmbedding baseline model \r\n> python ner/ner_wordEmbedding.py\r\n\r\n#### NER BERT baseline model \r\n> python ner/ner_bert.py\r\n\r\n#### ETC Substitution \r\n> python etc_main.py\r\n\r\n#### Evaluation \r\n> python eval.py\r\n\r\n#### fastText Crawl Model Type converting\r\n> python embedding/vec2bin.py",
+   "id": "S8",
+   "role": "lead"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), author #1 of 19",
+  "social": "@jianxie_ — GitHub OSU; homepage links X; X bio PhD student @osunlp",
+  "arxiv": "title match + name in arXiv author list",
+  "github": "found with their homepage",
+  "homepage": "linked from their own X/GitHub profile + contains their name"
+ },
+ "via": "x-funnel",
+ "x_stats": {
+  "followers": 389,
+  "tweets": 177
+ },
+ "coauthors": [
+  "Jian Xie",
+  "Tianhe Lin",
+  "Zilu Wang",
+  "Yuting Ning",
+  "Yuekun Yao",
+  "Tianci Xue",
+  "Zhehao Zhang",
+  "Zhongyang Li",
+  "Kai Zhang",
+  "Yufan Wu",
+  "Shijie Chen",
+  "Boyu Gou",
+  "Mingzhe Han",
+  "Yifei Wang",
+  "Vint Lee",
+  "Xinpeng Wei",
+  "Xiangjun Wang",
+  "Yu Su",
+  "Huan Sun"
+ ],
+ "enriched": true,
+ "social": {
+  "x": "jianxie_"
+ },
+ "social_done": true
+}

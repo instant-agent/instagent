@@ -1,0 +1,55 @@
+{
+ "handle": "siweigu",
+ "name": "Siwei Gu",
+ "name_alt": "Wey Gu",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Co-founder & CEO, Nowledge Labs, Inc (maker of Nowledge Mem, a local-first memory manager for agents). Previously Chief Evangelist and GenAI/LLM lead at NebulaGraph (vesoft), contributing graph RAG work to LlamaIndex and LangChain; writes and talks on graphs, Python and AI as 'Wey Gu'.",
+ "focus": "Memory Engineering, RSI and Team Knowledge Layer",
+ "links": {
+  "x": "https://x.com/wey_gu",
+  "github": "https://github.com/wey-gu",
+  "site": "https://siwei.io/en",
+  "linkedin": "https://www.linkedin.com/in/weygu",
+  "company": "https://www.nowledge-labs.ai/"
+ },
+ "verification": {
+  "x": "Given on the official programme entry (labelled Website).",
+  "github": "GitHub wey-gu: name Wey Gu, company @nowledge-co, bio 'Building Knowledge Layers', lists X @wey_gu and siwei.io; pins nowledge-co/OpenKL. Ties the official X handle to Nowledge.",
+  "site": "Listed as the website on the GitHub profile and on his Sessionize profile.",
+  "linkedin": "Listed on Sessionize profile (with twitter.com/wey_gu and siwei.io) and in the GitHub README.",
+  "company": "GitHub org nowledge-co = 'Nowledge Labs connects human knowledge in the age of AI', site nowledge-labs.ai.",
+  "not_used": "Sessionize sessionize.com/siwei is his but shows the older NebulaGraph title; used as a source only. Village.ai/marketscreener 'Wei Gu' entries are other people."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Co-founder & CEO, Nowledge Labs, Inc. Link: x.com/wey_gu. Talk 'Memory Engineering, RSI and Team Knowledge Layer', Main stage, 2026-11-06 17:10: a year of each engineer driving a fleet of coding agents over a shared memory layer; how much judgment can be formalized into environments and verifiers; forgetting as a feature; self-improvement bottlenecked by verification. 'Intelligence can be rented. Memory must be owned.'"
+  },
+  {
+   "id": "S2",
+   "label": "GitHub profile wey-gu",
+   "url": "https://github.com/wey-gu",
+   "text": "Wey Gu, 'Building Knowledge Layers', company @nowledge-co, SF; site siwei.io; X @wey_gu. Pinned: nowledge-co/OpenKL ('Open Knowledge Layer: The Advance Knowledge and Memory for Personal Agents'), grpo-graph-extraction, nebulagraph-ai, py-pglite. PyPI user 'wey' publishes nmem-cli (CLI/TUI for Nowledge Mem)."
+  },
+  {
+   "id": "S3",
+   "label": "Sessionize speaker profile",
+   "url": "https://sessionize.com/siwei/",
+   "text": "Wey Gu, Shanghai. 'Chief Evangelist & LLM Product Lead @NebulaGraph'. Builds tools, open source, blog posts and podcasts on graphs, Python and AI. Links: twitter.com/wey_gu, linkedin.com/in/weygu, siwei.io/en."
+  },
+  {
+   "id": "S4",
+   "label": "Nowledge Labs GitHub organisation",
+   "url": "https://github.com/nowledge-co",
+   "text": "'Nowledge Labs connects human knowledge in the age of AI.' Website nowledge-labs.ai. Repos include nowledge-mem ('Memory and context manager just works')."
+  },
+  {
+   "id": "S5",
+   "label": "Personal blog 思为说",
+   "url": "https://siwei.io/en",
+   "text": "Blog by Wey Gu on graphs and LLMs; a 2023 post notes 'we had made many leading contributions to the LlamaIndex and Langchain projects'; introduces ng_ai, NebulaGraph's graph algorithm suite."
+  }
+ ]
+}

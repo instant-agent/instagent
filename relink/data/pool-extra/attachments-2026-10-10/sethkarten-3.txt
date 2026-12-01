@@ -1,0 +1,214 @@
+Report by Seth Karten (first author) et al. (Princeton University, Prime Intellect, MIT), "Prime Agent: A Self-Improving RLM Harness", first published 2026-08-05. PDF hosted on his homepage https://sethkarten.ai/.
+
+Prime Agent: A Self-Improving RLM Harness
+Seth Karten♠ ♡ ♢ Alex L. Zhang♡ ♣ ♢ Kevin Thomas♡ Sebastian Müller♡
+Elie Bakouch♡ Daniel Auras♡ Mika Senghaas♡ Fares Obeid♡
+Konstantin Dunas♡ Johannes Hagemann♡ Sami Jaghouar♡
+♠ Princeton University ♡ Prime Intellect ♣ MIT
+♢ Correspondence:[email removed],[email removed]
+First published: August 5, 2026 • Current version: August 24, 2026
+Abstract
+Language models are sequential processors, but long-horizon agency requires
+external information and computation beyond model weights and active con-
+text. Prime Agent is an open-source harness for long-horizon evaluation and
+coding-agent workflows. A persistent IPython REPL follows the Recursive
+Language Model abstraction for programmatic context processing and test-
+time compute, while Continual Harness preserves histories, memories, skills,
+prompts, and subagent specifications across trajectories. Recursive subagents
+coordinate through direct agent-to-agent communication, and the Agents View
+lets humans inspect and manage daemon-backed sessions. Prime Agent stan-
+dardizes execution, recovery, verification, and resource accounting while leav-
+ing strategy construction to the model. This low-friction, expressive mem-
+brane prevents harness failures from becoming model failures and pushes
+measurement toward the model’s true maximal underlying capability. Prime
+Agent raises ARC-AGI-3 RHAE Best@1 from 30% to 95.5% and matches
+or exceeds native and popular harnesses across long-context coding, GPU-
+kernel generation, emulator construction, and autonomous nanoGPT speedruns.
+On Factorio, we find refinement allows for continuous technology progres-
+sion and dedicated subagents enable parallelized work. Code is available at
+https://github.com/PrimeIntellect-ai/prime-agent.
+1 Introduction
+A strong language model on its own does not have the full capabilities of a computer. An
+LLM is a bounded sequential processor whose next decision can use only state information
+exposed in its weights and active context. A harness supplies the missing computational
+1
+arXiv:2608.23552v1 [cs.AI] 24 Aug 2026
+
+Prime Agent: A Self-Improving RLM HarnessTECHNICALREPORT
+substrate that allows for external actions via tool-calls. These external actions also include
+information management beyond prior knowledge stored in the model weights. Context man-
+agement was first enabled by agentic compaction, the process by which a model selectively
+analyzes its own context to reduce tokens while keeping essential information. However, the
+full information state has grown beyond the weights and token context. Imagined as a state
+information cache (Figure 2), model weights are L0, active context is L1, a persistent REPL
+and recursive subagents form L2, and disk-backed history, memories, and skills form L3.
+This makes the system morevon Neumann-like: the model can read, transform, and write
+addressable state outside the instruction currently being generated [34, 35].
+This perspective makesexpressivitythe key property of a harness. Rather than encode
+one workflow, an expressive harness exposes primitives from which the model constructs
+programs, subagents, and feedback loops at inference time. Recursive Language Models
+(RLMs) make context and recursive invocation programmable [ 44]; Continual Harness
+makes prompts, subagents, skills, and memories revisable from the trajectory history [19].
+Lastly, we enable large-scale coordination and orchestration of multi-agent swarms through
+direct agent-to-agent communication. These components let a fixed model use information
+management and test-time compute to expand its reachable strategy set.
+Prime Agent is designed first as a standardized harness forlong-horizon evaluation. The
+most popular metric of which is score at a fixed expenditure [8], such as cost/tokens and time,
+or, especially for long horizon, score at practical plateau [8], which allows us to analyze the
+shape of performance over time. The harness is the membrane through which the model
+observes and acts on the world. A model should fail an evaluation because the task exceeds
+its capability, not because the harness dropped state, restricted useful actions, miscounted
+resources, or terminated prematurely. Prime Agent therefore combines standardized, reliable
+execution with a low-friction and expressive interface for programmatic tools, information
+management, and swarm management. This lets the model fully use its test-time compute,
+pushing measured performance toward its true maximal underlying capability rather than the
+limitations of its harness.
+Prime Agent jointly manages information and computation. Information management
+moves state across L1–L3 through programmatic context processing, compaction, persistent
+histories, and revisable memories. Computation management allocates test-time compute
+to programs, tool calls, reusable skills, and parallel recursive subagents [ 32, 44]. Direct
+agent-to-agent communication connects the two, routing information across distributed
+computation so the swarm can coordinate dynamically rather than follow a fixed graph.
+These communication links also let humans inspect, message, attach to, and intervene in
+subagent sessions without following every exchange [17, 21]. Together, these interactions
+produce retained trajectories that improve future computation and can train later model
+generations [25, 40, 43].
+We present Prime Agent, an open-source harness for long-horizon model evaluation and
+coding-agent workflows. Prime Agent integrates information and computation management
+across active context, persistent programmatic execution, recursive subagents, and retained
+histories, memories, and reusable skills, connected through direct agent-to-agent and human-
+agent communication. Its Agents View provides a visual interface for inspecting, attaching
+to, and managing persistent daemon-backed agent sessions. We standardize evaluation in-
+frastructure while preserving the model’s freedom to construct its own strategy. Prime Agent
+improves ARC-AGI-3 performance from 30% to 95%, matches or exceeds Pi, Claude Code,
+and Codex (and outperforms other harnesses, Hermes Agent, OpenCode, and Kimi-Code,
+on other benchmarks) across long-context coding, GPU-kernel generation, and emulator
+2
+
+Prime Agent: A Self-Improving RLM HarnessTECHNICALREPORT
+Human Agents View
+Root session
+Subagents Environment
+rlm()
+message
+Daemon ContinualHarness
+Figure 1:Prime Agent connects persistent root and subagent sessions to a daemon, Continual
+Harness, the Agents View, and the environment. Solid arrows carry execution and messages; dashed
+arrows carry persistent state.
+construction, sustains an 85.5-hour nanoGPT run with 19 validated records, and supports
+four-character Factorio control and long-horizon MazeBench exploration.
+2 Prime Agent Architecture
+We next describe the Prime Agent architecture in detail. In particular, we discuss (1) how
+the system manages information and computation (§2.1), (2) how state is organized across
+model weights, active context, the REPL, and disk-backed storage (§2.2), (3) how persistent
+REPLs and RLM calls support programmatic computation (§2.3), (4) how recursive sessions
+communicate with agents and human operators (§2.4), (5) how Continual Harness turns
+trajectory evidence into reusable state (§2.5), and (6) how long-horizon controls define
+continuation, termination, and evaluation accounting (§2.6). Figure 1 provides an overview.
+2.1 Architecture overview
+Prime Agent separates information management from computation management. Infor-
+mation management determines what state enters a model invocation and what survives
+compaction or restart.
+Computation management maps model-selected actions to code, tools, and recursive
+subagent sessions. Direct agent-to-agent communication connects related sessions, and
+direct human-agent interaction exposes individual nodes for inspection and intervention.
+Models manipulate intermediate values with code. Sessions retain history across com-
+paction, detachment, and restart. Subagents inherit the root’s execution and communication
+primitives. The runtime records model calls, tool use, messages, harness changes, and
+resource use. The model controls decomposition, computation allocation, communication,
+and stopping.
+2.2 Information hierarchy and persistent state
+A model invocation is parameterized by fixed weights and conditions on its active token
+context. Prime Agent adds state outside that context. External state affects generation when
+the runtime injects it or an operation serializes a result into the context. Figure 2 organizes
+this state by visibility, access mechanism, and persistence.
+3
+
+Prime Agent: A Self-Improving RLM HarnessTECHNICALREPORT
+L3 DISK-BACKED STATEHISTORY · ARTIFACTS · MEMORIES · SKILLS · PROMPTS · SUBAGENT SPECS REFINEMENT
+L2 REPL AND SUBAGENTSCODE · TOOLS · RETAINED VALUES · RECURSIVE SESSION STATE AGENTIC GARBAGECOLLECTION
+L1 ACTIVE CONTEXTTOKEN-VISIBLE WORKING STATE FOR ONE MODEL INVOCATION COMPACTION
+L0 MODEL WEIGHTSLEARNED COMPUTATION AND PRIOR KNOWLEDGE FINE-TUNING
+MODEL-CONTEXT BOUNDARY
+Figure 2: Prime Agent state hierarchy.The boundary between L1 and L2 separates token-visible
+model state from explicitly managed computation and retained state.
+Each level changes through a different mechanism. Fine-tuning updates L0, compaction
+rewrites L1, and refinement versions selected L3 entries. We call the L2 mechanismagentic
+garbage collection. The model creates, retains, summarizes, or deletes REPL values and
+subagent sessions as the task changes.
+Explicit operations move information between levels. Python values and tool outputs in
+L2 enter generation when serialized into L1. Compaction replaces a conversational prefix
+with a summary and retains the original events in L3 for REPL retrieval. The runtime
+assembles selected Continual Harness entries into later supplemental prompts; other L3
+artifacts enter context on retrieval. L0 stays fixed.
+The retained runtime state includes an append-only event history, selected kernel snap-
+shots, the rooted session tree, context and compaction records, persistent message queues,
+and versioned Continual Harness state. Branching or forking creates a new logical continua-
+tion without deleting the prior event sequence. Recovery reconstructs the session under the
+same identity. Non-serializable Python objects and external processes are recreated from
+saved artifacts or external services.
+2.3 Programmatic computation with RLMs
+Each session owns a persistent IPython Read-Eval-Print Loop (REPL). At test time, compute
+comprises model inference, Python execution, and tool calls; evaluations report tokens, time,
+and cost separately. Installed tools are imported as Python modules for parsing, filtering,
+aggregation, and verification with ordinary code. Intermediate values persist across turns
+and remain outside active context until selected. This avoids repeatedly serializing large
+logs, task specifications, and structured evaluator output into the context.
+Prime Agent implements the RLM abstraction with the asynchronous rlm primitive [44].
+Calling rlm creates and schedules a subagent session, then returns a stable handle before
+the subagent completes. The subagent receives its own model context, IPython kernel,
+history, and workspace metadata. The parent continues local computation while subagents
+run. Results arrive later through direct agent-to-agent communication, and retained handles
+support follow-up after compaction or restart. The model chooses between local code, tools,
+sequential delegation, and parallel subagents. Prime Agent defines their execution semantics
+instead of a fixed workflow graph. A complete orchestration example appears in Section B.
+2.4 Recursive orchestration and interaction
+The daemon owns live sessions independently of the client that created them. Root and
+subagent sessions use the same lifecycle. Sessions are running during a turn or tool operation,
+4
+
+Prime Agent: A Self-Improving RLM HarnessTECHNICALREPORT
+Parent session
+Subagent session
+rlm()
+handle
+ADMITTED RUNNING IDLE INACTIVE
+Root
+Subagent A
+Subagent B
+Nested agent Daemon queues
+Figure 3:Multi-agent orchestration lifecycle and direct agent-to-agent communication.
+idle when loaded without an active turn, and inactive when unloaded but recoverable from
+persistent state. Client detachment leaves the session running. Stable session and parent
+identifiers preserve the recursive topology across these transitions.
+Direct agent-to-agent communication uses asynchronous, daemon-mediated queues. An
+agent addresses its parent, children, and siblings, and queued messages remain available
+when a recipient becomes active again. Filesystem, network, and credential access follow
+the permissions of the runtime environment. Figure 3 summarizes the shared lifecycle and
+communication topology.
+The Agents View exposes the persistent tree for direct human-agent interaction. The
+interface lets a user inspect history, attach to a session, provide new input, or detach without
+interrupting execution. The agent-observe interface provides bounded read-only status
+and recent-message previews; agent-message targets a named related session. This allows
+for full interaction via the orchestrator.
+2.5 Continual Harness
+Continual Harness exposes supplemental state for trajectory-time reads and writes [ 19].
+Prompt notes store behavioral instructions, memories store facts, skills package executable
+procedures, and subagent specifications store reusable roles or divisions of labor. Typed
+state separates rules, facts, programs, and coordination patterns. Entries support create, read,
+update, and delete operations; local entries belong to one session, and explicitly requested
+global entries remain available to later sessions.
+
+[...]
+
+5 Conclusion
+Prime Agent introduces a new paradigm for agent harness design in which persistent exe-
+cution, recursive sessions, autonomous controls, recorded history, and Continual Harness
+form one substrate for long-horizon work. Results across interactive reasoning, long-context
+tasks, autonomous research, systems construction, and persistent environments show that
+this substrate supports different forms of test-time computation under standardized execution
+and accounting. Despite its results relative to alternative harnesses, models still experience
+friction when deciding how to allocate subagents, manage retained information, and refine
+reusable state. Many harness capabilities remain underused because current models were
+not trained to operate them. We expect model-harness co-learning to become the dominant
+route to new long-horizon capabilities. Training directly with Prime Agent could teach

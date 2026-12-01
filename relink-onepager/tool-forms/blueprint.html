@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>and.bot 工具蓝图</title>
+<style>
+/* Layout: a working blueprint, read top to bottom: the map, eight ways data gets in, the in-message auth path, one card per tool, the source table, the tech draft. */
+:root{
+  --bg:#f7f7f9; --paper:#ffffff; --ink:#111114; --muted:#6e6e76; --hair:rgba(17,17,20,.10);
+  --accent:#0a84ff; --accent-bg:rgba(10,132,255,.10);
+  --live:#1f9d55; --live-bg:rgba(52,199,89,.14); --part:#b25e00; --part-bg:rgba(255,149,0,.15); --plan:#5e5ce6; --plan-bg:rgba(94,92,230,.12);
+  --code:#f0f0f4;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
+  --bg:#0b0b0d; --paper:#17171a; --ink:#f2f2f5; --muted:#9a9aa3; --hair:rgba(255,255,255,.12);
+  --accent:#409cff; --accent-bg:rgba(64,156,255,.16);
+  --live:#40d07a; --live-bg:rgba(52,199,89,.18); --part:#ffb340; --part-bg:rgba(255,149,0,.18); --plan:#8e8cff; --plan-bg:rgba(94,92,230,.22);
+  --code:#232328; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0b0b0d; --paper:#17171a; --ink:#f2f2f5; --muted:#9a9aa3; --hair:rgba(255,255,255,.12);
+  --accent:#409cff; --accent-bg:rgba(64,156,255,.16);
+  --live:#40d07a; --live-bg:rgba(52,199,89,.18); --part:#ffb340; --part-bg:rgba(255,149,0,.18); --plan:#8e8cff; --plan-bg:rgba(94,92,230,.22);
+  --code:#232328; color-scheme:dark }
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.6;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:20px 80px}
+h1{font-size:28px;line-height:1.2;margin:10px 0 6px;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:20px;line-height:1.3;margin:0 0 4px;text-wrap:balance}
+h3{font-size:16px;line-height:1.35;margin:0}
+p{margin:0}
+.lede{color:var(--muted);max-width:62ch}
+.back{display:inline-block;font-size:14px;text-decoration:none;font-weight:600}
+.chip{display:inline-block;font-size:12px;font-weight:600;line-height:1.5;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.live{color:var(--live);background:var(--live-bg)}.part{color:var(--part);background:var(--part-bg)}.plan{color:var(--plan);background:var(--plan-bg)}
+.src{color:var(--ink);background:var(--code);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:16px -16px 0;padding:10px 16px;
+  background:color-mix(in srgb, var(--bg) 92%, transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--hair)}
+.toc::-webkit-scrollbar{display:none}
+.toc a{flex:none;font-size:13px;font-weight:600;text-decoration:none;padding:4px 11px;border-radius:999px;background:var(--accent-bg)}
+section.block{margin-top:36px;scroll-margin-top:64px;display:grid;gap:14px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.sum div{background:var(--paper);border:1px solid var(--hair);border-radius:12px;padding:10px 12px}
+.sum b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+.sum span{font-size:13px;color:var(--muted)}
+
+/* the map */
+.map{display:grid;grid-template-columns:1fr auto 1.4fr auto 1fr;gap:10px;align-items:stretch}
+@media (max-width:680px){ .map{grid-template-columns:1fr} .map .arrow{transform:rotate(90deg);justify-self:center} }
+.col{background:var(--paper);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;min-width:0}
+.col h3{font-size:13px;color:var(--muted);letter-spacing:.04em;margin-bottom:8px}
+.col ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.col li{font-size:14px;line-height:1.4}
+.col li small{display:block;color:var(--muted);font-size:12px}
+.core{border:2px solid var(--ink)}
+.arrow{align-self:center;font-size:22px;color:var(--muted)}
+
+/* ways data gets in */
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:620px){ .ways{grid-template-columns:1fr} }
+.way{background:var(--paper);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;min-width:0;display:grid;gap:6px}
+.way .n{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.way p{font-size:14px;line-height:1.5}
+.way .meta{font-size:12px;color:var(--muted)}
+
+/* the auth path */
+.steps{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;gap:10px;background:var(--paper);border:1px solid var(--hair);border-radius:12px;padding:10px 12px}
+.steps li::before{content:counter(s);width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.steps code,.mono{font-family:var(--mono);font-size:12.5px;background:var(--code);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.chan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:720px){ .chan{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:420px){ .chan{grid-template-columns:1fr} }
+.chan div{background:var(--paper);border:1px solid var(--hair);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.5;min-width:0}
+.chan b{display:block;margin-bottom:2px}
+.pit{margin:0;padding-left:18px;display:grid;gap:4px}
+.pit li{font-size:14px}
+
+/* tool cards */
+.group{margin-top:8px;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.06em}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:700px){ .tools{grid-template-columns:1fr} }
+.tool{background:var(--paper);border:1px solid var(--hair);border-radius:16px;padding:14px;display:grid;gap:10px;min-width:0;scroll-margin-top:64px}
+.tool header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tool .num{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+.tool .one{font-size:14px;color:var(--muted);line-height:1.5}
+.f{display:grid;grid-template-columns:62px 1fr;gap:8px;font-size:13.5px;line-height:1.5}
+.f > span:first-child{color:var(--muted);font-weight:600;font-size:12px;padding-top:2px}
+.f .chips{gap:4px}
+.f .chip{font-size:11.5px}
+
+/* tables */
+.tbl{overflow-x:auto;background:var(--paper);border:1px solid var(--hair);border-radius:14px}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-bottom:1px solid var(--hair)}
+th{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.03em;background:color-mix(in srgb, var(--code) 60%, transparent)}
+tr:last-child td{border-bottom:0}
+td .way-n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+
+.comp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:620px){ .comp{grid-template-columns:1fr} }
+.comp div{background:var(--paper);border:1px solid var(--hair);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;min-width:0}
+.comp b{display:block;margin-bottom:2px}
+pre{margin:0;background:var(--code);border-radius:12px;padding:12px 14px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.55}
+.open{margin:0;padding-left:18px;display:grid;gap:6px}
+.foot{margin-top:40px;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">‹ 对话里的样子</a>
+  <h1>and.bot 工具蓝图</h1>
+  <p class="lede">17 个工具各自连接什么、数据怎么进来、在 iMessage、微信和网页里长什么样、现在做到哪一步。最后是技术方案的初稿，用来接着讨论。</p>
+  <div class="sum" aria-label="进度">
+    <div><b>2</b><span class="chip live">已上线</span></div>
+    <div><b>2</b><span class="chip part">做了一部分</span></div>
+    <div><b>13</b><span class="chip plan">设计中</span></div>
+  </div>
+
+  <nav class="toc" aria-label="目录">
+    <a href="#map">总览</a><a href="#ways">数据怎么进来</a><a href="#auth">在消息里授权</a><a href="#tools">17 个工具</a><a href="#sources">数据源一览</a><a href="#tech">技术组件</a><a href="#open">待定</a>
+  </nav>
+
+  <!-- map -->
+  <section class="block" id="map">
+    <div><h2>总览</h2><p class="lede">人在自己习惯的 app 里说话；and.bot 在中间，按每个人的开放规则取用他的材料和外部来源，再把提炼后的结果交给对方。</p></div>
+    <div class="map">
+      <div class="col"><h3>渠道（人在哪里）</h3><ul>
+        <li>iMessage · WhatsApp<small>LoopMessage，已上线</small></li>
+        <li>网页 lab.and.bot<small>已上线</small></li>
+        <li>ChatGPT<small>MCP 连接器，已上线</small></li>
+        <li>邮件<small>待开通 Email Routing</small></li>
+        <li>微信服务号<small>设计中</small></li>
+        <li>Apple Messages for Business<small>注册中</small></li>
+      </ul></div>
+      <div class="arrow" aria-hidden="true">⇄</div>
+      <div class="col core"><h3>and.bot</h3><ul>
+        <li><b>中继</b><small>认人、算谁能看到谁、路由、转话和翻译</small></li>
+        <li><b>每个人的 bot</b><small>他的材料、目录、徽章、开放规则</small></li>
+        <li><b>活动节点</b><small>成员、节点层、资料库（议程、录像、文字稿）</small></li>
+        <li><b>工具</b><small>17 个，见下文；每个都按开放规则取数据</small></li>
+      </ul></div>
+      <div class="arrow" aria-hidden="true">⇄</div>
+      <div class="col"><h3>来源（数据从哪来）</h3><ul>
+        <li>本人在对话里给的<small>文字、表情回应、位置、图片、录屏、文件</small></li>
+        <li>授权的平台<small>GitHub、Spotify、Steam 等</small></li>
+        <li>公开主页<small>Chess.com、豆瓣、LeetCode 等</small></li>
+        <li>主办方和讲者<small>议程、会场、slides、录像、餐厅</small></li>
+        <li>网络里发生的事<small>匹配、批注、投票、留言</small></li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- ways in -->
+  <section class="block" id="ways">
+    <div><h2>数据怎么进来：8 种方式</h2><p class="lede">每个工具都用这 8 种里的一种或几种。编号在下面的工具卡和数据源表里会用到。证明力从弱到强：自述、截图、录屏、平台确认。</p></div>
+    <div class="ways">
+      <div class="way"><span class="n">① 在消息里直接给</span><h3>回文字、数字、表情，发位置、图片、文件</h3><p>iMessage 和 WhatsApp 经 LoopMessage 收到：表情回应（带是第几张图）、回复的是哪一条、附件、位置。微信服务号能收文字、图片、视频、位置和菜单点选。</p><span class="meta">证明力：自述 · 所有渠道都能用</span></div>
+      <div class="way"><span class="n">② 链接授权（OAuth）</span><h3>点一条链接，去平台点“同意”，再回到对话</h3><p>适合有开放授权的平台：GitHub、Spotify、Steam、Lichess、Apple Music 等。流程见下一节。</p><span class="meta">证明力：平台确认 · 每家要单独申请开发者应用</span></div>
+      <div class="way"><span class="n">③ 公开主页 + 简介暗号</span><h3>发主页链接，把临时码写进简介，确认后再删掉</h3><p>适合没有授权、但主页公开的平台：Chess.com、LeetCode、Letterboxd、豆瓣、B 站、Kaggle。也能用来证明歌单是本人的（码写进歌单简介）。</p><span class="meta">证明力：平台确认账号归属 · 页面改版要跟着改</span></div>
+      <div class="way"><span class="n">④ 截图或长图</span><h3>直接发截图，尤其是各家的年度报告</h3><p>视觉模型读出平台、指标、数值、日期和用户名，提取完就删图，只留指纹防重复。微信读书、大众点评、网易云年度报告、航旅纵横、Keep。</p><span class="meta">证明力：截图（容易改，只算本人提供）</span></div>
+      <div class="way"><span class="n">⑤ 录屏 + 临时码</span><h3>录 10 秒：先在那个 app 里输入临时码，再进个人页</h3><p>和 ④ 一样的平台，需要更强证明时用。模型抽帧检查临时码和画面是否连续。</p><span class="meta">证明力：录屏 · 码 10 分钟有效、只能用一次</span></div>
+      <div class="way"><span class="n">⑥ 上传文件或文件夹</span><h3>简历、论文、LinkedIn 导出包、作品文件夹</h3><p>小文件在 iMessage 或微信里直接发；大的或一整个文件夹，走一个一次性上传链接（网页）。进入他的材料和目录，顺便认出工作徽章，本人确认后显示。</p><span class="meta">证明力：本人提供 · 已有的“建 bot 导入材料”流程可以复用</span></div>
+      <div class="way"><span class="n">⑦ 主办方和讲者导入</span><h3>议程、会场、联络人、slides、录像、餐厅和优惠、预测题</h3><p>现在用管理接口导入（上海站官网数据就是这样进来的）。之后给主办方和讲者各一个简单后台。</p><span class="meta">证明力：主办方提供</span></div>
+      <div class="way"><span class="n">⑧ 网络里产生的</span><h3>匹配、批注、投票、留言、代问的结果</h3><p>不来自外部，是工具自己的状态，存在中继和各人的 bot 里，同样按开放规则给人看。</p><span class="meta">证明力：系统记录</span></div>
+    </div>
+  </section>
+
+  <!-- auth path -->
+  <section class="block" id="auth">
+    <div><h2>在消息里跳转授权：能做，但每个渠道不一样</h2><p class="lede">问题是：在 iMessage 里能不能直接跳去授权、把数据拿回来？对有开放授权的平台（方式 ②）可以，路径是这样：</p></div>
+    <ol class="steps">
+      <li><div>用户说“连 Spotify”，或者 bot 在用得上的时候问一句（不是一上来就让人连一堆）。</div></li>
+      <li><div>bot 发一条链接：<code>lab.and.bot/connect/spotify?t=一次性码</code>。码绑定这个联系人和这个平台，10 分钟有效、只能用一次，防止链接被转给别人。</div></li>
+      <li><div>点开：iMessage 用 Safari 打开，左上角有“◀ 信息”可以回去；微信用内置浏览器；WhatsApp 用内置或系统浏览器。</div></li>
+      <li><div>连接页先说清楚会拿什么、给谁看，再跳到平台的授权页，用户点“同意”。</div></li>
+      <li><div>平台回调到中继：换取 token，读数据，整理成徽章草稿。连接页显示“好了，回到对话”。</div></li>
+      <li><div>bot 在原来的对话里发：“连好了，认出 5 位常听艺人，要显示哪些？”用户点一下确认。</div></li>
+    </ol>
+    <div class="chan">
+      <div><b>iMessage（现在）</b>链接加预览；Safari 里授权；回到“信息”后 bot 接着说。用户刚刚互动过，可以直接回。</div>
+      <div><b>Apple Messages for Business</b>有“登录认证”类消息，授权在信息 app 里完成，不用跳出去。体验最好，但大陆可能用不了。</div>
+      <div><b>微信服务号</b>在微信内置浏览器里授权。Google、Apple 的登录不允许在内置浏览器里进行，要提示“在浏览器打开”。回话要在用户上次互动后 48 小时内。</div>
+      <div><b>网页 lab.and.bot</b>就在同一个浏览器里，最顺；回来后页面里直接显示结果。</div>
+    </div>
+    <ul class="pit">
+      <li><b>每家要实测</b>：有的平台链接会被 iOS 直接拉起它的 app（通用链接），网页授权页打不开。</li>
+      <li><b>国内平台多数没有给普通开发者的授权</b>（微信读书、大众点评、网易云），只能走 ③ ④ ⑤。</li>
+      <li><b>有授权也可能不让“给别人看”</b>：Spotify、Strava 的条款要逐条核对（见数据源一览）。</li>
+      <li><b>token 只存刷新所需的最少部分，加密存</b>；本人随时能说“断开 Spotify”，连同提取出的徽章一起删。</li>
+      <li><b>截图和录屏不需要跳转</b>：在对话里发就行，这是国内平台最现实的路径。</li>
+    </ul>
+  </section>
+
+  <!-- tools -->
+  <section class="block" id="tools">
+    <div><h2>17 个工具</h2><p class="lede">每张卡：连接什么、数据用哪种方式进来（编号见上）、各渠道的形态、存什么和谁能看、依赖哪些别的工具。</p></div>
+
+    <div class="group">会议</div>
+    <div class="tools">
+      <article class="tool" id="t1"><header><h3><span class="num">01</span>路线卡和联络人</h3><span class="chip plan">设计中</span></header>
+        <p class="one">怎么去会场、找谁办事。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">主办方的会场和联络人</span><span class="chip src">Apple 地图</span><span class="chip src">高德</span><span class="chip src">用户发的位置</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 主办方导入会场名、地址、坐标、联络人；① 用户在对话里发位置</div></div>
+        <div class="f"><span>形态</span><div>iMessage：地图卡、两条导航链接、名片。微信：位置消息加高德链接。AMB：约时间时带上地点</div></div>
+        <div class="f"><span>存与看</span><div>会场信息存在节点上；用户的位置用完就丢，不存。国内地图要用 GCJ-02 坐标</div></div>
+      </article>
+      <article class="tool" id="t2"><header><h3><span class="num">02</span>个人日程</h3><span class="chip plan">设计中</span></header>
+        <p class="one">挑想听的场次，提示冲突，“现在和下一场”。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">官网议程</span><span class="chip src">用户选的场次</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 议程导入；① 回编号，或 AMB 列表多选、微信菜单点选</div></div>
+        <div class="f"><span>形态</span><div>日程卡；单向导出 .ics；不读、不写手机日历</div></div>
+        <div class="f"><span>存与看</span><div>选了哪些场存在节点层；只用来算“有空”和匹配，细节默认不给别人看</div></div>
+        <div class="f"><span>依赖</span><div>10 有空、08 匹配都用它</div></div>
+      </article>
+      <article class="tool" id="t3"><header><h3><span class="num">03</span>Slides</h3><span class="chip plan">设计中</span></header>
+        <p class="one">讲者本人的 slides；没有的，做标明来源的预览。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">讲者上传</span><span class="chip src">讲者公开材料</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 讲者提供，或 ⑥ 上传；生成预览要先征得讲者同意</div></div>
+        <div class="f"><span>形态</span><div>多图卡加链接；生成的每页标“不是讲者本人的 slides”</div></div>
+        <div class="f"><span>存与看</span><div>文件进资料库，按资料库的开放设置</div></div>
+      </article>
+      <article class="tool" id="t4"><header><h3><span class="num">04</span>会后材料</h3><span class="chip part">做了一部分</span></header>
+        <p class="one">录像、文字稿，回答带到具体位置。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">录像（YouTube、主办方）</span><span class="chip src">文字稿</span><span class="chip src">slides</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 主办方或公开发布的录像和文字稿；没有文字稿的机器转写</div></div>
+        <div class="f"><span>形态</span><div>引文卡、看录像链接；能回答“这场没讲到这个”</div></div>
+        <div class="f"><span>现状</span><div>World's Fair 资料库已上线（20 场整份文字稿）；上海站会后再导入。文字稿还没有时间戳，暂时定位到第几句</div></div>
+      </article>
+      <article class="tool" id="t5"><header><h3><span class="num">05</span>拼桌组局</h3><span class="chip plan">设计中</span></header>
+        <p class="one">今晚附近的桌：空位、话题、语言、优惠；标桌子，不标人。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">事先谈好的餐厅</span><span class="chip src">餐厅 bot 或人工</span><span class="chip src">优惠暗号</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 主办方和餐厅提供时段、桌型、优惠；① 回编号加入</div></div>
+        <div class="f"><span>存与看</span><div>一桌一个临时节点；开饭前 2 小时确认；“他在那桌”只给同桌或双方同意的人，吃完失效；第一版不碰钱</div></div>
+      </article>
+      <article class="tool" id="t6"><header><h3><span class="num">06</span>预测</h3><span class="chip plan">设计中</span></header>
+        <p class="one">讲前押一次、讲完再押一次；讲者看到改变了多少人。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">讲者出的题</span><span class="chip src">投票</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 讲者出题（and.bot 可起草）；① 点 👍 / 👎 或回数字</div></div>
+        <div class="f"><span>规则</span><div>押完才看到分布；开讲锁定；不用钱、不发有价奖品，国内只叫“预测”</div></div>
+      </article>
+    </div>
+
+    <div class="group">agent 之间</div>
+    <div class="tools">
+      <article class="tool" id="t7"><header><h3><span class="num">07</span>代问</h3><span class="chip live">已上线</span></header>
+        <p class="one">替你问另一个人的 bot，像寄一封信。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">网络里的 bot</span><span class="chip src">主人自己托管的 bot</span></div></div>
+        <div class="f"><span>进来</span><div>⑧</div></div>
+        <div class="f"><span>形态</span><div>“正在问谁”的提示；回答标“bot 代答 · 依据几份材料 · 本人未确认”</div></div>
+        <div class="f"><span>现状</span><div>问人、转给自托管的 bot、RFC 9421 签名已上线；信封里的“为什么问、能否留存、期限”还没加</div></div>
+      </article>
+      <article class="tool" id="t8"><header><h3><span class="num">08</span>匹配</h3><span class="chip plan">设计中</span></header>
+        <p class="one">两边 agent 找交集，推给两个人，双方都想聊才介绍。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">节点层</span><span class="chip src">徽章</span><span class="chip src">日程</span><span class="chip src">预测</span></div></div>
+        <div class="f"><span>进来</span><div>⑧；选择用 ①：iMessage 点 ❤️（LoopMessage 收得到，还知道是第几张卡），AMB 按钮，微信菜单点选</div></div>
+        <div class="f"><span>形态</span><div>人选卡；双方都同意时有庆祝动效；拒绝就安静结束，不说原因</div></div>
+        <div class="f"><span>存与看</span><div>一条匹配一个状态：发现 → 对方 bot 通过 → 推给两人 → 都同意 → 介绍。每人每天推送有上限</div></div>
+        <div class="f"><span>依赖</span><div>02 日程、06 预测、14 实名或匿名、16 兴趣徽章</div></div>
+      </article>
+      <article class="tool" id="t9"><header><h3><span class="num">09</span>外部佐证</h3><span class="chip part">做了一部分</span></header>
+        <p class="one">他说的工作经历有没有外部依据。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">GitHub</span><span class="chip src">arXiv</span><span class="chip src">OpenReview</span><span class="chip src">个人主页</span><span class="chip src">X</span><span class="chip src">LinkedIn 导出</span></div></div>
+        <div class="f"><span>进来</span><div>② 或公开读取 GitHub；③ 公开主页；⑥ LinkedIn 导出包（它的授权只给姓名、邮箱、头像）</div></div>
+        <div class="f"><span>形态</span><div>证据卡：外部有依据 / 只有本人说法 / 外部有相反内容，每条带来源级别和日期</div></div>
+        <div class="f"><span>现状</span><div>建 bot 时收集过公开材料，“找人”会引用；按说法实时取证还没做</div></div>
+      </article>
+      <article class="tool" id="t10"><header><h3><span class="num">10</span>有空</h3><span class="chip plan">设计中</span></header>
+        <p class="one">按两人在这次会上的日程，给出都空的时间。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">个人日程</span><span class="chip src">不接手机日历</span></div></div>
+        <div class="f"><span>进来</span><div>⑧ 由 02 算出；选择用 ① 回编号；AMB 时间选择器会在用户手机上本地标出日历冲突</div></div>
+        <div class="f"><span>存与看</span><div>只给粗粒度时段；默认只对同活动的人</div></div>
+      </article>
+      <article class="tool" id="t11"><header><h3><span class="num">11</span>找人</h3><span class="chip live">已上线</span></header>
+        <p class="one">按提问人能看到的范围找人，附理由。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">目录</span><span class="chip src">节点成员</span><span class="chip src">开放规则</span></div></div>
+        <div class="f"><span>进来</span><div>⑧</div></div>
+        <div class="f"><span>待改</span><div>“有这个人但没对你开放”的说法；查资料一步设时间上限</div></div>
+      </article>
+    </div>
+
+    <div class="group">人和人</div>
+    <div class="tools">
+      <article class="tool" id="t12"><header><h3><span class="num">12</span>留言</h3><span class="chip plan">设计中</span></header>
+        <p class="one">给讲者或参会者本人留言，不进对方 bot 的材料。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">对方主人的收件箱</span></div></div>
+        <div class="f"><span>进来</span><div>①；对方回复用 LoopMessage 的 reply_to_id 挂在原留言下</div></div>
+        <div class="f"><span>前提</span><div>只有认领了 bot、留了自己渠道的人才收得到；模拟的 bot 没有收件人，要如实告诉留言的人</div></div>
+      </article>
+      <article class="tool" id="t13"><header><h3><span class="num">13</span>批注</h3><span class="chip plan">设计中</span></header>
+        <p class="one">钉在文字稿某一句、某一段时间或 slides 某一页上，大家能看、能回复。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">资料库文件里的位置</span><span class="chip src">网页讨论页</span></div></div>
+        <div class="f"><span>进来</span><div>① 回复某张卡片（LoopMessage 带 thread，知道回的是哪条）；网页上划选文字</div></div>
+        <div class="f"><span>存与看</span><div><span class="mono">note:&lt;活动&gt;:&lt;文件&gt;</span>；讲者和主办方能隐藏不当批注；显示按 14 的设置</div></div>
+      </article>
+      <article class="tool" id="t14"><header><h3><span class="num">14</span>实名或匿名</h3><span class="chip plan">设计中</span></header>
+        <p class="one">每个活动一个固定代号；网络知道是谁。</p>
+        <div class="f"><span>进来</span><div>① 发“匿名”或“实名”；AMB 按钮</div></div>
+        <div class="f"><span>用在</span><div>代问、匹配卡、留言、批注、预测理由；匹配双方都同意后才显示实名</div></div>
+      </article>
+      <article class="tool" id="t15"><header><h3><span class="num">15</span>主办方问卷和通知</h3><span class="chip plan">设计中</span></header>
+        <p class="one">会后问卷一题一题问；通知有频率上限，能退订。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">主办方后台</span><span class="chip src">各渠道的推送窗口</span></div></div>
+        <div class="f"><span>进来</span><div>⑦ 主办方写题；① 回数字；AMB 表单；微信要在 48 小时内或用订阅消息</div></div>
+        <div class="f"><span>存与看</span><div>答案汇总给主办方；只发给这个活动的成员</div></div>
+      </article>
+    </div>
+
+    <div class="group">个人品味</div>
+    <div class="tools">
+      <article class="tool" id="t16"><header><h3><span class="num">16</span>兴趣徽章</h3><span class="chip plan">设计中</span></header>
+        <p class="one">生活和工作里的具体记录，写到具体水平；不是数字分身，是触点。</p>
+        <div class="f"><span>连接</span><div>见下面的数据源一览，以及他自己的文件夹</div></div>
+        <div class="f"><span>进来</span><div>① 自述；②；③；④；⑤；⑥ 从已有材料里认出工作徽章</div></div>
+        <div class="f"><span>规则</span><div>一个都不填也能用；用到时才问一句；agent 先认，人只确认；不做进度条</div></div>
+        <div class="f"><span>存与看</span><div><span class="mono">{爱好, 水平, 尺度, 证据, 截至, 档位, 谁能看}</span>；每个徽章单独设谁能看</div></div>
+      </article>
+      <article class="tool" id="t17"><header><h3><span class="num">17</span>歌单</h3><span class="chip plan">设计中</span></header>
+        <p class="one">歌单和常听艺人，跨平台对齐出共同喜欢的。</p>
+        <div class="f"><span>连接</span><div class="chips"><span class="chip src">网易云</span><span class="chip src">QQ 音乐</span><span class="chip src">Apple Music</span><span class="chip src">Spotify</span></div></div>
+        <div class="f"><span>进来</span><div>③ 歌单分享链接（公开页），码写进歌单简介证明是本人的；② Apple Music、Spotify；④ 年度报告</div></div>
+        <div class="f"><span>形态</span><div>歌单卡；共同艺人高亮；可以有活动歌单</div></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- sources -->
+  <section class="block" id="sources">
+    <div><h2>数据源一览</h2><p class="lede">“方式”对应上面的编号。“要核实”的几项是我记得有变化、还没查实的，做之前先查清楚。</p></div>
+    <div class="tbl"><table>
+      <thead><tr><th>来源</th><th>方式</th><th>能拿到</th><th>注意</th></tr></thead>
+      <tbody>
+        <tr><td>GitHub</td><td><span class="way-n">② / 公开</span></td><td>仓库、星数、提交</td><td>公开数据不授权也能读</td></tr>
+        <tr><td>Spotify</td><td><span class="way-n">② ④</span></td><td>常听艺人、歌单</td><td>开发者模式用户数有限，扩容门槛高（要核实）；大陆没有正式上线</td></tr>
+        <tr><td>Apple Music</td><td><span class="way-n">②</span></td><td>最近播放、常听</td><td>网页上用 MusicKit，要苹果开发者账号</td></tr>
+        <tr><td>网易云、QQ 音乐</td><td><span class="way-n">③ ④</span></td><td>歌单、年度统计</td><td>没有给普通开发者的授权</td></tr>
+        <tr><td>Strava</td><td><span class="way-n">② ④</span></td><td>跑量、成绩</td><td>2024 年改过接口条款，限制把数据给别人看、用于 AI（要核实）</td></tr>
+        <tr><td>马拉松成绩</td><td><span class="way-n">③</span></td><td>官方成绩</td><td>各赛事查询方式不同</td></tr>
+        <tr><td>Steam</td><td><span class="way-n">②</span></td><td>游戏时长、成就</td><td>资料要设为公开</td></tr>
+        <tr><td>英雄联盟</td><td><span class="way-n">②</span></td><td>段位</td><td>Riot 登录要审核</td></tr>
+        <tr><td>Chess.com、Lichess</td><td><span class="way-n">③ / ②</span></td><td>等级分</td><td>公开接口</td></tr>
+        <tr><td>王者荣耀、雀魂、原神</td><td><span class="way-n">④ ⑤</span></td><td>段位</td><td>没有开放接口</td></tr>
+        <tr><td>Duolingo</td><td><span class="way-n">⑤</span></td><td>连续天数、语言</td><td>没有官方接口</td></tr>
+        <tr><td>微信读书</td><td><span class="way-n">④ ⑤</span></td><td>读书天数、时长</td><td>没有接口</td></tr>
+        <tr><td>大众点评</td><td><span class="way-n">⑤</span></td><td>等级、点评数</td><td>没有接口</td></tr>
+        <tr><td>豆瓣</td><td><span class="way-n">③ ④</span></td><td>读过、看过</td><td>接口已关闭</td></tr>
+        <tr><td>Goodreads</td><td><span class="way-n">③ ④</span></td><td>年度阅读挑战</td><td>接口已不对新开发者开放</td></tr>
+        <tr><td>LinkedIn</td><td><span class="way-n">⑥</span></td><td>工作经历</td><td>授权只给姓名、邮箱、头像；经历要本人导出</td></tr>
+        <tr><td>X</td><td><span class="way-n">公开读取</span></td><td>简介、帖子</td><td>官方接口收费；现在经公开镜像读，不登录</td></tr>
+        <tr><td>arXiv、OpenReview</td><td><span class="way-n">公开</span></td><td>论文</td><td>可以直接读</td></tr>
+        <tr><td>航旅纵横、12306、Keep</td><td><span class="way-n">④</span></td><td>年度里程、城市、运动天数</td><td>年度报告长图最好用</td></tr>
+        <tr><td>自己的文件夹</td><td><span class="way-n">⑥</span></td><td>论文、演讲、作品</td><td>复用建 bot 的导入流程</td></tr>
+        <tr><td>MBTI 等自我描述</td><td><span class="way-n">①</span></td><td>类型</td><td>只标“自述”，只当开场话题</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- tech -->
+  <section class="block" id="tech">
+    <div><h2>技术组件（初稿）</h2><p class="lede">已上线的部分照旧；下面是要新加的组件，以及它们和现有中继怎么接。</p></div>
+    <div class="comp">
+      <div><b>连接服务</b>一次性码（KV <span class="mono">connect:&lt;码&gt;</span>，10 分钟、只用一次）；每家平台一份授权配置；回调后换 token，加密存进这个人的 bot；定时刷新（Durable Object 的定时器）。</div>
+      <div><b>提取服务</b>截图、长图、录屏 → 视觉模型 → 徽章字段；录屏抽帧找临时码；提取后删除媒体，只留指纹。</div>
+      <div><b>公开主页核对</b>读公开页，查简介里的临时码；给每家写一个小解析器。</div>
+      <div><b>上传页</b><span class="mono">lab.and.bot/u/&lt;一次性码&gt;</span>：文件进 R2，再走现有的导入，进他的材料和目录。</div>
+      <div><b>主办方和讲者后台</b>会场、议程、联络人、slides、录像、餐厅、问卷、预测题。现在是管理接口，之后给一个网页。</div>
+      <div><b>渠道适配</b>LoopMessage、网页、ChatGPT 已上线；邮件待开通；微信服务号、AMB 各写一个适配器，进出都转成同一种消息格式。</div>
+      <div><b>事件和状态</b>表情回应、回复、位置、点选 → 交给对应工具：匹配、拼桌、预测、问卷各有自己的状态，存在中继里。</div>
+      <div><b>可见性</b>徽章、节点层、批注、投票都沿用现在的开放规则：对谁 × 开放什么。</div>
+    </div>
+    <pre>Connection { provider, account, scopes, token(加密), synced_at, status }
+Badge      { topic, level, scale, evidence: [{ source, url, as_of, proof }],
+             visibility, expires }
+             proof = self | screenshot | recording | platform | organizer
+Match      { a, b, why, state: found → bot_ok → pushed → both_yes → introduced }
+Table      { node, place, time, seats, topic, lang, deal, members, confirm_by }
+Poll       { talk, question, opens, locks, votes: { before, after }, reasons }</pre>
+  </section>
+
+  <!-- open -->
+  <section class="block" id="open">
+    <div><h2>待定</h2></div>
+    <ul class="open">
+      <li>Apple Messages for Business 选哪家服务商；大陆用户能不能用。</li>
+      <li>微信服务号用谁的认证主体（可以先借主办方的服务号）；面向大陆公众提供生成式 AI 服务是否要备案。</li>
+      <li>Spotify、Strava 的条款是否允许“把数据给别人看”；不允许就只走截图和录屏。</li>
+      <li>截图和录屏提取的准确率，先用 20 张真实年度报告测一遍。</li>
+      <li>拼桌：会议管不管饭；谁去和餐厅谈。</li>
+      <li>先做哪几个：我建议上海站之前做 01 路线卡、02 日程、08 匹配（点 ❤️），加徽章的 ① 自述和 ④ 截图；授权类（②）放在之后。</li>
+    </ul>
+    <p class="foot">这一页是设计稿。工具卡里写“已上线”“做了一部分”的，指 and.bot 现在线上的中继和 lab.and.bot；其余还没有代码。<a href="index.html">回到对话里的样子</a></p>
+  </section>
+</div>
+</body>
+</html>

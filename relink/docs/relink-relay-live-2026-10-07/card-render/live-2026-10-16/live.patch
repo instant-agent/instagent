@@ -1,0 +1,33 @@
+--- /Users/YI/Desktop/claude/public/relink/docs/relink-relay-live-2026-10-07/card-render/live-2026-10-16/index.before.js	2026-10-16 08:11:56
++++ /Users/YI/Desktop/claude/public/relink/docs/relink-relay-live-2026-10-07/card-render/live-2026-10-16/index.after.js	2026-10-16 08:11:56
+@@ -19952,8 +19952,11 @@
+   async status() {
+     return { limits: await puppeteer_cloudflare_default.limits(this.env.BROWSER).catch((e) => String(e)), sessions: await puppeteer_cloudflare_default.sessions(this.env.BROWSER).catch((e) => String(e)) };
+   }
+-  async cards(id) {
++  // scale (10-16): 3 for iMessage (opened full screen on a phone), 2 for the web chat (shown about 250 px wide;
++  // half the pixels, so about half the screenshot time and file size)
++  async cards(id, scale = 3) {
+     if (!/^[a-f0-9]{10,24}$/.test(id)) throw new Error("bad id");
++    const dsf = scale === 2 ? 2 : 3, quality = dsf === 2 ? 84 : 90;
+     const d = await this.env.RL.get(`deck:${id}`, "json");
+     const n = d?.cards?.length || 0;
+     if (!n) throw new Error("no deck");
+@@ -19964,7 +19967,7 @@
+       const t = [Date.now()];
+       const page = await browser.newPage();
+       try {
+-        await page.setViewport({ width: 432, height: 900, deviceScaleFactor: 3, isMobile: true });
++        await page.setViewport({ width: 432, height: 900, deviceScaleFactor: dsf, isMobile: true });
+         await page.goto(`https://onepager.and.bot/d/${id}?render=1&card=${i}`, { waitUntil: "load", timeout: 45e3 });
+         t.push(Date.now());
+         await page.evaluate(async () => {
+@@ -19977,7 +19980,7 @@
+         await page.evaluate(CARD_CSS);
+         const el = await page.$(".card");
+         const box = await el.boundingBox();
+-        const buf = await page.screenshot({ type: "jpeg", quality: 90, clip: { x: box.x, y: box.y, width: box.width, height: box.height } });
++        const buf = await page.screenshot({ type: "jpeg", quality, clip: { x: box.x, y: box.y, width: box.width, height: box.height } });
+         t.push(Date.now());
+         const overflow = await el.evaluate((c) => c.scrollHeight > c.clientHeight + 2);
+         await this.env.RL.put(`deckimg:${id}:c${i}:jpg`, buf, { expirationTtl: 90 * 86400 });

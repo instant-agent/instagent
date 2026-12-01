@@ -1,0 +1,47 @@
+name: Release owner merge queue
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidates:
+        description: 'Approved PRs in order, each number@full-head-sha, separated by commas'
+        required: true
+        type: string
+      mode:
+        description: 'Check eligibility or merge and wait for every release'
+        type: choice
+        options: [check, merge]
+        default: check
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-owner-merge-queue
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    if: >-
+      github.repository == 'instant-agent/Intercontext' && github.ref == 'refs/heads/main' &&
+      contains(fromJSON(vars.RELEASE_QUEUE_OWNERS || '[]'), github.actor) &&
+      contains(fromJSON(vars.RELEASE_QUEUE_OWNERS || '[]'), github.triggering_actor)
+    environment: release-queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Run the owner's pinned queue
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_QUEUE_TOKEN }}
+          MODE: ${{ inputs.mode }}
+          CANDIDATES: ${{ inputs.candidates }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "Configure the release-queue environment credential first."; exit 1; fi
+          node scripts/cloudflare/release-queue.mjs "--$MODE" "$CANDIDATES"

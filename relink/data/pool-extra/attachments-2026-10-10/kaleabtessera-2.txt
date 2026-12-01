@@ -1,0 +1,426 @@
+Slides by Kale-ab Tessera for his talk "Benchmarking Open-Ended Multi-Agent Coordination in Language Agents" (London, 2026-06-23), about his NeurIPS 2026 paper. Linked from https://www.kaleabtessera.com/.
+
+[slide 1] Benchmarking Open-Ended
+Multi-Agent Coordination in
+Language Agents
+Kale-ab Tessera, Andras Szecsenyi, Cameron Barker, Alexander Rutherford,
+Davide Paglieri, Aidan Scannell, Henry Gouk, Elliot J. Crowley,
+Tim Rocktäschel, Amos Storkey
+London
+23/06/26
+
+[slide 2] Motivation
+2
+
+[slide 3] LLM Agents – 2025
+3
+Agents Powered by LLMs
+From Advanced LLM Agents course slides - Towards Building Safe & Secure Agentic AI, by Dawn Song,
+UC Berkeley
+
+[slide 4] (Open-ended) Automated AI Research – 2026?
+4
+Karpathy NanoChat Autoresearch
+While not done:
+1. edit train.py
+2. train for 5 minutes
+3. evaluate solution
+4. keep or discard
+LLM training
+Builds on long lineage of
+AutoML, NAS - 1990s
+
+[slide 5] (Open-ended) Automated AI Research – 2026?
+5
+Karpathy NanoChat Autoresearch
+Hparams:
+● DEPTH
+● DEVICE_BATCH_SIZE
+● TOTAL_BATCH_SIZE
+● EMBEDDING_LR
+● MATRIX_LR
+● WEIGHT_DECAY
+● WINDOW_PATTERN
+● HEAD_DIM
+● WARMUP_RATIO
+● WARMDOWN_RATIO
+Training code itself!
+● E.g add warmup
+Others - NanoGPT Speedrun (harder, human baselines)
+
+[slide 6] (Optional Prelim in Agents)
+6
+
+[slide 7] LLMs / / LLM Agents
+7
+Agents Powered by LLMs
+LLMInput Output
+LLM
+AgentInput
+Action
+Feedback
+
+[slide 8] LLM Agents
+8
+Agents Powered by LLMs
+LLMInput
+Action
+Feedback
+LLM
+Input
+Feedback
+Tools
+Retrieval
+Memory
+Internal
+Reasoning,
+planning, …
+Coms
+Output
+Parser/
+Router
+Action
+Obs
+Parser
+Action
+Agent
+
+[slide 9] Workflows vs Agents
+9
+Can you draw full flowchart of the process (num of steps, what the steps are, which tools
+etc) ? Yes (workflow), No (AI Agent)
+Agent AI - LLMs dynamically direct their own processes,
+control how (e.g. choose tools/actions) they accomplish
+tasks. Learn from env feedback.
+AI Workflows - predefined code paths.
+Prompt chaining e.g. write text, then translate.
+Routing, e.g. small models simple tasks, larger ones –
+more complicated tasks.
+E.g. Coding agent.
+Antropic Blog
+
+[slide 10] Agency Spectrum
+10Huggingface smolagents guide
+
+[slide 11] Motivation Continued
+11
+
+[slide 12] Long-horizon & Open-ended Tasks
+12
+*Long-horizon tasks
+Measured by
+how long they
+take human
+professionals.
+Kwa et al. Measuring AI Ability to Complete Long Tasks.
+
+[slide 13] Long-horizon & Open-ended Tasks
+13
+Agents Powered by LLMs
+Open-ended Tasks (AI Scientist V2, MLE
+Bench, … ) - sequences of artifacts
+*Long-horizon & Open-Ended Tasks
+hypotheses code experiments
+analyses models papers
+Sequences of artifacts
+Goals = <hypothesis, code, experiments, analyses,
+models, papers,..>
+Not fully open-ended as defined as by Hughes at al.
+- novel and learnable.
+
+[slide 14] Multi-Agent Agentic Systems
+14
+Agents Powered by LLMs
+Specialisation/Division of labour improves
+performance on code generation tasks + reduces
+hallucinations [5] (workflow)
+LLM Debate can improve reasoning [1,3,4]
+
+[slide 15] Multi-Agent Agentic Systems
+15
+Agents Powered by LLMs
+Claude Research:
+“...multi-agent system with Claude Opus 4 as the lead agent and Claude
+Sonnet 4 subagents outperformed single-agent Claude Opus 4 by
+90.2% …”
+- anthropic blog
+Google AI Co-Scientist:
+- LLMs can benefit from role-specialized multi-agent workflows
+- generate diverse ideas, critique them, rank them, evolve them,
+and synthesize the best ones.
+
+[slide 16] Summary
+16
+As foundation models (FMs) are increasingly deployed as
+autonomous agents in multi-agent settings, there's a critical
+need to evaluate their coordination in long-horizon and
+open-ended tasks.
+How to measure coordination in open-ended tasks?
+
+[slide 17] Environment
+17
+
+[slide 18] Env requirements
+1. Long-horizon
+2. Open-Ended Tasks: e.g. Goals = <hypothesis, code, experiments,
+analyses, models, papers,..>, see video.
+3. Diverse Coordination objectives
+4. Controllable & Measurable Difficulty: split coordination in low, medium
+and high coordination complexity (enables systematic evaluation as
+coordination demands and incentive misalignment scale up).
+
+[slide 19] Env requirements
+* We focus on cooperative/coordination properties here.
+
+[slide 20] Craftar Worlds
+Crafter (Hafner, 2022)
+Craftax-Classic
+Craftax (9 levels, Jax
+Matthews, 2024)
+Multi-Agent Craftax (Ye et al,
+2025, Jax, Multiple Agents)
+Multi-Agent Craftax v2 (Bassel et
+al, 2025, roles)
+
+[slide 21] alem: An Open-Ended World for Multi-Agent Coordination
+21
+
+[slide 22] Easy/Med/Hard
+22
+Harder:
+- More agents
+required for
+coordination tasks
+- Less time for
+handover tasks
+- Stricter
+specialisation
+- Stronger mobs.
+
+[slide 23] Alem induces measurable inter-agent dependencies
+23
+Diagnostics from Tessera et al., Probing Dec-POMDP Reasoning in Cooperative MARL.
+*Higher values indicate stronger behavioural dependence, not higher reward.
+Multi-agent metrics recently proposed to measure statistical dependence
+between an agent’s history and its actions, teammates’ private information
+and between agent’s actions.
+Adding coordination tasks and soft specialisation strengthens all four measured
+behavioural dependencies.
+
+[slide 24] Base vs Coord. Achievements
+24
+Category Example Num Metric
+Base Collect Wood,
+Defeat
+Necromancer
+66 % of the maximum
+achievable normal
+reward
+Coord Coordinated
+diamond mining,
+Build Beacon
+27 % of the maximum
+achievable coord
+reward
+Total - 93 % of the maximum
+achievable total
+reward
+
+[slide 25] Agents Playing the Game
+
+[slide 26] Results
+26
+
+[slide 27] Prelim 1 - MARL Results - 1 Billion Train Steps
+27
+RL Interface:
+- Symbolics obs -
+observation dim size
+9730 (local maps,
+inventory, teammate
+directions).
+- 60 discrete actions -
+communication,
+request resources,
+etc. With legal
+action mask ~20
+actions.
+*Bar plots are rescaled onto a shared denominator, CI only on total in plot, see paper for full CI intervals.
+
+[slide 28] Prelim 1 - MARL Results - 3B - Train Longer?
+28
+*Challenging for MARL Agents!
+
+[slide 29] LLM Interface
+29
+
+[slide 30] LLM Interface
+30
+
+[slide 31] LLM Interface
+31
+
+[slide 32] LLM Interface
+32
+
+[slide 33] Prelim 2 - Challenges in Multi-Agency
+33
+*Multi-Agent Coordination introduces a new paradigm of difficulty
+
+[slide 34] Q1: How well do LLM agents coordinate (Zero-shot) ?
+34
+Zero-Shot Frontier Model (Gemini 3.1 Pro) matches the performance of
+MARL trained for 1B timesteps.
+
+[slide 35] Q1: Qualitative - Multi-Step Plans + Shared Intent
+35
+
+[slide 36] Q1: Emergent Multi-Agent Cognition - Top 3 models
+36
+* GPT doesn’t expose reasoning so we didn’t include it here.
+
+[slide 37] Q1: Emergent Multi-Agent Cognition - Gemini 3.1 Pro
+37
+
+[slide 38] Q1: How well do LLM agents coordinate zero-shot within
+homogeneous teams?
+38
+
+[slide 39] Q1.1: Base != Coordination Performance
+39
+
+[slide 40] Q1.2: Coordination failures differ across task structure.
+40
+Handover (one agent begins,
+another completes)
+- Comparatively easiest –
+time slack.
+Sync-Hard (all agents coord
+same time)
+- Harder, possibly due to
+spatial reasoning from text.
+Measure success rate.
+
+[slide 41] Q1.2: MARL Exploration Failure?
+41
+Construction
+● Agents must collect
+resources, progress through
+a technology chain,
+converge on a shared site,
+and execute a synchronised
+build.
+MARL fails here!
+Possible to find through
+trial-and-error?
+
+[slide 42] Q1.3: Step Efficiency vs Performance
+42
+MARL Efficient.
+LLM Survive Longer.
+
+[slide 43] Q2: Ablations: How do communication, memory, and
+reasoning affect coordination?
+43
+
+[slide 44] Q2: Communication is critical for (zero-shot)
+coordination.
+44
+
+[slide 45] Q2: Scratchpad memory helps when used for planning.
+45
+
+[slide 46] Q2: Scratchpad memory helps when used for planning.
+46
+Gemini uses the scratchpad as a forward-looking planner:
+● 71.5% of entries are multi-line,
+● 75.3% contain future-tense verbs such as will, next, then, or plan
+● 12.4% contain explicit turn-indexed action sequences such as
+T9:Do, T10:Move West, and T11:Give wood to Agent 1.
+In contrast, Gemma’s scratchpads are:
+● one-line state summaries (average 1.08 lines)
+● with frequent coordinate references (98.8%) status information
+that is often already present in the next observation.
+
+[slide 47] Q2: Scratchpad memory helps when used for planning.
+47
+
+[slide 48] Q3: How well do agents coordinate in teams composed
+of different models?
+48
+
+[slide 49] MARL vs LLM Agents
+49
+MARL
+Pros
+Efficient execution & training (1B
+steps, 1.5 days cheap GPU).
+High timestep efficiency – likely
+because trained.
+Less compute required.
+Cons
+Less interpretable
+plans/communications.
+Has to be trained in each new env.
+Hard to input useful priors.
+MARL exploration still a challenge in
+big worlds, e.g. construction tasks.
+LLM Agents
+Pros
+Frontier models good - zero-shot.
+More interpretable
+plans/communications/reasoning.
+Good priors that don’t need
+exploration.
+Can input priors easily.
+Cons
+Expensive - Gemini exps cost 3-4k
+USD
+Prompting/agents – black magic –
+more than deep RL.
+Less timestep efficient.
+
+[slide 50] Summary
+50
+Contributions:
+● We introduce alem, a JAX-based benchmark for long-horizon,
+open-ended multi-agent coordination.
+● We zero-shot evaluate 13 LLMs and 4 trained MARL baselines find
+the following:
+○ See hints of theory-of-mind, shared intent, multi-step
+planning.
+○ Coordination performance is distinct from base-task
+performance.
+○ Communication matters most among the ablated harness
+components.
+○ Initial heterogeneous team experiments suggest that mixed
+teams avg. out compared to homogenous teams.
+
+[slide 51] Takeaway & Thanks
+Challenges & Limitations:
+● Results based on a single environment.
+● Focus on LLMs, no experiments on VLMs.
+● Due to costs, no Claude and only 10 seeds for LLM experiments (20 used for
+MARL).
+Future work:
+● LLMs - stronger agent harnesses, cross-episode memory, and lifelong
+learning.
+● MARL - better exploration in open-ended environments.
+● Neither MARL or LLM are perfect – what is next?
+51
+
+[slide 52] Connections between Open-ended Coordination & Research
+Sequence of artifacts
+52
+Goals = <hypothesis, code,
+experiments, analyses, models,
+papers,..>
+Goals = <collect wood, build
+table, craft pickaxe,..>
+
+[slide 53] Questions & Comments
+Email: [email removed]
+Paper: Benchmarking Open-Ended Multi-Agent Coordination
+in Language Agents https://arxiv.org/abs/2606.08340
+Code: https://github.com/alem-world/alem-env
+53

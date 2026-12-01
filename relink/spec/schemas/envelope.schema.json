@@ -1,0 +1,426 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://and.bot/ext/v0/envelope.schema.json",
+  "title": "and.bot envelope (v0)",
+  "type": "object",
+  "required": [
+    "v",
+    "id",
+    "kind",
+    "to",
+    "from",
+    "chain",
+    "via",
+    "body",
+    "nonce",
+    "digest",
+    "hops",
+    "created_at",
+    "expires_at"
+  ],
+  "properties": {
+    "v": {
+      "const": "andbot/0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "ask",
+        "talk",
+        "ping",
+        "reply",
+        "notice"
+      ]
+    },
+    "to": {
+      "$ref": "#/$defs/address"
+    },
+    "from": {
+      "type": "object",
+      "required": [
+        "sub",
+        "tier"
+      ],
+      "properties": {
+        "sub": {
+          "type": "string"
+        },
+        "tier": {
+          "enum": [
+            "anonymous",
+            "role_verified",
+            "named",
+            "relay"
+          ]
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agent": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        }
+      },
+      "additionalProperties": false
+    },
+    "chain": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "intent",
+              "agent",
+              "relay"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "one_shot",
+              "event",
+              "standing"
+            ]
+          },
+          "scope": {
+            "type": "object",
+            "properties": {
+              "actions": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "read",
+                    "ask",
+                    "watch",
+                    "talk",
+                    "ping"
+                  ]
+                }
+              },
+              "topics": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "from_seeking": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string",
+                "format": "date"
+              },
+              "nodes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "purposes": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/purpose"
+                }
+              }
+            }
+          },
+          "card": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    },
+    "via": {
+      "enum": [
+        "a2a",
+        "mcp",
+        "web",
+        "email",
+        "imessage",
+        "whatsapp",
+        "telegram",
+        "relay"
+      ]
+    },
+    "why_you": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "body": {
+      "type": "object",
+      "required": [
+        "text"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "parts": {
+          "type": "array"
+        }
+      }
+    },
+    "reply_to": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "thread": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 16
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "hops": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ext": {
+      "type": "object"
+    },
+    "assessment": {
+      "type": "object",
+      "required": [
+        "decision"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "skip",
+            "watch",
+            "ask",
+            "talk"
+          ]
+        },
+        "overlap": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "anchor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timing": {
+          "type": "string"
+        },
+        "openness": {
+          "type": "string"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "complement": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mine": {
+                "type": "string"
+              },
+              "theirs": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "reader": {
+      "type": "object",
+      "description": "Reader card (§9.5), stamped by the relay."
+    },
+    "outcome": {
+      "type": "object",
+      "required": [
+        "decision"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "skip",
+            "watch",
+            "propose"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "proposal": {
+          "type": "object"
+        }
+      }
+    },
+    "purpose": {
+      "$ref": "#/$defs/purpose"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "ping"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "purpose",
+          "why_you"
+        ],
+        "properties": {
+          "why_you": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "talk"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "thread"
+        ],
+        "properties": {
+          "thread": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "reply"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "reply_to"
+        ],
+        "properties": {
+          "reply_to": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "ask",
+              "talk",
+              "ping",
+              "reply"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "chain": {
+            "prefixItems": [
+              {
+                "required": [
+                  "type",
+                  "id",
+                  "kind",
+                  "scope"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "intent"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "address": {
+      "type": "string",
+      "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?\\.[a-z0-9.-]+$"
+    },
+    "purpose": {
+      "enum": [
+        "hire",
+        "consult",
+        "invest",
+        "collab",
+        "speak",
+        "meet",
+        "other"
+      ]
+    }
+  }
+}

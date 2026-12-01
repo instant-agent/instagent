@@ -1,0 +1,85 @@
+Curriculum vitae of Xiaochuan Li (PhD student, Language Technologies Institute, Carnegie Mellon University). Linked from https://xiaochuanli.com. Contact details (phone, email, address) removed.
+
+Xiaochuan Li
+ [email removed] ·  https://xiaochuanli.com/
+Education
+Carnegie Mellon University, Language Technology Institute 2025 - 2030 (Expected)
+Ph.D student
+The University of Hong Kong , Department of Computer Science Jan. 2024 - Jun. 2024
+Exchange student
+Tsinghua University, School of Software 2021 - 2025
+Bachelor's degree in Software Engineering
+Publications
+(* stands for equal contribution; Listed in reverse chronological order )
+Conference Publications
+[1] OpenCUA: Open Foundations for Computer-Use Agents
+Xinyuan Wang, Bowen Wang, Dunjie Lu, Junlin Yang, Tianbao Xie, Junli Wang, Jiaqi Deng, Xiaole
+Guo, Yiheng Xu, Chen Henry Wu, Zhennan Shen, Zhuokai Li, Ryan Li, Xiaochuan Li, Junda Chen,
+Boyuan Zheng, Peihang Li, Fangyu Lei, Ruisheng Cao, Yeqiao Fu, Dongchan Shin, Martin Shin,
+Jiarui Hu, Yuyan Wang, Jixuan Chen, Yuxiao Ye, Danyang Zhang, Dikang Du, Hao Hu, Huarong
+Chen, Zaida Zhou, Yipu Wang, Heng Wang, Diyi Yang, Victor Zhong, Flood Sung, Y.Charles, Zhilin
+Yang, Tao Yu
+arXiv [PDF]
+[2] Scaling Computer-Use Grounding via UI Decomposition and Synthesis
+Tianbao Xie*, Jiaqi Deng*, Xiaochuan Li*, Junlin Yang*, Haoyuan Wu, Jixuan Chen, Wenjing Hu,
+Xinyuan Wang, Yuhui Xu, Zekun Wang, Yiheng Xu, Junli Wang, Doyen Sahoo, Tao Yu, Caiming
+Xiong
+arXiv [PDF]
+[3] Montessori-Instruct: Generate Influential Training Data Tailored for Student Learning
+Xiaochuan Li, Zichun Yu, Chenyan Xiong
+ICLR 2025 [PDF]
+[4] OSWorld: Benchmarking Multimodal Agents for Open-Ended Tasks in Real Computer Environments
+Tianbao Xie, Danyang Zhang, Jixuan Chen, Xiaochuan Li, Siheng Zhao, Ruisheng Cao, Toh Jing Hua,
+Zhoujun Cheng, Dongchan Shin, Fangyu Lei, Yitao Liu, Yiheng Xu, Shuyan Zhou, Silvio Savarese,
+Caiming Xiong, Victor Zhong, Tao Yu
+NIPS 2024 D&B Track [PDF]
+[5] Evaluating Robustness of Generative Search Engine on Adversarial Factoid Questions
+Xuming Hu*, Xiaochuan Li*, Junzhe Chen, Yinghui Li, Yangning Li, Xiaoguang Li, Yasheng Wang,
+Qun Liu, Lijie Wen, Philip S. Yu, Zhijiang Guo
+ACL 2024 Findings [PDF]
+[6] Towards Understanding Factual Knowledge of Large Language Models
+Xuming Hu*, Junzhe Chen*, Xiaochuan Li*, Yufei Guo, Lijie Wen, Philip S. Yu, Zhijiang Guo
+ICLR 2024 Spotlight [PDF]
+Journal Articles
+[1] SongC: A Compiler for Hybrid Near-Memory and In-Memory Many-Core Architecture
+Junfeng Lin, Huanyu Qu, Songchen Ma, Xinglong Ji, Hongyi Li, Xiaochuan Li, Chenhang Song,
+Weihao Zhang
+IEEE Transactions on Computers, [TCSI-2023-01-0048] (IEEE TC) [PDF]
+
+Research Experience
+CX's Group, LTI, Carnegie Mellon University Jun. 2024 - Aug. 2025
+Research Assistant to Professor Chenyan Xiong
+Lead the project on synthesizing higher-quality instruction-following data.
+XLANG lab, The University of Hong Kong Jan. 2024 - Jun. 2024
+Research assistant to Prof. Tao Yu
+Working on evaluating the capabilities and limitations of digital computer agents in real-world, open-
+ended tasks.
+THUBPM, Tsinghua University Dec. 2022 - Dec. 2023
+Research assistant to Prof. Philip S. Yu and Prof. Lijie Wen
+Leading the project on discovering factual errors in LLMs' reasoning using Adversarial Attacks.
+Work Experience
+Research Intern at Qwen Team, Alibaba Nov. 2024 - Aug. 2025
+Advisior: Binyuan Hui
+Responsible for: 1) Develop Qwen3-Coder; 2) Rl Infra for training of computer-use agents
+Selected Awards and Honors
+Scholarship
+• The Special-Class Scholarship, Tsinghua University
+(The highest honor, 10 out of 3000)
+Nov. 2024
+• The Fung Scholarship, Fung Foundation Jan. 2024
+• Comprehensive Excellence Scholarship, Tsinghua University
+(Top 1% in both Academics and Research)
+Oct. 2024/2023/2022
+• Academic Excellence Scholarship, Tsinghua University
+(Top 5% in Academics)
+Sep. 2021
+Awards
+• First Prize in Software Development Race, Tsinghua University Nov. 2023
+• Tsinghua University Undergraduate Academic Promotion Fund Apr. 2023
+• Outstanding student leaders, Tsinghua University Oct. 2022
+• Chairman of the 21st Student Union, School of Software, Tsinghua Uni-
+versity
+Jan. 2023 - Jan. 2024
+Additional Information
+Paper Reviewers
+• ICLR (2025); NeurIPS (2024-2025); ACL ARR;

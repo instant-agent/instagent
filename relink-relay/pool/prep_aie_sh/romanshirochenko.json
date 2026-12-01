@@ -1,0 +1,24 @@
+{
+ "handle": "romanshirochenko",
+ "name": "Roman Shirochenko",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "Engineering Manager, Agoda (Booking Holdings). Public background beyond the official entry not verified.",
+ "focus": "Your Repo. Your Benchmark.",
+ "links": {
+  "linkedin": "https://www.linkedin.com/in/rshirochenko",
+  "company": "https://www.agoda.com"
+ },
+ "verification": {
+  "linkedin": "Given on the official programme entry.",
+  "not_used": "GitHub rshirochenko (display name 'Roman', no bio/company; repos include git-ai, satellite-geo-server, exonum fork) shares the LinkedIn handle, and PyPI user exonum-cis lists the name Roman Shirochenko; plausibly him but nothing ties either to Agoda, so not kept. Web search found no Agoda blog post or talk by him; Roman Shirokov / Sushchenko results are other people."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "Engineering Manager (工程经理), Agoda (Booking Holdings). Link: LinkedIn rshirochenko. Talk 'Your Repo. Your Benchmark.', AI applications breakout, 2026-11-05 15:30: turn thousands of a company's merge requests into benchmarks to improve a coding agent harness."
+  }
+ ]
+}

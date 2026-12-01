@@ -1,0 +1,38 @@
+{
+ "name": "Chung-En Sun",
+ "affiliation": "UCSD",
+ "city": "Sydney",
+ "session": "Sydney Poster Session 5 · 2026-12-09T15:00",
+ "focus": "LLM Agents Already Know When to Call Tools -- Even Without Reasoning",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/148531",
+  "arxiv": "https://arxiv.org/abs/2605.09252v2",
+  "github": "https://github.com/SunChungEn"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://arxiv.org/abs/2605.09252v2",
+   "text": "LLM Agents Already Know When to Call Tools -- Even Without Reasoning\n\nTool-augmented LLM agents tend to call tools indiscriminately, even when the model can answer directly. Each unnecessary call wastes API fees and latency, yet no existing benchmark systematically studies when a tool call is actually needed. We propose When2Tool, a benchmark of 18 environments (15 single-hop, 3 multi-hop) spanning three categories of tool necessity -- computational scale, knowledge boundaries, and execution reliability -- each with controlled difficulty levels that create a clear decision boundary between tool-necessary and tool-unnecessary tasks. We evaluate two families of training-free baselines: Prompt-only (varying the prompt to discourage unnecessary calls) and Reason-then-Act (requiring the model to reason about tool necessity before acting). Both provide limited control: Prompt-only suppresses necessary calls alongside unnecessary ones, and Reason-then-Act still incurs a disproportionate accuracy cost on hard tasks. To understand why these baselines fail, we probe the models' hidden states and find that tool necessity is linearly decodable from the pre-generation representation with AUROC 0.89--0.96 across six models, substantially exceeding the model's own verbalized reasoning. This reveals that models already know when tools are needed, but fail to act on this knowledge during generation. Building on this finding, we propose Probe&amp;Prefill, which uses a lightweight linear probe to read the hidden-state signal and prefills the model's response with a steering sentence. Across all models tested, Probe&amp;Prefill reduces tool calls by 48% with only 1.7% accuracy loss, while the best baseline at comparable accuracy only reduces 6% of tool calls, or achieves a similar tool call reduction but incurs a 5$\\times$ higher accuracy loss. Our code is available at https://github.com/Trustworthy-ML-Lab/when2tool\n\nPresented at NeurIPS 2026, Sydney Poster Session 5.",
+   "id": "S1"
+  },
+  {
+   "label": "GitHub profile",
+   "url": "https://github.com/SunChungEn",
+   "text": "Chung-En, Sun ·  · \nBio: \nTop repositories:\n- automatic_melody_harmonization (★9): [ICASSP 21] melody harmoniztion using orderless NADE, chord balancing and blocked Gibbs sampling\n- ADV-LLM (★8): [NAACL 25] A framework to build powerful adversarial LLMs that can generate jailbreak prompts.\n- SunChungEn.github.io (★0): \n- refine_demo (★0): \n- adv-llm-page (★0): ",
+   "id": "S2"
+  },
+  {
+   "label": "Paper code README (Trustworthy-ML-Lab/when2tool)",
+   "url": "https://github.com/Trustworthy-ML-Lab/when2tool",
+   "text": "# When2Tool\n\n2026/09/24 Update: Our paper has been accepted to NeurIPS 2026!\n\nOfficial repository for [**LLM Agents Already Know When to Call Tools — Even Without Reasoning**](https://arxiv.org/abs/2605.09252).\n\n[[Paper]](https://arxiv.org/abs/2605.09252) | [[Project Page]](https://lilywenglab.github.io/when2tool/) | [[Dataset]](https://huggingface.co/datasets/cesun/When2Tool)\n\n \n   \n \n\n## Overview\n\nTool-augmented LLM agents tend to call tools indiscriminately, even when the model can answer directly. We design **When2Tool**, a benchmark to study this problem, show that prompt engineering and reasoning both fail, and propose **Probe&Prefill** — a lightweight method that reads the model's hidden states to make better tool-call decisions.\n\nKey results:\n- Linear probes on hidden states achieve AUROC 0.89–0.96 for predicting tool necessity\n- Probe&Prefill reduces tool calls by 48% with only 1.7% accuracy loss\n- No fine-tuning, no reasoning tokens,  \\n` or `{\"name\": \"`\n\nLlama models require `hard` prefill because they partially ignore soft steering.\n\n### Step 5: Plot Results\n\nGenerates a paper-quality accuracy vs. total tool calls figure.\n\n```bash\npython src/plot_figures.py \\\n  --models qwen3-4b-instruct \\\n  --data_path ./data/tasks_v1_test.json \\\n  --output ./figures/qwen3-4b-instruct_tradeoff.pdf\n```\n\nPlot multiple models side by side:\n```bash\npython src/plot_figures.py \\\n  --models qwen3-1.7b qwen3-4b-instruct qwen3-14b qwen3-32b llama3.1-8b llama3.3-70b \\\n  --output ./figures/all_models.pdf\n```\n\n## Multi-Hop Evaluation\n\nThe multi-hop pipeline evaluates 3-step tool-call chains:\n\n```bash\n./run_multihop_pipeline.sh qwen3-4b-instruct\n```\n\n## Project Structure\n\n```\n.\n├── run_pipeline.sh          # Full single-hop pipeline (one command)\n├── run_multihop_pipeline.sh # Full multi-hop pipeline\n├── run_all_settings.sh      # Grid runner for Step 1 (called by pipeline)\n├── generate_data.sh         # Data generation script\n├── requirements.txt\n├── src/\n│   ├── run_eval.py          # Step 1: Baseline evaluation\n│   ├── extract_features.py  # Step 2: Hidden state extraction + labels\n│   ├── train_probe.py       # Step 3: Linear probe training\n│   ├── run_probe_eval.py    # Step 4: Probe&Prefill inference\n│   ├── plot_figures.py      # Step 5: Tradeoff figures\n│   ├── eval_probe_transfer.py  # Transfer probe to multi-hop\n│   ├── model.py             # AgentModel wrapper (vLLM/HF backends)\n│   ├── utils.py             # Prompts, evaluation loop, metrics, HF data loading\n│   └── summarize_settings.py   # Optional: generate comparison tables\n├── envs/                    # 15 sandboxed tool environments\n├── data/                    # Benchmark task JSONs (auto-downloaded from HF)\n└── data_generators/         # Task generation scripts (optional local generation)\n```\n\n## Citation\n\n```bibtex\n@article{sun2026when2tool,\n  title={LLM Agents Already Know When to Call Tools -- Even Without Reasoning},\n  author={Sun, Chung-En and Liu, Linbo and Yan, Ge and Wang, Zimo and Weng, Tsui-Wei},\n  journal={arXiv preprint arXiv:2605.09252},\n  year={2026},\n  url={https://arxiv.org/abs/2605.09252}\n}\n```",
+   "id": "S3"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), first author",
+  "arxiv": "title match + first author in arXiv author list",
+  "github": "contributor to the code repo linked from the paper"
+ },
+ "handle": "chungensun"
+}

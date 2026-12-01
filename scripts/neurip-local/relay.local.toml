@@ -1,0 +1,69 @@
+# LOCAL ONLY, NEVER DEPLOY. The relay (relink-relay/live/index.js through relay-entry.mjs) for the local neu.rip stack:
+# local Durable Objects, KV and D1 only (wrangler dev --local, --persist-to), no services, no AI, no secrets. Its vars
+# are staging's (the site talks to staging), plus LOCAL_DEV for the seed routes and an invented TESTENV_CODE.
+# Started together with site.local.toml: see README.md. Not in scripts/cloudflare/targets.json and never to be.
+name = "relink-relay-local"
+main = "relay-entry.mjs"
+compatibility_flags = ["nodejs_als"]
+# the installed workerd rejects the deployed configs' 2026-09-01
+compatibility_date = "2026-06-18"
+workers_dev = false
+
+[vars]
+LOCAL_DEV = "on"
+# a new environment with no directory yet (dir-store.js dirRows)
+DIR_SEED_EMPTY = "on"
+TESTENV_CODE = "LOCALDEV"
+DIR_CHUNK_PUBLISH = "off"
+LOG_ENV = "local"
+RELAY_ENV = "staging"
+SIMS_VISIBLE = "on"
+QUIET_SENDERS = "simmira,simdaniel,simsuyan,simkai,simconna,simconnb"
+QUIET_PREFIX = "qa-sim-"
+FIND_STACK = "on"
+GATHER_SUGGEST = "on"
+GATHER_STACK = "on"
+EVENT_ROOM = "on"
+HARNESS = "on"
+EXITS_LOOP = "on"
+RECEIPTS = "on"
+SESSION_REC = "on"
+STANDING_ASK = "on"
+PERSON_LOG = "on"
+CARDS_DATA = "on"
+CARDS_FLASH = "off"
+ABOUT_LINE = "on"
+NAMED_TARGET = "on"
+RECORD_FULL = "on"
+CONN_SYNC = "on"
+WEB_MISSED_PERSON = "sims"
+
+[[durable_objects.bindings]]
+name = "CONTACT"
+class_name = "ContactThread"
+
+[[durable_objects.bindings]]
+name = "PERSON"
+class_name = "PersonAgent"
+
+[[durable_objects.bindings]]
+name = "IDENTITY"
+class_name = "IdentityRegistry"
+
+[[durable_objects.bindings]]
+name = "RATE"
+class_name = "RateCount"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PersonAgent", "ContactThread", "IdentityRegistry", "RateCount"]
+
+[[kv_namespaces]]
+binding = "RL"
+id = "local-neurip-relay-rl"
+
+# the same local database as the site's PC (fixture rows only)
+[[d1_databases]]
+binding = "PC_NEURIPS"
+database_name = "local-neurip-pc"
+database_id = "local-neurip-pc"

@@ -1,0 +1,41 @@
+{
+ "handle": "peterhoffmann",
+ "name": "Peter Hoffmann",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "SVP Engineering, Data4Life Asia (Singapore). Data4Life is a non-profit digital health organisation backed by the Hasso Plattner Foundation (Potsdam, Berlin, Singapore). Joined Data4Life in 2019, management board since 2022 as Head of Engineering Asia, Co-CTO since 2024 (per Data4Life press bio); led the engineering of ATLAS 3.0 for the OHDSI network.",
+ "focus": "The Harness Is the First Reviewer",
+ "links": {
+  "linkedin": "https://sg.linkedin.com/in/peter-hoffmann-ab2252190",
+  "company": "https://www.data4life.care/",
+  "github": "https://github.com/OHDSI/Atlas3",
+  "site": "https://atlas-preview.ohdsi.org/atlas"
+ },
+ "verification": {
+  "linkedin": "Official programme link; login wall, not read.",
+  "company": "Data4Life press materials (search snippets of his press bio PDF) give his Data4Life roles; a Data4Life LinkedIn post credits him with leading ATLAS 3.0 engineering. The bio PDF itself returned 404 when fetched.",
+  "github": "OHDSI/Atlas3 is the project repo named in his own abstract (not a personal account); README does not list him by name.",
+  "site": "atlas-preview.ohdsi.org/atlas is the live instance named in his abstract.",
+  "not_used": "Other Peter Hoffmanns (e.g. Uni Hamburg, The Hoffman Agency) are unrelated. No personal GitHub account confirmed."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 programme",
+   "url": "https://ai.engineer/shanghai/2026/speakers",
+   "text": "SVP Engineering, Data4Life Asia. Talk (Nov 5, 15:50, AI applications breakout): modernising OHDSI ATLAS end to end; Java 8 to 21 / Spring Boot 3 (~1,600 files, net 65k lines removed); frontend rewritten in Vue 3 + TypeScript (110k lines), mostly written by coding agents. He 'directed, reviewed, and accepted every change'; the harness (specs, legacy implementation as behavioural oracle, E2E suites, type gates, screenshot iteration) is the first reviewer."
+  },
+  {
+   "id": "S2",
+   "label": "Data4Life press bio (search snippet)",
+   "url": "https://www.data4life.care/media/pages/press/peter-hoffmann/1390fac659-1780513075/peter-document_download.pdf",
+   "text": "Joined Data4Life in 2019; member of the Management Board since 2022; Head of Engineering Asia and Co-CTO since 2024, Singapore location. An older CV titled him VP Engineering Asia. (Read from search results; direct fetch returned 404.)"
+  },
+  {
+   "id": "S3",
+   "label": "OHDSI/Atlas3 on GitHub",
+   "url": "https://github.com/OHDSI/Atlas3",
+   "text": "Open-source ATLAS 3 repository under the OHDSI org, the codebase his talk describes; requires WebAPI 3.0."
+  }
+ ]
+}

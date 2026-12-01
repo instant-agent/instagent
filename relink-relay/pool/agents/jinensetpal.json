@@ -1,0 +1,82 @@
+{
+ "handle": "jinensetpal",
+ "name": "Jinen Setpal",
+ "affiliation": "Purdue University",
+ "city": "Atlanta",
+ "session": "Atlanta Poster Session 5 · 2026-12-11T07:00",
+ "focus": "Improving Context-Shift Robustness of Convolutional Networks via Context-Regularized Cross-Entropy",
+ "links": {
+  "neurips": "https://neurips.cc/virtual/2026/poster/150848",
+  "x": "https://x.com/48bitmachine",
+  "github": "https://github.com/jinensetpal",
+  "homepage": "https://jinen.setpal.net/"
+ },
+ "sources": [
+  {
+   "label": "NeurIPS 2026 paper (title + abstract)",
+   "url": "https://neurips.cc/virtual/2026/poster/150848",
+   "text": "Improving Context-Shift Robustness of Convolutional Networks via Context-Regularized Cross-Entropy\n\nPresented at NeurIPS 2026, Atlanta Poster Session 5.\n\nAuthors (official schedule): Jinen Setpal, Chaoyue Liu\nJinen Setpal is author 1 of 2.",
+   "id": "S1",
+   "role": "lead",
+   "author_pos": "1/2"
+  },
+  {
+   "label": "X bio + NeurIPS announcement (own)",
+   "url": "https://x.com/48bitmachine",
+   "text": "Bio: \n\nAnnouncement: Improving Context-Shift Robustness of Convolutional Networks via Context-Regularized Cross-Entropy",
+   "id": "S2",
+   "role": "self"
+  },
+  {
+   "label": "GitHub profile",
+   "url": "https://github.com/jinensetpal",
+   "text": "Jinen Setpal · @PurdueECE\nBio: Deep Learning Optimization Theory & Verifiable Interpretability\nTop repositories:\n- boilerbot (★8): Official Open-Source Implementation of BoilerBot: A Reliable Task-Oriented Chatbot Enhanced with Large Language Models.\n- lint (★3): lint - Leveraging INTerpretability\n- triton_cdist (★2): Optimized torch.cdist using Triton\n- telescope (★2): Multi-pass image upsampling module for parameter-efficient classification\n- beamers (★1): \n- deeplabv3-android (★0): realtime semantic segmentation library for mobile using Deeplabv3\n- corefocused-diffusion-guidance (★0): \n- transformer-belief-state-geometries (★0): ",
+   "id": "S3",
+   "role": "self"
+  },
+  {
+   "label": "Personal homepage",
+   "url": "https://jinen.setpal.net/",
+   "text": "Jinen Setpal Jinen Setpal ML Research Intern @ Apple Slides Archive About Me I’m a PhD student in the Mathematical Foundations of Deep Learning Lab , advised by Prof. Chaoyue Liu . My research focuses on aspects of optimization theory, intrinsic interpretability , & domain generalization within deep learning. I like to approach research through rigorous mathematical foundations. Currently, I’m exploring the interplay of interpretability and robustness, and am developing methods that satisfy theoretically-motivated correctness criteria. These guarantees enable the effective use of interpretability techniques as tools for model optimization. Typical approaches that regularize for ground-truth explanations malicious compliance – in that matching ground-truth explanations is possible without being truly robust to the spurious factors that the regularizer is intended to suppress . For explanation techniques with correctness guarantees, this failure mode is entirely absent. Besides deep learning, I also enjoy hiking, motor racing, chess, swimming, mountain biking, surfing (unfortunately I currently suck at those last two); really anything that gets the adrenaline pumping. If you’re doing research along similar lines, or just generally find this stuff interesting, I’d love to chat and exchange perspective. I’m active on email and matrix ! Employment Research Intern May 2026 - Aug. 2026 Apple (MLR) Machine Learning Engineer Jun. 2022 - Aug. 2024 DagsHub Student Researcher Jan. 2023 - Aug. 2023 Purdue University Systems Developer Sep. 2020 - Jul. 2021 Teachiq AB / exam.net Education PhD in Electrical & Computer Engineering, 2024 - Present Purdue University B.Sc in Data Science, 2021 - 2024 Purdue University Teaching ECE570-AI Teaching Assistant [1] Aug. 2025 - May 2026 Purdue University CS390-WAP Course Instructor Aug. 2022/23 - Dec. 2022/23 Purdue University STAT190 Teaching Assistant Feb. 2022 - May 2022 Purdue University Publications If and when this list becomes longer, it may be helpful to filter for relevance . Yifei Hu , Jinen Setpal , Damin Zhang , Jacob Zietek , Alex Gonzalez , Jack Lambert , Julia Rayz (2023). BoilerBot: A Reliable Task-Oriented Chatbot Enhanced with Large Language Models . Alexa Prize 2023 . Cite Code Paper Webpage Gokhan Unel , Sezen Sekmen , Anna-Monica Toon , Berare Gokturk , Bora Orgen , Arpon Paul , Tojosoa Nantenaina Raveloarijaona , Jinen Setpal (2021). CutLang v2: Advances in a Runtime-Interpreted Analysis Description Language for HEP Data . Frontiers in Big Data. Cite Code DOI Paper Jinen Setpal , Gabriele Sarti (2020). ArchiMeDe @ DANKMEMES: A New Model Architecture for Meme Detection . EVALITA 2020 . Cite Code Video Paper Talks The Machine Learning Angle for Open Source Science Establishing an extensible framework for reproducible Machine Learning. Jinen Setpal Oct 25, 2023 Slides Interpretability Tools as Feedback Loops Porting post-hoc techniques to intrisically interpretable neural networks. Jinen Setpal Nov 30, 2022 Code Slides Video Reading Group Presentations ~1hr long discussions around my favorite research papers Introduction to Optimal Transport Jinen Setpal Apr 10, 2025 Slides Video (1/2) Video (2/2) Sparse AutoEncoders Jinen Setpal Feb 13, 2025 Slides Video DeepSeek R1 Jinen Setpal Jan 30, 2025 Slides Video See all Awesome People to Check Out Through my time learning, I’ve met and collaborated with incredible people passionate about various topics in computer science. Here’s a few of my favorite such people, check out their great work. :D Alexiy Buynitsky Robotics Intern @ NVIDIA; MSCS @ UCSD Aref Malek ML, Algorithms; SWE @ Coinbase Arnav Mehra Algorithms Expert; Engineer @ C1; ♫ Programs in C (++) ♫ Bhavesh Pareek Literal Genius (Algorithms, Web, Networks); SWE @ Klaviyo Cole Roberts OS Dev, Embedded Systems Engineer; SWE @ Garmin Harmya Bhatt ML Systems @ Modal Ishan Rai SWE @ Google Jacob Zietek VC Investing @ a16z Mikail Khan Engineering Intern @ Antithesis; PL PhD @ CMU (NSF GRFP Fellow!) Nicholas Wade ML, Crypto; Robotics Engineer @ Persona AI Saad Sharief AI Hardware; GPU Programming @ Tesla Sagar Patil PL, Compilers; SWE @ SpaceX Cite × Copy Download",
+   "id": "S4",
+   "role": "self"
+  },
+  {
+   "label": "Repo README: boilerbot",
+   "url": "https://github.com/jinensetpal/boilerbot",
+   "text": "# BoilerBot: A Reliable Task-Oriented Chatbot Enhanced with Large Language Models\nThis is an official re-implementation of the task-oriented conversational chatbot Purdue's BoilerBot team developed for the Alexa Prize TaskBot Challenge 2.\n\n## Architecture\n\n \n\n## Setup\n\nEnsure ports 8001-8003 & 27017 are unused. Then, from the root of the repository, run:\n```bash\ndocker compose up\n```\nIf you want to use cache from your host machine, you will have to change paths under volumes in `compose.yml` if `XDG_CACHE_HOME != /home/ ` or if you are on Windows / OSX.\n\n### Running\n\nI'm working on developing a web frontend using [APL Viewhost](https://github.com/alexa/apl-viewhost-web) to render the APLs. In the meantime, the deployment is only available as an API. You can send POST requests to `http://localhost:8001/chat` with `query: str, uid: str|None, apl:true|false`, or visit `http://localhost:8001/docs` and press 'Try it out' for a friendlier UI.\n\nThe security key for requests to the GPU server is `insecure_placeholder`.\n\n### UID\n\nThe UID enables conversation persistence. To start a new conversation, leave the field blank. To continue a conversation, use the UID returned from the previous request.\n\n## Changes from the Original Deployment\n\nOur TaskBot was developed using Amazon's Cobot (conversational bot) framework. The source for the framework, alongside Amazon's datasets and APIs are closed source and couldn't be a part of our public implementation. Therefore:\n1. The Cobot framework was rewritten using an API base instead of the Lambda function that was originally used.\n2. Task-relevant off-the-shelf models were taken from HuggingFace or manually developed to replace Amazon APIs.\n3. Community datasets ([WikiHow-Dataset](https://github.com/mahnazkoupaee/WikiHow-Dataset/), [RecipeNLG](https://recipenlg.cs.put.poznan.pl/dataset)) were used as the task databases.\n4. LLM modules are not functional. Will post an update as soon as I find the time and compute.\n\nOwing to the less robust neural approaches, noisy datasets, and a framework re-implementation, some amount of reliability (e.g. intent classification) and efficiency (e.g. sequential NLU) of the system is lost. It is also why some design decisions are hacky hotfixes. If you run into a bug, please submit an issue.\n\n# Citation\nIf you use our work, you can cite it using:\n```bibtex\n@inproceedings{boilerbot,\n  title={BoilerBot: A Reliable Task-Oriented Chatbot Enhanced with Large Language Models},\n  author={Hu, Yifei and Setpal, Jinen and Zhang, Damin and Zietek, Jacob and Lambert, Jack and Gonzalez, Rey Alex and Rayz, Julia},\n  booktitle={2nd Proceedings of Alexa Prize TaskBot Challenge (Alexa Prize 2023)},\n  year={2023},\n  url = {https://www.amazon.science/alexa-prize/proceedings/boilerbot-a-reliable-task-oriented-chatbot-enhanced-with-large-language-models}\n}\n```",
+   "id": "S5",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: lint",
+   "url": "https://github.com/jinensetpal/lint",
+   "text": "# Interpretability Tools as Feedback Loops\n\n## Idea\n[Class Activation Mappings (CAMs)](http://cnnlocalization.csail.mit.edu/) are a popular interpretability technique for CNNs. It allows us to identify the regions within the image that contribute to the final classification.\n\nI think they can be used within the training sequence against a kernel loss, so as to leveraged 'shared knowledge' within a dataset. In this case, most targets in the dataset are centred. Using the CAM, we check if the region outside the center has a high weightage. We take the mean squared error of this region, with a higher weight the further we move from the center.\n\nSince there is a high loss assigned to the background, the model is less likely to overfit and attempt to memorize the background, even if the dataset alone doesn't account for that (e.g. with varied backgrounds).\n\nSince CNNs are resistant to pixel-shift, positional generalization is not an issue, and during prediction, the model identifies targets not in the center with about the same accuracy as centred images.\n\n## Task Setup\nIn this (largely contrived) example, the CALTECH-256 dataset is restricted to two classes: orcas and leopards, reducing it to a binary classification task.\n\nI've split up the test subset such that the leopards have a blue background, and the orcas have uncommon backgrounds (I could not find green, but I did find one with a yellow tint!). I'm trying to mislead the model as much as possible. \n\nThe model architecture is standard, and doesn't change between experiments. It is only the training strategy that is updated. \n\nThe model with the updated training strategy tended to have better performance than the standard model over a large set of runs.\n\n## Running the Code\n\nThe repository is structured as a package, so most of the relative imports are handled when the code is run using the `-m` flag.\n\n### Setup\nFrom the root of the repository:\n\n```bash\npip install -r requirements.txt  # please use a virtual environment!\ndvc pull -r origin\n```\n\n### Training\n\n```bash\npython -m src.model.train {camloss|default}\n```\n\nThe 'default' argument trains the default model. Any other name will train using the updated strategy. The resultant model is saved under `models/{model_name}`\n\n### CAMs\n\n```bash\npython -m src.data.generator {model_name}\n```\n\nCAMs are evaluated on `{model_name}`. It should be in the `models/` directory\n\n## Project Structure\n\n    ├── LICENSE\n    ├── README.md\n    ├── data\n    │   ├── cams                <- generated activation mappings from models\n    │   ├── test\n    │   ├── train\n    │   └── val\n    │\n    ├── models                  <- trained and serialized models\n    │   ├── default             <- standard model\n    │   └── camloss             <- model with cam loss and training strategy applied\n    │\n    ├── slides                  <- talk slides\n    │   └── img                 <- source images\n    │\n    ├── requirements.txt\n    │\n    └── src\n        ├── data\n        │   ├── augment.py      <- make sure leopards and orcas have equal training samples\n        │   └── generator.py    <- dataset + cams generator\n        │\n        ├── models\n        │   ├── arch.py         <- model architecture\n        │   ├── callbacks.py    <- callbacks for managing training parameters\n        │   ├── loss.py         <- kernel loss function\n        │   ├── train.py        <- driver\n        │   └── predict.py      <- prediction script\n        │\n        └── scripts             <- helper scripts\n            ├── pipeline.sh     <- run all the code at once\n            └── colab_setup.sh  <- automate colab setup\n--------",
+   "id": "S6",
+   "role": "lead"
+  },
+  {
+   "label": "Repo README: triton_cdist",
+   "url": "https://github.com/jinensetpal/triton_cdist",
+   "text": "# Triton Kernel For `torch.cdist`\n\nPerformant Implementation of `torch.cdist` using [Triton](https://triton-lang.org/), supports backprop.\n\n## Usage\n\nRun `pip install git+https://github.com/jinensetpal/triton_cdist.git`, then witihn your code, include:\n```python3\nimport triton_cdist  # registers operator\n\n# from here you can use it as a stand-in replacement of `torch.cdist`.\n\nx1 = ...\nx2 = ...\np = ...\ntorch.ops.triton_cdist.opt_cdist(x1, x2, p=p)  #  previously, `torch.cdist(x1, x1, p=p)`\n```\n\n## Benchmarks\n\n### p = 1:\n```\n   x1_size  x2_size  rd_size       Triton     Torch\n0     32.0     32.0     32.0     0.000987  0.010343\n1     64.0     64.0     64.0     0.005554  0.048330\n2    128.0    128.0    128.0     0.043991  0.142470\n3    256.0    256.0    256.0     0.355691  0.306332\n4    512.0    512.0    512.0     0.774858  0.587438\n5   1024.0   1024.0   1024.0     0.809252  0.992155\n6   2048.0   2048.0   2048.0     0.814649  1.457526\n7   4096.0   4096.0   4096.0     0.727230  0.990029\n8   8192.0   8192.0   8192.0     0.744964  1.058306\n9  16384.0  16384.0  16384.0  3148.153789  1.086596\n```\n\n \n\n### p = 2:\nlp-dist-performance:\n   x1_size  x2_size  rd_size       Triton      Torch\n0     32.0     32.0     32.0     0.001088   0.001457\n1     64.0     64.0     64.0     0.005764   0.011354\n2    128.0    128.0    128.0     0.046545   0.091787\n3    256.0    256.0    256.0     0.371046   0.649675\n4    512.0    512.0    512.0     0.782738   4.238812\n5   1024.0   1024.0   1024.0     0.807509  16.929583\n6   2048.0   2048.0   2048.0     0.815141  34.141235\n7   4096.0   4096.0   4096.0     0.744393  34.659753\n8   8192.0   8192.0   8192.0     0.749923  36.397180\n9  16384.0  16384.0  16384.0  4105.596799  34.941022\n```\n\n```\n\n \n\n### p = 10:\n```\n   x1_size  x2_size  rd_size       Triton     Torch\n0     32.0     32.0     32.0     0.000609  0.009752\n1     64.0     64.0     64.0     0.004965  0.041374\n2    128.0    128.0    128.0     0.039444  0.109500\n3    256.0    256.0    256.0     0.311983  0.200992\n4    512.0    512.0    512.0     0.779900  0.312088\n5   1024.0   1024.0   1024.0     0.807815  0.418651\n6   2048.0   2048.0   2048.0     0.815288  0.492365\n7   4096.0   4096.0   4096.0     0.746226  0.475460\n8   8192.0   8192.0   8192.0     0.743407  0.479933\n9  16384.0  16384.0  16384.0  4849.987741  0.487056\n```\n\n \n\n## Limitations\n\n1. Batching is implemented naively and should be improved. If only one of `x1` or `x2` has a batching dimension, data is broadcasted so you shouldn't observe slowdowns in this case.",
+   "id": "S7",
+   "role": "lead"
+  }
+ ],
+ "verification": {
+  "paper": "NeurIPS 2026 official schedule (neurips.cc), author #1 of 2",
+  "social": "@48bitmachine — GitHub jinensetpal (Purdue ECE) blog; X bio PhD student @PurdueECE; homepage matches research",
+  "github": "found with their homepage",
+  "homepage": "linked from their own X/GitHub profile + contains their name"
+ },
+ "via": "x-funnel",
+ "x_stats": {
+  "followers": null,
+  "tweets": null
+ },
+ "enriched": true,
+ "social": {
+  "x": "48bitmachine"
+ },
+ "social_done": true
+}

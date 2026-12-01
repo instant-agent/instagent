@@ -1,0 +1,45 @@
+{
+ "handle": "jakubhojsan",
+ "name": "Jakub Hojsan",
+ "name_alt": "",
+ "event": "AI Engineer Shanghai 2026",
+ "affiliation": "FDE Lead, Exa. Forward Deployed Engineer at Exa since 2025, working with customers on integrating Exa search into agents and production apps; previously AI Strategist at Distyl and Product Manager for Azure developer tools at Microsoft; studied Computer Science at UCLA.",
+ "focus": "Powering open source personal agents with Exa search",
+ "links": {
+  "site": "https://jakubhojsan.com",
+  "github": "https://github.com/JakubHojsan",
+  "x": "https://x.com/JakubHojsan"
+ },
+ "verification": {
+  "site": "jakubhojsan.com says 'Currently Forward Deployed Engineer at Exa', San Francisco; lists Distyl, Microsoft, UCLA. Same name + same company as the official entry.",
+  "github": "GitHub JakubHojsan: name 'Jakub Hojsan', company 'Exa Labs', blog jakubhojsan.com, twitter_username jakubhojsan; links to the personal site.",
+  "x": "Linked from the GitHub profile (twitter_username jakubhojsan); search snippet describes him as first FDE at Exa Labs. Page itself was not readable (X returned 402), so content not checked.",
+  "not_used": "Medium @jakubhojsan (UCLA CS '23, Microsoft PM) is likely him but not needed; theorg.com Distyl entry is an outdated aggregator page."
+ },
+ "sources": [
+  {
+   "id": "S1",
+   "label": "AI Engineer Shanghai 2026 official programme entry",
+   "url": "https://ai.engineer/shanghai/2026",
+   "text": "FDE Lead (前线部署工程负责人), Exa. Talk 'Powering open source personal agents with Exa search', Main stage, 2026-11-05 15:35: power open-source personal agents with Exa's live web search, Places, weather and research through a single API. No bio or links on the official entry."
+  },
+  {
+   "id": "S2",
+   "label": "Jakub Hojsan personal site",
+   "url": "https://jakubhojsan.com",
+   "text": "'Forward deployed engineering, photography, and motorcycles. Currently Forward Deployed Engineer at Exa.' Exa 2025–present: working with strategic accounts across pre-sales, implementation and post-sales; helping customers integrate Exa search into agents. Lists a16z FDE Fellow (inaugural cohort, 2026), a talk 'Your Coding Agent Is 6 Months Out of Date' (AI Engineer World's Fair), Distyl AI Strategist (enterprise AI, realtime voice), Microsoft PM (Azure developer tools), UCLA Computer Science."
+  },
+  {
+   "id": "S3",
+   "label": "GitHub profile",
+   "url": "https://github.com/JakubHojsan",
+   "text": "Name Jakub Hojsan; company Exa Labs; location San Francisco; site jakubhojsan.com. Recent repos include forks of kilocode and an OpenRouter benchmark-harness."
+  },
+  {
+   "id": "S4",
+   "label": "AI Engineer Code Summit 2026 speakers",
+   "url": "https://ai.engineer/code/2026",
+   "text": "Lists Jakub Hojsan, Forward Deployed Engineer, Exa (workshop)."
+  }
+ ]
+}
