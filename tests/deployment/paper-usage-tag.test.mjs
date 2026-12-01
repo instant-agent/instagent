@@ -11,7 +11,7 @@ test('paper agent calls carry their name; bio-proxy records it as src, never as 
   assert.match(pa, /1200, `\$\{o\.mode === "papers" \? "paper" : "agenda"\}-write`\)/);
   // the relay passing each preset agent call's use on, and none on the test relay: ask-person.test.mjs
   assert.equal((gw.match(/bioUsage\(JSON\.stringify\(\{ \.\.\.useSrc\(req\), via: "bedrock"/g) || []).length, 2);
-  assert.match(gw, /\.\.\.useSrc\(req\), via: "openrouter", model: j\.model \|\| req\.model/);
+  assert.match(gw, /\.\.\.useSrc\(req\), \.\.\.this\.completionTarget\(req\)/);
   const body = gw.slice(gw.indexOf('export function useSrc'), gw.indexOf('export function bioUsage'));
   const useSrc = new Function(`${body.replace(/export function useSrc\(req: any\): \{ src\?: string \}/, 'return function useSrc(req)')}`)();
   assert.deepEqual(useSrc({ use: 'paper-write' }), { src: 'paper-write' });

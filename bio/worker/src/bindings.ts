@@ -1,4 +1,7 @@
 export type Bindings = {
+  MODEL_PROVIDER?: string;
+  DEEPSEEK_API_KEY?: string;
+  OPENROUTER_VISION_MODEL?: string;
   DASHSCOPE_API_KEY: string;
   OPENROUTER_API_KEY: string;
   PROXY_SECRET: string;

@@ -90,6 +90,50 @@ export function bioUsage(line: string, env?: any, ctx?: any) {
 }
 
 export class LLM extends WorkerEntrypoint<Bindings> {
+  private completionTarget(req: any) {
+    if (this.env.MODEL_PROVIDER !== "deepseek") return { via: "openrouter", model: req.model };
+    const visual = req.messages?.some((m: any) => Array.isArray(m.content) && m.content.some((p: any) => p.type !== "text"));
+    return visual ? { via: "openrouter", model: this.env.OPENROUTER_VISION_MODEL } : { via: "deepseek", model: "deepseek-flash" };
+  }
+  private async completion(body: string) {
+    if (this.env.MODEL_PROVIDER === "deepseek") {
+      if (!this.env.DEEPSEEK_API_KEY) return new Response("DeepSeek key missing", { status: 503 });
+      const request = JSON.parse(body);
+      if (this.completionTarget(request).via === "openrouter") {
+        if (!this.env.OPENROUTER_VISION_MODEL || !this.env.OPENROUTER_API_KEY) {
+          return new Response("Configure OPENROUTER_VISION_MODEL and OPENROUTER_API_KEY for visual material", { status: 422 });
+        }
+        request.model = this.env.OPENROUTER_VISION_MODEL;
+        return fetch("https://openrouter.ai/api/v1/chat/completions", {
+          method: "POST", redirect: "manual",
+          headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify(request)
+        });
+      }
+      request.model = "deepseek-flash";
+      request.thinking = { type: "disabled" };
+      delete request.reasoning;
+      delete request.usage;
+      if (request.stream) request.stream_options = { include_usage: true };
+      if (request.response_format?.type === "json_schema") {
+        const schema = request.response_format.json_schema.schema;
+        request.messages = [{ role: "system", content: "Return JSON matching this schema: " + JSON.stringify(schema) }, ...request.messages];
+        request.response_format = { type: "json_object" };
+      }
+      for (const message of request.messages) {
+        if (!Array.isArray(message.content)) continue;
+        message.content = message.content.map((part: any) => part.text).join("\n");
+      }
+      return fetch("https://api.deepseek.com/chat/completions", {
+        method: "POST", redirect: "manual",
+        headers: { Authorization: `Bearer ${this.env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify(request)
+      });
+    }
+    return fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST", headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" }, body
+    });
+  }
   constructor(ctx: any, env: any) { super(ctx, observeEnv(env)); USAGE_ENV = env; USAGE_CTX = ctx; }
   // the tokens and cost since a time (ms), for the live board: calls, tokens in and out, cost in dollars, by model.
   // Rows marked src "test" (staging, arm3, testenv, sims from hosting IPs; set from each call's trace, 11-09) are left out
@@ -176,6 +220,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
   };
   static VERCEL_BEDROCK = "https://vercel-proxy-nine-black.vercel.app/api/v1/bedrock";
   viaBedrock(req: any) {
+    if (this.env.MODEL_PROVIDER === "deepseek") return null;
     const via = req.via || this.env.SONNET_VIA || "openrouter";
     // "replicate" (a relay not yet told) means Bedrock too: Replicate is no longer called
     return (via === "bedrock" || via === "replicate") && req.model in LLM.BEDROCK ? LLM.BEDROCK[req.model] : null;
@@ -407,14 +452,10 @@ export class LLM extends WorkerEntrypoint<Bindings> {
         ...LLM.format(req),
         messages: req.messages || []
       });
-    let r: Response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
-      body
-    });
+    let r: Response = await this.completion(body);
     // OpenRouter refuses Anthropic models when the visitor is in mainland China / Hong Kong (the Worker's
     // subrequest carries their country). Retry from the US through the Vercel proxy, the same one /ask uses.
-    if (r.status === 403 && this.env.PROXY_SECRET) {
+    if (this.env.MODEL_PROVIDER !== "deepseek" && r.status === 403 && this.env.PROXY_SECRET) {
       r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
@@ -422,9 +463,9 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       });
     }
     // OpenRouter's own reason (11-04: Qwen3.8 Max and GLM 5.3 answered 400 and nothing said why); no prompt in it
-    if (!r.ok) { const error = (await r.text()).slice(0, 300); projectLog.log("bio error", 418, JSON.stringify({ via: "openrouter", model: req.model, status: r.status, error })); return { ok: false, status: r.status, error, text: "" }; }
+    if (!r.ok) { const error = (await r.text()).slice(0, 300); projectLog.log("bio error", 418, JSON.stringify({ ...this.completionTarget(req), status: r.status, error })); return { ok: false, status: r.status, error, text: "" }; }
     const j: any = await r.json();
-    bioUsage(JSON.stringify({ ...useSrc(req), via: "openrouter", model: j.model || req.model, in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0, cost: j.usage?.cost ?? null }));
+    bioUsage(JSON.stringify({ ...useSrc(req), ...this.completionTarget(req), model: j.model || this.completionTarget(req).model, in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0, cost: j.usage?.cost ?? null }));
     return { ok: true, status: 200, text: (j.choices?.[0]?.message?.content || "").trim() };
 
     }, remoteLogContext, "bio-proxy"));
@@ -444,12 +485,8 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       ...Array.isArray(req.tools) && req.tools.length ? { tools: req.tools, tool_choice: req.tool_choice || "auto", parallel_tool_calls: req.parallel_tool_calls !== false } : {},
       messages: req.messages || []
     });
-    let r: Response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
-      body
-    });
-    if (r.status === 403 && this.env.PROXY_SECRET) {
+    let r: Response = await this.completion(body);
+    if (this.env.MODEL_PROVIDER !== "deepseek" && r.status === 403 && this.env.PROXY_SECRET) {
       r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
@@ -458,7 +495,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     }
     if (!r.ok) return { ok: false, status: r.status, error: (await r.text()).slice(0, 300) };
     const j: any = await r.json();
-    bioUsage(JSON.stringify({ via: "openrouter", model: j.model || req.model, in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0, cost: j.usage?.cost ?? null, tools: true }));
+    bioUsage(JSON.stringify({ ...this.completionTarget(req), model: j.model || this.completionTarget(req).model, in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0, cost: j.usage?.cost ?? null, tools: true }));
     return { ok: true, status: 200, message: j.choices?.[0]?.message || {}, usage: j.usage || null };
 
     }, remoteLogContext, "bio-proxy"));
@@ -469,6 +506,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     return withService("bio-proxy", this.env, () => boundarySpan("rpc.decide", {}, async () => {
     if (await spendCapped(this.env)) return { ok: false, status: 429, error: SPEND_CAP_ERROR };
     const model = /^~?typesafe\/jev-[\w.-]+$/.test(req.model || "") ? req.model : "typesafe/jev-1.13";
+    if (this.env.MODEL_PROVIDER === "deepseek") return { ok: false, status: 503, error: "Decision provider unavailable" };
     const r = await fetch("https://openrouter.ai/api/alpha/decisions", {
       method: "POST",
       headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
@@ -499,12 +537,8 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       usage: { include: true },
       messages: req.messages || []
     });
-    let r: Response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
-      body
-    });
-    if (r.status === 403 && this.env.PROXY_SECRET) {
+    let r: Response = await this.completion(body);
+    if (this.env.MODEL_PROVIDER !== "deepseek" && r.status === 403 && this.env.PROXY_SECRET) {
       r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
@@ -515,7 +549,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     // the usage comes in the stream's last chunk (usage.include): the row is written when the stream ends (11-23, before a
     // stream was counted as a call at no cost); a stream the caller dropped is still counted, without tokens
     let su: any = null, logged = false;
-    const note = () => { if (logged) return; logged = true; bioUsage(JSON.stringify({ via: "openrouter", model: req.model, stream: true, in: su?.prompt_tokens || 0, out: su?.completion_tokens || 0, cost: su?.cost ?? null })); };
+    const note = () => { if (logged) return; logged = true; bioUsage(JSON.stringify({ ...this.completionTarget(req), stream: true, in: su?.prompt_tokens || 0, out: su?.completion_tokens || 0, cost: su?.cost ?? null })); };
     const dec = new TextDecoder(), enc = new TextEncoder();
     // end_marker (opt-in): close with NUL + "END:<finish reason>" ("none" when the upstream stopped without one,
     // "error" when it sent an error), so a caller can tell a finished answer from one that broke off

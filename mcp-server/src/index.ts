@@ -10,11 +10,11 @@ import {
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 
-const BIO_DIR = resolve(
-  process.env.BIO_DIR ||
-    "/Users/YI/Desktop/claude/public/Intercontext/bio",
-);
-const AND_BOT_API = (process.env.AND_BOT_API || "https://api.and.bot").replace(
+if (!process.env.BIO_DIR || !process.env.AND_BOT_API) {
+  throw new Error("Set BIO_DIR to your own material directory and AND_BOT_API to your Bio Worker URL");
+}
+const BIO_DIR = resolve(process.env.BIO_DIR);
+const AND_BOT_API = process.env.AND_BOT_API.replace(
   /\/$/,
   "",
 );
