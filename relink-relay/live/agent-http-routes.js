@@ -15,7 +15,7 @@ function agentMatch(pattern, aliases, lower = false) {
 export const publicAgentRoutes = [
   { id: 'agent.card.public', path: '/a/:handle/card', methods: ['GET'], auth: 'public-profile',
     match: agentMatch(/^\/a\/([\w-]+)\/(?:card|\.well-known\/agent-card\.json)$/, ['/card', '/.well-known/agent-card.json'], true),
-    handle: ({ url, dependencies: d, authorization }) => d.json(d.card(authorization, url)) },
+    handle: ({ url, dependencies: d, authorization }) => d.json(d.card(authorization, url, d.env)) },
   // what anyone may see on a person's own address (1.3, 11-28: every chosen handle is <handle>.neu.rip at once, the
   // site building the page from here): name, institution, role, photo, venue, public facets; never what they look for
   { id: 'agent.profile.public', path: '/a/:handle/profile', methods: ['GET'], auth: 'public-profile',
@@ -47,7 +47,7 @@ export const adminAgentRoutes = [
       const stub = d.doStub(d.env.PERSON, params.handle);
       const profile = await profileOrNull(() => stub.profile()).catch(() => undefined);
       if (profile === undefined) return d.json({ error: PROFILE_UNAVAILABLE }, 503);
-      return profile ? d.json(d.card(profile, url)) : d.json({ error: 'not_found' }, 404);
+      return profile ? d.json(d.card(profile, url, d.env)) : d.json({ error: 'not_found' }, 404);
     } },
   { id: 'agent.ask', path: '/a/:handle/ask', methods: ['POST'], auth: 'admin',
     match: agentMatch(/^\/a\/([\w-]+)\/ask$/, ['/ask']), handle: adminAsk },

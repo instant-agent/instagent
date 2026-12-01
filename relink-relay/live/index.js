@@ -12124,13 +12124,15 @@ function keyEq(a, b) {
   return r === 0;
 }
 __name(authed, "authed");
-function card(p, url) {
+function card(p, url, env) {
+  const personal = env?.INTERCONTEXT_NETWORK === "off";
+  const origin = personal ? env.SELF_ORIGIN || url.origin : url.origin;
   return {
     name: `${p.name} (agent)`,
     description: `Answers questions about ${p.name}'s public research and work. ${p.focus || ""}`.trim(),
-    supportedInterfaces: [{ url: `${url.origin}/a2a/${p.handle}`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
-    provider: { organization: "and.bot", url: "https://and.bot" },
-    securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "A personal key from https://relay.and.bot/mcp-key" } },
+    supportedInterfaces: [{ url: `${origin}/a2a/${p.handle}`, protocolBinding: "JSONRPC", protocolVersion: "1.0" }],
+    provider: personal ? { organization: p.name, url: origin } : { organization: "and.bot", url: "https://and.bot" },
+    securitySchemes: { bearer: { type: "http", scheme: "bearer", description: personal ? `Sign in at ${origin} and open BYO Agents for your personal key.` : "A personal key from https://relay.and.bot/mcp-key" } },
     security: [{ bearer: [] }],
     version: "0.1.0",
     capabilities: { streaming: false, pushNotifications: false },
