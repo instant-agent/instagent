@@ -19,7 +19,7 @@ const proofId = 'a'.repeat(16);
 const proofToken = 'b'.repeat(32);
 const wxkfKey = Buffer.alloc(32, 7);
 
-async function fixture(t, { bindings = {}, modelAnswer, roomViews = {} } = {}) {
+async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {} } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'andbot-identity-runtime-'));
   let runtime;
   const outgoing = [];
@@ -118,6 +118,7 @@ async function fixture(t, { bindings = {}, modelAnswer, roomViews = {} } = {}) {
           if (path === '/join/api/im/text') return Response.json({ ok: true, draft: 'runtime-draft', fresh: true });
           if (path === '/join/api/im/say') return Response.json({ ok: true, aims: [] });
           if (path === '/join/api/im/review') return Response.json({ url: 'https://lab.and.bot/join/review' });
+          if (path === '/join/api/claim' && joinClaim) return joinClaim(body);
           assert.equal(path, '/join/api/identity-proof');
           if (body.draftId !== proofId || body.token !== proofToken) {
             return Response.json({ ok: false, error: 'invalid_proof' }, { status: 403 });
@@ -210,6 +211,52 @@ test('a standalone handoff that carries no conversation reports only the current
   assert.equal(unavailable.reply, neutral.reply);
   assert.equal(await f.getKV(unreadableBinding), 'invalid_handle');
   assert.deepEqual(f.outgoing, []);
+});
+
+test('standalone Join code feedback distinguishes absent records from lookup failure without classifying ordinary input', async t => {
+  const questions = [];
+  let claimBusy = false;
+  const f = await fixture(t, {
+    bindings: { INTERCONTEXT_NETWORK: 'off', OPENROUTER_API_KEY: 'fixture-key', TEXT_MODEL: 'fixture/router', SELF_ORIGIN: origin },
+    modelAnswer(messages) {
+      questions.push(messages.at(-1)?.content || '');
+      return JSON.stringify({ say: 'Ordinary input was answered.', calls: [], lang: 'en' });
+    },
+    joinClaim: async () => claimBusy
+      ? Response.json({ error: 'temporarily_unavailable' }, { status: 503 })
+      : Response.json({ ok: true, already: true, handle: 'fixture-agent' }),
+  });
+  const { contact } = (await browser(f, 'join-code-feedback')).principal;
+  const thread = contact + '|enam';
+  await f.thread(thread, 'setLang', 'en');
+  const send = text => f.thread(thread, 'inbound', contact, text, null);
+  const missing = await send('JABCD22');
+  assert.match(missing.reply, /couldn't find that confirmation code here/);
+  assert.deepEqual(questions, []);
+  await f.putKV('code:JABCD22', 'unreadable fixture');
+  const unavailable = await send('JABCD22');
+  assert.match(unavailable.reply, /couldn't verify the confirmation code right now/);
+  assert.deepEqual(questions, []);
+  assert.equal(await f.getKV('code:JABCD22'), 'unreadable fixture');
+
+  for (const text of ['NASA77', 'JACKMAN', 'JABCD12', 'jabcd22']) {
+    const reply = await send(text);
+    assert.match(reply.reply, /Ordinary input was answered/);
+  }
+  await f.putKV('code:JABCD22', JSON.stringify({ node: 'fictional-event' }));
+  assert.match((await send('JABCD22')).reply, /Ordinary input was answered/);
+  const claimCodes = () => f.joinRequests.filter(req => req.path === '/join/api/claim').map(req => req.body.code);
+  assert.deepEqual(claimCodes(), []);
+
+  await f.putKV('code:JABCD22', JSON.stringify({ join: true }));
+  await f.putKV('code:JBCDEFG', JSON.stringify({ join: true }));
+  claimBusy = true;
+  assert.match((await send('JABCD22')).reply, /couldn't verify the confirmation code right now/);
+  claimBusy = false;
+  for (const text of ['jabcd22', 'JBCDEFG']) {
+    assert.match((await send(text)).reply, /already being built or done/);
+  }
+  assert.deepEqual(claimCodes(), ['JABCD22', 'JABCD22', 'JBCDEFG']);
 });
 
 test('standalone held replies stay on their signed-in contact and stop recovering after reset', async t => {

@@ -2,6 +2,22 @@
 
 上游仓库为 `instant-agent/Intercontext`。从下列最新已完成同步点继续，按上游 `main` 的第一父提交顺序处理。以目标仓 `main` 中回读到的记录为准。
 
+## 2026-12-02 独立版聊天确认码
+
+- 起点（不含） `bc2106878591b0b74a5001e2a5eb8e274719cf5c`
+- 已完成同步点（含） `73afdbcf23601a70d6722022ea6edb614dbeea1e`
+- 目标基线 `1560f8af034582cb3a5f6848afece24f40ebb04c`
+
+| 上游 PR | 合并提交 | 处理 |
+| --- | --- | --- |
+| #649 | `1d1952be` | 跳过。活动人物采集从本人主页核验 LinkedIn 链接。 |
+| #648 | `95cabcff` | 跳过。活动邀请邮件识别扫描器集中点击。 |
+| #650 | `73afdbcf` | 适配。为独立版 Join 聊天确认码给出固定提示，区分未查到与暂时无法读取。过滤活动邀请码、人物介绍相关查询和线上环境文案。 |
+
+本地验证使用虚构身份和确认码。通过原独立版站点的聊天 HTTP 入口提交不存在的确认码，得到固定提示。Relay 本地 Worker 回归覆盖读取异常、Join 返回 503 后重试、旧码和普通输入。无外部服务凭据、部署或真实投递。
+
+`npm run test:deployment` 1979 项、`npm run test:identity` 195 项、`NEURIP_BROWSER=1 npm run test:web` 531 项通过。`node tests/compat/worker-upgrade.mjs <目标基线工作树>` 通过基线、升级和回退检查，`npm run typecheck:bio` 通过。`npm run cloudflare:check` 的 13 个本地构建通过。Docker Hub 限流后，本轮构建从公共镜像站读取与上次验证相同摘要的基础镜像，未改动仓库构建配置。
+
 ## 2026-12-02 活动场景、邀请及采集审查
 
 - 起点（不含） `067cbca209f27c4215cd114f6dc3ad2a675c31d8`

@@ -6637,12 +6637,39 @@ Newest message: ${text}` }
     }
     // a confirmation code from lab.and.bot/join (KV code:J… carries "join"): build that draft's bot, owned by this contact
     if (!vis && this.env.JOIN && this.env.JOIN_CLAIM_KEY) {
-      const jt = String(text || "").trim().toUpperCase(), jcode = /^J[A-Z0-9]{6}$/.test(jt) ? jt : isHello(text) ? (jt.match(/\bJ[A-Z0-9]{6}\b/) || [])[0] : null;
-      const jc = jcode ? await this.env.RL.get(`code:${jcode}`, "json").catch(() => null) : null;
+      const sent = String(text || "").trim(), jt = sent.toUpperCase();
+      const jcode = /^J[A-Z0-9]{6}$/.test(jt) ? jt : isHello(text) ? (jt.match(/\bJ[A-Z0-9]{6}\b/) || [])[0] : null;
+      // Existing codes can be all letters. Reserve the missing-code response for raw turns that also contain a digit.
+      const exact = personal && !att?.length && /^J(?=[A-HJKMNP-Z]*[2-9])[A-HJKMNP-Z2-9]{6}$/.test(sent);
+      let jc = null, failure = "";
+      if (exact) {
+        try {
+          const raw = await this.env.RL.get(`code:${jcode}`);
+          if (raw === null) failure = "missing";
+          else jc = JSON.parse(raw);
+        } catch {
+          logEvent("join.confirmation.lookup_failed", {}, "error");
+          failure = "unavailable";
+        }
+      } else if (jcode) {
+        jc = await this.env.RL.get(`code:${jcode}`, "json").catch(() => null);
+      }
+      if (failure) {
+        const zh = await this.talkZh(contact).catch(() => true);
+        const msg = failure === "missing"
+          ? (zh ? "这里找不到这个确认码。请在你打开的创建页面核对或获取新码。" : "I couldn't find that confirmation code here. Check it or get a new one from the setup page you used.")
+          : (zh ? "暂时无法核对确认码，请稍后重试。" : "I couldn't verify the confirmation code right now. Try again shortly.");
+        const message_id = onPart ? null : await this.send(contact, msg, FINDER);
+        if (onPart) await onPart(this.out(msg));
+        return { to: FINDER, message_id, reply: this.out(msg), layer: "join-code" };
+      }
       if (jc?.join) {
         const zh = /^\+?86/.test(contact) || /[\u4e00-\u9fff]/.test(String(text || ""));
         let r = {};
-        try { r = await this.env.JOIN.fetch(new Request("https://join/join/api/claim", { method: "POST", headers: { "content-type": "application/json", "x-claim-key": this.env.JOIN_CLAIM_KEY }, body: JSON.stringify({ code: jcode, contact, channel: contact.includes("@") ? "email" : "im" }) })).then((x) => x.json()); }
+        try {
+          const response = await this.env.JOIN.fetch(new Request("https://join/join/api/claim", { method: "POST", headers: { "content-type": "application/json", "x-claim-key": this.env.JOIN_CLAIM_KEY }, body: JSON.stringify({ code: jcode, contact, channel: contact.includes("@") ? "email" : "im" }) }));
+          r = personal && response.status >= 500 ? { error: "unreachable" } : await response.json();
+        }
         catch (e) { projectLog.error("join claim", 6209, e); r = { error: "unreachable" }; }
         const msg = r.ok && r.already ? (zh ? `你的 bot @${r.handle} 已经在建或者建好了。` : `Your bot @${r.handle} is already being built or done.`)
           : r.ok ? (zh ? "收到。正在用你在网页上放进来的内容建你的 bot，建好了告诉你。" : "Got it. Building your bot from what you put on the page; I'll tell you when it's ready.")
@@ -6650,6 +6677,7 @@ Newest message: ${text}` }
           // one bot per chat account in an event, at most 3 from one agent on one device (11-03, andbot-join botLimits)
           : r.error === "contact_has_bot" ? (zh ? `这个账号在这里已经有 bot 了：@${r.handle}。要补资料，直接发给我，或者让你的 agent 往原来那个补。` : `This account already has a bot here: @${r.handle}. To add material, send it to me, or have your agent add it to that one.`)
           : r.error === "device_full" ? (zh ? "这台设备上的这个 agent 已经建满 3 个 bot 了。要给自己建，就在这里直接跟我说。" : "This agent on this device has built 3 bots already. To set up your own, just carry on with me here.")
+          : personal && r.error === "unreachable" ? (zh ? "暂时无法核对确认码，请稍后重试。" : "I couldn't verify the confirmation code right now. Try again shortly.")
           : (zh ? "这个码我没认出来。回网页看一下码对不对。" : "I couldn't match that code. Check it on the page.");
         const message_id = onPart ? null : await this.send(contact, msg, FINDER);
         if (onPart) await onPart(this.out(msg));
