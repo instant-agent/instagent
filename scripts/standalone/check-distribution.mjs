@@ -21,7 +21,7 @@ if (allowed.join("\n") !== sorted.join("\n")) {
 }
 const privatePath = /^(?:[.]github\/|aie-shanghai\/|project-hub-mcp\/|relink\/|relink-relay\/pool\/|research(?:_notes)?\/|bio\/worker\/live-)|(?:^|\/)(?:wrangler(?:[.][^/]+)?[.](?:toml|jsonc?)|person_draft[.]sql|[.]env(?:[.]|$)|[.]dev[.]vars(?:[.]|$))/i;
 for (const path of files) {
-  if (path === "andbot-join/test/support/wrangler.local.jsonc") continue;
+  if (path === "andbot-join/test/support/wrangler.local.jsonc" || path === ".github/workflows/standalone-ci.yml") continue;
   if (privatePath.test(path) && !path.endsWith(".example")) throw new Error("Private path in distribution: " + path);
 }
 const bioSources = files.filter(path => path.startsWith("bio/sources/"));

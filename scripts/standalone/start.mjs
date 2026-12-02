@@ -1,8 +1,9 @@
 // Start the original Workers on loopback with isolated, persistent local storage.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
@@ -11,15 +12,17 @@ import { localDocuments } from "./documents.mjs";
 import { startPublicFetch } from "./public-fetch.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const state = join(root, ".artifacts/standalone");
+const check = process.argv.includes("--check");
+const state = check ? mkdtempSync(join(tmpdir(), "standalone-build-")) : join(root, ".artifacts/standalone");
+const wrangler = join(root, "bio/worker/node_modules/wrangler/bin/wrangler.js");
 const port = Number(process.env.PORT || 8884);
 const origin = `http://localhost:${port}`;
 const connectOrigin = `http://connect.localhost:${port}`;
 const embedPort = Number(process.env.EMBED_PORT || 8885);
 const documentPort = Number(process.env.DOCUMENT_PORT || 8886);
 const listenPorts = [port, embedPort, documentPort];
-if (new Set(listenPorts).size !== listenPorts.length) throw new Error("The local services need different ports");
-for (const listenPort of listenPorts) {
+if (!check && new Set(listenPorts).size !== listenPorts.length) throw new Error("The local services need different ports");
+for (const listenPort of check ? [] : listenPorts) {
   await new Promise((resolve, reject) => {
     const probe = createServer();
     probe.once("error", reject);
@@ -28,9 +31,10 @@ for (const listenPort of listenPorts) {
 }
 const documentPython = process.env.DOCUMENT_PYTHON || join(state, "converter-env/bin/python");
 const modelPath = process.env.EMBED_MODEL_PATH || join(root, ".artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf");
-if (!existsSync(modelPath)) throw new Error("Set EMBED_MODEL_PATH to the local Qwen3-Embedding-0.6B GGUF file");
+if (!check && !existsSync(modelPath)) throw new Error("Set EMBED_MODEL_PATH to the local Qwen3-Embedding-0.6B GGUF file");
 mkdirSync(state, { recursive: true, mode: 0o700 });
 function key(name, encoding = "hex") {
+  if (check) return "";
   const path = join(state, name);
   try { writeFileSync(path, randomBytes(32).toString(encoding), { flag: "wx", mode: 0o600 }); }
   catch (err) { if (err.code !== "EEXIST") throw err; }
@@ -38,7 +42,7 @@ function key(name, encoding = "hex") {
 }
 const ops = key("ops"), claim = key("claim"), adopt = key("adopt");
 const publicFetchKey = key("public-fetch");
-const publicFetch = await startPublicFetch(publicFetchKey);
+const publicFetch = check ? { origin: "http://127.0.0.1:0" } : await startPublicFetch(publicFetchKey);
 const localVars = { INTERCONTEXT_NETWORK: "off", LOG_ENV: "local" };
 const assets = dir => ({ directory: join(root, dir), binding: "ASSETS", run_worker_first: true });
 const service = (binding, target, entrypoint) => ({ binding, service: "personal-" + target, entrypoint });
@@ -57,6 +61,8 @@ function worker(name, main, config, vars = {}, secrets = {}) {
   const data = { name: "personal-" + name, main: join(root, main), compatibility_date: "2026-06-18",
     compatibility_flags: ["nodejs_compat"], workers_dev: false, vars: { ...localVars, ...vars }, ...config };
   writeFileSync(path, JSON.stringify(data), { mode: 0o600 });
+  configs.push(path);
+  if (check) return;
   // Only the operator's file for this Worker is loaded. Keep local routing,
   // isolation and generated shared service credentials under the launcher's control.
   const privatePath = join(root, ".env." + name);
@@ -68,7 +74,6 @@ function worker(name, main, config, vars = {}, secrets = {}) {
   }
   const bindings = { ...secrets, ...supplied };
   writeFileSync(join(dirname(path), ".dev.vars"), Object.entries(bindings).map(([k,v]) => k + "=" + JSON.stringify(v)).join("\n") + "\n", { mode: 0o600 });
-  configs.push("-c", path);
 }
 worker("site", "relink-onepager/neurips-site/worker.js", {
   d1_databases: program("PC"),
@@ -102,6 +107,23 @@ worker("connect", "instagent-connect/worker.js", { ...durable({ VAULT: "Vault" }
 worker("cards", "card-render/index.js", { kv_namespaces: rl, browser: { binding: "BROWSER", remote: false } }, { PUBLIC_ORIGIN: origin });
 
 const generated = spawnSync(process.execPath, ["bio/worker/scripts/file-texts.mjs", "generate"], { cwd: root, stdio: "inherit" });
+if (check) {
+  let result = generated.status ?? 1;
+  try {
+    for (const config of result === 0 ? configs : []) {
+      const cwd = dirname(config);
+      const built = spawnSync(process.execPath, [wrangler, "deploy", "--dry-run", "--config", config, "--outdir", join(cwd, "bundle")], {
+        cwd, env: { PATH: process.env.PATH, WRANGLER_HIDE_BANNER: "true", WRANGLER_SEND_METRICS: "false", CI: "true" },
+        stdio: "inherit", timeout: 120000,
+      });
+      if (built.error) throw built.error;
+      if (built.status !== 0) { result = built.status ?? 1; break; }
+    }
+  } finally {
+    rmSync(state, { recursive: true, force: true });
+  }
+  process.exit(result);
+}
 if (generated.status !== 0) process.exit(1);
 const initialized = spawnSync(process.execPath, ["scripts/standalone/program.mjs", "init"], { cwd: root, stdio: "inherit" });
 if (initialized.status !== 0) process.exit(1);
@@ -142,6 +164,6 @@ function run(cmd, args) {
 }
 run("llama-server", ["-m", modelPath, "--embedding", "--pooling", "last", "--alias", "Qwen3-Embedding-0.6B",
   "--host", "127.0.0.1", "--port", String(embedPort), "-c", "8192", "-b", "4096", "-ub", "4096","--log-disable"]);
-run(process.execPath, [join(root,"bio/worker/node_modules/wrangler/bin/wrangler.js"),"dev", ...configs,
+run(process.execPath, [wrangler, "dev", ...configs.flatMap(config => ["-c", config]),
   "--local","--ip","127.0.0.1","--port",String(port),"--inspector-port","0","--persist-to",join(state,"storage"),"--log-level","warn","--show-interactive-dev-session=false"]);
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => stop(0));

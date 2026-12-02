@@ -1,3 +1,4 @@
+.github/workflows/standalone-ci.yml
 .gitignore
 andbot-join/.dockerignore
 andbot-join/AGENTS.md

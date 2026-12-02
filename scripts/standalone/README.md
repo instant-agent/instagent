@@ -58,6 +58,9 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 - `node --test instagent-connect/test/standalone-calendar.test.mjs` 在本机测试 ICS 日程导入、忙闲分享和撤销。`node scripts/standalone/verify-card.mjs` 使用本机正在运行的服务和 Chrome 渲染虚构卡片，首次会下载渲染所用的 Chromium。
 - `node tests/frontend/standalone-onboarding.mjs` 使用新 Chrome 会话创建虚构账号，验证原站操作。需要可加载的 Playwright Core，可通过 `PLAYWRIGHT_MODULE` 指定安装位置。准备好测试用本人和读者两个账号后，运行 `node tests/frontend/standalone-material-access.mjs` 验证指定读者、文件字节和 A2A 撤销。
 - `npm run test:security` 校验资料授权、外部地址读取和接入操作的安全边界。
+- `npm run check:build` 使用本机启动器的配置试构建七个 Worker。构建无需模型文件或部署凭据。
+
+GitHub Actions 的 **Standalone CI** 用 Node 24 分别运行安全、身份、网页和构建检查。测试使用本地 Worker 和替身。测试矩阵完成后，**validate** 汇总结果。
 
 ## 分发范围
 
