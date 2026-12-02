@@ -56,6 +56,42 @@ test('personal address and an old invitation never identify two unrelated visito
   }
 });
 
+test('an existing 30-character personal handle opens its own profile and scene', async () => {
+  const handle = 'fictional-local-profile-ownerx';
+  assert.equal(handle.length, 30);
+  const domain = 'http://' + handle + '.localhost:8884';
+  const profile = { handle, name: 'Fictional Profile', scene_page: true, look: {}, facets: { intent: ['owner only'] } };
+  let viewer = handle;
+  const RELAY = {
+    async fetch(req) {
+      const path = new URL(req.url).pathname;
+      if (path === '/whoami') return Response.json({ handle: viewer });
+      assert.equal(path, '/a/' + handle + '/profile');
+      return Response.json(profile);
+    },
+  };
+  const ASSETS = { fetch: async req => new Response('<html><head></head><body>' + new URL(req.url).pathname + '</body></html>') };
+  const env = { INTERCONTEXT_NETWORK: 'off', RELAY, ASSETS };
+  const load = path => site.fetch(new Request(domain + path, { headers: { cookie: sessionCookie } }), env, context);
+  const owner = await (await load('/me')).json();
+  assert.equal(owner.person.handle, handle);
+  assert.equal(owner.personal, true);
+  const ownerPage = await load('/');
+  assert.equal(ownerPage.status, 200);
+  assert.match(await ownerPage.text(), /src="\/scenes\/intro\.js"/);
+
+  viewer = 'different-owner';
+  const visitor = await (await load('/me')).json();
+  assert.equal(visitor.visitor, true);
+  assert.equal(visitor.owner.handle, handle);
+  assert.equal(visitor.person, undefined);
+  assert.equal(visitor.ownerFacets.intent, undefined);
+  const visitorPage = await load('/');
+  assert.equal(visitorPage.status, 200);
+  assert.match(await visitorPage.text(), /<body>\/scenes\/visit<\/body>/);
+  assert.equal((await load('/i/synthetic-invitation')).status, 404);
+});
+
 test('disabled directory, recommendation and group paths reach no service', async () => {
   for (const path of ['/pc/person/100', '/peer?id=100', '/api/conn', '/api/conn/act', '/api/hf/near', '/api/gathers']) {
     assert.equal((await request(path, {})).status, 404, path);

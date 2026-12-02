@@ -761,8 +761,11 @@ export const HANDLE_DOMAINS = ["neu.rip", "insta.gent", "insta.moi", "neurips.bi
 // never a handle: the relay's reserved names (relink-relay/live/index.js RESERVED) and every name the address zones already
 // use (DNS, 11-29: neu.rip img/hk/mail/search/send/rsend/simconn, and.bot hub/aie-origin/cf-bounce/edgeonereclaim…)
 export const SITE_HOSTS = new Set(["i", "api", "www", "relink", "relay", "mail", "find", "lab", "onepager", "relay-cn", "saas-fallback", "news", "dian", "oral", "zone", "lw", "connect", "hello", "luckily", "tabbit", "tabbit-staging", "tabbit-test", "tab-popup", "catalyst", "anb", "aie", "33", "1terminal", "join", "admin", "andbot", "bot", "help", "support", "official", "archive", "system", "test", "login", "signin", "signup", "account", "accounts", "billing", "pay", "payment", "security", "verify", "status", "docs", "blog", "team", "staff", "root", "cdn", "static", "assets", "app", "apps", "dashboard", "console", "auth", "oauth", "sso", "mcp", "a2a", "agent", "agents", "registry", "home", "about", "contact", "press", "legal", "privacy", "terms", "abuse", "postmaster", "webmaster", "noreply", "hub", "aie-origin", "search", "img", "hk", "send", "rsend", "simconn", "cf-bounce", "edgeonereclaim", "option"]);
-export const profileHost = (host) => {
+// Local profiles can use existing Registry handles of up to 30 characters.
+// The event host keeps its own admission policy.
+export const profileHost = (host, personal = false) => {
   const m = String(host || "").toLowerCase().match(/^([a-z0-9-]{2,30})\.([a-z0-9.-]+)$/);
   if (!m || !HANDLE_DOMAINS.includes(m[2]) || SITE_HOSTS.has(m[1])) return null;
+  if (personal) return /^[a-z][a-z0-9-]{2,29}$/.test(m[1]) ? m[1] : null;
   return Object.hasOwn(PROFILES, m[1]) || /^[a-z][a-z0-9-]{2,23}$/.test(m[1]) ? m[1] : null;
 };

@@ -6589,6 +6589,15 @@ Newest message: ${text}` }
         if (onPart) await onPart(this.out(msg));
         return { to: FINDER, message_id, reply: this.out(msg), layer: "handoff" };
       }
+      if (personal && !ho.role) {
+        const owner = await ownerOf(this.env, contact).catch(() => null);
+        const msg = owner
+          ? (ho.zh ? `这个对话已经接上了，你的 bot 是 @${owner}，直接说就行。` : `This chat is already connected, and your bot is @${owner}. Just carry on.`)
+          : (ho.zh ? "这次没有转入网页对话，可以直接在这里聊。" : "No conversation was moved. You can carry on here.");
+        const message_id = onPart ? null : await this.send(contact, msg, FINDER);
+        if (onPart) await onPart(this.out(msg));
+        return { to: FINDER, message_id, reply: this.out(msg), layer: "handoff-already" };
+      }
       text = ho.role || "hi";
     } else if (!vis && /^\s*(?:test[:\uFF1A]\s*\S+\s+)?(?:\u63A5\u4E0A\u7F51\u9875|From the web)\s+H[A-HJ-NP-Z2-9]{7}\s*$/i.test(String(text || ""))) {
       // a code already used, or older than 6 h: said plainly, not left to the model

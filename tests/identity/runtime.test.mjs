@@ -188,6 +188,30 @@ async function fixture(t, { bindings = {}, modelAnswer, roomViews = {} } = {}) {
   };
 }
 
+test('a standalone handoff that carries no conversation reports only the current chat binding', async t => {
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off' } });
+  const bound = await owner(f, 'handoff1', 'fixture-agent');
+  const unbound = (await browser(f, 'handoff-unbound')).principal;
+  async function handoff(contact, code) {
+    await f.putKV('hand:' + code, JSON.stringify({ web: bound.contact, lang: 'en' }));
+    const turn = await f.thread(contact + '|enam', 'inbound', contact, 'From the web ' + code, null);
+    assert.equal(await f.getKV('hand:' + code), null, 'the handoff remains single-use');
+    return turn;
+  }
+  const confirmed = await handoff(bound.contact, 'HABCDEFG');
+  assert.equal(confirmed.layer, 'handoff-already');
+  assert.equal(confirmed.reply, 'This chat is already connected, and your bot is @fixture-agent. Just carry on.');
+  const neutral = await handoff(unbound.contact, 'HJKLMNPQ');
+  assert.equal(neutral.layer, 'handoff-already');
+  assert.equal(neutral.reply, 'No conversation was moved. You can carry on here.');
+  const unreadableBinding = 'owner:' + unbound.contact;
+  await f.putKV(unreadableBinding, 'invalid_handle');
+  const unavailable = await handoff(unbound.contact, 'HRSTUVWX');
+  assert.equal(unavailable.reply, neutral.reply);
+  assert.equal(await f.getKV(unreadableBinding), 'invalid_handle');
+  assert.deepEqual(f.outgoing, []);
+});
+
 test('standalone held replies stay on their signed-in contact and stop recovering after reset', async t => {
   const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off' } });
   const newSession = () => f.http('/identity/session', { method: 'POST', body: {} });

@@ -133,7 +133,7 @@ async function siteFetch(req, env, ctx) {
       if (me && me.kind === "h" && me.handle === lab[1]) ownPage = null;
     }
     if (ownPage && env.INTERCONTEXT_NETWORK !== "off") return ownPageFetch(req, u, ownPage);
-    const hh = profileHost(u.hostname);
+    const hh = profileHostOf(env, u);
     if (hh || u.hostname === "www.neu.rip") {
       if (u.pathname === "/api/ui") return uiCollect(req, env, ctx, u, hh);
       if (u.pathname === "/admin/ui-events") return uiReport(req, env, u);
@@ -257,7 +257,7 @@ async function siteFetch(req, env, ctx) {
     // the looks of up to 24 handles in one call, as their pages show them; someone whose page is not on gets nothing here
     // (the page draws the default from the handle)
     if (u.pathname === "/pc/look") return looksFor(env, u, testenv);
-    const inv0 = im ? await inviteOf(env, im[1]) : null, ph = profileHost(u.hostname);
+    const inv0 = im ? await inviteOf(env, im[1]) : null, ph = profileHostOf(env, u);
     const inv = inv0 && (inv0.kind === "h" ? inv0.handle === ph : !ph) ? inv0 : null;
     if (im && !inv) return new Response(null, { status: 302, headers: { location: "/?invite=bad", "cache-control": "no-store", ...NOINDEX } });
     // the same link again once the browser is clean: it then holds this invitation and opens as before
@@ -562,8 +562,9 @@ async function person(env, id) {
 // a short, stable fingerprint of a string (FNV-1a, 32 bits, base 36), for the page's ETag
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 const attr = (s) => String(s || "").replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
+const profileHostOf = (env, url) => profileHost(url.hostname, env.INTERCONTEXT_NETWORK === "off");
 const og = async (env, u) => {
-  const h = profileHost(u.hostname), pr = h ? await profileOf(env, h) : null;
+  const h = profileHostOf(env, u), pr = h ? await profileOf(env, h) : null;
   const title = pr ? u.hostname.toLowerCase() : "neu.rip · unofficial", desc = "Ask about the NeurIPS 2026 programme in Sydney, Atlanta and Paris, and meet the people behind it.";
   return `<meta property="og:type" content="website"><meta property="og:title" content="${attr(title)}"><meta property="og:description" content="${attr(desc)}"><meta name="description" content="${attr(desc)}"><meta property="og:url" content="${attr(u.origin + "/")}">`;
 };
@@ -846,7 +847,7 @@ async function codeInv(req, env, u) {
   const h = String(who?.handle || "");
   if (!/^[a-z][a-z0-9-]{1,40}$/.test(h)) return null;
   if (env.INTERCONTEXT_NETWORK === "off") {
-    const host = profileHost(u.hostname);
+    const host = profileHostOf(env, u);
     return !host || host === h ? { kind: "h", handle: h } : null;
   }
   const row = await env.PC.prepare("select person_id from person_draft where src = ? or src = ? or src = ? limit 1").bind(`cv:${h}`, `agents/${h}.json`, `relay:${h}`).first().catch(() => null);
@@ -867,7 +868,7 @@ async function me(req, env, u, ctx) {
     // someone else on a person's address (11-20, the user: "名片还是指向雨生…如果没有 token 的话，其实出来的就是他的联系方式，还有他的
     // interest、skill stack…点击一下应该还是进到我们的对话页面，只不过显示这是雨生的，然后你可以做一个你自己的"): their public
     // card (what they like, can do and use; never what they look for, which is theirs only), to reach them or make one's own
-    const h = profileHost(u.hostname), pr = h ? await profileOf(env, h) : null;
+    const h = profileHostOf(env, u), pr = h ? await profileOf(env, h) : null;
     if (pr && (env.INVITE_KEY || env.INTERCONTEXT_NETWORK === "off")) {
       const pub = {};
       for (const k of ["interest", "skills", "tools"]) pub[k] = (pr.facets?.[k] || []).map((t) => ({ en: t.en || "", zh: t.zh || "", name: t.name || "", g: t.g || "" }));
@@ -1191,7 +1192,8 @@ async function introText(env, inv, lang, drop = [], pick = {}) {
    few turns, the relay keeps none. */
 const SCENES = new Map();
 export async function sceneOf(env, h, test) {
-  if (!h || !/^[a-z][a-z0-9-]{1,23}$/.test(h)) return null;
+  const handle = env.INTERCONTEXT_NETWORK === "off" ? /^[a-z][a-z0-9-]{2,29}$/ : /^[a-z][a-z0-9-]{1,23}$/;
+  if (!h || !handle.test(h)) return null;
   const k = `${test ? "t" : "p"}:${h}`, c = SCENES.get(k);
   if (c && Date.now() - c.at < (c.v ? 60e3 : 20e3)) return c.v;
   const svc = test ? env.STAGING : env.RELAY, host = test ? STAGING_HOST : RELAY_HOST;
