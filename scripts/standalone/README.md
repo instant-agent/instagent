@@ -60,7 +60,7 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 ## 代码来源与分发范围
 
-本地上游基线为 `instant-agent/Intercontext@6191e18977e22f7aa892a76de0a85c19a49cae56`，北京时间 2026-12-01 21:46 核对。个人远端 `main` 从该提交的文件快照建立。开发使用 `q/standalone`。
+独立版最初基于 `instant-agent/Intercontext@6191e18977e22f7aa892a76de0a85c19a49cae56` 的文件快照。组织仓的默认分支为 `main`，本地使用和日常开发从该分支开始。
 
 组织私有仓 `instant-agent/Intercontext-Standalone` 的增量同步点和 PR 取舍见[上游同步记录](UPSTREAM-SYNC.md)。
 

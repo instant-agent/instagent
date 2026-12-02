@@ -1,6 +1,8 @@
-# Intercontext
+# Intercontext Standalone
 
-本仓的个人版开发分支为 `q/standalone`。在本机运行 `npm run personal:start` 可以打开原版 neu.rip；首次安装、登录和供应商配置见[个人版使用说明](scripts/standalone/README.md)。
+`main` 是组织仓的默认分支，也是个人版日常开发和上游同步的基线。克隆本仓后，在 `main` 上运行 `npm run personal:start` 即可启动个人版。首次安装、登录和供应商配置见[个人版使用说明](scripts/standalone/README.md)。
+
+`q/standalone-public-candidate` 保存待审查的开源候选快照。日常使用请从 `main` 开始。
 
 and.bot / Relink：每个人一个读过自己公开材料的 bot，通过一个中继连到 iMessage、WhatsApp、飞书、企业微信、微信客服、网页、邮件和 MCP。
 
