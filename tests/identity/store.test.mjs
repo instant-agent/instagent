@@ -83,6 +83,19 @@ test('unrelated owner and forged principal cannot resolve another user’s onboa
   assert.equal((await f.store.call('onboardingDraft', { identity: { ...attached.principal, id: 'web:forged' } })).error, 'owner_required');
 });
 
+test('Web Chat enrollment is tied to the original session and cannot add a binding to an already owned bot', async () => {
+  const { store, storage } = fixture();
+  const original = await web(store), wrong = await web(store);
+  const proof = { handle: 'alice', proofId: '1234567890abcdef', enrollmentContact: original.principal.contact };
+  assert.equal((await store.call('attachWebOwner', { token: wrong.token, ...proof })).error, 'invalid_proof');
+  assert.equal(await storage.get(`proof:${proof.proofId}`), undefined);
+  await owner(store, 'alice', 'alice');
+  assert.equal((await store.call('attachWebOwner', { token: original.token, ...proof })).error, 'binding_conflict');
+  assert.equal(await storage.get(`proof:${proof.proofId}`), undefined);
+  assert.equal((await store.call('session', { token: original.token })).principal.handle, null);
+  assert.equal((await store.call('session', { token: wrong.token })).principal.handle, null);
+});
+
 test("sessions use opaque secrets, persist only hashes, expire and rotate atomically", async () => {
   const f = fixture();
   const session = await web(f.store);

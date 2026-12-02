@@ -6,7 +6,7 @@ import { startReader } from '../../scripts/standalone/reader.mjs';
 const direct = process.env.JOIN_TEST_WORKER === '1';
 const origin = direct ? 'http://127.0.0.1' : process.env.JOIN_TEST_ORIGIN;
 if (origin && !['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname)) throw new Error('Integration tests require the isolated local development Worker');
-let request = fetch, viaBinding;
+let request = fetch, viaBinding, relayFetch;
 if (direct) {
   let runtime;
   before(async () => {
@@ -14,6 +14,7 @@ if (direct) {
     runtime = await startDirectWorker();
     request = runtime.fetch;
     viaBinding = runtime.fetchViaBinding;
+    relayFetch = runtime.fetchRelay;
   });
   after(() => runtime?.close());
 }
@@ -70,6 +71,78 @@ if (direct) localTest('workers.dev exposes only authenticated reader status and 
   assert.equal(review.status, 200);
   assert.match(review.headers.get('content-type'), /text\/html/);
   assert.equal((await viaBinding(new URL('https://www.neu.rip/join/review.mjs'))).status, 200);
+});
+
+if (direct) localTest('a fresh Web Chat review build verifies only its original browser and can approve another browser', async () => {
+  const web = (path, body, cookie = '') => request(new URL(`/api/identity/${path}`, origin), {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { origin, cookie, 'content-type': 'application/json', 'x-andbot-request': '1' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const cookieOf = (response) => response.headers.get('set-cookie')?.split(';', 1)[0];
+  const original = await web('session', {}), originalCookie = cookieOf(original);
+  const other = await web('session', {}), otherCookie = cookieOf(other);
+  const { contact, id: originalId } = (await original.json()).principal;
+  const handle = 'fixture-web-enrollment';
+  const chat = (path, options = {}) => call(`/join/api/im/${path}`, {
+    method: 'POST', headers: { 'x-claim-key': 'local-fixture-only' },
+    body: { contact, channel: 'web', node: 'neurips-2026', lang: 'en', webEnrollment: true, ...options },
+  });
+  assert.equal((await call('/join/api/web-enrollment-proof', { method: 'POST', body: { contact } })).status, 403);
+  const text = await chat('text', { name: 'Enrollment fixture', text: 'I am writing a fictional browser enrollment test. This is synthetic material.' });
+  assert.equal(text.status, 200, JSON.stringify(text.data));
+  const { data: review } = await chat('review');
+  const token = new URL(review.url).hash.split('.')[1];
+  const reviewPath = `/join/api/draft/${review.draft}/review`;
+  const reviewGet = () => call(reviewPath, { draft: { token } });
+  assert.equal((await reviewGet()).status, 200);
+  assert.deepEqual(await (await web('restore-web', undefined, originalCookie)).json(), { ok: true, eligible: false });
+  assert.equal((await web('restore-web', {}, originalCookie)).status, 403, 'a draft alone is not proof');
+  const confirmed = await call(reviewPath, { method: 'POST', draft: { token }, body: { handle, name: 'Enrollment fixture' } });
+  assert.equal(confirmed.status, 200, JSON.stringify(confirmed.data));
+  let build;
+  for (let i = 0; i < 140; i++) {
+    ({ data: { build } } = await reviewGet());
+    if (build?.state === 'done' || build?.state === 'warnings' || build?.state === 'failed') break;
+    await sleep(120);
+  }
+  assert.ok(['done', 'warnings'].includes(build?.state), JSON.stringify(build));
+  const relayUrl = (path) => new URL(path, 'https://relay');
+  const cardResponse = await relayFetch(relayUrl(`/a/${handle}/card`));
+  assert.equal(cardResponse.status, 200);
+  assert.deepEqual((await cardResponse.json())['x-andbot'], { handle }, 'build verification stays off public cards');
+  const opsHeaders = { 'x-relay-key': 'local-fixture-only' };
+  const opsCard = await relayFetch(relayUrl(`/a/${handle}/card`), { headers: opsHeaders });
+  assert.equal(opsCard.status, 200);
+  assert.deepEqual((await opsCard.json())['x-andbot'], { handle }, 'the legacy admin card remains unchanged');
+  const provenanceUrl = relayUrl(`/admin/agent/${handle}/build-provenance`);
+  assert.equal((await relayFetch(provenanceUrl)).status, 401);
+  const proofResponse = await relayFetch(provenanceUrl, { headers: opsHeaders });
+  assert.equal(proofResponse.status, 200);
+  assert.equal(proofResponse.headers.get('cache-control'), 'no-store');
+  const storedProof = await proofResponse.json();
+  assert.deepEqual(Object.keys(storedProof).sort(), ['handle', 'operationId', 'optIn']);
+  assert.equal(storedProof.handle, handle);
+  assert.match(storedProof.optIn, /^self-submitted in chat \(web\);/);
+  assert.equal((await web('restore', { draftId: review.draft, token }, otherCookie)).status, 403, 'the review token is still not an identity proof');
+  assert.equal((await web('restore-web', { contact, handle }, otherCookie)).status, 400);
+  assert.deepEqual(await (await web('restore-web', undefined, otherCookie)).json(), { ok: true, eligible: false });
+  assert.equal((await web('restore-web', {}, otherCookie)).status, 403);
+  assert.deepEqual(await (await web('restore-web', undefined, originalCookie)).json(), { ok: true, eligible: true });
+  assert.equal((await (await web('session', undefined, originalCookie)).json()).principal.handle, null);
+  const attempts = await Promise.all([web('restore-web', {}, originalCookie), web('restore-web', {}, originalCookie)]);
+  assert.equal(attempts.filter((response) => response.status === 200).length, 1);
+  const verified = attempts.find((response) => response.ok), verifiedCookie = cookieOf(verified);
+  assert.ok(verifiedCookie && verifiedCookie !== originalCookie);
+  assert.equal((await web('session', undefined, originalCookie)).status, 401);
+  const session = (await (await web('session', undefined, verifiedCookie)).json()).principal;
+  assert.equal(session.id, originalId);
+  assert.equal(session.handle, handle);
+  assert.deepEqual(await (await web('restore-web', undefined, verifiedCookie)).json(), { ok: true, eligible: false });
+  const { code } = await (await web('begin', {}, otherCookie)).json();
+  assert.equal((await web('preview', { code }, verifiedCookie)).status, 200);
+  assert.equal((await web('confirm', { code }, verifiedCookie)).status, 200);
+  assert.equal((await (await web('session', undefined, otherCookie)).json()).principal.handle, handle);
 });
 
 if (direct) localTest('accepted adoption imports the first source and exposes later material only through owner review', async () => {
@@ -449,7 +522,7 @@ localTest('real workerd: failed construction resumes its failed steps without re
   assert.equal(agent.data.ingestCount, 1);
 });
 
-localTest('real relay contract: lost import response is reconciled via the existing agent card without another PUT', async () => {
+localTest('real relay contract: a lost import response is reconciled from stored build provenance without another PUT', async () => {
   const draft = await create(); await readyText(draft);
   const handle = `lost-${id().replaceAll('-', '').slice(0, 12)}`;
   const confirmed = await call(draftPath(draft, '/confirm'), { draft, method: 'POST', operationId: id(), body: { handle } });
@@ -462,6 +535,29 @@ localTest('real relay contract: lost import response is reconciled via the exist
   assert.equal(retried.status, 200, JSON.stringify(retried));
   await until(draft, s => s.phase === 'completed');
   assert.equal((await call(`/__local/agent?handle=${handle}`)).data.ingestCount, 1);
+});
+
+if (direct) localTest('a completed original Join draft restores its browser through private Relay provenance', async () => {
+  const draft = await create(); await readyText(draft);
+  const handle = `legacy-${id().replaceAll('-', '').slice(0, 12)}`;
+  const confirmed = await call(draftPath(draft, '/confirm'), { draft, method: 'POST', operationId: id(), body: { handle } });
+  assert.equal(confirmed.status, 200);
+  assert.equal((await call('/__local/claim', { method: 'POST', body: { code: confirmed.data.code } })).status, 200);
+  await until(draft, s => s.phase === 'completed');
+  const web = (path, body, cookie = '') => request(new URL(`/api/identity/${path}`, origin), {
+    method: 'POST', headers: { origin, cookie, 'content-type': 'application/json', 'x-andbot-request': '1' }, body: JSON.stringify(body),
+  });
+  const session = await web('session', {});
+  const cookie = session.headers.get('set-cookie').split(';', 1)[0];
+  const proof = { draftId: draft.id, token: draft.token };
+  await fault('lookup-old-relay');
+  const temporarilyUnavailable = await web('restore', proof, cookie);
+  assert.equal(temporarilyUnavailable.status, 503);
+  assert.equal(temporarilyUnavailable.headers.get('set-cookie'), null);
+  assert.equal((await (await web('session', {}, cookie)).json()).principal.handle, null);
+  const restored = await web('restore', proof, cookie);
+  assert.equal(restored.status, 200);
+  assert.equal((await restored.json()).principal.handle, handle);
 });
 
 localTest('real relay contract: a missing lookup route/result never authorizes replaying an uncertain import', async () => {

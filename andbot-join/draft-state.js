@@ -5,6 +5,7 @@ import { keepPics } from "./pics.js";
 import { READER_LEASE_MS } from "./reader-queue.js";
 import { errorOf, putNote } from "./note-lang.js";
 import { buildOwnerCheck, draftOfBot } from "./contact-owner.js";
+import { readBuildProvenance } from "./identity-proof.js";
 // the upload failure this file names itself, in English too (note-lang.js); any other reason is kept as it came
 const SIZE_MISMATCH = "上传大小不匹配，请重试", SIZE_MISMATCH_EN = "The upload's size did not match; please try again";
 
@@ -64,9 +65,10 @@ export class ReliableDraft extends DurableObject {
     return withService("andbot-join", this.env, () => logSpan("draft.init", {}, async () => {
     return this.ctx.storage.transaction(async storage => {
       if (await storage.get("meta")) return { ok: true, existing: true };
-      const { inviteeId, ...input } = meta;
+      const { inviteeId, webEnrollmentContact, ...input } = meta;
       await storage.put({ meta: { ...input, nameSource: input.name ? "manual" : undefined, created: Date.now(), status: "ready", revision: 0 }, tok: tokenHash, items: [], n: 0, bytes: 0,
-        ...(inviteeId ? { draftCredentialOwner: { inviteeId } } : {}) });
+        ...(inviteeId ? { draftCredentialOwner: { inviteeId } } : {}),
+        ...(webEnrollmentContact ? { webEnrollmentContact } : {}) });
       await storage.setAlarm(Date.now() + KEEP_MS);
       return { ok: true };
     });
@@ -650,10 +652,8 @@ export class ReliableDraft extends DurableObject {
     }
     if (verifyIngest) {
       try {
-        const response = await this.env.RELAY.fetch(new Request(`https://relay/a/${meta.build.handle}/card`, { headers: { "x-relay-key": this.env.OPS_KEY || "" } }));
-        if (!response.ok) return failure("build_result_unknown");
-        const card = await response.json();
-        if (card["x-andbot"]?.verification?.operationId !== meta.build.id) return failure("build_result_unknown", "Cannot safely determine whether the previous import completed.");
+        const proof = await readBuildProvenance(this.env, meta.build.handle);
+        if (!meta.build.id || proof.operationId !== meta.build.id) return failure("build_result_unknown", "Cannot safely determine whether the previous import completed.");
         const redigest = await this.env.RELAY.fetch(new Request(`https://relay/admin/redigest/${meta.build.handle}`, { method: "POST", headers: { "x-relay-key": this.env.OPS_KEY || "" } }));
         if (!redigest.ok) return failure("build_result_unknown");
       } catch { return failure("build_result_unknown"); }

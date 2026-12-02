@@ -3,7 +3,7 @@
 import worker, { Draft } from '../../worker.js';
 import { IdentityRegistry } from '../../../relink-relay/live/identity.js';
 import { handleIdentityRequest, webPrincipal } from '../../../relink-relay/live/identity-web.js';
-import relay from '../../../relink-relay/live/index.js';
+import relay, { PersonAgent } from '../../../relink-relay/live/index.js';
 import chatHTML from '../../../relink-onepager/chat-site/site/index.html';
 import homeGuidanceJS from '../../../relink-onepager/chat-site/site/home-guidance.mjs';
 import manifest from '../../../relink-onepager/chat-site/site/manifest.webmanifest';
@@ -69,6 +69,13 @@ function fixtureEnv(env) {
         const match = path.match(/^\/admin\/agent\/([^/]+)$/);
         if (match && request.method === 'PUT') {
           const doc = await request.json();
+          if (env.PROVENANCE_RELAY) {
+            const { draft, ...profile } = doc;
+            const result = await env.PROVENANCE_RELAY.fetch(new Request(`https://relay/__local/ingest/${match[1]}`, {
+              method: 'PUT', headers: { 'x-relay-key': env.OPS_KEY, 'content-type': 'application/json' }, body: JSON.stringify(profile),
+            }));
+            if (!result.ok) return result;
+          }
           await env.RL.put(`local:agent:${match[1]}`, JSON.stringify(doc));
           const count = Number(await env.RL.get(`local:ingest-count:${match[1]}`)) || 0;
           await env.RL.put(`local:ingest-count:${match[1]}`, String(count + 1));
@@ -81,11 +88,13 @@ function fixtureEnv(env) {
           const chunks = doc.sources.length;
           return json({ ok: true, handle: match[1], chunks, embedded: chunks });
         }
-        const card = path.match(/^\/a\/([^/]+)\/card$/);
-        if (card && request.method === 'GET') {
-          const doc = await env.RL.get(`local:agent:${card[1]}`, 'json');
-          if (consumeFault('lookup-missing')) return json({ error: 'not_found' }, 404);
-          return doc ? json({ 'x-andbot': { handle: doc.handle, verification: doc.verification } }) : json({ error: 'not_found' }, 404);
+        const provenance = path.match(/^\/admin\/agent\/([^/]+)\/build-provenance$/);
+        if (provenance && request.method === 'GET') {
+          if (consumeFault('lookup-missing')) return json({ error: 'build_provenance_missing' }, 404);
+          if (consumeFault('lookup-old-relay')) return json({ error: 'not found' }, 404);
+          if (env.PROVENANCE_RELAY) return env.PROVENANCE_RELAY.fetch(request);
+          const doc = await env.RL.get(`local:agent:${provenance[1]}`, 'json');
+          return doc ? json({ handle: doc.handle, optIn: doc.verification?.opt_in, operationId: doc.verification?.operationId }) : json({ error: 'build_provenance_missing' }, 404);
         }
         if (request.method === 'POST' && /^\/admin\/(?:node\/[^/]+\/members|(?:catalog|style|pcard|personal|generic|photo|avatar|redigest)\/[^/]+|notify)$/.test(path)) return json({ ok: true, items: [{ title: '本地目录示例' }] });
         return json({ error: 'not_found' }, 404);
@@ -103,6 +112,12 @@ function fixtureEnv(env) {
       },
     },
   };
+}
+
+export class LocalProvenancePerson extends PersonAgent {
+  constructor(ctx, env) {
+    super(ctx, { ...env, AI: { run: async (_model, { documents }) => ({ data: documents.map(() => [1, 0]) }) } });
+  }
 }
 
 export class LocalDraft extends Draft {
@@ -158,6 +173,15 @@ export class LocalDraft extends Draft {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (env.PROVENANCE_ONLY === '1') {
+      const match = url.pathname.match(/^\/__local\/ingest\/([a-z][a-z0-9-]{2,23})$/);
+      if (match && request.method === 'PUT' && request.headers.get('x-relay-key') === env.OPS_KEY) {
+        const person = env.PERSON.get(env.PERSON.idFromName(match[1]));
+        const result = await person.ingest(await request.json());
+        return json(result, result.ok === false ? 503 : 200);
+      }
+      return relay.fetch(request, env, ctx);
+    }
     if (url.hostname === 'prod.join.example.test') return worker.fetch(request, { ...fixtureEnv(env), LOG_ENV: 'production', CRAWL_PLATFORMS: 'linkedin,x' }, ctx);
     if (['andbot-join-staging.luckily-app.workers.dev', 'www.neu.rip'].includes(url.hostname)) return worker.fetch(request, fixtureEnv(env), ctx);
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return new Response('Local development only', { status: 403 });
@@ -200,7 +224,7 @@ export default {
     }
     if (url.pathname === '/__local/fault' && request.method === 'POST') {
       const { kind, times } = await request.json();
-      if (!['poll', 'upload', 'build', 'slow-upload', 'ingest-response', 'lookup-missing', 'finish-response', 'reader-skip-before-save', 'reader-skip-after-save'].includes(kind)) return json({ error: 'bad_fault' }, 400);
+      if (!['poll', 'upload', 'build', 'slow-upload', 'ingest-response', 'lookup-missing', 'lookup-old-relay', 'finish-response', 'reader-skip-before-save', 'reader-skip-after-save'].includes(kind)) return json({ error: 'bad_fault' }, 400);
       faults.set(kind, Math.max(1, Number(times) || 1)); return json({ ok: true });
     }
     if (url.pathname === '/__local/claim' && request.method === 'POST') {

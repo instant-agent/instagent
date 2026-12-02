@@ -32,7 +32,15 @@ export async function startDirectWorker() {
     ...workerOptions, name: 'join-fixture', modules: true, script: bundle.outputFiles[0].text,
     d1Databases: { PRIV: "local-crawl-d1" },
     r2Buckets: { ...workerOptions.r2Buckets, CRAWL: "local-crawl-r2" },
+    serviceBindings: { ...workerOptions.serviceBindings, PROVENANCE_RELAY: 'join-provenance-relay' },
     outboundService() { throw new Error('Unexpected outbound request in the local Join fixture'); },
+  }, {
+    name: 'join-provenance-relay', modules: true, script: bundle.outputFiles[0].text,
+    compatibilityDate: '2026-06-11', compatibilityFlags: ['nodejs_compat'],
+    bindings: { OPS_KEY: 'local-fixture-only', PROVENANCE_ONLY: '1' },
+    kvNamespaces: ['RL'],
+    durableObjects: { PERSON: { className: 'LocalProvenancePerson', useSQLite: true } },
+    outboundService() { throw new Error('Unexpected outbound request in the local Relay fixture'); },
   }, {
     name: 'site-fixture', modules: true,
     script: 'export default { fetch(request, env) { return env.STAGING_JOIN.fetch(request); } };',
@@ -72,7 +80,9 @@ export async function startDirectWorker() {
       laterKey, createHash('sha256').update(laterText).digest('hex'), '2026-11-30T00:00:00.000Z', 'later-run').run();
     const worker = await runtime.getWorker('join-fixture');
     const proxy = await runtime.getWorker('site-fixture');
-    return { fetch: (url, init) => worker.fetch(url.href, init), fetchViaBinding: (url, init) => proxy.fetch(url.href, init), close: () => runtime.dispose() };
+    const relay = await runtime.getWorker('join-provenance-relay');
+    return { fetch: (url, init) => worker.fetch(url.href, init), fetchViaBinding: (url, init) => proxy.fetch(url.href, init),
+      fetchRelay: (url, init) => relay.fetch(url.href, init), close: () => runtime.dispose() };
   } catch (error) {
     await runtime.dispose();
     throw error;

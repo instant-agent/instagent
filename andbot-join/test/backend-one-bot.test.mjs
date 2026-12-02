@@ -96,7 +96,10 @@ test('personal draft builds without a directory, binds the owner and leaves even
       profile = await request.json();
       return Response.json({ ok: true, handle: profile.handle, chunks: 1, embedded: 1 });
     }
-    if (url.pathname === '/a/fixturebot/card') return Response.json({ 'x-andbot': { handle: profile.handle, verification: profile.verification } });
+    if (url.pathname === '/admin/agent/fixturebot/build-provenance') {
+      assert.equal(request.headers.get('x-relay-key'), env.OPS_KEY);
+      return Response.json({ handle: profile.handle, optIn: profile.verification.opt_in, operationId: profile.verification.operationId });
+    }
     return Response.json({ items: [] });
   };
   const d = await oldDraft(env, kv, { node: '' });

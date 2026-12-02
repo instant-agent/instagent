@@ -116,6 +116,8 @@ async function fixture(t, { bindings = {}, modelAnswer, roomViews = {} } = {}) {
           const body = await request.json();
           joinRequests.push({ path, body });
           if (path === '/join/api/im/text') return Response.json({ ok: true, draft: 'runtime-draft', fresh: true });
+          if (path === '/join/api/im/say') return Response.json({ ok: true, aims: [] });
+          if (path === '/join/api/im/review') return Response.json({ url: 'https://lab.and.bot/join/review' });
           assert.equal(path, '/join/api/identity-proof');
           if (body.draftId !== proofId || body.token !== proofToken) {
             return Response.json({ ok: false, error: 'invalid_proof' }, { status: 403 });
@@ -1004,6 +1006,28 @@ test('HTTP legacy restore requires a verified internal proof and then reuses the
   const sessionResponse = await f.http('/identity/session', { cookie: rotatedCookie });
   const session = await sessionResponse.json();
   assert.equal(session.principal.handle, 'web-owner');
+});
+
+test('personal Web Chat onboarding marks only the signed-in contact for first-browser verification', async (t) => {
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off' } });
+  const session = await f.http('/identity/session', { method: 'POST', body: {} });
+  const cookie = session.headers.get('set-cookie').split(';', 1)[0];
+  const { contact } = (await session.json()).principal;
+  const thread = (op, ...args) => f.thread(`${contact}|enam`, op, ...args);
+  const chat = { contact, zh: false, S: { ch: 'web', node: null, net: 'Fixture' } };
+  const setup = () => thread('hSetup', 'setup_add', { links: ['https://fixture.example/about'] }, chat);
+
+  const settings = await f.http('/__test/relay/settings', { method: 'POST', cookie, body: { webEnrollment: true, contact: 'web-sabcdef123456' } });
+  assert.equal(settings.status, 200);
+  const settingsRequest = f.joinRequests.find(({ path }) => path === '/join/api/im/review');
+  assert.equal(settingsRequest.body.contact, contact);
+  assert.equal(settingsRequest.body.webEnrollment, undefined);
+
+  await setup();
+  const enrollment = f.joinRequests.find(({ path }) => path === '/join/api/im/text');
+  assert.equal(enrollment.body.contact, contact);
+  assert.equal(enrollment.body.node, null);
+  assert.equal(enrollment.body.webEnrollment, true);
 });
 
 test('production chat derives contact from the Cookie and rejects an arbitrary caller-selected identity', async (t) => {

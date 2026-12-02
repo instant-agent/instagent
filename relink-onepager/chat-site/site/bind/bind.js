@@ -61,12 +61,13 @@
     error.code = code;
     return error;
   }
-  function validSuccess(path, data) {
+  function validSuccess(path, data, body) {
     var record = function (value) { return value && typeof value === 'object' && !Array.isArray(value); };
     if (path === 'session') return record(data.principal) && (data.principal.handle == null || typeof data.principal.handle === 'string');
     if (path === 'bindings') return Array.isArray(data.bindings) && data.bindings.every(function (entry) { return record(entry) && typeof entry.id === 'string' && typeof entry.label === 'string'; });
     if (path === 'begin') return typeof data.code === 'string' && Number.isFinite(data.expiresAt);
     if (path === 'preview') return record(data.target) && typeof data.target.label === 'string' && typeof data.handle === 'string' && Number.isFinite(data.expiresAt);
+    if (path === 'restore-web') return body === undefined ? typeof data.eligible === 'boolean' : record(data.principal) && /^[a-z][a-z0-9-]{2,23}$/.test(data.principal.handle || '');
     return true;
   }
   function cancelled() { var error = new Error('请求已取消'); error.cancelled = true; return error; }
@@ -88,7 +89,7 @@
       id = requestId(response, data);
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw apiFailure(response.ok ? 'invalid_response' : statusKind(response.status), null, id);
       if (!response.ok || !data.ok) throw apiFailure(statusKind(response.status), data.error, id);
-      if (!validSuccess(path, data)) throw apiFailure('invalid_response', null, id);
+      if (!validSuccess(path, data, body)) throw apiFailure('invalid_response', null, id);
       return data;
     } catch (error) {
       if (disposed || returning || version !== generation) throw cancelled();
@@ -105,7 +106,7 @@
   }
   function setBusy(value) {
     busy = value || returning || disposed;
-    ['begin', 'preview', 'confirm', 'dismiss', 'restore', 'retry-status'].forEach(function (id) { $(id).disabled = busy; });
+    ['begin', 'preview', 'confirm', 'dismiss', 'restore', 'retry-status', 'verify-web'].forEach(function (id) { $(id).disabled = busy; });
     document.querySelectorAll('#bindings button').forEach(function (button) { button.disabled = busy; });
   }
   function resumePendingPolling() {
@@ -153,6 +154,8 @@
     $('new-entry').hidden = bound; $('old-entry').hidden = !bound; $('bound-entries').hidden = !bound;
     $('restore-section').hidden = bound || !storedDraft();
     if (bound) {
+      $('web-enrollment').hidden = true;
+      $('retry-status').hidden = true;
       if (expectedHandle || fromPoll && wasUnbound) { returnHome(principal.handle); return; }
       if (challenge) message('绑定成功：这个浏览器现在使用 @' + principal.handle + '。');
       challenge = null; $('binding-code').textContent = ''; $('challenge').hidden = true;
@@ -187,7 +190,13 @@
   async function loadStatus(initialize, fromPoll) {
     try {
       await renderStatus(await api('session', initialize && !principal ? {} : undefined), null, fromPoll);
-      $('retry-status').hidden = true;
+      $('retry-status').hidden = !!principal.handle;
+      if (principal && !principal.handle) {
+        $('web-enrollment').hidden = true;
+        void api('restore-web').then(function (status) {
+          $('web-enrollment').hidden = !status.eligible || !!principal.handle;
+        }).catch(function () { /* The other binding paths remain available. */ });
+      }
     } catch (error) {
       if (!(error && error.cancelled) && !disposed && !returning) {
         if (!principal) $('identity').textContent = '暂时无法读取浏览器凭证，请重试。';
@@ -255,6 +264,25 @@
       if (!handle) throw controlledFailure('草稿核验已提交，请刷新页面核对结果。');
       message('原草稿已核验，正在确认浏览器身份…');
       await renderStatus(await api('session'), handle);
+    });
+  });
+  $('verify-web').addEventListener('click', function () {
+    if ($('web-enrollment').hidden) return;
+    perform(async function () {
+      var data;
+      try { data = await api('restore-web', {}); }
+      catch (error) {
+        if (['proof_not_ready', 'binding_conflict'].includes(error.code)) {
+          $('web-enrollment').hidden = true;
+          error.message = '这个浏览器无法完成首次核验。请从已绑定入口确认，或使用原草稿凭证。';
+        } else if (error.code === 'restore_unavailable') error.message = '暂时无法核验当前浏览器，请稍后重试。';
+        throw error;
+      }
+      var status = await api('session');
+      if (status.principal.handle !== data.principal.handle) throw controlledFailure('当前浏览器绑定状态尚未核对成功，请刷新页面确认。');
+      await renderStatus(status);
+      message('当前浏览器已核验并绑定 @' + principal.handle + '。现在可以在本页为另一个入口确认绑定。');
+      $('code-input').focus();
     });
   });
   document.addEventListener('visibilitychange', function () { if (!disposed && !returning && !document.hidden && principal && !principal.handle) poll(); else clearTimeout(timer); });

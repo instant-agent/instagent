@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { sayAims, aimsText, MAX_AIMS, reviewPrefs } from '../aims.js';
-import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, tokenDigest, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from '../identity-proof.js';
+import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, tokenDigest, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, readBuildProvenance } from '../identity-proof.js';
 import { webcrypto, randomUUID } from 'node:crypto';
 import { handleBase } from '../handle-base.js';
 import { keepPics, FIT, fits, isJpeg } from '../pics.js';
@@ -38,7 +38,7 @@ class Files {
 }
 // a stand-in for the browser that makes pictures fit (reader-cf.js shrinkPics): a test sets context.shrinkPics
 const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), keepPics, FIT, fits, isJpeg, btoa, atob, ...quality, shrinkPics: async (env, jobs) => jobs.map(() => null), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
-  handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
+  handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, readBuildProvenance, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
   DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf, SITES, SHORT, enqueueJob, feishuToken: value => String(value || '').match(/\/(?:wiki|docx)\/(\w+)/)?.[1], strFromU8: bytes => new TextDecoder().decode(bytes),
 });
@@ -54,9 +54,9 @@ async function setup() {
     FILES, RL, CONFIRM_LIVE: '1', OPS_KEY: 'test-key', STEP_WAIT_MS: 0,
     RELAY: { fetch: async request => {
       const url = new URL(request.url); calls.push([request.method, url.pathname]);
-      if (/^\/a\/[^/]+\/card$/.test(url.pathname)) {
-        const doc = agents.get(url.pathname.split('/')[2]);
-        return doc ? Response.json({ 'x-andbot': { handle: doc.handle, verification: doc.verification } }) : new Response('', { status: 404 });
+      if (/^\/admin\/agent\/[^/]+\/build-provenance$/.test(url.pathname)) {
+        const doc = agents.get(url.pathname.split('/')[3]);
+        return doc ? Response.json({ handle: doc.handle, optIn: doc.verification.opt_in, operationId: doc.verification.operationId }) : Response.json({ error: 'build_provenance_missing' }, { status: 404 });
       }
       if (url.pathname.startsWith('/admin/agent/')) {
         const handle = url.pathname.split('/').at(-1);
@@ -449,7 +449,7 @@ test('wipe cleanup finalization removes content and operation receipts', async (
   assert.ok([...(await storage.list({ prefix: 'op:' })).values()].every(record => record.kind === 'wipe' && record.result?.ok === true));
 });
 
-test('uncertain import recovery verifies actual card provenance and never imports twice', async () => {
+test('uncertain import recovery verifies stored build provenance and never imports twice', async () => {
   const { draft, storage, calls } = await setup(); await ready(draft);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-test', 'test');
   await draft.alarm();
@@ -463,7 +463,7 @@ test('uncertain import recovery verifies actual card provenance and never import
   assert.ok(calls.some(([method, path]) => method === 'POST' && path === '/admin/redigest/valid-handle'));
 });
 
-test('404 card result is unknown and never authorizes repeating an uncertain import', async () => {
+test('missing provenance never authorizes repeating an uncertain import', async () => {
   const { draft, storage, calls } = await setup(); await ready(draft);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-test', 'test');
   const meta = await storage.get('meta'); meta.build.steps.ingest = 'error'; meta.build.state = 'failed'; meta.build.uncertain = 'ingest'; await storage.put('meta', meta);
@@ -889,13 +889,14 @@ test('validated legacy proof receipt hint backfills the index without weakening 
   assert.equal(await h.env.RL.get('onboarding:owner-demo'), undefined);
 });
 
-test('stale build indexes and recreated bot cards cannot expose previous material', async () => {
+test('stale build indexes and recreated bot provenance cannot expose previous material', async () => {
   const h = await builtOwner();
   const index = await h.env.RL.get('onboarding:owner-demo', 'json');
   await h.env.RL.put('onboarding:owner-demo', JSON.stringify({ ...index, buildId: randomUUID() }));
   assert.equal((await worker.fetch(ownerRequest(), h.env)).status, 404);
   await h.env.RL.put('onboarding:owner-demo', JSON.stringify(index));
-  h.env.RELAY.fetch = async () => Response.json({ 'x-andbot': { handle: 'owner-demo', verification: { opt_in: 'self-submitted on lab.and.bot/join; confirmed by operator at 2099-01-01T00:00:00.000Z' } } });
+  h.env.RELAY.fetch = async () => Response.json({ handle: 'owner-demo', operationId: randomUUID(),
+    optIn: 'self-submitted on lab.and.bot/join; confirmed by operator at 2099-01-01T00:00:00.000Z' });
   const rejected = await worker.fetch(ownerRequest('/join/api/owner-content?handle=owner-demo&iid=1'), h.env);
   assert.equal(rejected.status, 403);
   assert.equal((await rejected.json()).error, 'bot_unavailable');

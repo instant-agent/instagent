@@ -338,6 +338,20 @@ test('mount survives restricted storage, escapes profile content and keeps langu
   controller.destroy();
 });
 
+test('a completed Web review provides a same-origin browser binding entry', async () => {
+  const data = { ...fresh(), channel: 'web', node: 'neurips-2026' };
+  const h = setup({ data });
+  const app = { innerHTML: '', setAttribute() {}, addEventListener() {} };
+  const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
+  const win = { location: { hash, search: '?c=Neurips26', hostname: 'www.neu.rip', origin: 'https://www.neu.rip' },
+    fetch: h.fetchImpl, history: {}, navigator: { languages: ['en-US'] }, localStorage: {}, addEventListener() {} };
+  const controller = mountReview({ document: doc, window: win }); await flush();
+  assert.doesNotMatch(app.innerHTML, /Manage browser binding/);
+  assert.equal(await controller.confirm(), true);
+  assert.match(app.innerHTML, /href="\/bind\/\?c=Neurips26"[^>]*>.*Manage browser binding/);
+  controller.destroy();
+});
+
 // 11-02, the user: the handle is needed, the name is not (they are called by their handle without one)
 test('a missing name does not hold the confirmation; a missing handle does, until one is typed', async () => {
   const data = fresh(); data.name = ''; data.build = null;

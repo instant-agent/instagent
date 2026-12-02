@@ -14,9 +14,10 @@ class Element {
   focus() {}
   fire(type = 'click') { this.listeners.get(type)?.({ preventDefault() {} }); }
 }
-function fixture({ bound = false, saved = false, pending = null, search = '', respond } = {}) {
+function fixture({ bound = false, saved = false, eligible = false, pending = null, search = '', respond } = {}) {
   const nodes = new Map(), events = new Map(), timers = new Map(), requests = [], navigations = [];
   const node = id => { if (!nodes.has(id)) nodes.set(id, new Element()); return nodes.get(id); };
+  node('web-enrollment').hidden = true;
   let nextTimer = 1;
   const h = { bound, pending, requests, navigations, node, events, timers };
   const document = {
@@ -39,6 +40,8 @@ function fixture({ bound = false, saved = false, pending = null, search = '', re
     if (path === 'preview') return reply({ ok: true, handle: 'alice', target: { label: 'Web 浏览器' }, expiresAt: Date.now() + 300000 });
     if (path === 'confirm') return reply({ ok: true, handle: 'alice' });
     if (path === 'restore') { h.bound = true; return reply({ ok: true, principal: { handle: 'alice' } }); }
+    if (path === 'restore-web' && !options.method) return reply({ ok: true, eligible });
+    if (path === 'restore-web') { h.bound = true; return reply({ ok: true, principal: { handle: 'alice' } }); }
     if (path === 'unlink') return reply({ ok: true });
     throw new Error('Unexpected request ' + path);
   };
@@ -81,7 +84,7 @@ test('initial session failure stops loading and only an explicit status retry re
     unavailable = false;
     await h.fire('retry-status');
     assert.equal(h.node('identity').textContent, bound ? '已绑定 @alice' : '这个浏览器尚未绑定 bot。');
-    assert.equal(h.node('retry-status').hidden, true);
+    assert.equal(h.node('retry-status').hidden, bound);
     assert.equal(h.node('message').textContent, '');
     assert.equal(h.requests.some(request => ['begin', 'confirm', 'restore'].includes(request.path)), false);
     assert.deepEqual(h.navigations, []);
@@ -174,6 +177,41 @@ test('restoring an original draft verifies the new owner session before returnin
   await h.fire('restore'); await h.fire('restore');
   assert.equal(h.requests.filter(request => request.path === 'restore').length, 1);
   await h.runTimers(250); assert.deepEqual(h.navigations, ['/']);
+});
+
+test('first browser verification only appears with server eligibility and keeps the approval form after success', async () => {
+  const guest = fixture(); await flush();
+  assert.equal(guest.node('web-enrollment').hidden, true);
+  assert.equal(guest.node('new-entry').hidden, false);
+  await guest.fire('verify-web');
+  assert.equal(guest.requests.some(request => request.path === 'restore-web' && request.options.method === 'POST'), false);
+
+  const h = fixture({ eligible: true }); await flush();
+  assert.equal(h.node('web-enrollment').hidden, false);
+  assert.equal(h.node('restore-section').hidden, true);
+  assert.equal(h.node('old-entry').hidden, true);
+  await h.fire('verify-web'); await h.fire('verify-web');
+  const attempts = h.requests.filter(request => request.path === 'restore-web' && request.options.method === 'POST');
+  assert.equal(attempts.length, 1);
+  assert.equal(attempts[0].options.body, '{}');
+  assert.equal(h.node('identity').textContent, '已绑定 @alice');
+  assert.equal(h.node('web-enrollment').hidden, true);
+  assert.equal(h.node('old-entry').hidden, false);
+  assert.match(h.node('message').textContent, /可以在本页为另一个入口确认绑定/);
+  await h.runTimers(250);
+  assert.deepEqual(h.navigations, []);
+});
+
+test('the original browser can recheck eligibility after a build finishes', async () => {
+  let ready = false;
+  const h = fixture({ respond: (path, options) => path === 'restore-web' && !options.method ? Response.json({ ok: true, eligible: ready }) : undefined });
+  await flush();
+  assert.equal(h.node('web-enrollment').hidden, true);
+  assert.equal(h.node('retry-status').hidden, false);
+  ready = true;
+  await h.fire('retry-status');
+  assert.equal(h.node('web-enrollment').hidden, false);
+  assert.equal(h.requests.some(request => request.path === 'restore-web' && request.options.method === 'POST'), false);
 });
 
 test('preview, dismissal, expired code and unsuccessful confirmation never navigate', async () => {

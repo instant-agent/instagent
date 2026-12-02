@@ -985,9 +985,11 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       return;
     }
     if (view.phase === 'success') {
+      const browserBinding = view.data?.channel === 'web' && !aie
+        ? `<a class="btn" href="${attr(links.bind)}">${icon('link')}${t('管理浏览器绑定', 'Manage browser binding')}</a>` : '';
       app.innerHTML = top + panel('check', 'good', view.done.reading ? t('已确认，读完就创建', 'Confirmed; built once read') : t(view.done.building ? '设置已保存，bot 正在创建' : '设置已保存', view.done.building ? 'Settings saved; your bot is being built' : 'Settings saved'),
         esc((view.done.reading ? t(`还有 ${view.done.reading} 样资料在读，读完马上创建你的 bot。`, `${view.done.reading} more ${view.done.reading === 1 ? 'thing is' : 'things are'} still being read; your bot is built right after.`) : view.done.building ? t('bot 正在创建。', 'Your bot is being built.') : '') + backTo(view.data?.channel)),
-        `<div class="row">${['', 'web'].includes(view.data?.channel || '') ? `<a class="btn primary" href="${attr(links.home)}">${icon('chat')}${t('返回聊天', 'Back to chat')}</a>` : ''}<button class="btn" type="button" data-reopen>${icon('file')}${t('查看我的资料', 'View my information')}</button></div>`);
+        `<div class="row">${['', 'web'].includes(view.data?.channel || '') ? `<a class="btn primary" href="${attr(links.home)}">${icon('chat')}${t('返回聊天', 'Back to chat')}</a>` : ''}${browserBinding}<button class="btn" type="button" data-reopen>${icon('file')}${t('查看我的资料', 'View my information')}</button></div>`);
       return;
     }
     const d = view.data, building = d.build?.state === 'running', disabled = view.busy || view.uncertain || building ? ' disabled' : '';

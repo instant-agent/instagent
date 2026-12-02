@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { draftIdentityProof, exactOwnerKey, handleIdentityProof, persistOwnerBinding, secretMatches, tokenDigest } from '../../andbot-join/identity-proof.js';
+import { draftIdentityProof, webEnrollmentProof, exactOwnerKey, handleIdentityProof, persistOwnerBinding, secretMatches, tokenDigest } from '../../andbot-join/identity-proof.js';
 
 const DRAFT_ID = '1234567890abcdef';
 const TOKEN = 'a'.repeat(32);
 const CLAIM_KEY = 'test-only-claim-key';
 const CREATED_AT = Date.parse('2026-10-31T10:00:00.000Z');
-const botCard = () => ({ 'x-andbot': {
-  handle: 'alice', verification: { opt_in: 'self-submitted on lab.and.bot/join; confirmed by code at 2026-10-31T10:00:01.000Z' },
-} });
+const botProvenance = () => ({ handle: 'alice', optIn: 'self-submitted on lab.and.bot/join; confirmed by code at 2026-10-31T10:00:01.000Z' });
 
 async function fixture(overrides = {}) {
   const meta = {
@@ -31,7 +29,7 @@ async function fixture(overrides = {}) {
     },
     RELAY: { async fetch(request) {
       calls.push(['bot', request.url, request.headers.get('x-relay-key')]);
-      return Response.json(botCard());
+      return Response.json(botProvenance());
     } },
     DRAFT: {
       idFromName(id) { assert.equal(id, DRAFT_ID); return id; },
@@ -67,6 +65,32 @@ test('exact contact keys preserve all phone digits and normalize only formatting
   assert.equal(exactOwnerKey('web-f1234567890'), 'owner-exact:web-f1234567890');
   assert.equal(exactOwnerKey('123'), null);
   assert.equal(exactOwnerKey('untrusted-contact'), null);
+});
+
+test('Web Chat enrollment requires the fresh marker, exact contact, and original completed build', async () => {
+  const f = await fixture();
+  const contact = 'web-s123456789abc';
+  Object.assign(f.meta, { contact, channel: 'web' });
+  Object.assign(f.meta.build, { contact, channel: 'web', by: 'im', id: 'original' });
+  f.env.RELAY.fetch = async () => Response.json({ handle: 'alice', operationId: 'original', optIn: 'self-submitted in chat (web); built at the person\'s own request from that chat at 2026-10-31T10:00:01.000Z' });
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'invalid_web_enrollment', 'legacy ownership does not enroll');
+  f.stored.set('webEnrollmentContact', contact);
+  assert.equal((await webEnrollmentProof(f.storage, f.env, 'web-sabcdef123456')).error, 'invalid_web_enrollment');
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'owner_mismatch', 'compatibility indexes do not suffice');
+  f.exactOwners.set(exactOwnerKey(contact), 'alice');
+  f.meta.role = { handle: 'alice' };
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'invalid_web_enrollment', 'a prebuilt account still needs its normal proof');
+  delete f.meta.role;
+  f.meta.build.steps.owner = 'running';
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');
+  f.meta.build.steps.owner = 'done';
+  assert.deepEqual(await webEnrollmentProof(f.storage, f.env, contact), { ok: true, handle: 'alice', contact, proofId: DRAFT_ID });
+  f.meta.build.steps.member = 'skipped';
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');
+  f.env.INTERCONTEXT_NETWORK = 'off';
+  assert.deepEqual(await webEnrollmentProof(f.storage, f.env, contact), { ok: true, handle: 'alice', contact, proofId: DRAFT_ID });
+  delete f.meta.build.id;
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');
 });
 
 test('owner build step persists exact contact and the original compatibility key', async () => {
@@ -108,7 +132,7 @@ test('completed draft checks exact owner and the actual bot before producing pro
   assert.deepEqual(f.calls, [
     ['owner', 'owner-exact:+8613812345678'],
     ['owner', 'owner:13812345678'],
-    ['bot', 'https://relay/a/alice/card', 'test-only-ops-key'],
+    ['bot', 'https://relay/admin/agent/alice/build-provenance', 'test-only-ops-key'],
     ['owner', 'owner-exact:+8613812345678'],
     ['put', 'owner-exact:+8613812345678', 'alice'],
   ]);
@@ -206,16 +230,37 @@ test('matching legacy tail alone cannot override a conflicting full contact owne
 });
 
 test('failed bot provenance never backfills an exact owner from a legacy tail key', async () => {
-  const f = await fixture({ RELAY: { async fetch() { return Response.json({ 'x-andbot': { handle: 'alice' } }); } } });
+  const f = await fixture({ RELAY: { async fetch() { return Response.json({ handle: 'alice', optIn: 'not a build' }); } } });
   assert.deepEqual(await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN)), { ok: false, error: 'bot_unavailable' });
   assert.equal(f.exactOwners.size, 0);
   assert.equal(f.calls.some(([kind]) => kind === 'put'), false);
 });
 
-test('deleted bot, invalid bot card and a different profile cannot produce proof', async () => {
-  for (const response of [new Response('not found', { status: 404 }), Response.json({}), Response.json({ 'x-andbot': { handle: 'bob' } })]) {
+test('deleted bot, unavailable older Relay and malformed provenance fail closed', async () => {
+  for (const [response, error] of [
+    [Response.json({ error: 'build_provenance_missing' }, { status: 404 }), 'bot_unavailable'],
+    [new Response('not found', { status: 404 }), 'proof_unavailable'],
+    [Response.json({}, { status: 503 }), 'proof_unavailable'],
+    [Response.json({}), 'proof_unavailable'],
+    [Response.json({ ...botProvenance(), handle: 'bob' }), 'proof_unavailable'],
+  ]) {
     const f = await fixture({ RELAY: { async fetch() { return response; } } });
-    assert.deepEqual(await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN)), { ok: false, error: 'bot_unavailable' });
+    assert.deepEqual(await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN)), { ok: false, error });
+  }
+});
+
+test('a completed source with a different operation cannot prove the same handle in the same time window', async () => {
+  const f = await fixture();
+  f.env.RELAY.fetch = async () => Response.json({ ...botProvenance(), operationId: 'original' });
+  assert.equal((await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN))).error, 'bot_unavailable');
+  for (const operationId of [0, '', null]) {
+    f.env.RELAY.fetch = async () => Response.json({ ...botProvenance(), operationId });
+    assert.equal((await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN))).error, 'proof_unavailable');
+  }
+  f.meta.build.id = 'original';
+  for (const operationId of ['different', undefined, 'original']) {
+    f.env.RELAY.fetch = async () => Response.json({ ...botProvenance(), operationId });
+    assert.equal((await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN))).ok, operationId === 'original');
   }
 });
 
@@ -226,16 +271,14 @@ test('old draft and stale owner key cannot claim a recreated handle', async () =
     'self-submitted in chat; built at the person\'s own request from that chat at 2026-10-31T10:00:01.000Z',
     'manually imported',
   ]) {
-    const card = botCard(); card['x-andbot'].verification.opt_in = opt_in;
-    const f = await fixture({ RELAY: { async fetch() { return Response.json(card); } } });
+    const f = await fixture({ RELAY: { async fetch() { return Response.json({ ...botProvenance(), optIn: opt_in }); } } });
     assert.deepEqual(await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN)), { ok: false, error: 'bot_unavailable' });
   }
 });
 
 test('IM build proof uses its exact channel and creation interval', async () => {
-  const card = botCard();
-  card['x-andbot'].verification.opt_in = 'self-submitted in chat (feishu); built at the person\'s own request from that chat at 2026-10-31T10:00:01.000Z';
-  const f = await fixture({ RELAY: { async fetch() { return Response.json(card); } } });
+  const optIn = 'self-submitted in chat (feishu); built at the person\'s own request from that chat at 2026-10-31T10:00:01.000Z';
+  const f = await fixture({ RELAY: { async fetch() { return Response.json({ ...botProvenance(), optIn }); } } });
   f.meta.build.by = 'im'; f.meta.build.channel = 'feishu'; f.meta.build.contact = 'web-f1234567890';
   assert.equal((await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN))).ok, true);
 });

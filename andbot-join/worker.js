@@ -39,7 +39,7 @@ const LATE_IID = /^l[a-z0-9]{2,16}$/, LATE_STATUS_MAX = 20;
 import { readSource, readJike } from "./sources.js";
 import { describe, okMime, PER_PERSON } from "./vision.js";
 import { sayAims, aimsText, tasteFromDocs, MAX_AIMS, reviewPrefs } from "./aims.js";
-import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from "./identity-proof.js";
+import { draftIdentityProof, handleIdentityProof, handleWebEnrollmentProof, webEnrollmentProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from "./identity-proof.js";
 import { contactOwner, buildOwnerCheck, draftOfBot, shownHandle } from "./contact-owner.js";
 import { brandReviewHtml, pageBrand } from "./site/join/brand.mjs";
 import { unreadable, dropReposts, splitSaid, chatSaid, staleNote, xPostDates, identityMarks, withWorks, worksDates, dropWorks, WORKS_HEAD, OLDER_HEAD } from "./quality.js";
@@ -244,7 +244,7 @@ async function failureCode(res) {
   return typeof d?.error === "string" ? d.error.slice(0, 60) : `http_${res.status}`;
 }
 const joinRoutes = new Set([
-  "adopt", "claim", "draft", "identity-proof", "owner-content", "owner-review", "owner-state", "misses",
+  "adopt", "claim", "draft", "identity-proof", "web-enrollment-proof", "owner-content", "owner-review", "owner-state", "misses",
   "im/build", "im/confirm", "im/draft", "im/handle", "im/material", "im/miss", "im/nudge", "im/pics-backfill", "im/prefs", "im/aims", "im/prepared", "im/relate", "im/review", "im/role", "im/roomview", "im/say", "im/text",
   "reader/desk", "reader/diag", "reader/done", "reader/feishu-images", "reader/feishu-probe", "reader/next", "reader/page-shot", "reader/release", "reader/run", "reader/status", "reader/vision",
   "crawl/enqueue", "crawl/merge", "crawl/run", "crawl/status",
@@ -337,6 +337,7 @@ export default observeWorker("andbot-join", {
       }
       if (p.startsWith("/join/api/crawl/")) return crawlRoute(req, env, p, json);
       if (p === "/join/api/identity-proof") return handleIdentityProof(req, env);
+      if (p === "/join/api/web-enrollment-proof") return handleWebEnrollmentProof(req, env);
       // POST /join/api/draft {name, node, lang} -> {id, token}: a new draft for this browser
       if (p === "/join/api/owner-state" || p === "/join/api/owner-content" || p === "/join/api/owner-review") return handleOwnerState(req, env);
       if (p === "/join/api/draft" && req.method === "POST") {
@@ -1068,11 +1069,13 @@ const prefsShown = (p) => ({ reach: p.reach, mode: p.mode || "intro", notify: p.
 // this contact's own draft, made on first use and found again through KV imdraft:<contact>; a deleted one (expired
 // unbuilt at KEEP_DAYS, or wiped) keeps a scrubbed meta, so it is passed over and a new draft is made (11-28: the contact
 // kept landing on the deleted draft, draft_deleted on every message)
-async function imDraft(env, contact, b) {
+async function imDraft(env, contact, b, fromUnownedChat = false) {
   let id = await env.RL.get(`imdraft:${contact}`), fresh = false;
   if (!id || !(await env.DRAFT.get(env.DRAFT.idFromName(id)).inUse())) {
     id = hex(8); fresh = true;
     const meta = { id, name: String(b.name || "").trim().slice(0, 80), node: /^[a-z0-9-]{2,40}$/.test(b.node || "") ? b.node : "", lang: langCode(b.lang), contact, channel: String(b.channel || "").slice(0, 20) };
+    // Relay passes the authenticated Web session's immutable contact, never a browser-supplied identifier.
+    if (fromUnownedChat && b.webEnrollment === true && meta.channel === "web" && /^web-s[a-f0-9]{12}$/.test(contact)) meta.webEnrollmentContact = contact;
     await env.DRAFT.get(env.DRAFT.idFromName(id)).init(meta, await sha(hex(16)));
   }
   const stub = env.DRAFT.get(env.DRAFT.idFromName(id));
@@ -1093,7 +1096,7 @@ async function chatDraft(env, contact, { make = false, b = {} } = {}) {
   if (own.error) return { error: own.error };
   const id0 = await env.RL.get(`imdraft:${contact}`);
   if (!own.handle) {
-    if (make) return imDraft(env, contact, b);
+    if (make) return imDraft(env, contact, b, !own.legacy);
     return id0 ? { id: id0, stub: env.DRAFT.get(env.DRAFT.idFromName(id0)) } : { error: "no_draft" };
   }
   if (id0) { const stub = env.DRAFT.get(env.DRAFT.idFromName(id0)); if (await stub.ofBot(own.handle)) return { id: id0, stub, owner: own.handle }; }
@@ -1441,6 +1444,9 @@ export class Draft extends withCrawl(ReliableDraft) {
     const proof = await draftIdentityProof(this.ctx.storage, this.env, tokenHash);
     if (proof.ok) await persistOwnerStateIndex(this.env, await this.ctx.storage.get("meta"));
     return proof;
+  }
+  async webEnrollmentProof(contact) {
+    return withService("andbot-join", this.env, () => webEnrollmentProof(this.ctx.storage, this.env, contact));
   }
   async ownerState(handle, expected, iid = null) {
     const meta = await this.ctx.storage.get("meta"), build = meta?.build;

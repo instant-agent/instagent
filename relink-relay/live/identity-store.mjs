@@ -13,7 +13,7 @@ const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PROVIDERS = new Set(["web", "feishu", "wecom", "wxkf", "dingtalk", "imessage", "whatsapp"]);
 const HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
 export const MAX_IDENTITY_CONTACT_LENGTH = 80;
-const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
+const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "webEnrollmentEligibility", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const randomHex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -203,7 +203,7 @@ export class IdentityStore {
     });
   }
 
-  async attachWebOwner({ token, handle, proofId }) {
+  async attachWebOwner({ token, handle, proofId, enrollmentContact }) {
     if (!/^[a-f0-9]{64}$/.test(String(token || ""))) return fail("session_required");
     if (typeof proofId !== "string" || !proofId || proofId.length > 128) return fail("invalid_proof");
     const tokenHash = await digest(token);
@@ -211,7 +211,7 @@ export class IdentityStore {
       if (HANDLE.test(String(handle || "")) && (await tx.get(`handle:${handle}`))?.retired) return fail("bot_retired");
       const identity = await this.sessionActor(tx, tokenHash);
       if (!identity) return fail("session_required");
-      return this.attachDraft(tx, identity, handle, proofId);
+      return this.attachDraft(tx, identity, handle, proofId, enrollmentContact);
     });
   }
 
@@ -228,8 +228,10 @@ export class IdentityStore {
     });
   }
 
-  async attachDraft(tx, identity, handle, proofId) {
+  async attachDraft(tx, identity, handle, proofId, enrollmentContact) {
     if (identity.revoked) return fail("revoked");
+    if (enrollmentContact !== undefined && (identity.provider !== "web" ||
+        !/^web-s[a-f0-9]{12}$/.test(enrollmentContact) || identity.contact !== enrollmentContact)) return fail("invalid_proof");
     // A legacy draft token is a one-time bootstrap credential, not a permanent
     // recovery mechanism. Keep this receipt without an expiry so a new browser
     // cannot replay an old draft after its original binding was revoked.
@@ -239,13 +241,24 @@ export class IdentityStore {
       if (proof.handle !== handle || identity.handle !== handle) return fail("binding_conflict");
       return { ok: true, principal: publicIdentity(identity) };
     }
+    if (enrollmentContact !== undefined && (identity.handle || await tx.get(`handle:${handle}`))) return fail("binding_conflict");
     const result = await this.bind(tx, identity, handle);
     if (result.ok) {
       await tx.put(`proof:${proofId}`, { handle, identityId: identity.id });
       await tx.put(`onboarding:${handle}`, { draftId: proofId, userId: result.principal.userId });
-      await this.audit(tx, "restore", identity.id, identity.id, handle);
+      await this.audit(tx, enrollmentContact === undefined ? "restore" : "web_enrollment", identity.id, identity.id, handle);
     }
     return result;
+  }
+
+  async webEnrollmentEligibility({ token, handle, contact }) {
+    if (!/^[a-f0-9]{64}$/.test(String(token || "")) || !HANDLE.test(String(handle || ""))) return fail("invalid_proof");
+    const tokenHash = await digest(token);
+    return this.storage.transaction(async (tx) => {
+      const identity = await this.sessionActor(tx, tokenHash);
+      const eligible = identity?.provider === "web" && identity.contact === contact && !identity.revoked && !identity.handle && !await tx.get(`handle:${handle}`);
+      return { ok: true, eligible };
+    });
   }
 
   // a one-time owner link from the person's own chat (11-30, the user: "想设置下我" got a bare <h>.neu.rip/context that

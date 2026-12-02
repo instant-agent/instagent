@@ -12,6 +12,7 @@ const identityEndpoints = [
   ["/identity/bindings", ["GET"]],
   ["/identity/unlink", ["POST"]],
   ["/identity/restore", ["POST"]],
+  ["/identity/restore-web", ["GET", "POST"]],
   ["/identity/ownlink", ["POST"]],
   ["/identity/review", ["POST"]],
   ["/identity/onboarding", ["GET"]],
@@ -219,8 +220,33 @@ async function executeIdentityRequest(req, env, path, methods) {
         body: JSON.stringify({ draftId: body.draftId, token: body.token }),
       }));
       const proof = await proofResponse.json().catch(() => null);
+      if (proofResponse.status >= 500 || proofResponse.status === 404) return json({ ok: false, error: "restore_unavailable" }, 503);
       if (!proofResponse.ok || !proof?.ok || !/^[a-z][a-z0-9-]{2,23}$/.test(proof.handle || "") || proof.proofId !== body.draftId) return json({ ok: false, error: "proof_not_ready" }, 403);
       result = await store.call("attachWebOwner", { token, handle: proof.handle, proofId: proof.proofId });
+    }
+    if (path === "/identity/restore-web") {
+      const eligibility = req.method === "GET";
+      if (Object.keys(body).length) return json({ ok: false, error: "bad_proof" }, 400);
+      if (identity.handle) return eligibility ? json({ ok: true, eligible: false }) : json({ ok: false, error: "already_bound" }, 409);
+      if (identity.provider !== "web" || !/^web-s[a-f0-9]{12}$/.test(identity.contact)) return json({ ok: false, error: "owner_required" }, 401);
+      if (!env.JOIN || !env.JOIN_CLAIM_KEY) return json({ ok: false, error: "restore_unavailable" }, 503);
+      const allowed = await store.call("rate", { rateKey: await rateKey(req), action: eligibility ? "web_enrollment_status" : "restore" });
+      if (!allowed.ok) return json(allowed, resultStatus(allowed));
+      const response = await env.JOIN.fetch(new Request("https://join/join/api/web-enrollment-proof", {
+        method: "POST", headers: { "content-type": "application/json", "x-claim-key": env.JOIN_CLAIM_KEY },
+        body: JSON.stringify({ contact: identity.contact }), signal: AbortSignal.timeout(10000),
+      }));
+      const proof = await response.json().catch(() => null);
+      if (response.status >= 500 || response.status === 404) return json({ ok: false, error: "restore_unavailable" }, 503);
+      if (!response.ok || !proof?.ok || proof.contact !== identity.contact ||
+          !/^[a-z][a-z0-9-]{2,23}$/.test(proof.handle || "") || !/^[a-f0-9]{16}$/.test(proof.proofId || "")) {
+        return eligibility ? json({ ok: true, eligible: false }) : json({ ok: false, error: "proof_not_ready" }, 403);
+      }
+      if (eligibility) {
+        const status = await store.call("webEnrollmentEligibility", { token, handle: proof.handle, contact: identity.contact });
+        return json({ ok: true, eligible: status.eligible === true });
+      }
+      result = await store.call("attachWebOwner", { token, handle: proof.handle, proofId: proof.proofId, enrollmentContact: identity.contact });
     }
     // a one-time owner link the relay gave in the person's own chat (my_page, KV ownlink:<code>, 15 min): spent here, on
     // first use, and this browser becomes that bot's owner (11-30)
@@ -234,7 +260,7 @@ async function executeIdentityRequest(req, env, path, methods) {
       await env.RL.delete(`ownlink:${code}`).catch(() => {});
       result = await store.call("attachOwnerLink", { token, handle: link.h, linkId: code });
     }
-    if (result.ok && (path === "/identity/confirm" || path === "/identity/restore" || path === "/identity/ownlink")) {
+    if (result.ok && (path === "/identity/confirm" || path === "/identity/restore" || path === "/identity/restore-web" || path === "/identity/ownlink")) {
       const rotated = await store.call("rotateSession", { token });
       if (!rotated.ok) return json(rotated, resultStatus(rotated));
       return json({ ...result, principal: rotated.principal }, 200, rotated.token);

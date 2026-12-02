@@ -1,9 +1,12 @@
 // Internal proof for exchanging an existing draft credential for a Web session.
 // This does not create a bot or authorize a public handle supplied by a browser.
+import { logEvent } from "../relink-relay/live/observability.js";
+
 const MAX_BODY = 1024;
 const DRAFT_ID = /^[a-f0-9]{16}$/;
 const DRAFT_TOKEN = /^[a-f0-9]{32}$/;
 const HANDLE = /^[a-z][a-z0-9-]{2,23}$/;
+const WEB_SESSION_CONTACT = /^web-s[a-f0-9]{12}$/;
 const encoder = new TextEncoder();
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
@@ -72,9 +75,27 @@ export async function persistOwnerBinding(kv, contact, handle) {
   return value.startsWith("web-") ? "web" : value.includes("@") ? "email" : "phone";
 }
 
-function matchesBuild(card, build) {
-  if (card?.["x-andbot"]?.handle !== build.handle || !["code", "im", "operator"].includes(build.by)) return false;
-  const proof = card["x-andbot"].verification?.opt_in;
+export async function readBuildProvenance(env, handle) {
+  if (!env.RELAY || !env.OPS_KEY || !HANDLE.test(handle || "")) return { error: "proof_unavailable" };
+  try {
+    const response = await env.RELAY.fetch(new Request(`https://relay/admin/agent/${handle}/build-provenance`, {
+      headers: { "x-relay-key": env.OPS_KEY }, signal: AbortSignal.timeout(8000),
+    }));
+    const data = await response.json().catch(() => null);
+    if (response.status === 404 && data?.error === "build_provenance_missing") return { error: "bot_unavailable" };
+    if (!response.ok || data?.handle !== handle || typeof data.optIn !== "string" || !data.optIn || data.optIn.length > 512 ||
+        (Object.hasOwn(data, "operationId") && (typeof data.operationId !== "string" || !data.operationId || data.operationId.length > 128))) {
+      return { error: "proof_unavailable" };
+    }
+    return { optIn: data.optIn, operationId: data.operationId ?? null };
+  } catch {
+    return { error: "proof_unavailable" };
+  }
+}
+
+function matchesBuild(provenance, build) {
+  if (!["code", "im", "operator"].includes(build.by) || (build.id ?? null) !== provenance.operationId) return false;
+  const proof = provenance.optIn;
   if (typeof proof !== "string" || !Number.isFinite(build.started) || !Number.isFinite(build.done) || build.done < build.started) return false;
   const origin = build.by === "im"
     ? `self-submitted in chat${build.channel ? " (" + build.channel + ")" : ""}; built at the person's own request from that chat at `
@@ -90,38 +111,75 @@ export async function draftIdentityProof(storage, env, tokenHash) {
   return completedBuildProof(data.get("meta"), env);
 }
 
+export async function webEnrollmentProof(storage, env, contact) {
+  if (!WEB_SESSION_CONTACT.test(contact || "")) return { ok: false, error: "invalid_web_enrollment" };
+  const data = await storage.get(["meta", "webEnrollmentContact"]);
+  const meta = data.get("meta"), build = meta?.build;
+  const report = (reason) => {
+    if (meta?.contact === contact && ["done", "warnings"].includes(build?.state)) {
+      logEvent("web_enrollment.proof_denied", { reason, job_id: build.id });
+    }
+  };
+  if (data.get("webEnrollmentContact") !== contact) {
+    report("enrollment_marker_missing");
+    return { ok: false, error: "invalid_web_enrollment" };
+  }
+  if (meta?.deleted || meta?.role?.handle || meta?.contact !== contact || meta.channel !== "web" ||
+      build?.contact !== contact || build.channel !== "web" || build.by !== "im") {
+    report("enrollment_source_mismatch");
+    return { ok: false, error: "invalid_web_enrollment" };
+  }
+  const proof = await completedBuildProof(meta, env, { requireExact: true });
+  if (!proof.ok) report(proof.error);
+  return proof;
+}
+
 // The caller already authenticated a draft token or a server-selected owner.
 // Recheck the original completed build against current ownership and bot provenance.
-export async function completedBuildProof(meta, env) {
+export async function completedBuildProof(meta, env, { requireExact = false } = {}) {
   const build = meta?.build;
   if (!meta || !DRAFT_ID.test(meta.id || "") || !build || !["done", "warnings"].includes(build.state) || meta.status !== "built") {
     return { ok: false, error: "bot_not_ready" };
   }
   if (!HANDLE.test(build.handle || "") || meta.handle !== build.handle ||
-      !completedSteps(build, env)) {
+      !completedSteps(build, env) ||
+      (requireExact && (typeof build.id !== "string" || !build.id))) {
     return { ok: false, error: "bot_not_ready" };
   }
   const contact = normalizedContact(build.contact), key = ownerKey(contact);
   if (!key) return { ok: false, error: "owner_unverified" };
   if (!env.RL || !env.RELAY || !env.OPS_KEY) return { ok: false, error: "proof_unavailable" };
   const exactOwner = await env.RL.get(exactOwnerKey(contact));
-  if (exactOwner ? exactOwner !== build.handle : await env.RL.get(key) !== build.handle) {
+  if (exactOwner ? exactOwner !== build.handle : requireExact || await env.RL.get(key) !== build.handle) {
     return { ok: false, error: "owner_mismatch" };
   }
-  // This route reads the real PersonAgent profile; the public directory alone
-  // could retain an entry after a bot was deleted or a build failed.
-  const response = await env.RELAY.fetch(new Request(`https://relay/a/${build.handle}/card`, {
-    headers: { "x-relay-key": env.OPS_KEY },
-  }));
-  if (!response.ok) return { ok: false, error: "bot_unavailable" };
-  const card = await response.json().catch(() => null);
+  const provenance = await readBuildProvenance(env, build.handle);
+  if (provenance.error) return { ok: false, error: provenance.error };
   // A deleted handle can be recreated. Match the profile's existing build
   // provenance too, so a stale owner key and old draft cannot claim the new bot.
-  if (!matchesBuild(card, build)) return { ok: false, error: "bot_unavailable" };
+  if (!matchesBuild(provenance, build)) return { ok: false, error: "bot_unavailable" };
   // Legacy backfill is permitted only after the complete draft credential,
   // original full contact and actual build provenance have all been checked.
-  await persistExactOwner(env.RL, contact, build.handle);
+  if (!requireExact) await persistExactOwner(env.RL, contact, build.handle);
   return { ok: true, handle: build.handle, contact, proofId: meta.id };
+}
+
+export async function handleWebEnrollmentProof(request, env) {
+  if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+  if (!await secretMatches(request.headers.get("x-claim-key"), env.CLAIM_KEY)) return json({ ok: false, error: "forbidden" }, 403);
+  const body = await readBody(request);
+  if (typeof body?.contact !== "string" || !WEB_SESSION_CONTACT.test(body.contact)) return json({ ok: false, error: "invalid_request" }, 400);
+  try {
+    const id = await env.RL.get(`imdraft:${body.contact}`);
+    if (!DRAFT_ID.test(id || "")) return json({ ok: false, error: "proof_not_ready" }, 403);
+    const proof = await env.DRAFT.get(env.DRAFT.idFromName(id)).webEnrollmentProof(body.contact);
+    if (proof?.error === "proof_unavailable") return json({ ok: false, error: "proof_unavailable" }, 503);
+    if (!proof?.ok) return json({ ok: false, error: "proof_not_ready" }, 403);
+    if (proof.proofId !== id || proof.contact !== body.contact || !HANDLE.test(proof.handle || "")) return json({ ok: false, error: "proof_unavailable" }, 503);
+    return json(proof);
+  } catch {
+    return json({ ok: false, error: "proof_unavailable" }, 503);
+  }
 }
 
 async function readBody(request) {
@@ -164,6 +222,7 @@ export async function handleIdentityProof(request, env) {
   try {
     const stub = env.DRAFT.get(env.DRAFT.idFromName(body.draftId));
     const proof = await stub.identityProof(await tokenDigest(body.token));
+    if (proof?.error === "proof_unavailable") return json({ ok: false, error: "proof_unavailable" }, 503);
     if (!proof?.ok) return json({ ok: false, error: proof?.error || "proof_unavailable" }, 403);
     // A malformed internal reply must not turn into an ownership proof.
     if (proof.proofId !== body.draftId || !HANDLE.test(proof.handle || "") || !ownerKey(proof.contact)) {
@@ -224,6 +283,7 @@ export async function handleOwnerState(request, env) {
     const identityId = url.searchParams.get("identityId"), userId = url.searchParams.get("userId");
     if (review && (!/^web:[a-zA-Z0-9:_-]{1,100}$/.test(identityId || "") || !/^[a-zA-Z0-9:_-]{1,100}$/.test(userId || ""))) return json({ ok: false, error: "invalid_request" }, 400);
     const result = review ? await stub.ownerReview(handle, expected, { identityId, userId, handle }) : await stub.ownerState(handle, expected, content ? iid : null);
+    if (result?.error === "proof_unavailable") return json({ ok: false, error: "owner_state_unavailable" }, 503);
     if (!result?.ok) return json({ ok: false, error: result?.error || "owner_state_unavailable" }, result?.error === "owner_state_not_found" || result?.error === "content_not_found" ? 404 : 403);
     if (review) {
       if (result.handle !== handle || result.draftId !== draftId || !DRAFT_TOKEN.test(result.token || "") || !Number.isFinite(result.until) || result.until <= Date.now()) return json({ ok: false, error: "owner_state_unavailable" }, 503);

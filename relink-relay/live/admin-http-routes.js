@@ -1,6 +1,6 @@
 import { resolveRoute } from './http-routing.js';
 import { foldBot } from './network/fold.js';
-import { requireProfile } from './context/profile-read.js';
+import { profileOrNull, requireProfile } from './context/profile-read.js';
 import { MAX_IDENTITY_CONTACT_LENGTH } from './identity-store.mjs';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
@@ -717,6 +717,21 @@ export const routes = [
     handle: async ({ request: req, url, params: { }, dependencies: { env, ctx, doStub, json }, authorization }) => {
 
       return json({ stored: await doStub(env.PERSON, "_registry").registryEdit("handles", {}), published: await env.RL.get("handles", "json") });
+    }
+  },
+  {
+    id: 'admin.agent.build-provenance.get', path: '/admin/agent/:handle/build-provenance', methods: ['GET'], auth: 'admin',
+    match: (url) => { const match = url.pathname.match(/^\/admin\/agent\/([a-z][a-z0-9-]{2,23})\/build-provenance$/); return match ? { handle: match[1] } : null; },
+    handle: async ({ params: { handle }, dependencies: { env, doStub } }) => {
+      const headers = { 'cache-control': 'no-store' };
+      const profile = await profileOrNull(() => doStub(env.PERSON, handle).profile()).catch(() => undefined);
+      if (profile === undefined) return Response.json({ error: 'profile_check_unavailable' }, { status: 503, headers });
+      const { opt_in: optIn, operationId } = profile?.verification || {};
+      if (profile?.handle !== handle || typeof optIn !== 'string' || !optIn || optIn.length > 512 ||
+          (operationId !== undefined && (typeof operationId !== 'string' || !operationId || operationId.length > 128))) {
+        return Response.json({ error: 'build_provenance_missing' }, { status: 404, headers });
+      }
+      return Response.json({ handle, optIn, ...(operationId === undefined ? {} : { operationId }) }, { headers });
     }
   },
   {

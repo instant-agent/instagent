@@ -28,6 +28,7 @@ Web、飞书、企业微信机器人、微信客服、iMessage、WhatsApp 使用
 | `POST /identity/preview`、`POST /identity/confirm` | 原入口先查看再明确确认 |
 | `GET /identity/bindings`、`POST /identity/unlink` | 查询和解除已绑定入口；不能解除最后一个可用入口 |
 | `POST /identity/restore` | 使用原草稿凭证一次性交换 Web 会话归属 |
+| `GET /identity/restore-web`、`POST /identity/restore-web` | 查询或核验由当前浏览器的 Web 聊天创建的 bot |
 
 ## 历史归属迁移
 
@@ -36,6 +37,8 @@ Web、飞书、企业微信机器人、微信客服、iMessage、WhatsApp 使用
 - 电话号只按完整号码的 `owner-exact:` 证明迁移，旧 `owner:` 的末 11/10 位键只保留兼容，不足以授予新入口权限。新建 bot 会同时写入完整索引；历史原草稿通过全部证明校验后可补齐完整索引。只有尾号索引、缺少完整归属证明的历史手机入口，需从原 Web 或其他已验证入口授权，不自动认领。
 - 原 Web 的 `draftId + token` 只在草稿 token、关键构建步骤、完整 contact、实际 bot profile 及构建来源时间一致时可恢复。operator 无明确 contact 的草稿、部分失败的构建、同名重建 bot 的旧证明均拒绝恢复。
 - 原草稿证明只交换一次，并永久记录交换身份。同一身份重试幂等，换新会话重放返回 `proof_used`；解绑或会话过期不会恢复该证明的可用性。需要换浏览器时走 B 出码、A 确认。
+- Web 聊天新建草稿记录服务端验过的浏览器会话。首次绑定只用该会话的 Cookie。Join 核对建号来源、关键构建步骤和账号归属，绑定服务在事务中核对当前会话和首次绑定限制。没有建号记录的历史草稿仍用原草稿凭证或其他已绑定入口。独立版没有活动步骤，资料写入和归属完成后即可核验。
+- 两条 Web 恢复路径都通过 Relay 的管理接口 `/admin/agent/:handle/build-provenance` 读取已保存的建号来源和操作标识。接口不可用时保留重试状态。
 
 ## 授权与生命周期
 

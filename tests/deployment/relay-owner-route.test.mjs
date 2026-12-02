@@ -56,3 +56,39 @@ test('andbot-join reads the route, and holds a build when it cannot', async () =
   // an operator build with no contact binds no one
   assert.equal(await buildOwnerCheck({}, '', 'opsbot'), null);
 });
+
+test('build provenance requires admin authorization and returns only the stored proof', async () => {
+  const path = '/admin/agent/fixture-bot/build-provenance';
+  let reads = 0;
+  const request = async (profile, { allowed = true, method = 'GET' } = {}) => {
+    const req = new Request('https://relay' + path, { method });
+    const url = new URL(req.url), env = { PERSON: {} };
+    const match = matchAdminHttpRoute(req, url, env);
+    if (!match) return null;
+    return runRoute(match, req, url, {
+      env, json, doStub(binding, handle) {
+        assert.equal(binding, env.PERSON);
+        assert.equal(handle, 'fixture-bot');
+        return { async profile() { reads++; return profile(); } };
+      },
+    }, { admin: () => allowed ? null : json({ error: 'unauthorized' }, 401) });
+  };
+  const profile = () => ({ handle: 'fixture-bot', name: 'Fictional person',
+    verification: { opt_in: 'Fictional opt-in proof', operationId: 'fixture-operation', extra: 'not returned' } });
+  assert.equal((await request(profile, { allowed: false })).status, 401);
+  assert.equal(reads, 0);
+  assert.equal(await request(profile, { method: 'POST' }), null);
+  const current = await request(profile);
+  assert.equal(current.status, 200);
+  assert.equal(current.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await current.json(), { handle: 'fixture-bot', optIn: 'Fictional opt-in proof', operationId: 'fixture-operation' });
+  const legacy = await request(() => ({ handle: 'fixture-bot', verification: { opt_in: 'Legacy fixture' } }));
+  assert.deepEqual(await legacy.json(), { handle: 'fixture-bot', optIn: 'Legacy fixture' });
+  const missing = await request(() => { throw new Error('agent not ingested'); });
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: 'build_provenance_missing' });
+  const unavailable = await request(() => { throw new Error('test storage failure'); });
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), { error: 'profile_check_unavailable' });
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+});
