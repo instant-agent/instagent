@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { handlesLoad } from '../../relink-relay/live/handles.js';
 import { dingtalkApp, dingtalkAppKeys, dingtalkText, dingtalkPush, dtToKey } from '../../relink-relay/live/instant/dingtalk.js';
 import { dingtalkIn, dingtalkGreet } from '../../relink-relay/live/instant/dingtalk-webhook.js';
+import { matchInstantRoute, instantRouteGuards } from '../../relink-relay/live/instant/http-routes.js';
+import { runRoute } from '../../relink-relay/live/http-routing.js';
 
 const base = () => ({
   DINGTALK_APP_KEY: 'ding_aie', DINGTALK_APP_SECRET: 'aie-secret',
@@ -113,8 +115,21 @@ test('the robot\'s own id is kept per app from its messages, for a link that ope
   await dingtalkIn(env, { ...msg('ding_aie'), chatbotUserId: '$:LWCP_v1:$aie' }, deps, '');
   assert.equal(values.get('dingtalk:robotid:instagent'), '$:LWCP_v1:$inst');
   assert.equal(values.get('dingtalk:robotid'), '$:LWCP_v1:$aie');
-  const routes = readFileSync(new URL('../../relink-relay/live/instant/http-routes.js', import.meta.url), 'utf8');
-  assert.match(routes, /robot \? \{ \.\.\.st, robot_id: robot \} : st/);
+  for (const [query, name, robot] of [
+    ['', '_dingtalk_link', '$:LWCP_v1:$aie'],
+    ['?app=instagent', '_dingtalk_link:instagent', '$:LWCP_v1:$inst'],
+  ]) {
+    const request = new Request('https://relay.example/dingtalk/status' + query);
+    const url = new URL(request.url);
+    const response = await runRoute(matchInstantRoute(request, url), request, url, {
+      env, json: Response.json.bind(Response), isAdmin: () => false,
+      doStub: (_, objectName) => {
+        assert.equal(objectName, name);
+        return { dingtalkStatus: () => Promise.resolve({ connected: true }) };
+      },
+    }, instantRouteGuards);
+    assert.deepEqual(await response.json(), { connected: true, robot_id: robot });
+  }
 });
 
 test('one robot greets someone who joins the organisation: DINGTALK_GREETER, in their language by their number, both when unknown', async () => {

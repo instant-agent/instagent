@@ -970,19 +970,17 @@ export const createPersonAgent = ({
   }
   async visitDownloads(grant) { return downloadsOf(await this.visitOpen(grant)); }
   async fileAllowed(sourceKey, asker, grant = null) {
-    const s = ((await this.profile()).sourceIndex || []).find((x) => isFileSource(x) && fileRef(x) === sourceKey);
-    if (!s || isRemovedSource(this.ctx.storage.sql, s)) return { ok: false };
+    const keys = await materialGrantKeys(this.ctx.storage, grant);
     const p = await this.profile();
+    const s = (p.sourceIndex || []).find((x) => isFileSource(x) && fileRef(x) === sourceKey);
+    if (!s || isRemovedSource(this.ctx.storage.sql, s)) return { ok: false };
     if (asker && asker === p.handle) return { ok: true, name: fileName(s) };
-    // a visitor's link: open only while their page still opens that file to visitors
-    if (asker === VISIT_ASKER) return (await this.visitOpen(grant)).some((x) => x === s || fileRef(x) === sourceKey) ? { ok: true, name: fileName(s) } : { ok: false, held: true };
-    if (this.env.INTERCONTEXT_NETWORK === "off") {
-      if (!grant) return { ok: false, held: true };
-      const allowed = await this.grantKeys(await this.personalGrant(grant, asker));
-      if (allowed && !allowed.has(`${s.id}|${s.url || ""}`)) return { ok: false, held: true };
-    }
-    const held = heldFor([s], this.shareModes(), this.shareOks(), asker || null);
-    return held.size ? { ok: false, held: true } : { ok: true, name: fileName(s) };
+    const reader = asker === VISIT_ASKER ? null : asker;
+    const oks = this.shareOks();
+    const direct = this.env.INTERCONTEXT_NETWORK === "off" && grant && reader && oks.get(shareKeyOf(s))?.has(reader);
+    const scoped = (grant?.level === "all" || grant?.level === "some") && (!keys || keys.has(`${s.id}|${s.url || ""}`));
+    if (s.check || (!scoped && !direct) || heldFor([s], this.shareModes(), oks, reader).size) return { ok: false, held: true };
+    return { ok: true, name: fileName(s) };
   }
   // the owner's answer: yes opens that item to that person from now on; no closes the request and nobody is told
   async shareAnswer(id, yes) {
@@ -1130,7 +1128,9 @@ ${h.text}`)].join("\n\n");
     // their uploaded files this asker may be handed now (file-share.js): what is held for the owner's yes, or held by their
     // agent for this question, is not offered; a public summary offers none
     const fileHeld = new Set([...heldNow, ...(p.sourceIndex || []).filter((s0) => (allowU && !allowU.has(`${s0.id}|${s0.url || ""}`)) || holdKeys.has(`${s0.id}|${s0.url || ""}`)).map((s0) => String(s0.id))]);
-    const offered = solo || !materialAccess ? [] : filesOffered(p.sourceIndex, fileHeld, citationFor);
+    const offered = solo || !materialAccess ? [] : filesOffered(
+      index.filter((s) => isFileSource(s) && !isRemovedSource(this.ctx.storage.sql, s) && (isSelf || !s.check)), fileHeld, citationFor
+    );
     const fileLink = offered.length ? async (cid) => { const f = offered.find((x) => String(x.cid).toUpperCase() === cid); if (!f) return null; const url = await fileUrl(this.env, { handle: p.handle, source_key: f.source_key, asker: isSelf ? p.handle : grant?.asker || "" }); return url ? { cid: f.cid, name: f.name, url } : null; } : null;
     const sysFor0 = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), okd.size ? "Part of your material you held back earlier you have since said yes to giving this person: it is in CONTEXT now, so give it to them plainly (if you told them you would check, say you did and you agreed)." : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", agendaCtx ? `${agendaCtx}\n\n${ctxAll}` : ctxAll);
     const sysFor = opts.preset ? (...a) => `${sysFor0(...a)}\n\n${PRESET_LAST}` : sysFor0;
@@ -1138,7 +1138,7 @@ ${h.text}`)].join("\n\n");
     const model = opts.model || personModel(this.env);
     const { answer, citations, draws, docs, extras, lookup, files: sentFiles } = await generateAnswer({
       profile: p, citationFor, files: this.env.RL, question, history, markup: opts.markup, onPara, systemPrompt: sysFor,
-      lookup: (target) => this.lookup(target, null, { allow: allowU ? [...allowU] : null, reach: solo ? {} : opts.reach || null, self: isSelf, contacts: [...heldC], ...solo ? { solo: true } : {} })
+      lookup: (target) => this.lookup(target, null, { allow: allowU ? [...allowU] : null, reach: solo ? {} : opts.reach || null, self: isSelf, asker: grant?.asker, contacts: [...heldC], ...solo ? { solo: true } : {} })
         .then((r) => r && solo ? { ...r, text: noContacts(r.text) } : r),
       complete: (messages, emit) => stream(this.env, messages, 8e3, emit, true, model), fileLink,
     });

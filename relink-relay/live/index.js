@@ -7921,7 +7921,7 @@ var index_default = {
       }
       const instantRoute = matchInstantRoute(req, url);
       if (instantRoute) return await runRoute(instantRoute, req, url, {
-        env, ctx, json, doStub, publicChat, publicHandoff, publicHeld, publicConn, publicSim,
+        env, ctx, json, doStub, isAdmin: (r) => authed(r, url, env), publicChat, publicHandoff, publicHeld, publicConn, publicSim,
         publicViewed, publicOpened, publicIdentity, publicHfRefs, publicHfNear, publicSelf, publicSelfFile, publicConnect, publicSettings, publicPulse, publicShown, publicWhoami, publicGathers,
         loopWebhook, feishuWebhookDeps, dingtalkWebhookDeps, wxkfOne,
       }, instantRouteGuards);
@@ -7937,7 +7937,7 @@ var index_default = {
 
       const publicHttpRoute = matchPublicHttpRoute(req, url, env);
       if (publicHttpRoute) {
-        const response = await runRoute(publicHttpRoute, req, url, { env, ctx, fileReader, fileGrantOf: async (e, h, asker) => grantWire(grantFor(await nodeState(e), h, { self: asker, events: [], follows: [] })), visitGrantOf: async (e, h) => visitorGrant(await nodeState(e), h, grantFor, grantWire), AV_DIR, LOOP_DEDICATED, LOOP_SHARED, OPTIN_LINE, b64, cardPageOpen, connCardPage, deckAnswer, deckPage, deckSheetPage, doStub, docPage, hourly, json, normCode, optinLang, projectLog, relaySignKey, resolveHandle, secretEqual, talkGet, talkIcs, talkRoom, talkRefresh, talkPublicState, toHant, voucherSample, voucherStaffPage, wantedAnswer, wantedJson }, { 'public-handler': () => null, 'stash-token': async ({ params: { stw }, url }) => !!url.searchParams.get('t') && !!await env.RL.get(`stashtok:${url.searchParams.get('t')}`) });
+        const response = await runRoute(publicHttpRoute, req, url, { env, ctx, fileReader, fileGrantOf: async (e, h, asker) => grantWire(grantFor(await nodeState(e, true), h, { self: asker, events: [], follows: [] })), visitGrantOf: async (e, h) => visitorGrant(await nodeState(e, true), h, grantFor, grantWire), AV_DIR, LOOP_DEDICATED, LOOP_SHARED, OPTIN_LINE, b64, cardPageOpen, connCardPage, deckAnswer, deckPage, deckSheetPage, doStub, docPage, hourly, json, normCode, optinLang, projectLog, relaySignKey, resolveHandle, secretEqual, talkGet, talkIcs, talkRoom, talkRefresh, talkPublicState, toHant, voucherSample, voucherStaffPage, wantedAnswer, wantedJson }, { 'public-handler': () => null, 'stash-token': async ({ params: { stw }, url }) => !!url.searchParams.get('t') && !!await env.RL.get(`stashtok:${url.searchParams.get('t')}`) });
         if (response) return response;
       }
 

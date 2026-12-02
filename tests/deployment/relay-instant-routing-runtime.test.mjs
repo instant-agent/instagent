@@ -7,6 +7,33 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const forwarded = { 'x-testenv': 'fixture-forward' };
 const admin = { 'x-relay-key': 'fixture-admin-key' };
 
+test('the local DingTalk status route never opens a connection and withholds operator fields', async t => {
+  const outbound = [];
+  const runtime = new Miniflare({
+    modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/relay-routing-worker.mjs',
+    modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }],
+    compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
+    durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true } },
+    kvNamespaces: ['RL'],
+    bindings: { INTERCONTEXT_NETWORK: 'off', OPS_KEY: 'fixture-admin-key',
+      DINGTALK_APP_KEY: 'fixture-dingtalk-app', DINGTALK_APP_SECRET: 'fixture-dingtalk-secret' },
+    outboundService: request => {
+      outbound.push(request.url);
+      throw new Error('Fixture has no external connection');
+    },
+  });
+  t.after(() => runtime.dispose());
+  const send = headers => runtime.dispatchFetch('http://localhost/dingtalk/status', { headers });
+  for (const headers of [{}, { 'x-relay-key': 'fixture-invalid' }]) {
+    assert.deepEqual(await (await send(headers)).json(), { connected: false });
+  }
+  const status = await (await send(admin)).json();
+  assert.equal(status.connected, false);
+  assert.equal(status.frames, 0);
+  assert.equal(status.last_error, null);
+  assert.deepEqual(outbound, []);
+});
+
 for (const environment of ['production', 'staging']) {
   test('real Relay web/channel routes preserve protocol and forwarding gates in ' + environment, async t => {
     const runtime = new Miniflare({

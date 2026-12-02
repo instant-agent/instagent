@@ -183,7 +183,7 @@ test("receipts: the event name out of a subject line", async () => {
   assert.equal(titleOf("Agents Night: you're approved"), "Agents Night");
 });
 
-import { parseMail, forwarded, headerWord } from "../mail.js";
+import { authenticatedForwarder, parseMail, forwarded, headerWord } from "../mail.js";
 
 const b64 = (s) => Buffer.from(s, "utf8").toString("base64");
 const forwardedLuma = [
@@ -222,6 +222,14 @@ test("mail: forwarded Luma email → receipt (encoded subject, quoted-printable,
   assert.equal(r.robonite.status, "going");
   assert.equal(r.robonite.title, "Robotics Night");
   assert.equal(headerWord("=?utf-8?Q?caf=C3=A9_time?="), "café time");
+});
+
+test("mail: Cloudflare validates the outer forwarder, independent of quoted sender", () => {
+  const result = "Authentication-Results: mx.cloudflare.net; spf=pass;\r\n\tdmarc=pass (policy evaluated) header.from=example.com\r\n";
+  assert.equal(authenticatedForwarder(result + forwardedLuma), "me@example.com");
+  assert.equal(authenticatedForwarder(forwardedLuma), "");
+  assert.equal(authenticatedForwarder(result.replace("dmarc=pass", "dmarc=fail") + result + forwardedLuma), "");
+  assert.equal(authenticatedForwarder(result + "From: second@example.com\r\n" + forwardedLuma), "");
 });
 
 test("mail: invitation part (.ics) is found; a cancel says so", () => {

@@ -136,8 +136,8 @@ export const routes = [
         const reader = await fileReader(request, env);
         if (!reader || reader !== t.asker) return gone(403);
       }
-      const grant = env.INTERCONTEXT_NETWORK === "off" && t.asker !== VISIT_ASKER
-        ? await fileGrantOf(env, t.handle, t.asker) : vg;
+      const grant = t.asker === VISIT_ASKER ? vg
+        : t.asker === t.handle || !fileGrantOf ? null : await fileGrantOf(env, t.handle, t.asker);
       const ok = await doStub(env.PERSON, t.handle).fileAllowed(t.source_key, t.asker, grant).catch(() => null);
       if (!ok?.ok) return gone(ok?.held ? 403 : 404);
       if (!env.JOIN || !env.JOIN_CLAIM_KEY) return gone(404);

@@ -3,7 +3,20 @@
 // them stay withheld. PersonAgent.lookup calls this with itself.
 import { doStub } from "../worker-runtime.js";
 import { githubRepoText, memberPassages, namedIn, pageText, pronounOf } from "./lookup.js";
-import { withheldContacts } from "./share.js";
+import { settingsOut } from "./retrieval.js";
+import { findContacts, heldContactKeys, noContacts, withheldContacts } from "./share.js";
+
+function visibleWebText(agent, text, gate) {
+  if (gate.self) return text;
+  const cleaned = settingsOut(text);
+  if (gate.solo) return noContacts(cleaned);
+  const contacts = findContacts(cleaned);
+  if (!contacts.length) return cleaned;
+  // A live source can contain contact details that were never in its saved copy.
+  const held = heldContactKeys(contacts, agent.shareModes(), agent.shareOks(), gate.asker || null);
+  for (const key of gate.contacts || []) held.add(key);
+  return withheldContacts(cleaned, held);
+}
 
 export async function lookupFor(agent, target, onStart = null, gate = null) {
   if (!gate || (gate.allow !== null && !Array.isArray(gate.allow))) return null;
@@ -35,8 +48,11 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
       if (onStart) await onStart();
       const gh2 = it.url.match(/github\.com\/([^/?#]+)\/([^/?#]+)/i);
       text = gh2 ? await githubRepoText(gh2[1], gh2[2].replace(/\.git$/, "")) : await pageText(it.url);
+      text = visibleWebText(agent, text, gate);
+    } else if (text && !gate.self) {
+      text = withheldContacts(text, gate.contacts ? new Set(gate.contacts) : await agent.contactHeld(null));
     }
-    return text ? { label: `${it.title} (${it.url})`, text: (gate?.self ? text : withheldContacts(text, gate?.contacts ? new Set(gate.contacts) : await agent.contactHeld(null))).slice(0, 16e3) } : null;
+    return text ? { label: `${it.title} (${it.url})`, text: text.slice(0, 16e3) } : null;
   }
   const sq = t.match(/^search:\s*(.+)$/i);
   // a bot that opens only part of its material looks up only its open files
@@ -68,5 +84,6 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
     if (onStart) await onStart();
     text = await pageText(url);
   } else return null;
+  text = visibleWebText(agent, text, gate);
   return text ? { label: url, text: text.slice(0, 16e3) } : null;
 }

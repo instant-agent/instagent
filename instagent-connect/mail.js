@@ -26,11 +26,35 @@ function split(raw) {
   const head = i < 0 ? raw : raw.slice(0, i);
   const body = i < 0 ? "" : raw.slice(i).replace(/^\r?\n\r?\n/, "");
   const h = {};
+  let fromCount = 0;
   for (const line of head.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) {
     const m = line.match(/^([\w-]+):\s*(.*)$/);
-    if (m) { const k = m[1].toLowerCase(); if (!(k in h)) h[k] = m[2]; }
+    if (m) {
+      const k = m[1].toLowerCase();
+      if (k === "from") fromCount++;
+      if (!(k in h)) h[k] = m[2];
+    }
   }
-  return { h, body };
+  return { h, body, fromCount };
+}
+
+export function mailboxAddress(value) {
+  const address = String(value || "").trim().toLowerCase();
+  return /^[a-z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(address) ? address : "";
+}
+
+export function authenticatedForwarder(raw) {
+  const { h, fromCount } = split(raw);
+  // Cloudflare is our receiving MX and prepends its Authentication-Results. Only the first
+  // raw field is authoritative; Fetch Headers combines repeated fields.
+  const results = h["authentication-results"];
+  if (!results || fromCount !== 1) return "";
+  const fields = results.replace(/\([^()]*\)/g, "").split(";");
+  if (!/^mx\.cloudflare\.net(?:\s+1)?$/i.test(fields.shift().trim())) return "";
+  const dmarc = fields.filter((field) => /^\s*dmarc\s*=/i.test(field));
+  if (dmarc.length !== 1 || !/^\s*dmarc\s*=\s*pass(?:\s|$)/i.test(dmarc[0])) return "";
+  const from = h.from.trim();
+  return mailboxAddress(from.match(/^[^<>]*<([^<>]+)>$/)?.[1] || from);
 }
 const param = (v, name) => { const m = String(v || "").match(new RegExp(`${name}\\s*=\\s*"?([^";]+)"?`, "i")); return m ? m[1].trim() : ""; };
 

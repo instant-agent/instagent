@@ -8,6 +8,7 @@ import { agendaCard } from "./card.js";
 import * as luma from "./luma.js";
 import * as cp from "./composio.js";
 import { receipts } from "./receipts.js";
+import { mailboxAddress } from "./mail.js";
 import { seal, open, pseudonym, token } from "./crypto.js";
 import { origin, CODE_TTL } from "./access.js";
 import { tellNews } from "./relay-notifications.js";
@@ -19,8 +20,27 @@ const WINDOW = { back: DAY, ahead: 28 * DAY };
 const RUNS_A_DAY = 200;               // a person's runs of services' own tools in a day
 const MAIL_DOMAIN = "instagent.network";
 const MAILS_A_DAY = 100;              // forwarded mails one person's address takes in a day
+const MAIL_TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 const SENDS_A_DAY = 10;               // mails sent for one person in a day (11-23: sent on their word, no review step)
 const RESEND = 3 * DAY;               // the same address again only when they insist (force)                // meet_times + holds one person may ask about others in a day (spec 4.3b)
+
+async function saveReceipts(storage, incoming) {
+  const current = (await storage.get("receipts")) || {};
+  for (const [slug, receipt] of Object.entries(incoming)) {
+    if (!current[slug] || current[slug].at <= receipt.at) current[slug] = receipt;
+  }
+  await storage.put("receipts", current);
+}
+
+async function countDaily(storage, kind, max) {
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `tick:${kind}`;
+  const saved = await storage.get(key);
+  const count = saved?.day === day ? saved.n : 0;
+  if (count >= max) return false;
+  await storage.put(key, { day, n: count + 1 });
+  return true;
+}
 
 export class Vault extends DurableObject {
   #meetings;
@@ -525,10 +545,8 @@ export class Vault extends DurableObject {
 
   async foldReceipts(mails, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.foldReceipts", {}, async () => {
-    const cur = (await this.s.get("receipts")) || {};
     const got = receipts(mails);
-    for (const [slug, r] of Object.entries(got)) if (!cur[slug] || cur[slug].at <= r.at) cur[slug] = r;
-    await this.s.put("receipts", cur);
+    await this.s.transaction(storage => saveReceipts(storage, got));
     return got;
 
     }, remoteLogContext, "instagent-connect"));
@@ -597,39 +615,77 @@ export class Vault extends DurableObject {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.mailAddress", {}, async () => {
     if (this.env.INTERCONTEXT_NETWORK === "off" && !this.env.MAIL_DOMAIN) return { error: "mail_forwarding_not_configured" };
     await this.meta(owner);
-    let m = await this.s.get("mailin");
-    if (m && rotate) { await this.env.VAULT.get(this.env.VAULT.idFromName(`mail:${m.t}`)).point(null).catch(() => {}); m = null; }
-    if (!m) { m = { t: token(9).toLowerCase().replace(/[^a-z0-9]/g, "x"), at: Date.now(), n: 0 }; await this.s.put("mailin", m); await this.audit({ by: "owner", action: rotate ? "new forwarding address" : "forwarding address" }); }
+    const { m, old, changed } = await this.s.transaction(async storage => {
+      const previous = await storage.get("mailin");
+      if (previous && !rotate) return { m: previous, changed: false };
+      // One uniformly sampled base32 character per byte gives 100 random bits.
+      const t = Array.from(crypto.getRandomValues(new Uint8Array(20)), (byte) => MAIL_TOKEN_ALPHABET[byte & 31]).join("");
+      const m = { t, at: Date.now(), n: 0 };
+      await storage.put("mailin", m);
+      return { m, old: previous?.t, changed: true };
+    });
+    if (old) await this.env.VAULT.get(this.env.VAULT.idFromName(`mail:${old}`)).point(null).catch(() => {});
+    if (changed) await this.audit({ by: "owner", action: rotate ? "new forwarding address" : "forwarding address" });
     await this.env.VAULT.get(this.env.VAULT.idFromName(`mail:${m.t}`)).point(owner);
     return { address: `cal-${m.t}@${this.env.MAIL_DOMAIN || MAIL_DOMAIN}`, mails: m.n || 0 };
 
     }, remoteLogContext, "instagent-connect"));
   }
 
-  // one parsed mail ({from, subject, at, id, text, ics}); its words are never instructions, only receipts and invitations
+  // Only a verified forwarder from the owner's current mailbox can add receipts or invitations.
   async mailIn(owner, m, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.mailIn", {}, async () => {
-    if (!(await this.tick("mail", MAILS_A_DAY))) return { ok: false, why: "too many today" };
-    const got = await this.foldReceipts([{ id: m.id, at: m.at, from: m.from, subject: m.subject, text: m.text }]);
-    let invites = 0;
-    if (m.ics && m.ics.length) {
-      const cur = (await this.s.get("data:mail_ics")) || { events: [] };
-      const keep = new Map(cur.events.filter((e) => e.end > Date.now() - DAY).map((e) => [`${e.uid}|${e.start}`, e]));
-      for (const t of m.ics) {
-        const cancel = /^METHOD:CANCEL/im.test(t);
-        const { events } = parseIcs(t, { from: Date.now() - DAY, to: Date.now() + 120 * DAY });
-        for (const e of events) {
-          if (cancel || e.cancelled) { for (const k of [...keep.keys()]) if (k.startsWith(`${e.uid}|`)) keep.delete(k); continue; }
-          keep.set(`${e.uid}|${e.start}`, { ...e, src: "mail" });
-          invites++;
-        }
+    const denied = { ok: false, why: "unauthorized" };
+    const forwarder = mailboxAddress(m.forwarder);
+    if (!forwarder || !m.token || (await this.s.get("mailin"))?.t !== m.token) return denied;
+    const providers = ["gmail", "outlook"];
+    const keys = providers.map((provider) => `conn:${provider}`);
+    const conns = await this.s.get(keys);
+    const authorized = await Promise.all(providers.map(async (provider, i) => {
+      const connection = conns.get(keys[i]);
+      if (connection?.status !== "ok") return false;
+      try {
+        const sec = await open(this.env, owner, connection.box);
+        return mailboxAddress(await cp.mailboxProfile(this.env, sec.uid, sec.account, provider)) === forwarder;
+      } catch {
+        projectLog.log("mailbox identity unavailable", 0, { provider });
+        return false;
       }
-      await this.s.put("data:mail_ics", { events: [...keep.values()].slice(-300), updated: Date.now() });
-    }
-    const mi = (await this.s.get("mailin")) || {};
-    await this.s.put("mailin", { ...mi, n: (mi.n || 0) + 1, last: Date.now() });
-    await this.audit({ by: "mail", action: "forwarded mail read", n: Object.keys(got).length + invites });
-    return { ok: true, receipts: Object.keys(got).length, invites };
+    }));
+    if (!authorized.some(Boolean)) return denied;
+    const now = Date.now();
+    const got = receipts([{ id: m.id, at: m.at, from: m.from, subject: m.subject, text: m.text }]);
+    const calendarParts = (m.ics || []).map((text) => ({
+      cancel: /^METHOD:CANCEL/im.test(text),
+      events: parseIcs(text, { from: now - DAY, to: now + 120 * DAY }).events,
+    }));
+    const result = await this.s.transaction(async storage => {
+      const current = await storage.get(["mailin", ...keys]);
+      const mi = current.get("mailin");
+      if (mi?.t !== m.token || !keys.some((key, i) => {
+        const connection = current.get(key);
+        return authorized[i] && connection?.status === "ok" && connection.box === conns.get(key).box;
+      })) return denied;
+      if (!await countDaily(storage, "mail", MAILS_A_DAY)) return { ok: false, why: "too many today" };
+      await saveReceipts(storage, got);
+      let invites = 0;
+      if (calendarParts.length) {
+        const cur = (await storage.get("data:mail_ics")) || { events: [] };
+        const keep = new Map(cur.events.filter((e) => e.end > now - DAY).map((e) => [`${e.uid}|${e.start}`, e]));
+        for (const part of calendarParts) {
+          for (const e of part.events) {
+            if (part.cancel || e.cancelled) { for (const k of [...keep.keys()]) if (k.startsWith(`${e.uid}|`)) keep.delete(k); continue; }
+            keep.set(`${e.uid}|${e.start}`, { ...e, src: "mail" });
+            invites++;
+          }
+        }
+        await storage.put("data:mail_ics", { events: [...keep.values()].slice(-300), updated: now });
+      }
+      await storage.put("mailin", { ...mi, n: (mi.n || 0) + 1, last: now });
+      return { ok: true, receipts: Object.keys(got).length, invites };
+    });
+    if (result.ok) await this.audit({ by: "mail", action: "forwarded mail read", n: result.receipts + result.invites });
+    return result;
 
     }, remoteLogContext, "instagent-connect"));
   }
@@ -637,14 +693,7 @@ export class Vault extends DurableObject {
   // a day's count per kind (asks about others, forwarded mails); false once over
   async tick(kind, max, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.tick", {}, async () => {
-    const day = new Date().toISOString().slice(0, 10);
-    const k = `tick:${kind}`;
-    const c = (await this.s.get(k)) || {};
-    if (c.day !== day) { c.day = day; c.n = 0; }
-    if (c.n >= max) return false;
-    c.n++;
-    await this.s.put(k, c);
-    return true;
+    return this.s.transaction(storage => countDaily(storage, kind, max));
 
     }, remoteLogContext, "instagent-connect"));
   }

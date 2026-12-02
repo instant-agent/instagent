@@ -78,19 +78,21 @@ test('web exemptions retain their own session checks; channel GET/HEAD bypass on
   }
 });
 
-test('DingTalk staging status cannot start a production stream; production retains the status result', async () => {
-  for (const environment of ['production', 'staging']) {
+test('DingTalk status is read-only with diagnostics limited to administrators', async () => {
+  for (const [environment, admin] of [['production', false], ['production', true], ['staging', true]]) {
     const req = request('/dingtalk/status', 'GET');
     let calls = 0;
     const response = await runRoute(matchInstantRoute(req, new URL(req.url)), req, new URL(req.url), {
-      env: { RELAY_ENV: environment }, json,
+      env: { RELAY_ENV: environment, RL: { get: async () => 'fixture-robot' } }, json,
+      isAdmin: () => admin,
       doStub: (_binding, name) => {
         assert.equal(name, '_dingtalk_link');
         calls++;
-        return { dingtalkStart: async () => ({ connected: true }) };
+        return { dingtalkStatus: async () => ({ connected: true, gateway: 'fixture-gateway' }) };
       },
     }, instantRouteGuards);
-    assert.deepEqual(await response.json(), environment === 'staging' ? { connected: false, staging: true } : { connected: true });
+    assert.deepEqual(await response.json(), environment === 'staging' ? { connected: false, staging: true }
+      : { connected: true, robot_id: 'fixture-robot', ...(admin ? { gateway: 'fixture-gateway' } : {}) });
     assert.equal(calls, environment === 'staging' ? 0 : 1);
   }
 });

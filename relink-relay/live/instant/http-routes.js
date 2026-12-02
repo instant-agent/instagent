@@ -82,13 +82,16 @@ export const instantRouteDefinitions = [
     handle: ({ request, params, dependencies: d }) => wxkfWebhook(request, d.env, d.ctx, params.app) },
   // ?app=<key>: another DingTalk app's connection (instant/dingtalk.js DINGTALK_APPS)
   endpoint({ id: 'channel.dingtalk.status', path: '/dingtalk/status', methods: ['GET'], auth: 'status',
-    handle: async ({ request, dependencies: d }) => {
+    handle: async ({ request, url, dependencies: d }) => {
       if (d.env.RELAY_ENV === 'staging') return d.json({ connected: false, staging: true });
-      const key = new URL(request.url).searchParams.get('app') || '';
+      const key = url.searchParams.get('app') || '';
       if (key && !dingtalkAppKeys(d.env).includes(key)) return d.json({ error: 'not_found' }, 404);
       const robot = await d.env.RL?.get(key ? `dingtalk:robotid:${key}` : 'dingtalk:robotid').catch(() => null);
-      return d.json(await d.doStub(d.env.CONTACT, key ? `_dingtalk_link:${key}` : '_dingtalk_link').dingtalkStart(key).then(st => robot ? { ...st, robot_id: robot } : st)
-        .catch(error => ({ connected: false, last_error: String(error?.message || error).slice(0, 200) })));
+      // The cron and the stream object own startup and reconnects. The status probe only reads.
+      const state = await d.doStub(d.env.CONTACT, key ? `_dingtalk_link:${key}` : '_dingtalk_link')
+        .dingtalkStatus().catch(() => ({ connected: false }));
+      const status = d.isAdmin(request) ? state : { connected: state.connected };
+      return d.json(robot ? { ...status, robot_id: robot } : status);
     } }),
 ];
 

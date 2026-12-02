@@ -117,6 +117,15 @@ export async function outlookEvents(env, userId, accountId, { from, to }, fetche
 
 // ---- mail: Luma's own emails only (receipts for registrations) ----
 
+export async function mailboxProfile(env, userId, accountId, provider, fetcher) {
+  if (provider === "gmail") {
+    const profile = await get(env, userId, accountId, "https://gmail.googleapis.com/gmail/v1/users/me/profile", {}, fetcher);
+    return profile.emailAddress;
+  }
+  const profile = await get(env, userId, accountId, "https://graph.microsoft.com/v1.0/me", { $select: "mail" }, fetcher);
+  return profile.mail;
+}
+
 const b64dec = (s) => { try { return decodeURIComponent(escape(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")))); } catch { return ""; } };
 function gmailText(part) {
   if (!part) return "";
