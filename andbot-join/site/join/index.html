@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>and.bot · 把你放进来</title>
+<meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1e25" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ctext y=%2726%27 font-size=%2726%27%3E%F0%9F%90%99%3C/text%3E%3C/svg%3E">
+<!-- app.mjs and the modules it imports, asked for at once: otherwise each import is found only once app.mjs has arrived -->
+<link rel="modulepreload" href="./app.mjs">
+<link rel="modulepreload" href="./state.mjs">
+<link rel="modulepreload" href="./presentation.mjs">
+<link rel="modulepreload" href="./identity.mjs">
+<style>
+/* Beautiful UI-inspired native presentation. Design contract: /DESIGN.md.
+   Keep task state in app.mjs; animations never advance business state. */
+:root{
+  --bg:#f5f6f8; --card:#fff; --inset:#f8f9fb; --ink:#252933; --muted:#626b7b;
+  --hair:#e2e6ec; --line-strong:#cdd3dc; --accent:#2767d9; --accent-hover:#1e54b5; --accent-bg:#edf3ff;
+  --ok:#21804b; --ok-bg:#edf8f1; --warn:#9b581a; --warn-bg:#fff6e9; --bad:#be3543; --bad-bg:#fff0f1;
+  --glass:#ffffff; --drop:#f0f5ff; --shadow:0 1px 2px #19243b05,0 3px 8px #19243b04;
+  --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB",sans-serif;
+  --radius:10px; color-scheme:light;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1b1e25; --card:#232730; --inset:#1f232b; --ink:#edf0f6; --muted:#a6afc0;
+  --hair:#353c48; --line-strong:#4c5769; --accent:#86b0ff; --accent-hover:#a6c5ff; --accent-bg:#293b59;
+  --ok:#82d5a2; --ok-bg:#243e32; --warn:#efbd7a; --warn-bg:#433625; --bad:#ff9ca7; --bad-bg:#462d34;
+  --glass:#232730; --drop:#28364c; --shadow:0 1px 2px #0003,0 3px 8px #0002; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#1b1e25; --card:#232730; --inset:#1f232b; --ink:#edf0f6; --muted:#a6afc0;
+  --hair:#353c48; --line-strong:#4c5769; --accent:#86b0ff; --accent-hover:#a6c5ff; --accent-bg:#293b59;
+  --ok:#82d5a2; --ok-bg:#243e32; --warn:#efbd7a; --warn-bg:#433625; --bad:#ff9ca7; --bad-bg:#462d34;
+  --glass:#232730; --drop:#28364c; --shadow:0 1px 2px #0003,0 3px 8px #0002; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-bottom:130px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font)}
+body{font-size:14px;line-height:1.6;letter-spacing:-.012em}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+a{color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+::selection{background:var(--accent-bg);color:var(--ink)}
+:lang(zh) .en-copy,:lang(en) .zh-copy{display:none}
+.wrap{max-width:1200px;margin:0 auto;padding:28px 28px calc(144px + env(safe-area-inset-bottom,0px))}
+/* the frame (11-30, the user: the keyboard pushed the page up): the page is fixed to the visible viewport (the script at
+   the end sets --vvt and --vvh from visualViewport), the document never scrolls, only the page inside it; while a field
+   has the keyboard on a phone the bar at the bottom steps aside */
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+.wrap{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:130px}
+html.kb .next{display:none}
+.event{display:block;margin:0;font-size:12px;color:var(--muted);font-weight:450;letter-spacing:0}
+.event:empty{display:none}
+.hero{padding:8px 0 24px;max-width:650px}
+h1{font-size:34px;line-height:1.25;letter-spacing:-.045em;font-weight:650;margin:12px 0;text-wrap:balance}
+.lede{margin:0;color:var(--muted);font-size:14px;line-height:1.85;max-width:64ch;text-wrap:pretty}
+.card,.panel{background:var(--card);border:1px solid var(--hair);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card{display:grid;gap:14px;align-content:start;min-width:0}
+.identity-card{grid-template-columns:145px minmax(0,1fr);align-items:center;margin-bottom:16px;gap:8px 20px}
+.identity-card .hint{grid-column:2}
+.identity-card .hint:empty{display:none}
+.entry{min-width:0}
+.entry-summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:18px 20px;cursor:pointer;list-style:none}
+.entry-summary::-webkit-details-marker{display:none}
+.entry-summary strong{font-size:14px;font-weight:600}
+.entry-summary .hint{margin-left:auto}
+.entry-summary .collection-chevron{margin-left:4px}
+.entry-summary .entry-collapse{display:none}
+.entry[open]>.entry-summary .entry-expand{display:none}
+.entry[open]>.entry-summary .entry-collapse{display:inline}
+.entry.is-completed{margin-top:24px;background:var(--card);border:1px solid var(--hair);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.entry.is-completed[open]>.entry-summary{border-bottom:1px solid var(--hair)}
+.entry.is-completed[open]>.entry-summary .collection-chevron{transform:rotate(45deg)}
+.entry.is-completed>.entry-body{padding:20px;background:var(--inset)}
+#join-content[data-phase="completed"]>.panel,#join-content[data-phase="completed_with_warnings"]>.panel{margin-top:0}
+label.lbl{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.field-icon{color:var(--muted);width:18px;height:18px;flex:none}
+.material-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.material-grid textarea{min-height:190px}
+.material-grid h2{flex-wrap:wrap}
+.material-grid h2 small{flex-basis:100%;margin-left:40px;text-align:left}
+.card h2{display:flex;align-items:center;gap:10px;margin:0;font-size:14px;line-height:1.5;font-weight:600}
+.card h2 .section-icon{display:grid;place-items:center;width:30px;height:30px;background:var(--inset);border:1px solid var(--hair);border-radius:8px;color:var(--muted);flex:none}
+.section-icon svg{height:16px;width:16px}
+.card h2 small{margin-left:auto;font-size:11px;line-height:1.4;color:var(--muted);font-weight:450;text-align:right}
+input[type=text],textarea{width:100%;border:1px solid var(--line-strong);border-radius:8px;background:var(--inset);font-size:14px;line-height:1.6;transition:border-color .15s,box-shadow .15s}
+input[type=text]{height:44px;padding:0 12px}
+textarea{min-height:134px;padding:12px;resize:vertical}
+#links{min-height:190px}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.9}
+input[type=text]:focus,textarea:focus{outline:2px solid var(--accent-bg);outline-offset:1px;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+input:disabled,textarea:disabled{opacity:.65;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;border:1px solid transparent;border-radius:8px;padding:9px 15px;background:var(--ink);color:var(--card);font-size:13px;line-height:1.5;font-weight:550;box-shadow:0 1px 2px #0000000a;transition:background .15s,transform .15s,box-shadow .15s}
+.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line-strong)}
+.btn.small{min-height:32px;padding:5px 10px;font-size:12px;border-radius:6px}
+.btn:disabled,.danger:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn:not(:disabled):active{transform:translateY(1px)}
+#next-btn,#confirm-btn{background:var(--accent);color:var(--bg);min-height:44px;min-width:108px}
+#add-text::after,#add-links::after,#next-btn::after{content:"→";font-size:15px;line-height:1}
+.btn.is-busy::after{display:none!important}
+.is-busy::before{content:"";display:inline-block;width:12px;height:12px;flex:none;border:1.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.hint{font-size:12px;color:var(--muted);line-height:1.75;overflow-wrap:anywhere}
+.help{border-top:1px solid var(--hair);padding-top:12px;font-size:12px;color:var(--muted)}
+.help summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px;min-height:28px}
+.help summary::-webkit-details-marker{display:none}
+.help summary::before{content:"›";font-size:18px;width:10px;line-height:1;transition:transform .15s}
+.help[open] summary::before{transform:rotate(90deg)}
+.help .hint{margin:8px 0 0;padding-left:16px}
+.drop{display:grid;gap:14px;justify-items:center;text-align:center;align-content:center;min-height:190px;border:1px dashed var(--line-strong);border-radius:8px;padding:20px 12px;background:var(--inset);transition:background .15s,border-color .15s}
+.drop.on{background:var(--drop);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.drop-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--card);border:1px solid var(--hair);box-shadow:var(--shadow);color:var(--muted)}
+.drop-icon svg{width:20px;height:20px}
+.drop b{font-size:13px;font-weight:500}
+.drop .row{justify-content:center;gap:8px}
+.drop .btn{min-height:36px;padding:7px 11px;font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips:empty{display:none}
+.chip{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--inset);border:1px solid var(--hair);color:var(--muted)}
+.notice{margin:0 0 16px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--hair));border-radius:10px;background:var(--accent-bg);font-size:13px;overflow-wrap:anywhere}
+.notice.error{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 30%,var(--hair))}
+.notice .row{margin-top:8px}
+.notice .row:has(> [hidden]):not(:has(> :not([hidden]))){display:none}
+.error-text{color:var(--bad)}
+.message{position:fixed;top:calc(var(--vvt,0px) + 20px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:20;display:flex;align-items:flex-start;gap:12px;width:max-content;max-width:min(660px,calc(100% - 32px));padding:14px 16px;border:1px solid var(--hair);border-radius:10px;background:var(--card);box-shadow:0 4px 12px #19243b0a,0 12px 30px #19243b14;font-size:13px;line-height:1.7}
+.message-icon{flex:none;display:grid;place-items:center;width:18px;height:18px;margin-top:2px;color:var(--accent)}
+.message.processing .message-icon{border:2px solid var(--accent);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.message.success .message-icon{background:var(--ok-bg);color:var(--ok);border-radius:50%}
+.message.success .message-icon::before{content:"✓"}
+.message.error .message-icon{background:var(--bad-bg);color:var(--bad);border-radius:50%}
+.message.error .message-icon::before{content:"!";font-weight:700}
+#activity{overflow-wrap:anywhere;min-width:0}
+.message-close{flex:none;display:grid;place-items:center;min-width:28px;min-height:28px;margin:-3px -6px -3px 0;background:transparent;border:0;border-radius:6px;color:var(--muted);font-size:20px;line-height:1}
+.message-close:hover{background:var(--inset)}
+#up-status{padding:10px 12px;background:var(--accent-bg);border-radius:6px;font-variant-numeric:tabular-nums}
+.upload-row{display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center;font-size:12px;padding:10px 0;border-bottom:1px solid var(--hair);overflow-wrap:anywhere}
+.upload-row:last-child{border-bottom:0;padding-bottom:0}
+.upload-row>span:first-child{flex:1;min-width:140px;font-weight:500}
+#upload-list:empty{display:none}
+.list{margin-top:28px}
+.material-collection{background:var(--card);border:1px solid var(--hair);border-radius:10px;box-shadow:var(--shadow);overflow:hidden}
+.material-collection>summary{padding:18px 20px;cursor:pointer;list-style:none;min-height:60px}
+.material-collection>summary::-webkit-details-marker{display:none}
+.material-collection[open]>summary{border-bottom:1px solid var(--hair)}
+.material-collection #items{padding:16px}
+.material-collection #items .item{background:var(--inset);box-shadow:none}
+.collection-chevron{width:7px;height:7px;flex:none;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);margin-left:auto;transition:transform .15s}
+.material-collection[open] .collection-chevron{transform:rotate(45deg)}
+.list-h #sum{margin-left:auto}
+.list-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.list-h h2{margin:0;font-size:13px;font-weight:600}
+.list-h>span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#items{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:start;background:var(--card);border:1px solid var(--hair);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
+.ic{width:32px;height:34px;border:1px solid var(--hair);border-radius:7px;display:grid;place-items:center;font:600 10px ui-monospace,monospace;color:var(--muted);background:var(--inset)}
+.ic.link{color:var(--accent);background:var(--accent-bg);font-size:18px;border-color:transparent}
+.ic.text{font:500 16px Georgia,serif}
+.it-main{min-width:0}
+.it-title{font-size:13px;font-weight:550;line-height:1.5;overflow-wrap:anywhere}
+.material-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:420px;overflow:auto;margin:10px 0 0;font:13px/1.8 var(--font);padding:12px;background:var(--inset);border:1px solid var(--hair);border-radius:8px}
+#feedback-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.it-sub{font-size:12px;color:var(--muted);line-height:1.7;overflow-wrap:anywhere;margin-top:4px}
+.it-sub:empty{display:none}
+.st{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:11px;line-height:1.6;padding:2px 7px;border-radius:6px;font-weight:500;font-variant-numeric:tabular-nums}
+.st::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;flex:none}
+.st.queued,.st.reserved,.st.checking{color:var(--muted);background:var(--inset);border:1px solid var(--hair)}
+.st.waiting,.st.uploading,.st.reading{background:var(--accent-bg);color:var(--accent)}
+.st.reading::before,.st.uploading::before{width:9px;height:9px;border:1.5px solid currentColor;border-right-color:transparent;background:transparent;animation:spin .8s linear infinite}
+.st.done{color:var(--ok);background:var(--ok-bg)}
+.st.skipped{color:var(--warn);background:var(--warn-bg)}
+.st.error,.st.failed,.st.upload_error{color:var(--bad);background:var(--bad-bg)}
+.st.cancelled,.st.ignored{color:var(--muted);background:var(--inset)}
+.it-act{display:flex;gap:6px;align-items:flex-end;flex-direction:column;max-width:160px}
+.it-main textarea{margin-top:12px;font-size:14px;min-height:90px}
+.it-main>.btn{margin-top:8px}
+.empty{background:var(--inset);padding:30px 20px;text-align:center;border:1px dashed var(--line-strong);border-radius:10px;font-size:13px;color:var(--muted)}
+.empty::before{content:"+";display:grid;place-items:center;margin:0 auto 10px;width:28px;height:28px;border:1px solid var(--hair);border-radius:8px;background:var(--card);color:var(--muted);font-size:18px}
+.panel{display:grid;gap:14px;margin-top:24px;scroll-margin-top:24px;border-top:2px solid var(--accent)}
+.linked-accounts{padding:16px;background:var(--inset);border:1px solid var(--hair);border-radius:8px}
+.linked-accounts h3{font-size:12px;margin:0 0 14px;font-weight:550;color:var(--muted)}
+.social-accounts{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.social-account{display:flex;align-items:center;gap:10px;text-decoration:none;border:1px solid var(--hair);border-radius:8px;padding:10px 14px;background:var(--card);color:var(--ink)}
+.social-icon{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#fff;border:1px solid #e2e6ec}
+.social-icon img{width:24px;height:24px;object-fit:contain}
+.social-check{position:absolute;bottom:-4px;right:-5px;display:grid;place-items:center;width:15px;height:15px;border:2px solid var(--card);border-radius:50%;font-size:9px;line-height:1;background:var(--ok);color:var(--card)}
+.social-label{display:grid;gap:1px;font-size:12px;font-weight:550}
+.social-label small{font-size:10px;color:var(--ok);font-weight:450}
+.panel h2{font-size:16px;line-height:1.5;margin:0;font-weight:600}
+.panel p{margin:0;font-size:13px;line-height:1.8;overflow-wrap:anywhere}
+#pick>.row{flex-wrap:nowrap}
+#confirm-out{display:grid;gap:12px}
+#confirm-out .code{justify-self:start;max-width:100%;font:600 24px/1.4 ui-monospace,"SF Mono",monospace;letter-spacing:.12em;background:var(--inset);border:1px solid var(--hair);border-radius:8px;padding:12px 16px}
+#confirm-out .code:empty{display:none}
+.reach{display:flex;gap:8px;flex-wrap:wrap}
+.reach a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border:1px solid var(--line-strong);border-radius:8px;text-decoration:none;font-size:13px;font-weight:550;color:var(--ink);background:var(--card)}
+.reach .wa{color:var(--ok);background:var(--ok-bg);border-color:color-mix(in srgb,var(--ok) 25%,var(--hair))}
+.reach a[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.steps{display:grid;margin-top:16px;gap:0;border:1px solid var(--hair);border-radius:8px;overflow:hidden}
+.step{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;font-size:13px;line-height:1.7;padding:12px 14px;border-bottom:1px solid var(--hair)}
+.step:last-child{border-bottom:0}
+.step .dot{width:20px;height:20px;display:grid;place-items:center;font-size:10px;font-variant-numeric:tabular-nums;border-radius:50%;margin-top:1px;color:var(--muted);background:var(--inset);border:1px solid var(--hair)}
+.step.done .dot{color:var(--ok);background:var(--ok-bg);border-color:transparent}
+.step.running{background:var(--accent-bg)}
+.step.running .dot{color:var(--accent);background:var(--card);border:2px solid var(--accent);border-right-color:transparent}
+.step.error .dot,.step.failed .dot{color:var(--bad);background:var(--bad-bg);border-color:transparent}
+.step small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.foot{display:grid;gap:10px;margin-top:28px;padding-top:20px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted);line-height:1.8}
+.foot br{display:none}
+.danger{justify-self:start;border:0;border-radius:4px;background:transparent;color:var(--bad);font-size:12px;padding:6px 0;min-height:32px;text-align:left}
+.next{position:fixed;bottom:0;left:0;right:0;z-index:5;padding:12px 24px calc(16px + env(safe-area-inset-bottom,0px));pointer-events:none}
+.next .in{max-width:1144px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:14px 16px;background:var(--glass);border:1px solid var(--hair);border-radius:14px;box-shadow:0 4px 8px #19243b08,0 12px 32px #19243b0c;pointer-events:auto}
+.next .msg{flex:1;min-width:0;font-size:12px;color:var(--muted);line-height:1.6;overflow-wrap:anywhere}
+.next .msg b{color:var(--ink);font-weight:600}
+@media(hover:hover){
+  .btn:not(:disabled):hover{box-shadow:0 2px 4px #19243b15;filter:brightness(.95)}
+  .btn.ghost:not(:disabled):hover,.reach a:not([aria-disabled="true"]):hover{background:var(--inset);filter:none}
+  #next-btn:not(:disabled):hover,#confirm-btn:not(:disabled):hover{background:var(--accent-hover);filter:none}
+  .help summary:hover,.danger:not(:disabled):hover{text-decoration:underline;text-underline-offset:3px}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(min-width:761px) and (max-width:1023px){
+  .material-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #c-links{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .wrap{padding:20px 20px calc(144px + env(safe-area-inset-bottom,0px))}
+  h1{font-size:29px}
+  .material-grid{grid-template-columns:minmax(0,1fr)}
+  .material-grid textarea{min-height:134px}
+  .material-grid #links{min-height:88px}
+  #c-links{grid-column:auto}
+  .identity-card{grid-template-columns:minmax(0,1fr);gap:10px}
+  .identity-card .hint{grid-column:auto}
+}
+@media(max-width:480px){
+  .wrap{padding-inline:16px}
+  .card,.panel{padding:16px}
+  .entry-summary{padding:16px;flex-wrap:wrap;gap:8px}
+  .entry-summary .hint{font-size:11px}
+  .entry.is-completed>.entry-body{padding:12px}
+  .material-collection>summary{padding:16px}
+  .material-collection #items{padding:12px}
+  .message-close{min-width:36px;min-height:36px}
+  .card h2{gap:8px}
+  .card h2 small{max-width:45%}
+  input[type=text],textarea{font-size:16px}
+  .btn{min-height:44px}
+  .btn.small{min-height:36px}
+  .drop .btn{min-height:44px}
+  .item{grid-template-columns:30px minmax(0,1fr);padding:14px;gap:10px}
+  .it-act{grid-column:2;flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none}
+  .next{padding-inline:12px}
+  .next .in{padding:12px;gap:12px}
+  #next-btn{min-width:96px}
+  #pick>.row{flex-wrap:wrap}
+  #pick #handle{flex-basis:100%!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="hero">
+  <p class="event" id="event" role="status"></p>
+  <h1 id="h1">把你放进 and.bot</h1>
+  <p class="lede" id="lede">丢进来的文字、文件夹和链接，会变成你的 bot 的材料。别人问到你的时候，你的 bot 按你定的规则回答。确认是你本人之前，什么都不会出现在网络里。</p>
+  <p><a href="/bind/" id="binding-link">已有 bot？绑定到这个浏览器</a></p>
+  <p class="hint" id="identity-status" role="status" aria-live="polite"></p>
+
+  </div>
+
+  <div class="notice" id="feedback" role="status" aria-live="polite" hidden><div id="feedback-text"></div><div class="row"><button class="btn ghost small" id="retry-action" type="button" hidden>重新连接／重试</button><button class="btn ghost small" id="continue-event" type="button" hidden>不加入活动，继续</button><button class="btn ghost small" id="reset-local" type="button" hidden>重置失效的本地连接</button></div></div>
+
+  <div id="join-content">
+  <details class="entry" id="entry" open>
+    <summary class="entry-summary" id="entry-summary" hidden><strong><span class="zh-copy">已录入的信息</span><span class="en-copy">Your submitted information</span></strong><span class="hint"><span class="entry-expand"><span class="zh-copy">展开查看</span><span class="en-copy">View details</span></span><span class="entry-collapse"><span class="zh-copy">收起</span><span class="en-copy">Collapse</span></span></span><span class="collection-chevron" aria-hidden="true"></span></summary>
+    <div class="entry-body">
+  <div class="card identity-card">
+    <label class="lbl" for="name" id="l-name">你的名字</label>
+    <input type="text" id="name" aria-describedby="name-status" autocomplete="name" placeholder="选填；留空时 AI 会在汇总材料后帮你选择名字">
+    <div class="hint" id="name-status" role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="material-grid">
+  <div class="card" id="c-text">
+    <h2><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M12 5v14M8 19h8"/></svg></span><span id="t-text">文字</span><small id="s-text">说说你自己</small></h2>
+    <textarea id="text" aria-labelledby="t-text" placeholder="在做什么、想认识什么人、最近在想什么……也可以粘贴一段简介、一篇文章，或者从 LinkedIn 主页全选复制过来的内容"></textarea>
+    <div class="row"><button class="btn" type="button" id="add-text">放进去</button></div>
+  </div>
+
+  <div class="card" id="c-files">
+    <h2><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg></span><span id="t-files">文件夹或文件</span><small id="s-files">论文、简历、slides、文章</small></h2>
+    <div class="drop" id="drop">
+      <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg></span>
+      <b id="drop-t">把文件夹或文件拖到这里</b>
+      <div class="row" style="justify-content:center">
+        <button class="btn ghost" type="button" id="pick-dir">选择文件夹</button>
+        <button class="btn ghost" type="button" id="pick-files">选择文件</button>
+      </div>
+      <input type="file" id="in-dir" webkitdirectory directory multiple hidden>
+      <input type="file" id="in-files" multiple hidden>
+    </div>
+    <details class="help"><summary><span class="zh-copy">支持的格式与大小</span><span class="en-copy">Formats and size limits</span></summary>
+    <div class="hint" id="h-files">PDF、Word、Markdown、表格、网页文件，以及 LinkedIn、X、Instagram 导出的压缩包都行。单独选的截图会读出里面的文字；文件夹里的照片也会看（最多 100 张），视频先不读。单个文件 25 MB 以内，隐藏文件、.git、node_modules 自动跳过。</div>
+    </details>
+    <div class="hint" id="up-status" role="status" aria-live="polite" hidden></div>
+    <div id="upload-list"></div>
+  </div>
+
+  <div class="card" id="c-links">
+    <h2><span class="section-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m10 13 4-4M8 15l-1 1a4 4 0 0 1-6-6l4-4a4 4 0 0 1 6 0m2 3 1-1a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-6 0" transform="translate(1 0)"/></svg></span><span id="t-links">主要的链接</span><small id="s-links">一行一个</small></h2>
+    <textarea id="links" aria-labelledby="t-links" placeholder="个人网站、GitHub、X、LinkedIn、博客、论文、YouTube……"></textarea>
+    <div class="chips" id="kinds" aria-live="polite"></div>
+    <div class="row"><button class="btn" type="button" id="add-links">放进去</button></div>
+    <details class="help"><summary><span class="zh-copy">网站读取与替代方式</span><span class="en-copy">Website access and alternatives</span></summary>
+    <div class="hint" id="h-links">LinkedIn、Instagram 要登录才看得到，X 只读得到简介。三种办法：在电脑上打开你的主页，全选复制，粘贴到上面的文字框；用“选择文件”传一张主页截图；或者在它们的设置里导出资料，把压缩包拖进来（只读你的资料和帖子，私信和联系人不读）。小红书、微博、知乎、豆瓣、B站、抖音、即刻、掘金、少数派、雪球：发你自己的主页链接，会用浏览器读主页上的简介和最近的内容。</div>
+    </details>
+  </div>
+
+  </div>
+
+  <aside class="message" id="activity-message" hidden>
+    <span class="message-icon" aria-hidden="true"></span><div id="activity" role="status" aria-live="polite" aria-atomic="true"></div>
+    <button type="button" class="message-close" id="dismiss-activity" aria-label="关闭任务提示"><span aria-hidden="true">×</span></button>
+  </aside>
+  <details class="list material-collection" id="materials" open>
+    <summary class="list-h"><h2 id="t-list">已经放进来的</h2><span id="sum"></span><span class="collection-chevron" aria-hidden="true"></span></summary>
+    <div id="items"><div class="empty" id="empty">还没有。放一段文字、一个文件夹或几个链接试试。</div></div>
+  </details>
+
+    </div>
+  </details>
+
+  <section class="panel" id="confirm" hidden>
+    <h2 id="t-confirm">下一步：确认是你本人</h2>
+    <div class="linked-accounts" id="linked-accounts" hidden>
+      <h3><span class="zh-copy">已关联的社交主页</span><span class="en-copy">Linked social profiles</span></h3>
+      <div class="social-accounts" id="linked-accounts-list"></div>
+      <p class="hint"><span class="zh-copy">来自已成功导入的主页材料，未进行账号授权。</span><span class="en-copy">Based on imported public profiles; no account authorization was performed.</span></p>
+    </div>
+    <div id="pick">
+      <p id="p-confirm">选一个用户名，别人用 @用户名 找到你的 bot。确认之后，and.bot 用上面读好的内容建你的 bot，再放进你要去的活动。</p>
+      <div class="row" style="margin-top:10px"><input type="text" id="handle" aria-labelledby="t-confirm" aria-describedby="h-status" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="比如 liming" style="flex:1;min-width:0"><button class="btn" type="button" id="confirm-btn">确认</button></div>
+      <div class="hint" id="h-status" role="status" aria-live="polite" style="margin-top:6px"></div>
+    </div>
+    <div id="confirm-out" hidden>
+      <p id="confirm-message"></p><p class="code" id="confirm-code"></p><p class="hint" id="confirm-until"></p>
+      <button class="btn" id="confirm-web" type="button" hidden><span class="zh-copy">使用当前网页账号确认</span><span class="en-copy">Confirm with this browser account</span></button>
+      <div class="reach" id="reach"><a class="im" id="c-sms" aria-disabled="true">iMessage</a><a class="wa" id="c-wa" target="_blank" rel="noopener" aria-disabled="true">WhatsApp</a></div>
+      <p class="hint" id="send-status" role="status"></p><button class="btn ghost small" id="retry-send" type="button" hidden>重试获取发送入口</button>
+    </div>
+    <div id="build" hidden></div>
+    <div class="row"><button class="btn ghost" id="cancel-confirm" type="button" hidden>返回修改材料</button><button class="btn" id="retry-build" type="button" hidden>重试失败步骤</button></div>
+  </section>
+  </div>
+
+  <p class="foot" id="foot"><span id="privacy-note">这些内容只用来建你的 bot，按你定的开放规则给别人看。没确认的草稿 7 天后自动删除。</span><br><button class="danger" type="button" id="wipe">删除我放进来的全部内容</button></p>
+</main>
+
+<div class="next" aria-live="polite"><div class="in"><div class="msg" id="next-msg"></div><button class="btn" type="button" id="next-btn" disabled>下一步</button></div></div>
+
+<script>
+(function(){
+  var root = document.documentElement, vv = window.visualViewport, wrap = document.querySelector('.wrap');
+  var field = function(el){ return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|file|button|submit|range|color)$/i.test(el.type || ''))); };
+  function inView(){
+    var el = document.activeElement; if (!field(el) || !wrap || !wrap.contains(el)) return;
+    var r = el.getBoundingClientRect(), b = wrap.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom - 16) el.scrollIntoView({ block: 'nearest' });
+  }
+  function fit(){
+    if (!vv) return;
+    root.style.setProperty('--vvh', Math.round(vv.height) + 'px'); root.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
+    if (window.scrollY) window.scrollTo(0, 0);
+    requestAnimationFrame(inView);
+  }
+  if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
+  function kb(){ root.classList.toggle('kb', !!(window.matchMedia && matchMedia('(pointer: coarse)').matches) && field(document.activeElement)); }
+  document.addEventListener('focusin', kb);
+  document.addEventListener('focusout', function(){ setTimeout(kb, 0); });
+})();
+</script>
+<script type="module" src="./app.mjs"></script>
+</body>
+</html>

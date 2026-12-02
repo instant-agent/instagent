@@ -1,0 +1,29 @@
+{
+  "name": "andbot-join-local",
+  "main": "./local-worker.js",
+  "compatibility_date": "2026-06-11",
+  "compatibility_flags": ["nodejs_compat"],
+  "rules": [
+    { "type": "Text", "globs": ["**/bind/index.html", "**/bind/bind.css", "**/bind/bind.js", "**/chat-site/site/index.html", "**/chat-site/site/home-guidance.mjs", "**/chat-site/site/manifest.webmanifest"], "fallthrough": true },
+    { "type": "Data", "globs": ["**/chat-site/site/*.png"], "fallthrough": true }
+  ],
+  "assets": {
+    "directory": "../../site",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "DRAFT", "class_name": "LocalDraft" }, { "name": "IDENTITY", "class_name": "IdentityRegistry" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LocalDraft"] }, { "tag": "v2", "new_sqlite_classes": ["IdentityRegistry"] }],
+  "kv_namespaces": [{ "binding": "RL", "id": "00000000000000000000000000000001" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "andbot-join-local-files" }],
+  "vars": {
+    "CONFIRM_LIVE": "1",
+    "CRAWL_PLATFORMS": "homepage,github,bluesky,huggingface",
+    "OPS_KEY": "local-fixture-only",
+    "ADOPT_KEY": "local-adopt-fixture-only",
+    "CLAIM_KEY": "local-fixture-only",
+    "READER_KEY": "local-fixture-only"
+  }
+}

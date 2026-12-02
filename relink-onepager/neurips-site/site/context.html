@@ -1,0 +1,1322 @@
+<!doctype html>
+<html lang="en" data-ui-page="context">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Set instagent · neu.rip</title>
+<link rel="icon" href="/icons/a-network.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/a-network-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/a-network-48.png">
+<link rel="apple-touch-icon" href="/icons/a-network-180.png">
+<script>
+// who this is (/me), asked for here, before the stylesheet: the page script below runs only once context.css has arrived
+// (a script waits for the stylesheets before it), and /me went out only then, so the page showed "…" for both one after
+// the other. The page script takes this answer (NR_ME): { d } with the answer, { e } when it failed
+window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(d){ return { d: d }; }, function(e){ return { e: e }; });
+</script>
+<link rel="stylesheet" href="/context.css">
+<script type="module" src="/ui.js"></script>
+</head>
+<body>
+<svg id="glyphs" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="g-octo" viewBox="0 0 24 24"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/><circle class="d" cx="10" cy="10" r=".8"/><circle class="d" cx="14" cy="10" r=".8"/></symbol><symbol id="g-me" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></symbol><symbol id="g-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/><circle class="a" cx="9.500" cy="12" r="2"/></symbol><symbol id="g-eye" viewBox="0 0 24 24"><path d="M2 12s3.600-6 10-6 10 6 10 6-3.600 6-10 6S2 12 2 12z"/><circle class="a" cx="12" cy="12" r="3"/></symbol><symbol id="g-glasses" viewBox="0 0 24 24"><circle class="a" cx="17" cy="14" r="3.500"/><circle cx="7" cy="14" r="3.500"/><circle cx="17" cy="14" r="3.500"/><path d="M10.500 14h3M3.600 13L5 7M20.400 13L19 7"/></symbol><symbol id="g-medal" viewBox="0 0 24 24"><path d="M8.500 3l3.500 7 3.500-7"/><circle class="a" cx="12" cy="15" r="5"/><circle cx="12" cy="15" r="5"/></symbol><symbol id="g-car" viewBox="0 0 24 24"><path d="M3 16v-3l2-5h14l2 5v3M3 16h18"/><circle class="a" cx="7" cy="17" r="1.900"/><circle class="a" cx="17" cy="17" r="1.900"/></symbol><symbol id="g-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 1 1 16 0"/><path class="as" d="M12 17l4-5"/><circle class="d" cx="12" cy="17" r="1.400"/></symbol><symbol id="g-link" viewBox="0 0 24 24"><path class="a" d="M12 8.600a4.200 4.200 0 0 1 0 6.800 4.200 4.200 0 0 1 0-6.800z"/><circle cx="8.500" cy="12" r="5"/><circle cx="15.500" cy="12" r="5"/></symbol><symbol id="g-briefcase" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/><rect class="a" x="10.500" y="11.500" width="3" height="3" rx=".6"/></symbol><symbol id="g-bear" viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.200"/><circle cx="17" cy="7" r="2.200"/><circle cx="12" cy="13" r="6.500"/><ellipse class="a" cx="12" cy="15.300" rx="2.300" ry="1.700"/><circle class="d" cx="9.700" cy="11.600" r=".9"/><circle class="d" cx="14.300" cy="11.600" r=".9"/></symbol><symbol id="g-mic" viewBox="0 0 24 24"><rect class="a" x="9" y="3" width="6" height="11" rx="3"/><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></symbol><symbol id="g-bow" viewBox="0 0 24 24"><path d="M12 12L5 7v10zM12 12l7-5v10zM10.600 14l-2 6M13.400 14l2 6"/><circle class="a" cx="12" cy="12" r="2"/></symbol><symbol id="g-mountain" viewBox="0 0 24 24"><path class="a" d="M9 8l-2.200 4h4.500z"/><path d="M3 19l6-11 4 7 2.500-3.500L21 19z"/></symbol><symbol id="g-coffee" viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.500 2.500 0 0 1 0 5h-2"/><path class="as" d="M8 3v3M12 3v3"/></symbol><symbol id="g-skate" viewBox="0 0 24 24"><path d="M3 11c2.500 2.600 15.500 2.600 18 0"/><circle class="a" cx="7.500" cy="16.500" r="1.900"/><circle class="a" cx="16.500" cy="16.500" r="1.900"/></symbol><symbol id="g-code" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/><path class="as" d="M13.500 6l-3 12"/></symbol><symbol id="g-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.500-4.500"/><circle class="a" cx="11" cy="11" r="2"/></symbol><symbol id="g-chart" viewBox="0 0 24 24"><path d="M4 20V5M4 20h16"/><rect x="7" y="13" width="3" height="7"/><rect class="a" x="12" y="9" width="3" height="11"/><rect x="17" y="11" width="3" height="9"/></symbol><symbol id="g-book" viewBox="0 0 24 24"><path d="M12 5.500C10.500 4.500 8 4 4 4v14c4 0 6.500.500 8 1.500 1.500-1 4-1.500 8-1.500V4c-4 0-6.500.500-8 1.500zM12 5.500v14"/><path class="as" d="M15 9h2.500M15 12h2.500"/></symbol><symbol id="g-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.800 3h10.400a2 2 0 0 0 1.800-3l-5-9V3"/><path class="a" d="M7.600 16h8.800l1.200 2.300a.6.600 0 0 1-.5.900H6.900a.6.600 0 0 1-.5-.9z"/></symbol><symbol id="g-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect class="a" x="10" y="10" width="4" height="4" rx=".6"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></symbol><symbol id="g-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.200 3 3.200 15 0 18M12 3c-3.200 3-3.200 15 0 18"/><circle class="a" cx="16.500" cy="8" r="1.700"/></symbol><symbol id="g-package" viewBox="0 0 24 24"><path class="a" d="M12 3l8 4.500-8 4.500-8-4.500z"/><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></symbol><symbol id="g-bulb" viewBox="0 0 24 24"><path class="a" d="M12 3a6 6 0 0 0-4 10.500c.700.700 1 1.500 1 2.500h6c0-1 .300-1.800 1-2.500A6 6 0 0 0 12 3z"/><path d="M12 3a6 6 0 0 0-4 10.500c.700.700 1 1.500 1 2.500h6c0-1 .300-1.800 1-2.500A6 6 0 0 0 12 3zM9.500 19h5M10.500 21.500h3"/></symbol><symbol id="g-screen" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/><path class="a" d="M10 8.300v5.400l4.700-2.700z"/></symbol><symbol id="g-agent" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 5v3M9.500 16.500h5"/><circle class="a" cx="12" cy="3.800" r="1.600"/><circle class="d" cx="9.500" cy="12.500" r="1.100"/><circle class="d" cx="14.500" cy="12.500" r="1.100"/></symbol><symbol id="g-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H10l-5 4v-4H4z"/><circle class="a" cx="9" cy="10.500" r="1.100"/><circle class="a" cx="12" cy="10.500" r="1.100"/><circle class="a" cx="15" cy="10.500" r="1.100"/></symbol><symbol id="g-image" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle class="a" cx="8.500" cy="10" r="1.800"/><path d="M4 17l5-5 4 4 3-3 4 4"/></symbol><symbol id="g-cube" viewBox="0 0 24 24"><path class="a" d="M12 12l8-4.500v9L12 21z"/><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM12 12l8-4.500M12 12L4 7.500M12 12v9"/></symbol><symbol id="g-gamepad" viewBox="0 0 24 24"><rect x="2.500" y="8" width="19" height="9" rx="4.500"/><path d="M7 11v3M5.500 12.500h3"/><circle class="a" cx="15.500" cy="11.500" r="1.200"/><circle class="a" cx="18" cy="13.500" r="1.200"/></symbol><symbol id="g-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path class="as" d="M9 12l2 2 4-4"/></symbol><symbol id="g-heart" viewBox="0 0 24 24"><path class="a" d="M12 20s-7-4.400-7-9.600A4 4 0 0 1 12 8a4 4 0 0 1 7 2.400C19 15.600 12 20 12 20z"/><path d="M12 20s-7-4.400-7-9.600A4 4 0 0 1 12 8a4 4 0 0 1 7 2.400C19 15.600 12 20 12 20z"/></symbol><symbol id="g-leaf" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path class="as" d="M5 19c3-5 6-8 10-10"/></symbol><symbol id="g-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path class="as" d="M12 7.500v9M14.500 9.700c-.6-.8-1.500-1.200-2.500-1.200-1.400 0-2.500.8-2.500 1.900 0 2.600 5 1.200 5 3.800 0 1.100-1.100 1.900-2.500 1.900-1.100 0-2-.4-2.600-1.200"/></symbol><symbol id="g-rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.500 5 4.500 9l-2 3h-5l-2-3c0-4 1.500-7 4.500-9zM9.500 15l-2.500 3M14.500 15l2.500 3"/><circle class="a" cx="12" cy="10" r="1.800"/><path class="as" d="M12 17.500v3.500"/></symbol><symbol id="g-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.500V16c1.500 1.500 3.500 2.200 6 2.200s4.500-.7 6-2.200v-4.500"/><path class="as" d="M22 9v6"/></symbol><symbol id="g-pen" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path class="as" d="M13.500 7.500l3 3"/></symbol><symbol id="g-camera" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7l1.500-3h5L16 7"/><circle class="a" cx="12" cy="13" r="3.200"/><circle cx="12" cy="13" r="3.200"/></symbol><symbol id="g-bowl" viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0z"/><path class="as" d="M8 4c-1 1.500 1 2.500 0 4M12 4c-1 1.500 1 2.500 0 4M16 4c-1 1.500 1 2.500 0 4"/></symbol><symbol id="g-plane" viewBox="0 0 24 24"><path d="M3 12l18-8-6 17-3-7z"/><path class="as" d="M12 14l9-10"/></symbol><symbol id="g-paw" viewBox="0 0 24 24"><ellipse class="a" cx="12" cy="16" rx="4" ry="3.200"/><ellipse cx="12" cy="16" rx="4" ry="3.200"/><circle cx="6" cy="11" r="1.700"/><circle cx="9.500" cy="7" r="1.700"/><circle cx="14.500" cy="7" r="1.700"/><circle cx="18" cy="11" r="1.700"/></symbol><symbol id="g-note" viewBox="0 0 24 24"><path d="M9 18V5l10-2v13"/><circle class="a" cx="6.500" cy="18" r="2.500"/><circle class="a" cx="16.500" cy="16" r="2.500"/></symbol><symbol id="g-pin" viewBox="0 0 24 24"><path d="M12 21s-6.500-5.700-6.500-11A6.500 6.500 0 0 1 18.500 10c0 5.300-6.500 11-6.500 11z"/><circle class="a" cx="12" cy="10" r="2.300"/></symbol><symbol id="g-knot" viewBox="0 0 24 24"><path d="M12 3.500l7.400 4.250v8.500L12 20.500l-7.400-4.250v-8.500z"/><path d="M12 3.500l3.700 14.900M19.400 16.250L4.600 12M4.600 7.750l11.100-2.150"/></symbol><symbol id="g-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.200"/><path d="M3 19c0-3.300 2.700-5.500 6-5.500s6 2.200 6 5.500"/><circle class="a" cx="17.200" cy="9" r="2.300"/><path d="M17 13.700c2.400.3 4 2.100 4 4.800"/></symbol><symbol id="g-layers" viewBox="0 0 24 24"><path class="a" d="M12 3l9 4.500-9 4.500-9-4.500z"/><path d="M12 3l9 4.500-9 4.500-9-4.500zM3 12l9 4.500 9-4.500M3 16.500l9 4.500 9-4.500"/></symbol></svg>
+<main class="wrap" id="app" aria-busy="true"><div class="card loading" role="status">…</div></main>
+<script>
+/* www.neu.rip/context (11-19): the whole context as aie.and.bot's review page is, the same four steps one screen at a
+   time with the step's buttons in a dock (the user: "完全就用那个，只是intrest taste 那部分变成了badge"): who they are, Knock
+   (their items as badges, one row a kind; tap one for the words it comes from, × to set it aside), Context (what was
+   read), Mode. What they set aside is kept for the visit and the card in the chat shows the same; a sentence or a link
+   typed here waits in the chat's box, since adding is said in the chat; the mode is the one the chat page keeps.
+   The sprite and MARK / glyph / toolIcon below are copies of the ones in index.html. */
+(function(){
+  'use strict';
+  // the language the chat page shows (its choice is kept as nr-lang; English until one is made), so the two never differ
+  var zh = false; try { zh = localStorage.getItem('nr-lang') === 'zh'; } catch (e) { /* English */ }
+  var L = function(a, b){ return zh ? a : b; };
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  var esc = function(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var TOUCH = false;
+  var MARK = { 'gpt-4o': '#knot', 'gpt-5': '#knot', 'gpt-4': '#knot', chatgpt: '#knot', codex: '#knot', gymnasium: 'openaigym', pytorch: 'pytorch', tensorflow: 'tensorflow', jax: '', docker: 'docker', kubernetes: 'kubernetes', unity: 'unity', blender: 'blender', 'unreal engine 5': 'unrealengine', 'unreal engine': 'unrealengine',
+    'hugging face transformers': 'huggingface', diffusers: 'huggingface', 'weights & biases': 'weightsandbiases', 'pytorch lightning': 'lightning', selenium: 'selenium', ros: 'ros', 'claude code': 'claude', claude: 'claude',
+    gemini: 'googlegemini', 'llama 3.1': 'meta', 'llama 3': 'meta', github: 'github', jupyter: 'jupyter', 'scikit-learn': 'scikitlearn', pandas: 'pandas', scipy: 'scipy', keras: 'keras', onnx: 'onnx', cuda: 'nvidia', spark: 'apachespark',
+    postgresql: 'postgresql', mongodb: 'mongodb', redis: 'redis', fastapi: 'fastapi', flask: 'flask', django: 'django', 'node.js': 'nodedotjs', typescript: 'typescript', javascript: 'javascript', go: 'go', swift: 'swift', kotlin: 'kotlin', julia: 'julia', r: 'r', latex: 'latex',
+    mlflow: 'mlflow', dvc: 'dvc', ollama: 'ollama', streamlit: 'streamlit', 'google cloud': 'googlecloud', 'google colab': 'googlecolab', python: 'python', rust: 'rust', 'c++': 'cplusplus', react: 'react', langchain: 'langchain', numpy: 'numpy', opencv: 'opencv', ray: 'ray', git: 'git', linux: 'linux' };
+  var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
+  function glyph(id){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#g-' + esc(id) + '"/></svg>'; }
+  function toolIcon(name, g){
+    var k = String(name || '').toLowerCase(), slug = MARK[k], ini = esc(String(name || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map(function(w){ return w[0]; }).join('').slice(0, 3).toUpperCase() || '·');
+    // a tool with no mark of its own: the picture of what it is for (chosen with the tool), else its initials; never one
+    // shared stand-in (11-19, the user: "stack里的是不是太雷同了")
+    if (slug && slug[0] === '#') return glyph(slug.slice(1));
+    if (!slug && g) return glyph(g);
+    if (!slug) { var w = String(name || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' '); return '<svg class="mono" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="15.800" text-anchor="middle">' + esc((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '·').slice(0, 2)).toUpperCase()) + '</text></svg>'; }
+    return '<svg class="mark" aria-hidden="true"><use href="/icons/tools.svg#' + slug + '"/></svg>';
+  }
+
+  var P = { download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>', ffwd: '<path d="M4 6.5v11l7.5-5.5zM12.5 6.5v11l7.5-5.5z"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>', mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8"/><circle cx="9.5" cy="13.5" r=".9" fill="currentColor"/><circle cx="14.5" cy="13.5" r=".9" fill="currentColor"/>', person: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>', bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>', inbox: '<path d="M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5M6 5h12l2.5 8.5V19h-17v-5.5z"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', stack: '<path d="M4 8.5 12 4.5l8 4-8 4zM4 12.5l8 4 8-4M4 16.5l8 4 8-4"/>', coffee: '<path d="M5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', upload: '<path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 15v3.5h14V15"/>', close: '<path d="M7 7l10 10M17 7 7 17"/>', undo: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', back: '<path d="M14.5 6 8.5 12l6 6"/>', out: '<path d="M7 17 17 7M9 7h8v8"/>', moon: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z"/>', plus: '<path d="M12 5v14M5 12h14"/>' };
+  var icon = function(n){ return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; };
+  // a failure here is told to the server log, never lost on someone's phone (12-01)
+  function clog(where, err){ try { var t = where + ' | ' + String(err && err.message || err) + ' | ' + String(err && err.stack || '').slice(0, 1200) + ' | ' + location.pathname + location.search + ' | keys ' + Object.keys(localStorage).filter(function(k){ return /^nr-/.test(k); }).map(function(k){ return k + ':' + String(localStorage.getItem(k) || '').length; }).join(','); if (navigator.sendBeacon) navigator.sendBeacon('/clog', t); else fetch('/clog', { method: 'POST', body: t, keepalive: true }); } catch (x) { /* nothing more to do */ } }
+  window.addEventListener('error', function(e){ clog('error', e.error || e.message); });
+  window.addEventListener('unhandledrejection', function(e){ clog('rejection', e.reason); });
+  var app = document.getElementById('app'), ME = null, step = 0, quoteAt = '', entered = -1, linkOpen = false;
+  // the frame (11-30, the user: tapping a field and the keyboard pushed the page up; "也检查其他路径的页面"): on a phone the
+  // page is fixed to the visible viewport (visualViewport: iOS keeps the layout viewport when the keyboard opens and slides
+  // everything up instead) and only the column scrolls inside it, as on the chat page (11-21) and the review page; the
+  // sheets follow the visible viewport too, and while a field outside the dock has the keyboard the dock steps aside
+  (function(){
+    var root = document.documentElement, vv = window.visualViewport;
+    var field = function(el){ return !!el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !/^(checkbox|radio|file|button|submit|range|color)$/i.test(el.type || ''))); };
+    var touch = function(){ return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches); };
+    function inView(){
+      var el = document.activeElement; if (!field(el) || !el.getBoundingClientRect) return;
+      var box = el.closest('.wrap, .msheet-in, .lbox, .md-in'); if (!box) return;
+      var r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), top = Math.max(b.top, 0), bottom = Math.min(b.bottom, vv ? vv.height : innerHeight);
+      if (r.top < top || r.bottom > bottom) el.scrollIntoView({ block: 'nearest' });
+    }
+    // without visualViewport (in-app browsers) the window's own height (12-01)
+    function fit(){
+      if (!root.style) return;
+      root.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); root.style.setProperty('--vvt', Math.round(vv ? vv.offsetTop : 0) + 'px');
+      if (window.scrollY) window.scrollTo(0, 0);
+      requestAnimationFrame(inView);
+    }
+    if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
+    if (window.addEventListener) window.addEventListener('resize', fit); fit();
+    function kb(){ var a = document.activeElement; root.classList.toggle('kb', touch() && field(a) && !(a.closest && a.closest('.dock'))); }
+    document.addEventListener('focusin', kb);
+    document.addEventListener('focusout', function(){ setTimeout(kb, 0); });
+  })();
+  /* the order (11-27, the user: "第一个肯定还是 Node…Knock 感觉必要性不是特别大…方案一：放到 Context 里面，做得简单一点…方案二：把
+     Knock 放在最后（放在 Context 后面）"): Node, Context, Mode, with Knock inside Context (a), or Node, Context, Knock, Mode (b) */
+  var VER = /[?&]v=b\b/.test(location.search) ? 'b' : 'a';
+  var KEYS = ['who', 'context', 'knock', 'mode'];   // four steps, Context second (11-27, the user: "不是 context 是第二个吗？")
+  var cur = function(){ return KEYS[step]; };
+  var stepScroll = [];
+  function changeStep(next){
+    stepScroll[step] = app.scrollTop;
+    step = next;
+    paint();
+    app.scrollTop = stepScroll[step] || 0;
+  }
+  function srcOff(){ try { return JSON.parse(localStorage.getItem('nr-srcdrop') || '[]') || []; } catch (x) { return []; } }
+  function itemsOf(key){ var ids = []; KINDS.forEach(function(k){ ((ME.facets || {})[k] || []).forEach(function(t, i){ if ((t.u || t.from) === key) ids.push(k + ':' + i); }); }); return ids; }
+  var SRCST = {};   // a source's removal on the relay: busy, or fail (kept here, said on the row)
+  function dropSrc(key, back){
+    var item = ((SHARE && SHARE.items) || []).find(function(it){
+      return it.kind !== 'contact' && (it.source_id ? 'source:' + it.source_id : it.url) === key;
+    });
+    if (!item) {
+      if (!key.startsWith('source:')) dropLocal(key, back);
+      return;
+    }
+    if (SRCST[key] === 'busy') return;
+    var url = item.url;
+    SRCST[key] = 'busy';
+    var body = { lang: zh ? 'zh' : 'en' };
+    body[back ? 'source_back' : 'source_drop'] = back ? url : key;
+    selfCall(body).then(function(d){
+      if (back && d.source && d.source.status === 'waiting' && d.source.id) {
+        var pending = pendL().filter(function(x){ return x.u !== url; });
+        pending.push({ u: url, at: Date.now(), restore: key });
+        pendPut(pending); pendResult(url, d.source);
+        delete SRCST[key];
+        return;
+      }
+      if (!d.source || (back ? d.source.status !== 'done' : d.source.removed !== true)) throw new Error('Unconfirmed source change');
+      if (!item.source_id) dropLocal(key, back);
+      var saved = ((SHARE && SHARE.items) || []).find(function(it){ return item.source_id ? it.source_id === item.source_id : it.url === item.url; });
+      if (saved) saved.removed = !back;
+      if (!back && saved) {
+        if (SHARE.grants) SHARE.grants = SHARE.grants.filter(function(g){ return g.source_id !== saved.source_id; });
+        if (SHARE.requests) SHARE.requests = SHARE.requests.filter(function(r){ return r.key !== saved.key; });
+      }
+      delete SRCST[key];
+    }).catch(function(){ SRCST[key] = 'fail'; }).then(repaintKeep);
+  }
+  function sourceStatus(key){
+    return SRCST[key] === 'busy' ? '<span role="status">' + esc(L('保存中…', 'Saving…')) + '</span>'
+      : SRCST[key] === 'fail' ? '<span role="status">' + esc(L('没能保存，请再试一次。', 'Could not save. Try again.')) + '</span>' : '';
+  }
+  function dropLocal(key, back){
+    var off = srcOff(), i = off.indexOf(key); if (back) { if (i >= 0) off.splice(i, 1); } else if (i < 0) off.push(key);
+    try { localStorage.setItem('nr-srcdrop', JSON.stringify(off)); } catch (x) { /* this visit */ }
+    var d = drops(); itemsOf(key).forEach(function(id){ var j = d.indexOf(id); if (back) { if (j >= 0) d.splice(j, 1); } else if (j < 0) d.push(id); });
+    try { sessionStorage.setItem('nr-drop', JSON.stringify(d)); } catch (x) { /* not kept */ }
+  }
+var IN = window.parent !== window && /[?&]in=1/.test(location.search);
+  // back to the chat: as its panel, the chat page is told to close it; on its own (or a parent that cannot be told),
+  // the chat at / (11-28: this called itself there and never left the page)
+  function goHome(){ var mw = typeof mcpWantSay === 'function' ? mcpWantSay() : ''; if (mw) { try { var was0 = sessionStorage.getItem('nr-say'); sessionStorage.setItem('nr-say', (was0 ? was0 + '\n' : '') + mw); } catch (x) { /* not kept */ } } if (IN) { try { window.parent.postMessage({ nr: 'close' }, location.origin); } catch (x) { location.href = '/'; return; } step = 0; paint(); (app.scrollTop = 0); return; } location.href = '/'; }
+  if (IN) { document.documentElement.classList.add('embedded'); window.addEventListener('message', function(e){ if (e.origin === location.origin && e.data && e.data.nr === 'open' && ME) { saveActiveSetting(); if (e.data.step) { var si = KEYS.indexOf(e.data.step); if (si >= 0) step = si; } paint(); } }); }
+  function drops(){ try { return JSON.parse(sessionStorage.getItem('nr-drop') || '[]') || []; } catch (x) { return []; } }
+  function mode(){ return settingValue('reach') === 'active' ? 'active' : 'quiet'; }
+  var KINDS = ['intent', 'interest', 'taste', 'skills', 'tools', 'repos'], GLYPH = { intent: 'search', interest: 'bulb', taste: 'heart', skills: 'medal' };
+  var VZ = { Sydney: '悉尼', Atlanta: '亚特兰大', Paris: '巴黎' };
+  function srcIcon(x){
+    // the site's own mark when the link is on one of the known sites (11-27, the user: "解析完了的（比如像 LinkedIn 这种），还是应该把它的 icon 展示在左边")
+    var hh = x.u ? hostOf(x.u) : '', site = hh && SITES.filter(function(p){ return p.h.test(hh); })[0];
+    if (site) return '<img class="site" src="/icons/sites/' + site.f + '" alt="">';
+    var h = (x.from || '').toLowerCase();
+    if (/github\.com/.test(h)) return '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="/icons/tools.svg#github"/></svg>';
+    if (/arxiv\.org/.test(h)) return '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="/icons/tools.svg#arxiv"/></svg>';
+    return glyph(/paper/.test(h) ? 'book' : /cv/.test(h) ? 'pen' : /linkedin/.test(h) ? 'briefcase' : 'globe');
+  }
+  /* handle and domain on one line (11-20, the user: "域名和handle要在一排") */
+  /* the handle first, as on aie.and.bot's review page: the name is only what people call them (11-20, the user: "这块 handle
+     还是要放上去。这个 name 只是一个称呼"); their address on up to two of the network's domains (the user: "handle 后面的
+     后缀可以选几种…最多选两个吧") */
+  /* insta.moi is one of them too (11-20, the user: "insta.moi 也是域名选择吧") */
+  var DOMAINS = ['neu.rip', 'insta.gent', 'insta.moi', 'neurips.bio', 'instagt.me', 'and.bot'];   // and.bot too (11-29, the user: "and.bot 也加入可选域名"; the relay sends <handle>.and.bot on to .neu.rip)
+  function sfx(){
+    if (ME && ME.personal) return ['localhost' + location.port.replace(/^(.+)$/, ':$1')];
+    var here = DOMAINS.filter(function(d){ return location.hostname.slice(-d.length - 1) === '.' + d; })[0] || 'neu.rip';
+    try { var v = JSON.parse(localStorage.getItem('nr-sfx') || 'null'); if (Array.isArray(v) && v.length) return v.filter(function(d){ return DOMAINS.indexOf(d) >= 0; }).slice(0, 2); } catch (x) { /* default */ }
+    return [here, here === 'neu.rip' ? 'insta.gent' : 'neu.rip'];
+  }
+  /* the picture on their node: their own photo when one is known (pe.photo), theirs to change here (11-20, the user: "头像是可以
+     自己改照片的加个组件。而且应该是从个人照片里拿"); a picture they pick stays in this browser until the chat takes it */
+  function myPhoto(){
+    var photo = settingValue('photo');
+    if (photo) return photo;
+    var legacy = lsp('nr-photo', '');
+    return legacy.indexOf('data:image/') === 0 ? legacy : ME.person.photo || '';
+  }
+  function avatarHtml(){
+    var ph = myPhoto();
+    if (ph) return '<button type="button" class="avwrap" data-crop data-st="' + settingState('photo') + '" title="' + esc(L('调整照片', 'Adjust photo')) + '"><span class="avatar" style="background-image:url(&quot;' + esc(ph) + '&quot;)" aria-hidden="true"></span>'
+      + '<span class="avedit" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span></button>';
+    return '<label class="avwrap" title="' + esc(L('换照片', 'Change photo')) + '"><span class="avatar' + (ph ? '' : ' nr') + '"' + (ph ? ' style="background-image:url(&quot;' + esc(ph) + '&quot;)"' : '') + ' aria-hidden="true"></span>'
+      + '<span class="avedit" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.5-2h7l1.5 2h3v10H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span>'
+      + '<input type="file" id="c-photo" accept="image/*" hidden aria-label="' + esc(L('换照片', 'Change photo')) + '"></label>';
+  }
+  /* which part of the photo shows (11-29 walk, the user: "加一个可以挪动照片位置、缩放照片的控制区，这样可以选择头像到底展示哪部分"):
+     a picked photo, or a tap on the one there, opens a round frame to drag and zoom; Save keeps the crop (512 px) for every
+     place the picture shows, written to their account (/self photo) and kept here while the relay has no place for it */
+  var CROP = null;
+  function setPhoto(f){
+    var r = new FileReader();
+    r.onload = function(){ var im = new Image(); im.onload = function(){
+      // the whole picture, at most 1024 px, kept so the crop can be moved again later
+      var k = Math.min(1, 1024 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      var src = c.toDataURL('image/jpeg', 0.88); try { localStorage.setItem('nr-photo-src', src); } catch (x) { /* this visit */ }
+      cropOpen(src, null);
+    }; im.src = r.result; };
+    r.readAsDataURL(f);
+  }
+  function cropState(){ try { return JSON.parse(localStorage.getItem('nr-photo-crop') || 'null'); } catch (x) { return null; } }
+  function cropOpen(src, st){
+    var im = new Image(); im.onload = function(){ CROP = { src: src, w: im.width, h: im.height, im: im, z: (st && st.z) || 1, x: st ? st.x : 0.5, y: st ? st.y : 0.5 }; cropPaint(); }; im.src = src;
+  }
+  function cropBox(){ var V = 260, base = V / Math.min(CROP.w, CROP.h), sc = base * CROP.z, dw = CROP.w * sc, dh = CROP.h * sc; return { V: V, sc: sc, dw: dw, dh: dh, left: V / 2 - CROP.x * dw, top: V / 2 - CROP.y * dh }; }
+  function cropClamp(){ var b = cropBox(), hx = b.V / 2 / b.dw, hy = b.V / 2 / b.dh; CROP.x = Math.min(1 - hx, Math.max(hx, CROP.x)); CROP.y = Math.min(1 - hy, Math.max(hy, CROP.y)); }
+  function cropPaint(){
+    var o = document.querySelector('.cropsheet');
+    if (!CROP) { if (o) o.remove(); return; }
+    cropClamp(); var b = cropBox();
+    if (!o) {
+      o = document.createElement('div'); o.className = 'msheet cropsheet'; o.dataset.ui = 'crop_backdrop';
+      o.innerHTML = '<div class="msheet-in"><button type="button" class="mx" data-cropx aria-label="' + esc(L('关闭', 'Close')) + '">' + icon('close') + '</button><h3>' + esc(L('调整照片', 'Adjust photo')) + '</h3>'
+        + '<div class="cropv"><img alt="" draggable="false"></div><input type="range" class="cropz" min="1" max="4" step="0.01" aria-label="' + esc(L('缩放', 'Zoom')) + '">'
+        + '<div class="lrow"><label class="btn">' + esc(L('换一张', 'Another photo')) + '<input type="file" accept="image/*" hidden data-cropfile></label><button type="button" class="btn primary" data-cropsave>' + esc(L('保存', 'Save')) + '</button></div></div>';
+      document.body.appendChild(o); cropWire(o);
+    }
+    var img = o.querySelector('.cropv img'); img.src = CROP.src; img.style.width = b.dw + 'px'; img.style.height = b.dh + 'px'; img.style.left = b.left + 'px'; img.style.top = b.top + 'px';
+    o.querySelector('.cropz').value = CROP.z;
+  }
+  function cropWire(o){
+    var v = o.querySelector('.cropv'), pts = {}, last = null, pinch = 0;
+    v.addEventListener('pointerdown', function(e){ v.setPointerCapture(e.pointerId); pts[e.pointerId] = { x: e.clientX, y: e.clientY }; last = null; pinch = 0; });
+    v.addEventListener('pointermove', function(e){
+      if (!pts[e.pointerId] || !CROP) return; var prev = pts[e.pointerId]; pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var ids = Object.keys(pts);
+      if (ids.length >= 2) { var a = pts[ids[0]], c = pts[ids[1]], d = Math.hypot(a.x - c.x, a.y - c.y); if (pinch) CROP.z = Math.min(4, Math.max(1, CROP.z * d / pinch)); pinch = d; return cropPaint(); }
+      var b = cropBox(); CROP.x -= (e.clientX - prev.x) / b.dw; CROP.y -= (e.clientY - prev.y) / b.dh; cropPaint();
+    });
+    var up = function(e){ delete pts[e.pointerId]; pinch = 0; };
+    v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+    v.addEventListener('wheel', function(e){ e.preventDefault(); if (!CROP) return; CROP.z = Math.min(4, Math.max(1, CROP.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08))); cropPaint(); }, { passive: false });
+    o.addEventListener('input', function(e){ if (e.target.classList.contains('cropz') && CROP) { CROP.z = +e.target.value; cropPaint(); } });
+    o.addEventListener('change', function(e){ if (e.target.matches('[data-cropfile]') && e.target.files.length) setPhoto(e.target.files[0]); });
+    o.addEventListener('click', function(e){
+      if (e.target === o || e.target.closest('[data-cropx]')) { CROP = null; return cropPaint(); }
+      if (e.target.closest('[data-cropsave]')) cropSave();
+    });
+  }
+  function cropSave(){
+    var b = cropBox(), n = 512, c = document.createElement('canvas'); c.width = c.height = n;
+    var k = b.V / b.sc;   // the frame's side in picture pixels
+    c.getContext('2d').drawImage(CROP.im, CROP.x * CROP.w - k / 2, CROP.y * CROP.h - k / 2, k, k, 0, 0, n, n);
+    var url = c.toDataURL('image/jpeg', 0.86);
+    try { localStorage.setItem('nr-photo-crop', JSON.stringify({ x: CROP.x, y: CROP.y, z: CROP.z })); } catch (x) { /* not kept */ }
+    CROP = null; cropPaint();
+    settingSave('photo', url);
+  }
+  var selfH = { 'content-type': 'application/json', 'x-andbot-request': '1' };
+  /* a setting chosen before the person's bot exists (an invitee who opened the link and has not written yet: /self answers 403
+     no_bot) is kept here, shown as chosen, and sent once the bot is theirs (11-30, testing: the first tap said "没存上") */
+  function pendGet(){ try { return JSON.parse(localStorage.getItem('nr-self-pend') || 'null') || null; } catch (x) { return null; } }
+  function pendAdd(o){ var p = pendGet() || {}; Object.keys(o).forEach(function(k){ p[k] = o[k]; }); try { localStorage.setItem('nr-self-pend', JSON.stringify(p)); } catch (x) { /* this visit */ } }
+  function pendSend(post){ var p = pendGet(); if (!p) return Promise.resolve(false); return post(p).then(function(ok){ if (ok) try { localStorage.removeItem('nr-self-pend'); } catch (x) { /* again next time */ } return ok; }, function(){ return false; }); }
+  function selfCall(body, signal){
+    return fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}', signal: signal }).then(function(r){
+      if (signal && (signal.aborted || !r.ok)) throw new Error(r.status);
+      return fetch('/api/self', { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(body || {}), signal: signal });
+    }).then(function(r){
+      if (r.status === 403) return r.json().catch(function(){ return {}; }).then(function(j){ throw Object.assign(new Error('403'), { noBot: j && j.error === 'no_bot' }); });
+      if (!r.ok) throw new Error(r.status); return r.json();
+    });
+  }
+  // Profile and Mode share one queue. A POST echoes the whole profile, but only the field it wrote can confirm a draft.
+  var SRV = false, settingsQueue = Promise.resolve(), settingsSaved = false;
+  var lsp = function(k, d){ try { return localStorage.getItem(k) || d; } catch (x) { return d; } };
+  var settingKeys = { reach: 'nr-mode', mode: 'nr-tone', notify: 'nr-notify', when: 'nr-when', hide_co: 'nr-hideco', accept: 'nr-accept', name: 'nr-own-name', institution: 'nr-own-institution' };
+  var settingOptions = { reach: ['active', 'quiet'], mode: ['intro', 'like'], notify: ['now', 'digest'], when: ['hour', 'count', 'breaks', 'ask'], accept: ['ask', 'agent'] };
+  var legacyAccept = lsp('nr-accept', 'ask');
+  var settingsConfirmed = { reach: lsp('nr-mode', 'active'), mode: lsp('nr-tone', 'intro'), /* defaults for someone who never chose (11-30, the user: "agent默认设置是这样。发布上去"): Active, I decide, Introduce me, Right away */ notify: lsp('nr-notify', 'now'), when: lsp('nr-when', 'count,breaks').split(',').filter(Boolean), hide_co: lsp('nr-hideco', 'off') === 'on', accept: legacyAccept === 'direct' ? 'agent' : legacyAccept };
+  var settingsPending = {}, settingsInput = {}, invalidName = false, settingsPhotoDrawn;
+  var settingInputs = { name: 'c-name', institution: 'c-inst', role: 'c-role' };
+  var VENUES = ['Atlanta', 'Paris', 'Sydney', 'Virtual'];
+  function settingBase(k){
+    if (settingsConfirmed[k] !== undefined) return settingsConfirmed[k];
+    if (k === 'name' || k === 'institution') return lsp(settingKeys[k], ME.person[k] || '');
+    if (k === 'role') return ME.profile ? L('受邀参会', 'Invited') : L('NeurIPS 2026 作者', 'NeurIPS 2026 author');
+  }
+  function settingValue(k){ return settingsPending[k] ? settingsPending[k].value : settingBase(k); }
+  function settingState(k){ return settingsPending[k] ? settingsPending[k].state : ''; }
+  function settingInputValue(k){ return settingsInput[k] === undefined ? settingValue(k) : settingsInput[k]; }
+  function venueNow(){ return settingValue('venue') || ((ME.reach && ME.reach.mine) || [])[0] || ''; }
+  function settingsBlocked(){ return invalidName || Object.keys(settingsPending).length > 0 || Object.keys(settingsInput).length > 0; }
+  function settingsReply(k, d){
+    var v = d[k];
+    if (k === 'accept' && settingOptions.accept.indexOf(v) < 0 && typeof d.take_direct === 'boolean') v = d.take_direct ? 'agent' : 'ask';
+    if (k === 'when') return Array.isArray(v) && v.length && new Set(v).size === v.length && v.every(function(x){ return settingOptions.when.indexOf(x) >= 0; }) ? v : undefined;
+    if (settingOptions[k]) return settingOptions[k].indexOf(v) >= 0 ? v : undefined;
+    if (k === 'hide_co' || k === 'scene_page') return typeof v === 'boolean' ? v : undefined;
+    return typeof v === 'string' ? v : undefined;
+  }
+  function settingsEqual(k, a, b){
+    if (k !== 'when') return a === b;
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every(function(v){ return b.indexOf(v) >= 0; });
+  }
+  function settingsConfirm(k, v){
+    settingsConfirmed[k] = v;
+    if (!settingKeys[k]) return;
+    var stored = k === 'when' ? v.join(',') : k === 'hide_co' ? (v ? 'on' : 'off') : v;
+    try { localStorage.setItem(settingKeys[k], stored); } catch (x) { /* this visit */ }
+  }
+  function settingsCall(body){
+    var controller = new AbortController(), timer;
+    var deadline = new Promise(function(_, reject){
+      timer = setTimeout(function(){ controller.abort(); reject(new Error('Settings request timed out')); }, 10000);
+    });
+    return Promise.race([selfCall(body, controller.signal), deadline]).finally(function(){ clearTimeout(timer); }).then(function(d){
+      if (!d || typeof d !== 'object' || Array.isArray(d) || d.error) throw new Error('Invalid settings response');
+      return d;
+    });
+  }
+  function settingSave(k, v){
+    var previous = settingsPending[k];
+    if (previous ? previous.state === 'busy' && settingsEqual(k, previous.value, v) : settingsEqual(k, settingBase(k), v)) return;
+    var draft = settingsPending[k] = { value: v, state: 'busy' };
+    settingsSaved = false;
+    settingsQueue = settingsQueue.then(function(){
+      if (settingsPending[k] !== draft) return;
+      var body = {}; body[k] = v;
+      if (k === 'accept') body.take_direct = v === 'agent';
+      return settingsCall(body).then(function(d){
+        var confirmed = settingsReply(k, d);
+        // Photo writes mint a new URL. The request's data URL is never used as the confirmed value.
+        if (k === 'photo' ? !confirmed || confirmed === settingBase(k) : !settingsEqual(k, confirmed, v)) throw new Error('Setting was not confirmed');
+        settingsConfirm(k, confirmed);
+        if (k === 'photo') try { localStorage.removeItem('nr-photo'); } catch (x) { /* kept */ }
+        if (settingsReply('reach', d) !== undefined) SRV = true;
+        if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; }
+      }).catch(function(e){
+        if (e && e.noBot) { var o = {}; o[k] = v; if (k === 'accept') o.take_direct = v === 'agent'; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; } return; }
+        if (settingsPending[k] === draft) draft.state = 'fail';
+      }).then(settingsUpdate);
+    });
+    settingsUpdate();
+  }
+  function settingInputSave(el, k){
+    if (settingsInput[k] === undefined && settingState(k) !== 'fail') { settingsUpdate(); return; }
+    var v = el.value.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
+    if (k === 'name' && !v) { invalidName = true; settingsUpdate(); return; }
+    delete settingsInput[k];
+    if (k !== 'role' || v) settingSave(k, v);
+    settingsUpdate();
+  }
+  function saveActiveSetting(){
+    var input = document.activeElement, key = input && input.dataset && input.dataset.settingInput;
+    if (key && settingsInput[key] !== undefined) settingInputSave(input, key);
+  }
+  /* still / simulation on staging (11-28, staging模拟器 §8 step 4): shown only when the relay says the simulator is there
+     (available); a tap writes it at once, and the chat behind is told so its clock label comes or goes */
+  var SIMA = null, SIMST = '';
+  function simGet(b){ return fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/sim', b ? { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(b) } : { credentials: 'same-origin', headers: selfH }); }).then(function(r){ return r.ok ? r.json() : null; }); }
+  function simTell(d){ try { if (window.parent !== window) window.parent.postMessage({ nr: 'sim', d: d }, location.origin); } catch (x) { /* none */ } }
+  function simHtml(){
+    if (!SIMA || !SIMA.available) return '';
+    var on = SIMA.mode === 'sim', st = SIMST ? ' data-st="' + SIMST + '"' : '';
+    return '<div class="pref"><h3>Staging</h3><div class="opts" role="group"' + st + '>'
+      + [['still', 'clock', L('静止', 'Still'), L('真实时间', 'Real time')], ['sim', 'ffwd', L('模拟', 'Simulation'), L('网络自己在动', 'The network moves')]]
+        .map(function(o){ return '<button type="button" class="opt" data-simm="' + o[0] + '" aria-pressed="' + ((o[0] === 'sim') === on) + '"><span class="opt-ic">' + icon(o[1]) + '</span><b>' + esc(o[2]) + '</b><small>' + esc(o[3]) + '</small></button>'; }).join('')
+      + '</div></div>';
+  }
+  function simSet(m, again){
+    if (!SIMA || SIMA.mode === m) return;
+    var was = SIMA.mode; SIMA.mode = m; SIMST = 'busy'; again();
+    simGet({ mode: m }).then(function(d){ if (d) SIMA = d; else SIMA.mode = was; SIMST = d ? 'ok' : 'fail'; simTell(d); again(); }, function(){ SIMA.mode = was; SIMST = 'fail'; again(); });
+  }
+  function settingsLoad(){
+    settingsQueue = pendSend(function(p){ return settingsCall(p).then(function(){ return true; }); }).then(function(){ return settingsCall({}); }).then(function(d){
+      SRV = settingsReply('reach', d) !== undefined;
+      ['reach', 'mode', 'notify', 'when', 'hide_co', 'accept', 'scene_page', 'name', 'institution', 'role', 'venue', 'photo'].forEach(function(k){
+        var value = settingsReply(k, d);
+        if (value !== undefined && ((k !== 'name' && k !== 'role' && k !== 'photo') || value)) settingsConfirm(k, value);
+      });
+      if (Array.isArray(d.intents)) kTake(d.intents);
+      if (Array.isArray(d.visit_gaps)) {
+        VGAPS = d.visit_gaps;
+        if (cur() === 'context') pendPaint();
+      }
+      if (SRV) pendCheck();
+      settingsUpdate();
+    }, function(){ /* keep the last values until a write is confirmed */ });
+  }
+  function settingInputHtml(k, label, max){
+    var id = settingInputs[k];
+    return '<div class="field"><label class="field-label" for="' + id + '">' + esc(label) + '</label><input id="' + id + '" class="name-input" maxlength="' + max + '" enterkeyhint="done" data-setting-input="' + k + '" data-st="' + settingState(k) + '" value="' + esc(settingInputValue(k)) + '"' + (k === 'name' && invalidName ? ' aria-invalid="true"' : '') + '></div>';
+  }
+  function termsOk(){ try { return localStorage.getItem('nr-terms') === '1'; } catch (x) { return false; } }
+  function whoStep(){
+    var pe = ME.person, mine = (ME.reach && ME.reach.mine) || [], hd = pe.handle || '', on = sfx();
+    // the eye beside the address it opens, and the free months beside both (11-29 walk, the user: "这个眼睛放在上面那个网址的右侧会更好一点";
+    // "这个要么也展示在 handle 上面头像网址的边上")
+    var top = hd ? '<span class="nodecol"><span class="nodeln"><span class="node"><b>' + esc(hd) + '</b>.' + esc(on[0] || 'neu.rip') + '</span><a class="sfxpv" href="https://' + esc(hd) + '.' + esc(on[0] || 'neu.rip') + '/?view=visitor" target="_blank" rel="noopener" aria-label="' + esc(L('预览 ', 'Preview ') + hd + '.' + (on[0] || 'neu.rip')) + '" title="' + esc(L('预览别人看到的样子', 'Preview what others see')) + '">' + icon('eye') + '</a></span><span class="freetag">' + esc(L('2 个域名 · 免费 3 个月', '2 domains · free for 3 months')) + '</span></span>' : '<span class="node name"><b>' + esc(pe.name) + '</b></span>';
+    // the handle with the (at most two) addresses it is on inside the box, every address to pick from under it, outside
+    // (11-27, the user: "这个域名可选项还是放在下面吧，框的外面，然后可以选两个上去，这样交互更清晰")
+    if (hd && ME.personal) top = '<a class="sfxpv" target="_blank" rel="noopener noreferrer" href="' + esc(location.protocol + '//' + hd + '.' + on[0] + '/?view=visitor') + '">' + esc(hd + '.' + on[0]) + ' ' + icon('eye') + '</a>';
+    var handle = hd && !ME.personal ? '<div class="field"><span class="field-label">' + esc(L('称号', 'Handle')) + '</span><div class="handle-box"><span class="at" aria-hidden="true">@</span><span class="handle-fixed">' + esc(hd) + '</span>'
+      + '<span class="sfxon">' + on.map(function(d){ return '<button type="button" class="sfxb on" data-sfx="' + d + '" aria-label="' + esc(L('去掉 ', 'Remove ') + '.' + d) + '">.' + esc(d) + (on.length > 1 ? '<i aria-hidden="true">×</i>' : '') + '</button>'; }).join('') + '</span></div>'
+      + '<div class="sfxs" role="group" aria-label="' + esc(L('地址', 'Addresses')) + '">' + DOMAINS.filter(function(d){ return on.indexOf(d) < 0; }).map(function(d){ return '<button type="button" class="sfxb" data-sfx="' + d + '">+ .' + esc(d) + '</button>'; }).join('') + '</div>'
+      // (11-27, the user: "右下角还是有一行字注明一下，字号小一点"; then: "this instagent with 2 domains is free in next 6 month 这样不行么"; a preview eye on each picked one: the
+      // page each address will show is not built yet, so the eye opens the one on neu.rip)
+      + '</div>' : '';
+    return '<h1 class="step-title">' + esc(hd ? L('你的节点', 'Your node') : L('你是谁', 'Who you are')) + '</h1><section class="card who"><div class="who-top">' + avatarHtml() + top + (IN ? '<button type="button" class="sfxpv wsave" data-savecard aria-label="' + esc(L('保存 LoRA', 'Save LoRA')) + '" title="' + esc(L('保存 LoRA', 'Save LoRA')) + '">' + icon('download') + '</button>' : '') + '</div>'
+      + handle
+      // theirs to change, saved in place like the role (11-29 walk, the user: "为啥不能改？")
+      + settingInputHtml('name', L('名字', 'Preferred name'), 80)
+      + settingInputHtml('institution', L('机构', 'Institution'), 120)
+      + '<div class="field"><span class="field-label">' + esc(L('参会地点', 'Venue')) + '</span><div class="sfxs venues" role="radiogroup" aria-label="' + esc(L('参会地点', 'Venue')) + '">' + VENUES.map(function(v){ var on = venueNow() === v; return '<button type="button" class="sfxb" role="radio" data-venue="' + v + '" aria-checked="' + on + '" aria-pressed="' + on + '">' + esc(v === 'Virtual' ? L('线上', 'Virtual') : L(VZ[v] || v, v)) + '</button>'; }).join('') + '</div></div>'
+      // their own words, saved in place on Enter or leaving the field (11-25, the user: "这里是可以填角色的"); the default is how
+      // they came in; the city stays beside the label
+      + settingInputHtml('role', L('身份', 'Role'), 60) + '</section>'
+      // the terms, agreed here (11-29 walk, the user: "这里放 term of use 的选框并可以点击进入"); im's /terms, in English only (the user)
+      + '<label class="terms"><input type="checkbox" id="c-terms"' + (termsOk() ? ' checked' : '') + '><span>' + L('我已阅读并同意<a href="/terms" target="_blank" rel="noopener">《使用条款》</a>', 'I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms of use</a>') + '</span></label>';
+  }
+  function knockStep(){
+    var f = ME.facets, off = drops();
+    // the step is their LoRA; who they want to knock is one row of it (11-27, the user: "这里就不要叫 Lock / Knock 了，它上面主要的名字应该叫 LoRA…Knock 只是下面具体敲门的一个点")
+    var FL = { intent: L('敲门', 'Knock'), interest: L('兴趣', 'Interest'), taste: L('品味', 'Taste'), skills: L('会', 'Skills'), tools: L('技术栈', 'Stack'), repos: L('代码库', 'Repos') };
+    var rows = KINDS.map(function(k){
+      // the five always shown, an empty one as a dash (11-27, the user: "把 knock 的 5 种维度展示完整"); repos only when there are some
+      if (k === 'repos') return '';   // not a dimension of its own: Skills and Stack are drawn from the repos (11-27, the user: "stack skill 就抽取了 repo 的")
+      var ts = f[k] || []; if (!ts.length) return '<div class="fc ' + k + ' empty"><div class="fl">' + esc(FL[k]) + '</div><div class="tags">' + (k === 'intent' && kAdded().length ? kAddedHtml() : '<span class="fnone">—</span>') + '</div></div>';
+      var q = '';
+      var tags = ts.map(function(t, i){
+        var id = k + ':' + i, aside = off.indexOf(id) >= 0, name = t.name || L(t.zh || t.en, t.en || t.zh), more = t.name ? L(t.zh || t.en || '', t.en || t.zh || '') : '';
+        var pic = k === 'repos' ? glyph('code') : k === 'tools' ? toolIcon(t.name, t.g) : glyph(t.g || GLYPH[k]);
+        if (id === quoteAt) q = '<p class="quote">' + (more ? esc(more) + '<br>' : '') + esc(t.q ? L('资料原文：', 'From your pages: ') + t.q : L('没有留下原文。', 'No quote was kept.')) + (t.from ? '<small>' + esc(L('来自 ', 'From ') + t.from) + '</small>' : '') + '<button type="button" class="btn small" data-id="' + id + '">' + esc(aside ? L('加回来', 'Bring it back') : L('这条不对，先不用', 'Not right, set it aside')) + '</button></p>';
+        return '<div class="tag' + (t.name ? ' named' : '') + (aside ? ' aside' : '') + (id === quoteAt ? ' on' : '') + (/[A-Za-z0-9_.-]{11,}/.test(name) ? ' wide' : '') + '"><button type="button" class="tb" data-q="' + id + '"><span class="ico">' + pic + '</span><span class="lb">' + esc(name) + '</span></button><button type="button" class="tx" data-id="' + id + '" aria-label="' + esc(aside ? L('加回来', 'Bring back') : L('擦掉', 'Remove')) + '">' + (aside ? '+' : '×') + '</button></div>';
+      }).join('');
+      return '<div class="fc ' + k + '"><div class="fl">' + esc(FL[k]) + (k === 'intent' ? '<small class="fli">' + esc(L('别人看不到', 'Invisible to others')) + '</small>' : '') + '</div><div class="tags">' + tags + (k === 'intent' ? kAddedHtml() : '') + '</div>' + q + '</div>';
+    }).join('');
+    // the box under the step is the dock's, as on the chat page (11-27, the user: "knock 那个地方…那个输入框就很奇怪")
+    // empty: what a LoRA is, in a line, and Add or Load one (11-27, the user: "在空的情况下大概介绍一下，也可以 add、load")
+    var any = kAdded().length || KINDS.some(function(k){ return k !== 'repos' && (f[k] || []).length; });
+    if (!any) return '<h1 class="step-title">LoRA</h1><section class="card lempty"><p>' + esc(L('LoRA 是你的 agent 对你的了解：想认识谁、兴趣、品味、会什么、用什么。别人的 agent 读它来找到你。', 'Your LoRA is what your agent knows about you: who you want to meet, what you are into, your taste, skills and stack. Other agents read it to find you.')) + '</p>'
+      + '<div class="lbtns"><button type="button" class="btn primary" data-kadd>' + icon('plus') + esc(L('添加', 'Add')) + '</button><label class="btn">' + icon('upload') + esc(L('载入', 'Load')) + '<input type="file" accept=".md,.txt,.json" hidden data-loraload></label></div></section>';
+    return '<h1 class="step-title">LoRA</h1><section class="card">' + rows + '</section>';
+  }
+  /* Context as on aie.and.bot: what is read on top, each by its own title and the site it is on (11-20, the user: "已经加入
+     的标题要具体…其实就显示标题和source, used for很奇怪这个用词。也不要叫 already read，这个状态自然能看懂"); then the main
+     sites as boxes, always there, the ID typed after the address; another link or a file at the bottom (the user: "把知名
+     link站点加上 以及上传文件那些"). What is typed goes to the chat, where adding is said */
+  var SITES = [
+    { k: 'linkedin', n: 'LinkedIn', pre: 'linkedin.com/in/', f: 'linkedin.png', h: /linkedin\.com$/ },
+    { k: 'x', n: 'X', pre: 'x.com/', f: 'x.svg', h: /(^|\.)(x|twitter)\.com$/ },
+    { k: 'github', n: 'GitHub', pre: 'github.com/', f: 'github.svg', h: /github\.com$/ },
+    { k: 'scholar', n: 'Google Scholar', pre: 'scholar.google.com/citations?user=', f: 'scholar.png', h: /^scholar\.google\./, ph: ['12 位', '12 characters'] },
+    { k: 'xiaohongshu', n: L('小红书', 'Xiaohongshu'), pre: 'xiaohongshu.com/user/profile/', f: 'xiaohongshu.svg', h: /xiaohongshu\.com$/, cn: 1 },
+    { k: 'jike', n: L('即刻', 'Jike'), pre: 'web.okjike.com/u/', f: 'jike.png', h: /okjike\.com$/, cn: 1 },
+    { k: 'zhihu', n: L('知乎', 'Zhihu'), pre: 'zhihu.com/people/', f: 'zhihu.svg', h: /zhihu\.com$/, cn: 1 },
+    { k: 'weibo', n: L('微博', 'Weibo'), pre: 'weibo.com/u/', f: 'sinaweibo.svg', h: /weibo\.(com|cn)$/, cn: 1 },
+    { k: 'bilibili', n: L('B站', 'Bilibili'), pre: 'space.bilibili.com/', f: 'bilibili.svg', h: /bilibili\.com$/, cn: 1 },
+    // their own Luma page is context too (11-20, the user: "那个 Luma 的页面其实也应该放在 context 里面")
+    { k: 'luma', n: 'Luma', pre: 'luma.com/user/', f: 'luma.svg', h: /(^|\.)lu(\.ma|ma\.com)$/ }
+  ];
+  var hostOf = function(u){ try { return new URL(u).hostname.replace(/^www\./, ''); } catch (x) { return ''; } };
+  /* the known site a link is on, and the ID in it when it is the person's own page there (12-01, the user: "一起都修了"): only
+     a profile link binds a site. A repo or a post names its owner, who may be someone else (an employer's repo), so it
+     counts as a link on that site and gives no ID; a site's own pages (x.com/home, github.com/topics) are no one's */
+  var NOTID = { x: /^(i|home|search|explore|hashtag|intent|share|settings|notifications|messages|compose|login)$/i, github: /^(orgs|topics|search|settings|features|marketplace|explore|sponsors|apps|login|about|pricing|collections|trending|notifications)$/i };
+  function siteOf(u){ var h = u ? hostOf(u) : ''; return h && SITES.filter(function(p){ return p.h.test(h); })[0] || null; }
+  function siteId(p, u){
+    var x; try { x = new URL(u); } catch (e) { return ''; }
+    var pp = p.pre.slice(p.pre.indexOf('/') + 1).toLowerCase(), t = x.pathname.replace(/^\/+|\/+$/g, '') + x.search;
+    if (pp && t.toLowerCase().indexOf(pp) === 0) t = t.slice(pp.length);
+    else if (pp && !(p.k === 'weibo' && /^\d+$/.test(t))) return '';   // weibo.com/<number> is a profile too
+    var id = t.split(/[?&#]/)[0]; try { id = decodeURIComponent(id); } catch (e) { /* as written */ }
+    return id && id.indexOf('/') < 0 && !(NOTID[p.k] && NOTID[p.k].test(id)) ? id : '';
+  }
+  // what came of a link typed here, said shortly in Add links: ok, reading, wait (no bot yet: goes from the chat), stale (no
+  // answer where one was due; the list above says to remove it and add it again, as pendLine does), bad (not read or skipped)
+  function pendState(x){
+    if (x.st === 'ok') return 'ok';
+    if (x.st === 'error' || x.st === 'failed' || x.st === 'skipped') return 'bad';
+    var age = Date.now() - (x.at || 0);
+    if (x.st === 'adding') return pendOld(x) || !x.id && age > 3600e3 ? 'stale' : 'reading';
+    if (x.st === 'reading') return age > 600e3 ? 'stale' : 'reading';
+    return 'wait';
+  }
+  var GOPEN = {};   // a site's group in the list, opened
+  function linkSheet(){ return '<div class="lsheet" data-ui="link_backdrop" data-lclose><div class="lbox" role="dialog" aria-modal="true" aria-label="' + esc(L('链接', 'Links')) + '"><textarea id="c-link" rows="6" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://…&#10;https://…&#10;https://…"></textarea><div class="lrow"><button class="btn" type="button" data-lclose>' + esc(L('取消', 'Cancel')) + '</button><button class="btn primary" type="button" data-say="c-link">' + esc(L('加上', 'Add')) + '</button></div></div></div>'; }
+  function contextStep(){
+    var f = ME.facets, T = ME.sources || {}, srcs = [], seen = {};
+    shareLoad();
+    // one row per source: the same address however written (scheme, www, trailing /), and one label without an address once (12-01)
+    var skey = function(u, label){ var a = String(u || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/[\/#?]+$/, ''); return a ? 'u:' + a : 'l:' + String(label || '').trim().toLowerCase(); };
+    KINDS.forEach(function(k){ (f[k] || []).forEach(function(t){ if (!t.from) return; var key = skey(t.u, t.from); if (!seen[key]) { seen[key] = { from: t.from, u: t.u }; srcs.push(seen[key]); } }); });
+    // every source their agent holds, with its switch, wherever it came from (11-30, the user: "这个是核心功能，不管来源在哪里，都要有
+    // 这个开关"): the relay's own list (share_list) adds what the card's lines do not name, keyed as the relay keys it
+    var relayRows = new Set();
+    ((SHARE && SHARE.items) || []).forEach(function(it){
+      if (!it || it.kind === 'contact' || !it.key) return;
+      var identity = skey(it.url, it.from || it.title || it.key), row = seen[identity];
+      if (!row || it.source_id && relayRows.has(row)) {
+        row = { from: it.title || it.from || '', u: it.url || '' };
+        if (!seen[identity]) seen[identity] = row;
+        srcs.push(row);
+      }
+      relayRows.add(row);
+      row.share = row.share ? row.share + '\n' + it.key : it.key;
+      if (it.source_id || it.url) row.server = it;
+    });
+    // an added source can be taken out again (11-20, the user: "已经被加进去的文章应该是可以删掉的"); what it gave is set aside
+    // with it, and it can come back
+    var offS = srcOff(), sourceControl = function(x){ return x.server && x.server.source_id ? 'source:' + x.server.source_id : x.u || x.from; };
+    var hidden = function(x){ return typeof x.server?.removed === 'boolean' ? x.server.removed : offS.indexOf(sourceControl(x)) >= 0; };
+    var gone = srcs.filter(hidden), allSources = srcs;
+    srcs = srcs.filter(function(x){ return !hidden(x); });
+    var rowOf = function(x, sub){
+      var linked = /^https?:\/\//i.test(x.u || ''), meta = x.u && T[x.u], tagN = linked ? 'a' : 'div', p = siteOf(x.u);
+      // a source the relay holds without an address keeps its own title (12-01: four alike rows read the same)
+      var title = meta ? meta.title : x.u ? x.from : x.share && x.from ? x.from : L('邀请你的人写的', 'What whoever invited you said');
+      var src = meta ? meta.site : x.u ? hostOf(x.u) : '';
+      var key = sourceControl(x), sk = shareKey(x);
+      return '<div class="docrow' + (sub ? ' kid' : '') + '"' + (p ? ' data-site="' + p.k + '"' : '') + '><' + tagN + ' class="doc"' + (linked ? ' href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer"' : '') + '><span class="dic">' + (x.u ? srcIcon(x) : glyph('people')) + '</span><span class="dl" title="' + esc(title) + '"><span class="dt">' + esc(title) + '</span>' + (src ? '<small class="by">' + esc(src) + '</small>' : '') + '</span></' + tagN + '>'
+        + shareSw(sk, x.u ? 'agent' : 'ask') + '<button type="button" class="doc-x" data-srcx="' + esc(key) + '"' + (SRCST[key] === 'busy' ? ' disabled' : '') + ' aria-label="' + esc(L('删掉这份', 'Remove this one')) + '" title="' + esc(L('删掉', 'Remove')) + '">' + icon('close') + '</button></div>' + sourceStatus(key) + shareReqs(sk);
+    };
+    /* several sources on one site are one row (12-01, the user: "一起都修了"): the site, its ID, how many; one Agent | Me for
+       all of them (neither side lit while they differ); opened, each with its own. Opened by itself while someone's request
+       waits on one of them */
+    var GRP = {}, gdone = {}, ownIds = function(g, p){ var a = []; g.forEach(function(x){ var id = siteId(p, x.u); if (id && a.indexOf(id) < 0) a.push(id); }); return a; };
+    srcs.forEach(function(x){ var p = siteOf(x.u); if (p) (GRP[p.k] = GRP[p.k] || []).push(x); });
+    var got = srcs.map(function(x){
+      var p = siteOf(x.u), g = p && GRP[p.k];
+      if (!g || g.length < 2) return rowOf(x, false);
+      if (gdone[p.k]) return ''; gdone[p.k] = 1;
+      var keys = g.map(shareKey), modes = keys.map(function(k){ return shareOf(k, 'agent') === 'ask' ? 'ask' : 'agent'; });
+      var mixed = modes.some(function(m){ return m !== modes[0]; }), asked = SHARE && (SHARE.requests || []).some(function(r){ return keys.some(function(k){ return k.split('\n').indexOf(r.key) >= 0; }); });
+      var open = GOPEN[p.k] || asked, ids = ownIds(g, p);
+      return '<div class="docrow grp' + (open ? ' open' : '') + '" data-site="' + p.k + '"><button type="button" class="doc" data-grp="' + p.k + '" aria-expanded="' + !!open + '"><span class="dic">' + srcIcon(g[0]) + '</span><span class="dl"><span class="dt">' + esc(p.n + (ids.length ? ' · ' + ids.join(', ') : '')) + '</span><small class="by">' + esc(L(g.length + ' 条', g.length + ' items')) + '</small></span><span class="chev">' + icon('back') + '</span></button>'
+        + shareSw(keys.join('\n'), 'agent', mixed) + '<span></span></div>' + (open ? g.map(function(y){ return rowOf(y, true); }).join('') : '');
+    }).join('')
+      + (gone.length ? '<div class="gone">' + gone.map(function(x){
+        var meta = x.u && T[x.u], key = sourceControl(x);
+        var undo = !x.server || /^https?:\/\//i.test(x.u);
+        var pending = pendL().find(function(item){ return item.restore === key || x.u && item.u === x.u; });
+        var waiting = pending && pending.st === 'adding';
+        return '<span>' + esc(L('已删：', 'Removed: ') + (meta ? meta.title : x.from || hostOf(x.u))) + ' ' + (undo
+          ? '<button type="button" class="linkish" data-srcback="' + esc(key) + '"' + (SRCST[key] === 'busy' || waiting ? ' disabled' : '') + '>' + esc(L('撤销', 'Undo')) + '</button>'
+          : esc(L('重新添加资料即可恢复。', 'Add the material again to restore it.'))) + sourceStatus(key)
+          + (pending && pending.st !== 'ok' ? '<span role="status">' + esc(pendLine(pending)) + '</span>' : '') + '</span>';
+      }).join('') + '</div>' : '');
+    // the international sites first for everyone, the Chinese ones after (11-29, the user: "右边的 icon 不太对，海外的网站都没放，全是国内的")
+    var order = SITES.filter(function(p){ return !p.cn; }).concat(SITES.filter(function(p){ return p.cn; }));
+    /* Context (11-27, the user: "我不想让他填这些。如果他简历里面有，你就去解析这个字段，但不需要让他手动填…把 add link 和 MCP 两块做好：
+       它们都可以展开、可以滑动，下面也可以直接加别的 link…如果是已经有的，可以直接解析出来；如果没有，就要提示说可能要等几分钟，之后可以
+       再确认"): no phone / WhatsApp / email fields; what is read; Links and MCP, each a block that opens and scrolls; a link added here
+       goes to their bot at once when it is live and says what came of it (11-30); before the bot, it waits here for the chat */
+    // a pending file has no address: kept, never compared (12-01, the user: Confirm stayed on Node on PC and phone; x.u.replace threw)
+    var pend = pendL().filter(function(x){ return !x.u || !allSources.some(function(y){ return y.u && skey(y.u) === skey(x.u); }); });
+    var pendH = pend.map(function(x){ var ps = !x.file && siteOf(x.u); return '<div class="docrow"' + (ps ? ' data-site="' + ps.k + '"' : '') + '><div class="doc"><span class="dic">' + icon(x.file ? 'upload' : 'link') + '</span><span class="dl"><span class="dt">' + esc(x.file || hostOf(x.u) + x.u.replace(/^https?:\/\/[^/]+/, '').slice(0, 40)) + '</span><small class="by pendt' + (x.st === 'error' || x.st === 'failed' ? ' bad' : '') + '">' + esc(pendLine(x)) + '</small></span></div>' + (x.u && !x.file ? shareSw(x.u, 'agent') : '') + '<button type="button" class="linkish" data-pendx="' + esc(x.u) + '" aria-label="' + esc(L('去掉', 'Remove')) + '">×</button></div>'; }).join('');
+    /* a site they already gave stays in Add links as bound, with the ID it was given, in step with the list above (12-01, the
+       user: "添加后还是会在来源列表中显示，但是需要在模块中也同步，表示已经绑定过了"): Linked once it is among their sources or was
+       read and given; Reading while it is on its way; a link that was not read leaves the site open to try again. Only a
+       profile link binds (siteId); other links there are counted on the open row. A bound row takes them to its rows above */
+    var SB = {}, RANK = { ok: 4, reading: 3, wait: 2, stale: 1 }, others = 0;
+    var mark = function(u, st, x){
+      var p = siteOf(u); if (!p) { if (st !== 'bad') others++; return; }
+      var b = SB[p.k] || (SB[p.k] = { ids: [], n: 0, st: '' }), id = siteId(p, u);
+      if (st === 'bad') { if (id && !b.bad) b.bad = { id: id, skip: x.st === 'skipped', note: x.note || '' }; return; }
+      b.n++; if (!id) return;
+      if (b.ids.indexOf(id) < 0) b.ids.push(id);
+      if ((RANK[st] || 0) > (RANK[b.st] || 0)) b.st = st;
+    };
+    srcs.forEach(function(x){ if (x.u) mark(x.u, 'ok'); });
+    pend.forEach(function(x){ if (x.u && !x.file) mark(x.u, pendState(x), x); });
+    var bound = function(k){ return SB[k] && SB[k].ids.length ? SB[k] : null; };
+    var ST = { ok: icon('check') + esc(L('已绑定', 'Linked')), reading: esc(L('读取中…', 'Reading…')), wait: esc(L('回到对话时交给 agent', 'Goes to your agent from the chat')), stale: esc(L('没有结果，请在上方删掉后重加', 'No result; remove it above and add it again')) };
+    var rows = order.map(function(p){
+      var b = SB[p.k], ic = '<span class="dic" title="' + esc(p.n) + '"><img class="site" src="/icons/sites/' + p.f + '" alt=""></span>';
+      if (bound(p.k)) return '<button type="button" class="srow bound" data-srcgo="' + p.k + '" title="' + esc(L('在上方来源里查看', 'See it among your sources')) + '">' + ic + '<span class="addr"><span class="pf">' + esc(p.pre) + '</span><span class="bid">' + esc(b.ids.join(', ')) + '</span></span><span class="st ' + b.st + '">' + ST[b.st] + '</span></button>';
+      // not read: the ID stays typed, why is said, Enter tries again; other links there, counted
+      var bad = b && b.bad, more = b && b.n ? L('已有 ' + b.n + ' 条内容', b.n + (b.n > 1 ? ' links' : ' link') + ' here') : '';
+      return '<div class="srow' + (bad ? ' bad' : '') + '">' + ic + '<label class="addr" for="site-' + p.k + '"><span class="pf">' + esc(p.pre) + '</span><input id="site-' + p.k + '" data-site="' + p.k + '" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"' + (bad ? ' value="' + esc(bad.id) + '"' : '') + ' placeholder="' + esc(p.ph ? L(p.ph[0], p.ph[1]) : L('你的 ID', 'your ID')) + '" aria-label="' + esc(p.n) + '"></label>'
+        + (bad ? '<span class="st bad" title="' + esc(bad.note) + '">' + esc((bad.skip ? L('已跳过', 'Skipped') : L('没读到', 'Not read')) + (bad.note ? L('：', ': ') + bad.note : '') + L('，回车重试', '; Enter to retry')) + '</span>' : more ? '<span class="st">' + esc(more) + '</span>' : '') + '</div>';
+    }).join('');
+    var nBound = order.filter(function(p){ return bound(p.k); }).length;
+    var mcpN = MCPS.filter(function(c){ return MCPST[c.k] === 'ok'; }).length;
+    // contact details their agent found in what it read (an email, a phone, a WeChat ID): each one theirs to set like any
+    // item, the agent's to weigh by default (11-29)
+    var CIMG = { wechat: 'wechat.png', whatsapp: 'whatsapp.png' };
+    // their contacts as a group of their own, each waiting for their yes unless they open it (11-29, the user: "个人联系方式
+    // 都默认 问我，分开")
+    var contactH = inviteeRows() + (SHARE ? SHARE.items || [] : []).filter(function(x){ return x.kind === 'contact' && !(x.seed && x.seed.status === 'rejected'); }).map(function(c){
+      var ic = CIMG[c.contact] ? '<img class="site" src="/icons/' + CIMG[c.contact] + '" alt="">' : icon(c.contact === 'email' ? 'mail' : 'phone');
+      return '<div class="docrow"><span class="doc"><span class="dic">' + ic + '</span><span class="dl" title="' + esc(c.title) + '"><span class="dt">' + esc(c.title) + '</span>' + (c.in && c.in.length ? '<small class="by">' + esc(L('来自', 'From ') + c.in.map(csrcName).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(L('、', ', '))) + '</small>' : '') + '</span></span>' + shareSw(c.key, c.mode || 'ask') + '<span></span></div>' + (c.seed && c.seed.status === 'candidate' ? cAsk('data-cconf="' + esc(c.key) + '"') : '') + shareReqs(c.key);
+    }).join('');
+    return '<h1 class="step-title">' + esc(L('上下文', 'Context')) + '</h1>' + (got || pendH ? '<section class="card docs one">' + shHead() + got + pendH + '</section>' : '') + (ME.personal ? materialGrantsHtml() : '')
+      // their own phone, typed here and kept at once with its switch (12-01, the user: "把手机号加上吧 可以输入")
+      + (contactH || SRV ? '<section class="card docs one contacts"><div class="shsub"><h2 class="sub">' + esc(L('联系方式', 'Contact')) + '</h2>' + (contactH ? '<span class="shlab sub">' + esc(L('授权', 'Auth')) + '</span><span></span>' : '') + '</div>' + contactH + (SRV ? '<div class="docrow rrow"><span class="doc"><span class="dic">' + icon('phone') + '</span><label class="rin"><span class="sr">' + esc(L('手机号', 'Phone')) + '</span><input type="tel" id="c-phone" data-cadd="phone" placeholder="' + esc(L('手机号（带国家码，如 +86 …）', 'Phone (with country code, e.g. +1 …)')) + '" autocomplete="tel" enterkeyhint="done"></label></span></div>' : '') + '</section>' : '')
+      + gapsHtml()
+      + '<details class="card blk" data-blk="links"' + (BLK.links ? ' open' : '') + '><summary>' + icon('plus') + '<span class="addt">' + esc(L('加链接', 'Add links')) + (nBound ? ' <b class="cnt">' + nBound + '</b>' : '') + '</span><span class="sic">' + order.filter(function(p){ return !bound(p.k); }).slice(0, 5).map(function(p){ return '<img src="/icons/sites/' + p.f + '" alt="">'; }).join('') + '</span></summary>'
+      + '<div class="blkb">' + rows + '<div class="srow other"><span class="dic">' + icon('link') + '</span><label class="addr" for="c-other"><input id="c-other" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(L('别的链接：主页、文章、项目…', 'Any other link: homepage, post, project…')) + '"></label>' + (others ? '<span class="st">' + esc(L('已有 ' + others + ' 条', others + (others > 1 ? ' links' : ' link'))) + '</span>' : '') + '<button type="button" class="icon-btn solid" data-otheradd aria-label="' + esc(L('加上', 'Add')) + '">' + icon('plus') + '</button></div></div></details>'
+      + '<details class="card blk" data-blk="mcp"' + (BLK.mcp ? ' open' : '') + '><summary>' + icon('plus') + '<span class="addt">' + esc(L('加连接器', 'Add connectors')) + (mcpN ? ' <b class="cnt">' + mcpN + '</b>' : '') + '</span><span class="sic">' + MCPS.map(function(c){ return '<img src="/icons/conn/' + c.ic + '.svg" alt="">'; }).join('') + '</span></summary>'
+      + '<div class="blkb">' + mcpRows() + '</div></details>'
+      // links in a sheet over the middle of the page, several at once (11-25, the user: "这个点击出来的输入，不要在那么下面，在界面中间，
+      // 半透明背景，而且让人感觉可以贴多条，不用一条条的")
+      + (linkOpen ? linkSheet() : '');
+  }
+  /* the people at their own institution, a few of them, with the switch that hides them both ways (11-20, the user: "mode
+     里面要把同一个机构的人展示出来，放几个"); the switch is the chat page's (nr-hideco) */
+  /* who sees what (11-27, the user: "原来 AI 做过的、已经上传的内容里面，不能只是一个 read。应该有一个明确的开关…如果涉及这块
+     内容要发给对方，只要本人同意就可以发。这样大家就可以放心地把电话、WhatsApp、手机、iMessage 这些都填进去…下面的 link（包括自己
+     加的 link）都必须具备这个能力…需要通过授权（by approval）"): every source and every way to reach them is Public or Ask me;
+     Ask me goes to someone only when they say yes to that person. Kept in this browser for now: the relay has no per-item
+     share yet */
+  // kept under its own key (11-29): the chat page keeps its location switch under nr-share ('on' / 'off'), and the two
+  // wrote over each other; a map this page left there before moves across once
+  function shareMap(){
+    try {
+      var own = localStorage.getItem('nr-share-items');
+      if (own) return JSON.parse(own) || {};
+      var old = localStorage.getItem('nr-share'), m = old && old.charAt(0) === '{' ? JSON.parse(old) : null;
+      if (m && typeof m === 'object') { localStorage.setItem('nr-share-items', old); localStorage.removeItem('nr-share'); return m; }
+    } catch (x) { /* none kept */ }
+    return {};
+  }
+  // the relay keeps it now (/self share, 11-29): the items with their settings and the requests waiting for them; this
+  // browser's copy only for an item the relay does not hold
+  var SHARE = null, SHLOAD = false;
+  var grantForm = { source: '', handle: '', busy: false, note: '' };
+  function materialGrantsHtml(){
+    if (!SHARE) return '';
+    var sources = (SHARE.items || []).filter(function(s){ return s.source_id && !s.removed; });
+    if (!sources.length) return '';
+    function title(id){ var s = sources.find(function(x){ return x.source_id === id; }); return s ? s.title || s.source_id : id; }
+    var options = sources.map(function(s){ return '<option value="' + esc(s.source_id) + '"' + (grantForm.source === s.source_id ? ' selected' : '') + '>' + esc(title(s.source_id)) + '</option>'; }).join('');
+    var grants = (SHARE.grants || []).map(function(g){ return '<div class="shreq"><span class="q">' + esc(title(g.source_id)) + '</span><span class="who">@' + esc(g.handle) + '</span><button type="button" data-revoke-material="' + esc(g.source_id) + '" data-reader="' + esc(g.handle) + '">' + esc(L('撤销', 'Revoke')) + '</button></div>'; }).join('');
+    return '<section class="card grant-box"><h2>' + esc(L('授权指定 Agent', 'Share with an agent')) + '</h2><fieldset' + (grantForm.busy ? ' disabled' : '') + '><label>' + esc(L('资料', 'Material')) + '<select data-grant-source>' + options + '</select></label><label>' + esc(L('对方的用户名', 'Agent handle')) + '<input data-grant-handle autocapitalize="off" spellcheck="false" placeholder="@handle" value="' + esc(grantForm.handle) + '"></label><button class="btn" data-grant-material type="button">' + esc(L('授权', 'Grant access')) + '</button>' + grants + '</fieldset><span role="status">' + esc(grantForm.note) + '</span></section>';
+  }
+  async function changeGrant(button){
+    if (grantForm.busy) return;
+    var section = button.closest('.grant-box'), revoke = button.hasAttribute('data-revoke-material');
+    var source = revoke ? button.dataset.revokeMaterial : section.querySelector('[data-grant-source]').value;
+    var handle = (revoke ? button.dataset.reader : section.querySelector('[data-grant-handle]').value).trim().replace(/^@/, '').toLowerCase();
+    if (!/^[a-z][a-z0-9-]{0,31}$/.test(handle) || handle === ME.person.handle) {
+      grantForm.note = L('请填写对方的用户名', 'Enter the other agent’s handle'); return repaintKeep();
+    }
+    grantForm.busy = true; section.querySelector('fieldset').disabled = true;
+    try {
+      var result = await selfCall({ material_grant: { source_id: source, handle: handle, allow: !revoke } });
+      if (!Array.isArray(result?.share?.grants)) throw new Error('invalid_grant_response');
+      SHARE = result.share;
+      var active = SHARE.grants.some(function(g){ return g.source_id === source && g.handle === handle; });
+      if (active === revoke) throw new Error('change_not_confirmed');
+      grantForm.handle = ''; grantForm.note = revoke ? L('已撤销', 'Access revoked') : L('已授权', 'Access granted');
+    } catch (e) {
+      grantForm.note = e.message === '404' ? L('找不到这个 Agent', 'Agent not found') : L('未能确认更改，请重试', 'Could not confirm the change. Try again.');
+    } finally {
+      grantForm.busy = false; repaintKeep();
+    }
+  }
+  app.addEventListener('input', function(e){ if (e.target.hasAttribute?.('data-grant-handle')) grantForm.handle = e.target.value; });
+  app.addEventListener('change', function(e){ if (e.target.hasAttribute?.('data-grant-source')) grantForm.source = e.target.value; });
+  // a choice made on a row before the relay held it goes to the relay once it does (12-01)
+  function shareCarry(){ var m = shareMap(), o = {}, n = 0; ((SHARE && SHARE.items) || []).forEach(function(it){ if (it.key && m[it.key] && m[it.key] !== it.mode) { o[it.key] = m[it.key]; n++; } }); if (n) selfCall({ share: o }).then(function(d){ if (d && d.share) { SHARE = d.share; repaintKeep(); } }, function(){ /* kept here, sent next time */ }); }
+  function shareLoad(){ if (SHLOAD) return; SHLOAD = true; selfCall({ share_list: true }).then(function(d){
+    if (d && d.share && JSON.stringify(d.share) !== JSON.stringify(SHARE)) { SHARE = d.share; shareCarry(); pendPaint(); }
+  }, function(){ /* the browser's copy stays */ }); }
+  // a row may stand for several of the relay's sources with one address or label (keys joined by a line break): the first answers
+  function shareItem(key){ var k0 = String(key || '').split('\n')[0]; return SHARE && (SHARE.items || []).filter(function(x){ return x.key === k0; })[0]; }
+  function shareOf(key, d){ var it = shareItem(key); if (it) return it.mode; var m = shareMap(); return m[key] || d; }
+  function shareKey(x){ return x.share || (x.u ? x.u : 'from:' + x.from); }
+  // someone's question needed this item: the owner says yes (from now on that person may have it) or not now (nobody is told)
+  function shareReqs(key){ var rs = SHARE ? (SHARE.requests || []).filter(function(r){ return r.key === key; }) : []; return rs.length ? '<div class="shreqs">' + rs.map(function(r){ return '<div class="shreq"><span class="who">' + esc(r.name || ('@' + r.asker)) + '</span>' + (r.question ? '<span class="q" title="' + esc(r.question) + '">' + esc(r.question) + '</span>' : '') + '<button type="button" class="ok" data-shreq="' + esc(r.id) + '" data-yes="1">' + esc(L('给', 'Share')) + '</button><button type="button" data-shreq="' + esc(r.id) + '" data-yes="0">' + esc(L('暂不', 'Not now')) + '</button></div>'; }).join('') + '</div>' : ''; }
+  /* the contacts we found for an invited person before anything is theirs (11-29, docs/INVITEE-CONTEXT.md §6): masked,
+     shown in full only on their tap, and "mine" / "not mine" before they go to their agent; once their agent has them
+     (seeded) they are rows of the relay's list above, with the same question while unconfirmed */
+  var REVEAL = {};
+  // where a contact was found, said in words (the relay names the outside ones "given: <origin>")
+  var CSRC = { self: ['你自己填的', 'Added by you'], portal: ['招聘门户', 'job portal'], openreview_pdf: ['论文', 'paper'], arxiv_pdf: ['论文', 'paper'], latex: ['论文', 'paper'], homepage: ['主页', 'homepage'], cv: ['简历', 'CV'], invite: ['你的邀请', 'your invitation'], crawl: ['公开资料', 'public pages'] };
+  function csrcName(k){ var g = String(k || '').replace(/^given:\s*/, ''); return CSRC[g] ? L(CSRC[g][0], CSRC[g][1]) : k; }
+  function cAsk(attr){ return '<div class="shreqs"><div class="shreq"><span class="q">' + esc(L('这是你的吗？', 'Is this yours?')) + '</span><button type="button" class="ok" ' + attr + ' data-yes="1">' + esc(L('是我的', 'Mine')) + '</button><button type="button" ' + attr + ' data-yes="0">' + esc(L('不是', 'Not mine')) + '</button></div></div>'; }
+  function inviteeRows(){
+    var iv = ME.invitee; if (!iv || iv.seeded) return '';
+    return (iv.items || []).filter(function(c){ return c.decision !== 'rejected'; }).map(function(c){
+      var srcs = []; (c.sources || []).forEach(function(k){ var n = csrcName(k); if (srcs.indexOf(n) < 0) srcs.push(n); });
+      var by = L('来自', 'From ') + srcs.join(L('、', ', ')) + (c.invite ? L(' · 邀请发到这里', ' · your invitation went here') : '') + (c.decision === 'confirmed' ? L(' · 已确认', ' · confirmed') : '');
+      var shown = REVEAL[c.ref] || c.masked;
+      return '<div class="docrow"><span class="doc"><span class="dic">' + icon(c.kind === 'email' ? 'mail' : 'phone') + '</span><span class="dl"><span class="dt">' + esc(shown) + '</span><small class="by">' + esc(by) + '</small></span></span>'
+        + (REVEAL[c.ref] ? '<span></span>' : '<button type="button" class="linkish" data-crev="' + esc(c.ref) + '">' + esc(L('显示', 'Show')) + '</button>') + '<span></span></div>'
+        + (c.decision ? '' : cAsk('data-cdec="' + esc(c.ref) + '"'));
+    }).join('');
+  }
+  function invPost(op, body){ return fetch('/api/invitee/' + op, { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(body || {}) }).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  // Confirm on the first step is their yes to the invitation: what was prepared for them becomes their agent's
+  function inviteeAccept(){
+    var iv = ME.invitee; if (!iv || iv.accepted) return;
+    iv.accepted = true;
+    invPost('accept').then(function(d){ if (d && d.invitee) { iv.seeded = !!d.invitee.seeded; if (iv.seeded) { SHLOAD = false; shareLoad(); } repaintKeep(); } }, function(){ iv.accepted = false; });
+  }
+  // who decides whether it is given to someone (11-29, the user: "拿到过的东西需要选…一个是章鱼，一个是人，由谁来决定…然后也可以删掉"):
+  // one icon on each thing their agent has, the octopus = their agent decides, the person = only when they say yes; a tap
+  // turns it to the other. An earlier "Public" reads as the agent's
+  // who decides, as a two-sided selector (12-01, the user: "我要的是agent和人是一个左右选择器，不是一个点击切换的标签"): the chosen side lit
+  // mixed: a site's row standing for sources set differently, neither side lit until one is picked for all of them
+  function shareSw(key, d, mixed){ var v = mixed ? '' : shareOf(key, d); if (!mixed && v !== 'ask') v = 'agent';
+    // icons only, the column says what they are (12-01, the user: "上面列表展示下有 auth…下面就不要显示字了吧，就是icon 切换")
+    var side = function(val, g, zh, en){ var on = v === val, t = esc(L(zh, en)); return '<button type="button" class="seg' + (on ? ' on' : '') + '" data-share="' + esc(key) + '" data-v="' + val + '"' + (mixed ? ' data-mixed' : '') + ' aria-pressed="' + on + '" aria-label="' + t + '" title="' + t + '">' + glyph(g) + '</button>'; };
+    return '<span class="shwho" role="group" aria-label="' + esc(L('授权', 'Auth')) + '">' + side('agent', 'octo', 'Agent 决定', 'Agent decides') + side('ask', 'me', '我来决定', 'I decide') + '</span>'; }
+  // the column's name over the switches, once at the top of each list (12-01)
+  function shHead(){ return '<div class="docrow shhd" aria-hidden="true"><span></span><span class="shlab">' + esc(L('授权', 'Auth')) + '</span><span></span></div>'; }
+  var REACH = [
+    { k: 'phone', n: L('电话', 'Phone'), ph: '+1 …', t: 'tel' },
+    { k: 'whatsapp', n: 'WhatsApp', ph: '+1 …', t: 'tel', f: 'whatsapp.png' },
+    { k: 'imessage', n: 'iMessage', ph: L('电话或邮箱', 'phone or email'), t: 'text', f: 'imessage.png' },
+    { k: 'email', n: L('邮箱', 'Email'), ph: 'you@…', t: 'email' },
+    { k: 'wechat', n: L('微信', 'WeChat'), ph: L('微信号', 'ID'), t: 'text', f: 'wechat.png' }
+  ];
+  function reachMap(){ try { return JSON.parse(localStorage.getItem('nr-reach') || '{}') || {}; } catch (x) { return {}; } }
+  function reachRows(){
+    var m = reachMap();
+    return REACH.map(function(r){
+      var ic = r.f ? '<img src="/icons/' + r.f + '" alt="">' : icon(r.k === 'phone' ? 'phone' : 'mail');
+      return '<div class="docrow rrow"><span class="doc"><span class="dic">' + ic + '</span><label class="rin"><span class="sr">' + esc(r.n) + '</span><input type="' + r.t + '" data-reach="' + r.k + '" value="' + esc(m[r.k] || '') + '" placeholder="' + esc(r.n + ' · ' + r.ph) + '" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></span>' + shareSw('reach:' + r.k, 'ask') + '<span class="doc-x ghost" aria-hidden="true"></span></div>';
+    }).join('');
+  }
+  /* MCP small: what is connected and what can be, no connecting from here (the user: "不要占那么大的版面，只显示接上的几个和可以接
+     的。如果要去接的话，入口先不要放在这儿") */
+  var MCPST = null;
+  function mcpRow(){
+    if (MCPST === null) { MCPST = {}; fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/connect', { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify({ op: 'status' }) }); }).then(function(r){ return r.json(); }).then(function(d){ (d && d.connections || []).forEach(function(x){ if (x.ok) MCPST[x.provider === 'google' ? 'gcal' : x.provider] = 1; }); if (cur() === 'context') paint(); }, function(){ /* none shown as connected */ }); }
+    var on = CONNS.filter(function(c){ return MCPST[c.k]; }), off = CONNS.filter(function(c){ return !MCPST[c.k]; }), shown = off.slice(0, Math.max(0, 6 - on.length));
+    return '<section class="card mcp"><h2 class="sub">MCP</h2><div class="mchips">' + on.map(function(c){ return '<span class="mc on" title="' + esc(c.n) + '"><img src="/icons/conn/' + c.k + '.svg" alt="">' + esc(c.n) + '</span>'; }).join('')
+      + shown.map(function(c){ return '<span class="mc" title="' + esc(c.n) + '"><img src="/icons/conn/' + c.k + '.svg" alt="">' + esc(c.n) + '</span>'; }).join('')
+      + (off.length > shown.length ? '<span class="mc more">+' + (off.length - shown.length) + '</span>' : '') + '</div></section>';
+  }
+  var ADDOPEN = false, BLK = { links: false, mcp: false };
+  /* what visitors on their page asked that their material did not answer (11-30, the user: "这种上下文都还没有的，是不是应该要提示
+     本人加入更多上下文而不是乱答"): from /self (visit_gaps, theirs only); a tap opens Add links right below, × takes one away */
+  var VGAPS = [];
+  function gapsHtml(){
+    if (!VGAPS.length) return '';
+    return '<section class="card docs one vgaps"><h2 class="sub">' + esc(L('访客问过', 'Visitors asked')) + '</h2>' + VGAPS.slice(0, 8).map(function(g){
+      return '<div class="docrow"><button type="button" class="doc" data-gapadd><span class="dic">' + icon('plus') + '</span><span class="dl"><span class="dt">' + esc(g.q) + '</span>' + (g.n > 1 ? '<small class="by">\u00d7' + g.n + '</small>' : '') + '</span></button><button type="button" class="gapx" data-gapx="' + esc(g.id) + '" aria-label="' + esc(L('去掉', 'Remove')) + '">\u00d7</button></div>'; }).join('') + '</section>';
+  }
+  function pendL(){ try { var v = JSON.parse(localStorage.getItem('nr-pendl') || '[]'); return Array.isArray(v) ? v : []; } catch (x) { return []; } }
+  function pendPut(l){ try { localStorage.setItem('nr-pendl', JSON.stringify(l.slice(-20))); } catch (x) { /* not kept */ } }
+  function pendAdd(u){ var l = pendL(); if (!l.some(function(x){ return x.u === u; })) l.push({ u: u, at: Date.now() }); pendPut(l); if (SRV) linksSend([u]); }
+  // with their bot live (SRV: the relay answered /self), a link or a file goes to it now, read at once, and the row says
+  // what came of it (11-30, the user: 修复直接开); without one it waits here and goes to the chat at the end, as before
+  // sent again (the same link or file once more): its time starts again, so how old a row is counts from this send
+  function pendSet(u, st, note){ pendPut(pendL().map(function(x){ if (x.u === u) { x.st = st; x.note = note || ''; if (st !== 'error') x.sent = 1; if (st === 'reading') { x.at = Date.now(); delete x.id; } } return x; })); }
+  // waiting: read, and Join is still handing it to the bot (another link of the same batch was being handed over, or a
+  // try failed and is retried); it shows among their sources once it is in, so the row is not "Not read". Its id is
+  // kept so the row can learn what came of it (pendCheck)
+  function pendResult(u, r){ var s = r.status; pendSet(u, s === 'done' ? 'ok' : s === 'skipped' ? 'skipped' : s === 'waiting' ? 'adding' : 'error', s === 'waiting' ? '' : r.note || '');
+    if (s === 'waiting' && r.id) { pendPut(pendL().map(function(x){ if (x.u === u) x.id = String(r.id); return x; })); pendCheckSoon(); } }
+  /* a row being given to the agent asks the relay what came of it (POST /self items_status, 11-30), once a minute while this
+     page is open and on each visit: done, or Join gave up retrying (failed, with why), or it was skipped. Join retries for
+     about an hour and a quarter; until it answers the row stays as it is. Asking stops for this visit when the relay
+     refuses for good (4xx other than 429) or does not know items_status, and for a row once it is three hours old: such
+     a row (and one with no id, from a relay without ids) then says where to look instead of "being given" */
+  var PCHK = null, PSTOP = false, PPT = null;
+  // declared, not assigned: a paint before this line runs still has them
+  function pendOld(x){ return Date.now() - (x.at || 0) > 3 * 3600e3; }
+  function pendAsk(x){ return x.st === 'adding' && !!x.id && !pendOld(x); }
+  function pendCheckSoon(){ if (!PCHK && !PSTOP) PCHK = setTimeout(function(){ PCHK = null; pendCheck(); }, 60000); }
+  // a row that changed is drawn again, never under someone typing (a repaint rebuilds every field): then a little later
+  function pendPaint(){ clearTimeout(PPT); PPT = null; var a = document.activeElement; if (a && a.matches && a.matches('input, textarea, select')) { PPT = setTimeout(pendPaint, 5000); return; } repaintKeep(); }
+  function pendCheck(){
+    var ids = pendL().filter(pendAsk).map(function(x){ return x.id; }).slice(-20);
+    if (!SRV || PSTOP || !ids.length) return;
+    selfCall({ items_status: ids, lang: zh ? 'zh' : 'en' }).then(function(d){
+      // a relay that does not know items_status answers with something else: every row stays as it is
+      if (!d || !Array.isArray(d.items)) { PSTOP = true; return; }
+      var got = {}; d.items.forEach(function(r){ if (r && r.id) got[r.id] = r; });
+      // an id Join does not answer for (not there yet, or its draft not found this time) leaves the row as it is
+      var changed = false, gone = [], l = pendL().map(function(x){ var r = x.st === 'adding' && x.id && ids.indexOf(x.id) >= 0 && got[x.id]; if (!r) return x;
+        if (r.status === 'removed') { gone.push(x.u); changed = true; }
+        else if (r.status === 'done') { x.st = 'ok'; x.note = r.note || ''; changed = true; }
+        else if (r.status === 'error') { x.st = 'failed'; x.note = r.note || ''; changed = true; }
+        else if (r.status === 'skipped') { x.st = 'skipped'; x.note = r.note || ''; changed = true; }
+        return x; });
+      if (changed) {
+        pendPut(l.filter(function(x){ return gone.indexOf(x.u) < 0; }));
+        if (SHARE && l.some(function(x){ return x.st === 'ok' && got[x.id] && got[x.id].status === 'done'; })) { SHLOAD = false; shareLoad(); }
+        pendPaint();
+      }
+      if (pendL().some(pendAsk)) pendCheckSoon();
+    }, function(e){ var st = Number(e && e.message); if (st >= 400 && st < 500 && st !== 429) PSTOP = true; else pendCheckSoon(); });
+  }
+  function linksSend(us){
+    us.forEach(function(u){ pendSet(u, 'reading'); }); repaintKeep();
+    selfCall({ links_add: us, lang: zh ? 'zh' : 'en' }).then(function(d){
+      var got = (d && d.links) || [];
+      us.forEach(function(u, i){ pendResult(u, got[i] || {}); });
+      if (SHARE && got.some(function(r){ return r.status === 'done'; })) { SHLOAD = false; shareLoad(); }
+      repaintKeep();
+    }, function(){ us.forEach(function(u){ pendSet(u, 'error', L('没有送达，稍后再试', 'Not delivered; try again later')); }); repaintKeep(); });
+  }
+  function fileSend(f){
+    if (f.size === 0) {
+      var empty = 'file:' + f.name, rows = pendL();
+      if (!rows.some(function(x){ return x.u === empty; })) rows.push({ u: empty, file: f.name, at: Date.now() });
+      pendPut(rows); pendSet(empty, 'error', L('文件为空，请选择有内容的文件。', 'This file is empty. Choose a file with content.'));
+      repaintKeep();
+      return;
+    }
+    var u = 'file:' + f.name, l = pendL(); if (!l.some(function(x){ return x.u === u; })) l.push({ u: u, file: f.name, at: Date.now() }); pendPut(l); pendSet(u, 'reading'); repaintKeep();
+    fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){
+      return fetch('/api/self/file?name=' + encodeURIComponent(f.name) + '&lang=' + (zh ? 'zh' : 'en'), { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1', 'content-type': f.type || 'application/octet-stream' }, body: f });
+    }).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return { ok: r.ok, d: d }; }); }).then(function(x){
+      var r = (x.d && x.d.files && x.d.files[0]) || {};
+      if (!x.ok) pendSet(u, 'error', x.d && x.d.error === 'file_too_large' ? L('文件太大（最多 25 MB）', 'Too large (25 MB at most)') : L('没有送达，稍后再试', 'Not delivered; try again later'));
+      else {
+        pendResult(u, r);
+        if (SHARE && r.status === 'done') { SHLOAD = false; shareLoad(); }
+      }
+      repaintKeep();
+    }, function(){ pendSet(u, 'error', L('没有送达，稍后再试', 'Not delivered; try again later')); repaintKeep(); });
+  }
+  function pendLine(x){
+    if (x.st === 'reading') return L('读取中…', 'Reading…');
+    if (x.st === 'skipped') return L('已跳过', 'Skipped') + (x.note ? L('：', ': ') + x.note : '');
+    if (x.st === 'adding') return pendOld(x) || !x.id && Date.now() - (x.at || 0) > 3600e3 ? L('已读到；来源里还没有它的话，请去掉后重新添加', 'Read; if it is not among your sources yet, remove it and add it again') : L('已读到，正在交给你的 agent', 'Read; being given to your agent');
+    if (x.st === 'failed') return L('读到了，但没能交给你的 agent', 'Read, but not given to your agent') + (x.note ? L('：', ': ') + x.note : '');
+    if (x.st === 'ok') return L('已读到，交给了你的 agent', 'Read and given to your agent') + (x.note ? ' · ' + x.note : '');
+    if (x.st === 'error') return L('没读到', 'Not read') + (x.note ? L('：', ': ') + x.note : '');
+    return L('回到对话时交给你的 agent', 'Goes to your agent when you return to the chat');
+  }
+  function pendDrop(u){ try { localStorage.setItem('nr-pendl', JSON.stringify(pendL().filter(function(x){ return x.u !== u; }))); } catch (x) { /* not kept */ } }
+  function pendSay(){ var l = pendL().filter(function(x){ return !x.sent && !x.file && x.st !== 'error'; }); if (!l.length) return ''; try { localStorage.setItem('nr-pendl', JSON.stringify(pendL().map(function(x){ x.sent = 1; return x; }))); } catch (x) { /* not kept */ } return l.map(function(x){ return x.u; }).join('\n'); }
+  // Knock as chips: tap one to set it aside or bring it back, + to say one more (a: inside Context; b: its own step after Context)
+  function knockChips(){
+    var f = ME.facets, off = drops();
+    return '<div class="kn">' + ['intent', 'interest', 'taste'].map(function(k){ return (f[k] || []).map(function(t, i){ var id = k + ':' + i, aside = off.indexOf(id) >= 0, name = t.name || L(t.zh || t.en, t.en || t.zh);
+      return '<button type="button" class="kc ' + k + (aside ? ' aside' : '') + '" data-id="' + id + '"><span class="ico">' + glyph(t.g || GLYPH[k]) + '</span><span class="lb">' + esc(name) + '</span><span class="x">' + (aside ? '+' : '×') + '</span></button>'; }).join(''); }).join('')
+      + '</div><div class="say"><label class="sr" for="c-say">' + esc(L('再说一句', 'Say one more thing')) + '</label><input id="c-say" maxlength="400" placeholder="' + esc(L('再加一个，比如：在找暑期实习', 'Add one, e.g. looking for a summer internship')) + '" enterkeyhint="send"><button class="icon-btn solid" type="button" data-say="c-say" aria-label="' + esc(L('加上', 'Add')) + '">' + icon('plus') + '</button></div>';
+  }
+  function knockLite(){ return '<h1 class="step-title">Knock</h1><section class="card">' + knockChips() + '</section>'; }
+  function hideCo(){ return !!settingValue('hide_co'); }
+  /* their page for visitors (11-30, the user: "owner决定，默认公开，但也可以不启用"): shown only when the relay says it has one
+     (scene_page in /self, while its SCENE_PAGES is on); on by default, a tap turns it off or on at once */
+  function sceneHtml(){
+    var on = settingValue('scene_page');
+    // their own addresses under it, each opening the page as a visitor sees it (11-30, the user: "personal domain 然后你下面要带上两个
+    // 地址，点击可以?visiter预览啊")
+    var h = String((ME.person && ME.person.handle) || '').toLowerCase(), doms = /^[a-z0-9][a-z0-9-]{1,39}$/.test(h) ? sfx().map(function(d){ return h + '.' + d; }) : [];   // the two they chose (the user: "注意要是用户真正选的两个")
+    var links = on === true && doms.length ? '<div class="pdoms">' + doms.map(function(d){ return '<a href="' + (ME.personal ? location.protocol + '//' : 'https://') + d + '/?view=visitor" target="_blank" rel="noopener">' + esc(d) + '</a>'; }).join('') + '</div>' : '';
+    return '<div class="pref" data-scene-setting' + (typeof on === 'boolean' ? '' : ' hidden') + '><button type="button" class="swrow" data-scenepage aria-pressed="' + (on === true) + '"><span><b>' + esc(L('个人域名', 'Personal domain')) + '</b></span><i class="sw" aria-hidden="true"></i></button>' + links + '</div>';
+  }
+  // only the switch now, no list of names (11-25, the user: "这个不提供了，就是一个选项就好。之后再看要不要给全部名单")
+  function peersHtml(){
+    if (ME.personal) return '';
+    var org = String(ME.person.institution || '').split(' · ').pop();
+    if (!org) return '';
+    var on = hideCo();
+    return '<div class="pref"><button type="button" class="swrow" data-hideco aria-pressed="' + on + '"><span><b>' + esc(L('屏蔽 ' + org + ' 的人', 'Hide from people at ' + org)) + '</b></span><i class="sw" aria-hidden="true"></i></button></div>';
+  }
+  /* what to connect, picked here and connected from the chat after Confirm (11-20, the user: "Mode 里面应该把 MCP 列的放进去
+     （比如说 Gmail、Luma 这两个，还有 Calendar），直接点击选中之后 confirm，最后可以去连") */
+  var CONNS = [
+    { k: 'gmail', n: 'Gmail', d: ['读 Luma 和活动的确认邮件', 'Reads Luma and event confirmations'] },
+    { k: 'gcal', n: 'Google Calendar', d: ['你的日程，约见面时避开', 'Your calendar, so meetings avoid it'] },
+    { k: 'luma', n: 'Luma', d: ['你报名的活动', 'The events you signed up for'] },
+    // the rest of what the agenda service connects (relay agenda.js WHAT), behind "more" (11-25, the user: "但只放三个，可以点开更多，你现在不全啊")
+    { k: 'outlook', n: 'Outlook', d: ['邮件和日历', 'Mail and calendar'] },
+    { k: 'ics', n: 'Apple Calendar', d: ['iPhone / iCloud 日历', 'iPhone / iCloud calendar'] },
+    { k: 'zoom', n: 'Zoom', d: ['你的会议', 'Your meetings'] },
+    { k: 'googlemeet', n: 'Google Meet', d: ['你的会议', 'Your meetings'] },
+    { k: 'calendly', n: 'Calendly', d: ['别人约你的时间', 'Times people book with you'] },
+    { k: 'calcom', n: 'Cal.com', d: ['别人约你的时间', 'Times people book with you'] },
+    { k: 'eventbrite', n: 'Eventbrite', d: ['你报名的活动', 'The events you signed up for'] },
+    { k: 'notion', n: 'Notion', d: ['你的笔记和页面', 'Your notes and pages'] },
+    { k: 'googledrive', n: 'Google Drive', d: ['你的文件', 'Your files'] },
+    { k: 'googledocs', n: 'Google Docs', d: ['你的文档', 'Your documents'] },
+    { k: 'github', n: 'GitHub', d: ['你的代码和项目', 'Your code and projects'] },
+    { k: 'linkedin', n: 'LinkedIn', d: ['你的经历和人脉', 'Your experience and network'] },
+    { k: 'youtube', n: 'YouTube', d: ['你的视频', 'Your videos'] },
+    { k: 'hubspot', n: 'HubSpot', d: ['你的联系人', 'Your contacts'] }
+  ];
+  var CONNMORE = false;
+  function conns(){ try { var v = JSON.parse(localStorage.getItem('nr-conn') || '[]'); return Array.isArray(v) ? v.filter(function(k){ return CONNS.some(function(c){ return c.k === k; }); }) : []; } catch (x) { return []; } }
+  /* MCP from a button under Context (11-27, the user: "MCP 点开就可以看到其实能接哪些…授权一次，然后后面这个就帮他点了。如果不行…
+     推一条消息给他…但你那条消息的那个链接就不能这么铺出来，你还是要变成这个控件在那个网页里"): the services the connect service
+     signs in to (Gmail, Google Calendar, Outlook, Luma, Apple Calendar) connect here: its sign-in opens in a window from the tap,
+     and the row turns Connected when /connect status says so; the rest are picked and asked for in the chat */
+  /* the same four as the home page's Connectors (11-27, the user: "你现在 MCP 和这个没有统一啊，MCP 里面放太多东西了。其实核心就是 Gmail、
+     Luma、Outlook，然后那几个知名的 Calendar…Zoom 那些…应该是不用的。你 Google 如果其实是一个的话，你就 Gmail、Google Calendar 一并…就走了"):
+     Google (Gmail and Calendar, one row), Outlook, Luma, Apple Calendar. A tap turns the switch on and opens the sign-in: a small
+     window on a computer, a new tab on a phone; inside a chat app's browser it says to open the page in a browser ("如果没有 new tab
+     的话，你就建议他打开浏览器了"); this page never goes away */
+  /* How it works moves here, a ? beside Edit MD (11-27, the user: "How it works 把这个融入到 setting 那边。上面不是有个 edit md 吗？边上可以
+     放个问号，这个回头单独做个页面，后面再来填充"): for now the three steps it said on the chat page, in a sheet; its own page comes later */
+  var HOWQ = false;
+  function howSheet(){
+    var steps = [L('你的 agent 读你的主页、论文和链接，写成你的卡；你确认了才算数', 'Your agent reads your homepage, papers and links into your card; it counts once you confirm'), L('它在会场的人、Luma 的活动和你的日程里找合适的人和空档', 'It looks across the people here, Luma events and your calendar for who fits and when'), L('先问对方的 agent；双方都同意，才介绍、约时间', 'It asks their agent first; only when both agree are you introduced and a time is set')];
+    return '<div class="msheet" data-ui="howto_backdrop" data-howsheet><div class="msheet-in"><button type="button" class="mx" data-howclose aria-label="' + esc(L('关闭', 'Close')) + '">' + icon('close') + '</button><h3>' + esc(L('怎么用', 'How it works')) + '</h3><ol class="hws">' + steps.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></div></div>';
+  }
+  var MCPOPEN = false, MCPST = {}, MCPPOLL = null, MCPNOTE = '', MCPLUMA = false;
+  // the calendars too, each its own row (11-29 walk, the user: "不完整，还有几个 cal 的都可以加上，这个选好之后，看看 composio 的那个页面是否
+  // 可以一并弹出"): what instagent-connect signs in to (relay agenda.js WHAT); a tap opens that sign-in at once (mcpGo, op link)
+  // every row signs in at once through the connect service's managed Composio sign-in (11-29: Calendly, Cal.com and
+  // Eventbrite were refused by the relay's own list; the user: "calendly cal 难道composio不支持么？…还有什么notion")
+  var MCPS = [{ k: 'gmail', t: [['读邮件', 'Read mail'], ['代你发信', 'Send for you']], n: 'Gmail', d: ['邮件', 'Mail'], p: ['gmail'], ic: 'gmail' }, { k: 'google', t: [['读日程', 'Read calendar'], ['找空档', 'Find free time'], ['写入见面', 'Add meetings']], n: 'Google Calendar', d: ['日历', 'Calendar'], p: ['google'], ic: 'gcal' }, { k: 'outlook', t: [['读邮件', 'Read mail'], ['代你发信', 'Send for you'], ['读日程', 'Read calendar'], ['写入见面', 'Add meetings']], n: 'Outlook', d: ['邮件和日历', 'Mail and calendar'], p: ['outlook'], ic: 'outlook' }, { k: 'ics', t: [['读日程', 'Read calendar'], ['找空档', 'Find free time']], n: L('Apple 日历', 'Apple Calendar'), d: ['iCloud 日历', 'iCloud calendar'], p: ['ics'], ic: 'ics' }, { k: 'luma', t: [['报名的活动', 'Events joined'], ['主办的活动', 'Events hosted']], n: 'Luma', d: ['你报名和主办的活动', 'Events you joined or host'], p: ['luma'], on: ['luma', 'luma_ics'], ic: 'luma' }, { k: 'calendly', t: [['别人约你的时间', 'Bookings'], ['找空档', 'Find free time']], n: 'Calendly', d: ['别人约你的时间', 'Times people book with you'], p: ['calendly'], ic: 'calendly' }, { k: 'calcom', t: [['别人约你的时间', 'Bookings'], ['找空档', 'Find free time']], n: 'Cal.com', d: ['别人约你的时间', 'Times people book with you'], p: ['calcom'], ic: 'calcom' }, { k: 'eventbrite', t: [['报名的活动', 'Events joined']], n: 'Eventbrite', d: ['你报名的活动', 'The events you signed up for'], p: ['eventbrite'], ic: 'eventbrite' }, { k: 'notion', t: [['读笔记', 'Read notes'], ['读页面', 'Read pages']], n: 'Notion', d: ['你的笔记和页面', 'Your notes and pages'], p: ['notion'], ic: 'notion' }];
+  var MCPGOT = [], INAPP = /MicroMessenger|Lark|Feishu|DingTalk|FBAN|FBAV|Instagram|Line\/|WhatsApp|wxwork/i.test(navigator.userAgent), PHONE = /iPhone|Android/i.test(navigator.userAgent);
+  function mcpOn(){ return MCPS.filter(function(c){ return MCPST[c.k] === 'ok'; }).length; }
+  function mcpStatus(){ return selfConnect({ op: 'status' }).then(function(d){ MCPGOT = ((d && d.connections) || []).filter(function(x){ return x.ok; }).map(function(x){ return x.provider; }); MCPS.forEach(function(c){ var all = c.on ? c.on.some(function(p){ return MCPGOT.indexOf(p) >= 0; }) : c.p.every(function(p){ return MCPGOT.indexOf(p) >= 0; }); if (all) MCPST[c.k] = 'ok'; else if (MCPST[c.k] !== 'busy') delete MCPST[c.k]; }); return d; }, function(){ return null; }); }
+  function selfConnect(b){ return fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/connect', { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(b) }); }).then(function(r){ return r.json(); }); }
+  // connecting reads differently from connected (11-30, the user: "连接成功后，对应开关一直处在闪烁状态…是 loading 还是打开"): a busy
+  // switch keeps its track grey with the knob in the middle, pulsing, and says 连接中 in place of what it reads
+  function mcpRows(){ return '<div class="conns">' + MCPS.map(function(c){ var st = MCPST[c.k]; return '<button type="button" class="mrow2 mtog" data-mcpgo="' + c.k + '" aria-pressed="' + (st === 'ok' || !!MCPWANT[c.k]) + '"' + (st === 'busy' || st === 'off' ? ' data-busy aria-busy="true"' : '') + '><img src="/icons/conn/' + c.ic + '.svg" alt=""><span><b>' + esc(c.n) + '</b>' + (st === 'busy' ? '<small>' + esc(L('连接中…', 'Connecting…')) + '</small>' : st === 'off' ? '<small>' + esc(L('断开中…', 'Disconnecting…')) + '</small>' : MCPWANT[c.k] && st !== 'ok' ? '<small class="mwant">' + esc(L('配置链接会在对话中发出，请点击', 'The setup link comes in the chat; tap it there')) + '</small>' : '<span class="mtags">' + (c.t || [c.d]).map(function(x){ return '<i>' + esc(L(x[0], x[1])) + '</i>'; }).join('') + '</span>') + '</span><i class="msw" aria-hidden="true"></i></button>'; }).join('') + '</div>' + (MCPLUMA ? '<p class="mnote">' + esc(L('这是 Luma 的日历链接，已经连到上面的 Luma', 'That was a Luma calendar link: it is connected as Luma above')) + '</p>' : '') + (MCPNOTE ? '<p class="mnote">' + esc(L('这里打不开登录页。请在浏览器里打开 neu.rip 再连接', 'Sign-in can\u2019t open here. Open neu.rip in your browser to connect')) + '</p>' : ''); }
+  /* what connecting does and who decides, said shortly above the list, also with nothing connected (11-29, the user: "要说清楚：
+     接入…连接器，主要是方便存到自己的系统、方便逻辑安排，或者通过邮件给对方发信息…讲清楚连进来具体是什么效果…就算是空的，上面也应该放
+     一些示意文本，以及 approval 和 agency side 的相关说明"); true to relay agenda.js: it reads calendars and sign-ups, finds and holds
+     times, sends mail when asked (mail_send), and another person's address only with their yes (findEmail) */
+  function connIntro(){
+    var row = function(ic, t){ return '<li><span class="cic">' + icon(ic) + '</span><span>' + esc(t) + '</span></li>'; };
+    return '<ul class="cintro">'
+      + row('clock', L('日程：读你的日历和报名的活动，约人时避开你忙的时候，约好的见面写进你的日历', 'Calendar: reads your calendar and sign-ups, finds times around them, puts agreed meetings in your calendar'))
+      + row('mail', L('邮件：你开口时，用你的邮箱给对方发信', 'Mail: sends from your address when you ask'))
+      + row('check', L('授权：写信、改日历都等你开口；对方的邮箱要对方同意才用；随时可断开', 'Approval: mail and calendar changes only on your word; someone\u2019s address only with their yes; disconnect any time'))
+      + '</ul>';
+  }
+  function mcpSheet(){
+    return '<div class="msheet" data-mcpsheet><div class="msheet-in"><button type="button" class="mx" data-mcpclose aria-label="' + esc(L('关闭', 'Close')) + '">' + icon('close') + '</button><h3>' + esc(L('加连接器', 'Add connectors')) + '</h3>' + mcpRows() + '</div></div>';
+  }
+  /* the sign-in comes back here (11-30, the user: "移动端中点击后会打开新的标签页…体验不友好"; "谷歌连接成功后，当前无法返回页面"):
+     Google and Microsoft refuse to sign in inside a frame, so no sign-in can stay in this page. A phone goes to it in this
+     tab and the connect service sends it back to /context?conn=<row> when done; a computer keeps the small window, which
+     the done page closes. The back address is this page's own: the connect service takes neu.rip addresses only */
+  function mcpBack(url, k){ return url + (url.indexOf('?') < 0 ? '?' : '&') + 'back=' + encodeURIComponent(location.origin + '/context?conn=' + k + '#context'); }
+  var MCPWANT = (function(){ try { return JSON.parse(localStorage.getItem('nr-mcpwant') || '{}') || {}; } catch (x) { return {}; } })();
+  function mcpWantKeep(){ try { localStorage.setItem('nr-mcpwant', JSON.stringify(MCPWANT)); } catch (x) { /* this visit */ } }
+  // what was switched on goes to the chat on the way back, as their own words; the agent answers with each setup link
+  function mcpWantSay(){ var ns = MCPS.filter(function(c){ return MCPWANT[c.k] && MCPST[c.k] !== 'ok'; }).map(function(c){ return c.n; }); MCPWANT = {}; mcpWantKeep(); return ns.length ? L('帮我连接：', 'Connect my ') + ns.join(L('、', ', ')) : ''; }
+  // a switch here only asks for the link in the chat (12-01, the user: "在这个页面根本不可能去连接，你选了开关就应该在空白处显示，
+  // 配置链接会在对话中发出。请点击。"); a connected one is still turned off here
+  function mcpGo(k){
+    var c = MCPS.filter(function(x){ return x.k === k; })[0]; if (!c) return;
+    if (MCPST[k] === 'busy' || MCPST[k] === 'off') return;
+    if (MCPST[k] !== 'ok') { if (MCPWANT[k]) delete MCPWANT[k]; else MCPWANT[k] = 1; mcpWantKeep(); return repaintKeep(); }
+    if (MCPST[k] === 'ok') { MCPST[k] = 'off'; repaintKeep(); return Promise.all(c.p.map(function(p){ return selfConnect({ op: 'off', what: p }); })).then(function(){ delete MCPST[k]; return mcpStatus(); }).then(repaintKeep); }
+    var what = c.p.filter(function(p){ return MCPGOT.indexOf(p) < 0; })[0] || c.p[0];
+    var here = PHONE && !INAPP, w = null; if (!INAPP && !here) { try { w = window.open('', 'nrconnect', 'popup,width=520,height=700'); } catch (x) { w = null; } }
+    // one sign-in at a time: the window is one (nrconnect) and so is the poll, so a sign-in still open for another row is
+    // replaced by this one and that row is let go (11-30: two taps 36 s apart left the first row connecting until a reload)
+    mcpBusy().forEach(function(o){ if (o !== k && MCPST[o] === 'busy') delete MCPST[o]; });
+    MCPLUMA = false;
+    MCPST[k] = 'busy'; MCPNOTE = ''; repaintKeep();
+    selfConnect({ op: 'link', what: what, lang: L('zh', 'en') }).then(function(d){
+      if (!d || !d.url) { if (w) w.close(); delete MCPST[k]; repaintKeep(); return; }
+      if (here) { var top = window; try { if (window.top.location.origin === location.origin) top = window.top; } catch (x) { /* this frame only */ } top.location.href = mcpBack(d.url, k); return; }
+      if (!w) { delete MCPST[k]; MCPNOTE = d.url; return repaintKeep(); }
+      w.location.href = mcpBack(d.url, k);
+      var n = 0; clearInterval(MCPPOLL); MCPPOLL = setInterval(function(){ n++; var shut = w.closed; if (shut || n % 3 === 0) mcpSettle(k, shut || n > 90); }, 2000);
+    }, function(){ if (w) w.close(); delete MCPST[k]; repaintKeep(); });
+  }
+  // the status read once more; a row still busy stops being busy when the sign-in is over (its window shut, given up, or back here)
+  // a Luma calendar link pasted under Apple Calendar is kept as Luma's (luma_ics; the connect service's disconnect of Luma
+  // takes it too): Luma's row is on, and the page says where the link went (11-30, the user: "把 Apple 日历粘贴 Luma 链接的问题也修了")
+  function mcpSettle(k, over){ return mcpStatus().then(function(){ if (k === 'ics' && MCPST.ics !== 'ok' && MCPGOT.indexOf('luma_ics') >= 0) MCPLUMA = true; if (MCPST[k] === 'ok' || over) { clearInterval(MCPPOLL); MCPPOLL = null; if (MCPST[k] === 'busy') delete MCPST[k]; repaintKeep(); } }); }
+  function mcpBusy(){ return MCPS.filter(function(c){ return MCPST[c.k] === 'busy'; }).map(function(c){ return c.k; }); }
+  // back on this page (from the sign-in tab, or Back out of the sign-in into a page the browser kept): read at once, not on the next tick
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'visible') mcpBusy().forEach(function(k){ mcpSettle(k, false); }); });
+  window.addEventListener('pageshow', function(e){ if (e.persisted) mcpBusy().forEach(function(k){ mcpSettle(k, true); }); });
+  function repaintKeep(){ var y = app.scrollTop, sc = document.querySelector('.msheet-in'), sy = sc ? sc.scrollTop : 0; paint(); (app.scrollTop = y); var n = document.querySelector('.msheet-in'); if (n) n.scrollTop = sy; }
+  function connHtml(){
+    var on = conns();
+    // in Context, called MCP, no line under it (11-25, the user: "还是要放在context里 不是connect 叫 mcp吧")
+    var all = CONNMORE || on.some(function(k){ return CONNS.map(function(c){ return c.k; }).indexOf(k) >= 3; }), list = all ? CONNS : CONNS.slice(0, 3);
+    return '<section class="card prefs"><div class="pref"><h3>' + esc(L('加连接器', 'Add connectors')) + '</h3><div class="conns" role="group">'
+      + list.map(function(c){ var p = on.indexOf(c.k) >= 0; return '<button type="button" class="conn" data-conn="' + c.k + '" aria-pressed="' + p + '"><img src="/icons/conn/' + c.k + '.svg" alt=""><span><b>' + esc(c.n) + '</b><small>' + esc(L(c.d[0], c.d[1])) + '</small></span><i class="ck" aria-hidden="true"></i></button>'; }).join('') + '</div>'
+      + (all ? '' : '<button type="button" class="linkish connmore" data-connmore>' + esc(L('更多 ' + (CONNS.length - 3) + ' 个', (CONNS.length - 3) + ' more')) + '</button>') + '</div></section>';
+  }
+  function modeStep(){
+    var opts = function(k, list){ return '<div class="opts" role="group">' + list.map(function(o){ return '<button type="button" class="opt" data-pref="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (settingValue(k) === o[0]) + '"><span class="opt-ic">' + icon(o[1]) + '</span><b>' + esc(o[2]) + '</b>' + (o[3] ? '<small>' + esc(o[3]) + '</small>' : '') + '</button>'; }).join('') + '</div>'; };
+    var conds = '<div class="conds" role="group" data-when-options' + (settingValue('notify') === 'digest' ? '' : ' hidden') + '>' + [['hour', 'clock', L('每小时', 'Hourly')], ['count', 'stack', L('满 5 条', 'Every 5')], ['breaks', 'coffee', L('茶歇和午餐', 'Breaks and lunch')], ['ask', 'person', L('等我问', 'When I ask')]].map(function(c){ return '<button type="button" class="cond" data-when="' + c[0] + '" aria-pressed="' + (settingValue('when').indexOf(c[0]) >= 0) + '">' + icon(c[1]) + esc(c[2]) + '</button>'; }).join('') + '</div>';
+    return '<h1 class="step-title">' + esc(L('模式', 'Mode')) + '</h1><section class="prefs flat">'
+      // one set of four, no headings (11-27, the user: "这四个感觉是一套啊…不用分 finding 和 requests 了…嵌套太多框了…第一种是一定要我来
+      // 决定的，第二个 accept 应该是一种由 Agent 自己去考虑的 accept…不是 request 吧？应该是 knock 吧"): Active / Quiet, and who answers a
+      // knock: me, or my agent (it weighs each one); written as accept "ask" | "agent" (context's q/self-accept: the agent judges each knock with one model call; unsure, it waits for them)
+      // named like the groups under it: what the agent may do for them (11-27, the user: "这个是不是叫 auth")
+      + '<div class="pref"><h3>' + esc(L('授权', 'Auth')) + '</h3><div class="opts four" role="group">'
+      + [['reach', 'active', 'out', L('主动', 'Active'), L('替你找合适的人', 'Finds people for you')], ['reach', 'quiet', 'moon', L('安静', 'Quiet'), L('只等别人找到你', 'Only found by others')],
+         ['accept', 'ask', 'person', L('我来决定', 'I decide'), L('每次敲门都问我', 'Every knock waits for me')], ['accept', 'agent', 'bot', L('Agent 决定', 'Agent decides'), '']]   // (11-29 walk, the user: "Agent decides 就好")
+         .filter(function(o){ return !ME.personal || o[0] !== 'reach'; }).map(function(o){ return '<button type="button" class="opt" data-pref="' + o[0] + '" data-v="' + o[1] + '" aria-pressed="' + (settingValue(o[0]) === o[1]) + '"><span class="opt-ic">' + icon(o[2]) + '</span><b>' + esc(o[3]) + '</b>' + (o[4] ? '<small>' + esc(o[4]) + '</small>' : '') + '</button>'; }).join('')
+      + '</div></div>'
+      + '<div class="pref"><h3>' + esc(L('语气', 'Tone')) + '</h3>' + opts('mode', [['intro', 'bot', L('介绍我', 'Introduce me'), L('第三人称，像别人介绍你', 'Third person, as if someone introduces you')], ['like', 'person', L('像我说', 'Speak as me'), L('第一人称，像你自己在说', 'First person, as if you were speaking')]]) + '</div>'
+      + '<div class="pref"><h3>' + esc(L('通知', 'Notifications')) + '</h3>' + opts('notify', [['now', 'bolt', L('马上', 'Right away'), L('有人找你就告诉你', 'Tell me as soon as someone reaches out')], ['digest', 'inbox', L('汇总', 'Digest'), L('攒着，满足任一条件一起发', 'Collected, sent together when any one is met')]]).replace(/(<button[^>]*data-v="digest"[\s\S]*?<\/button>)/, '<div class="ncol">$1' + conds + '</div>') + '</div>'
+      + simHtml() + peersHtml() + sceneHtml() + '</section>';
+  }
+
+  var settingNames = { reach: L('找人', 'Finding people'), accept: L('敲门授权', 'Knock approval'), mode: L('语气', 'Tone'), notify: L('通知', 'Notifications'), when: L('汇总时间', 'Digest timing'), hide_co: L('同机构屏蔽', 'Institution visibility'), scene_page: L('个人主页', 'Personal page'), name: L('名字', 'Preferred name'), institution: L('机构', 'Institution'), venue: L('参会地点', 'Venue'), role: L('身份', 'Role'), photo: L('照片', 'Photo') };
+  function settingsFailures(){ return Object.keys(settingsPending).filter(function(k){ return settingState(k) === 'fail' && settingsInput[k] === undefined; }); }
+  function settingsMessage(failed){
+    var message = [];
+    if (failed.length) {
+      var names = failed.map(function(k){ return settingNames[k]; }).join(L('、', ', '));
+      message.push(L('未能确认保存：' + names + '。', 'Save not confirmed for ' + names + '.'));
+    }
+    if (invalidName) message.push(L('请输入名字。', 'Enter a preferred name.'));
+    if (Object.keys(settingsPending).some(function(k){ return settingState(k) === 'busy'; })) message.push(L('正在保存设置…', 'Saving settings…'));
+    if (!message.length && settingsSaved && !Object.keys(settingsInput).length) message.push(L('设置已保存。', 'Settings saved.'));
+    return message.join(' ');
+  }
+  function settingsStatusHtml(){
+    var failed = settingsFailures();
+    return '<div class="settings-result"><span role="status" aria-live="polite" aria-atomic="true" tabindex="-1" data-settings-status>' + esc(settingsMessage(failed)) + '</span><button type="button" class="btn" data-settings-retry' + (failed.length ? '' : ' hidden') + '>' + esc(L('重试保存', 'Retry save')) + '</button></div>';
+  }
+  function settingsUpdate(){
+    var failed = settingsFailures(), msg = app.querySelector('[data-settings-status]'), retry = app.querySelector('[data-settings-retry]');
+    if (msg) { var text = settingsMessage(failed); if (msg.textContent !== text) msg.textContent = text; }
+    if (retry) {
+      if (!failed.length && retry === document.activeElement && msg) msg.focus();
+      retry.hidden = !failed.length;
+    }
+    var confirm = app.querySelector('[data-next]');
+    if (confirm && cur() === 'mode') confirm.disabled = settingsBlocked();
+    if (confirm && cur() === 'who') confirm.disabled = !termsOk() || invalidName;
+    Object.keys(settingInputs).forEach(function(k){
+      var input = document.getElementById(settingInputs[k]);
+      if (!input) return;
+      input.dataset.st = settingState(k);
+      if (k === 'name') input.setAttribute('aria-invalid', String(invalidName));
+      if (input !== document.activeElement) input.value = settingInputValue(k);
+    });
+    app.querySelectorAll('[data-venue]').forEach(function(b){
+      var selected = String(venueNow() === b.dataset.venue);
+      b.setAttribute('aria-checked', selected);
+      b.setAttribute('aria-pressed', selected);
+    });
+    app.querySelectorAll('[data-pref]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(settingValue(b.dataset.pref) === b.dataset.v));
+    });
+    app.querySelectorAll('[data-when]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(settingValue('when').indexOf(b.dataset.when) >= 0));
+    });
+    var when = app.querySelector('[data-when-options]');
+    if (when) when.hidden = settingValue('notify') !== 'digest';
+    var hide = app.querySelector('[data-hideco]');
+    if (hide) hide.setAttribute('aria-pressed', String(hideCo()));
+    var scene = app.querySelector('[data-scene-setting]'), on = settingValue('scene_page');
+    if (scene) {
+      scene.hidden = typeof on !== 'boolean';
+      scene.querySelector('button').setAttribute('aria-pressed', String(on === true));
+    }
+    var avatar = app.querySelector('.who-top .avwrap'), photo = myPhoto();
+    if (avatar) {
+      if (settingsPhotoDrawn !== photo) {
+        var focused = avatar === document.activeElement;
+        settingsPhotoDrawn = photo;
+        avatar.outerHTML = avatarHtml();
+        if (focused) app.querySelector('.who-top .avwrap').focus();
+      } else avatar.dataset.st = settingState('photo');
+    }
+  }
+
+  /* edit.md, as on aie.and.bot's review page (11-20, the user: "右上角应该有一个 Edit MD 的入口…如果是在移动端下点击，应该就是一个
+     全屏的编辑框但是不用跳转页面的，就是在当页直接一个容器展开"). Nothing is stored for them on neu.rip yet, so saving applies what
+     this page can (an item deleted) and hands the rest to the chat as what they changed */
+  var MDW = { intent: ['意图', 'intent'], interest: ['兴趣', 'interest'], taste: ['品味', 'taste'], skills: ['会', 'skills'], tools: ['技术栈', 'stack'], repos: ['代码库', 'repos'] };
+  function mdText(){
+    var pe = ME.person, f = ME.facets || {}, off = drops(), out = [];
+    out.push('# @' + (pe.handle || '') + (pe.name ? ' (' + pe.name + ')' : ''), '');
+    out.push(L('<!-- 别人的 agent 问到你时，network 读的就是这一页。删掉不对的行、改错字、加新的一行都行，改完点「保存」。 -->', '<!-- What the network reads when someone\'s agent asks about you. Delete wrong lines, fix words, add a line; Save when done. -->'), '');
+    out.push('## ' + L('机构', 'Institution'), '', pe.institution || '', '');
+    out.push('## ' + L('意图 · 兴趣 · 品味 · 会 · 技术栈', 'Intent · Interest · Taste · Skills · Stack'), '');
+    KINDS.forEach(function(k){ (f[k] || []).forEach(function(t, i){ if (off.indexOf(k + ':' + i) >= 0) return; var name = t.name || L(t.zh || t.en, t.en || t.zh); out.push('- [' + L(MDW[k][0], MDW[k][1]) + '] ' + name + (t.q ? ' <!-- ' + String(t.q).replace(/--/g, '—') + (t.from ? ' · ' + t.from : '') + ' -->' : '')); }); });
+    out.push('', '## ' + L('模式', 'Mode'), '', '- ' + L('找人：', 'Finding people: ') + (mode() === 'active' ? L('主动', 'active') : L('安静', 'quiet')), '- ' + L('屏蔽同机构的人：', 'Hide from my institution: ') + (hideCo() ? L('开', 'on') : L('关', 'off')), '');
+    out.push('## Context', '');
+    var T = ME.sources || {}, seen = {}, offS = srcOff();
+    KINDS.forEach(function(k){ (f[k] || []).forEach(function(t){ var key = t.u || t.from; if (!t.from || seen[key] || offS.indexOf(key) >= 0) return; seen[key] = 1; out.push('- ' + (t.u && T[t.u] ? T[t.u].title + ' — ' + T[t.u].site + ' — ' + t.u : t.u || L('邀请你的人写的', 'What whoever invited you said'))); }); });
+    out.push('');
+    return out.join('\n');
+  }
+  var mdBase = '';
+  function openMd(){
+    mdBase = mdText();
+    var o = document.createElement('div'); o.className = 'mdsheet'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'edit.md');
+    o.innerHTML = '<div class="md-in"><div class="md-bar"><button type="button" class="btn small" data-mdclose>' + icon('back') + esc(L('返回', 'Back')) + '</button><span class="md-name">edit.md</span><span class="md-state" id="md-state">' + esc(L('别人的 agent 问到你时，network 读的就是这一页', 'What the network reads when someone’s agent asks about you')) + '</span><button type="button" class="btn small primary" data-mdsave>' + esc(L('保存', 'Save')) + '</button></div><textarea id="md-ta" spellcheck="false" autocapitalize="off"></textarea></div>';
+    document.body.appendChild(o); document.documentElement.classList.add('mdopen');
+    var ta = o.querySelector('#md-ta'); ta.value = mdBase;
+    ta.addEventListener('input', function(){ document.getElementById('md-state').textContent = ta.value === mdBase ? L('没有改动', 'No changes') : L('有改动，未保存', 'Unsaved changes'); });
+    o.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-mdclose')) { if (ta.value !== mdBase && !window.confirm(L('有改动还没保存，确定返回？', 'Leave without saving your changes?'))) return; closeMd(); }
+      if (b.hasAttribute('data-mdsave')) saveMd(ta.value);
+    });
+    setTimeout(function(){ ta.focus(); ta.setSelectionRange(0, 0); ta.scrollTop = 0; }, 30);
+  }
+  function closeMd(){ var o = document.querySelector('.mdsheet'); if (o) o.remove(); document.documentElement.classList.remove('mdopen'); }
+  function saveMd(text){
+    if (text === mdBase) { closeMd(); return; }
+    var was = mdBase.split('\n'), now = text.split('\n'), keep = {}, had = {}, gone = [], added = [];
+    now.forEach(function(l){ keep[l.trim()] = 1; });
+    was.forEach(function(l){ had[l.trim()] = 1; if (l.trim() && !keep[l.trim()]) gone.push(l.trim()); });
+    now.forEach(function(l){ if (l.trim() && !had[l.trim()]) added.push(l.trim()); });
+    // a tag line gone (and not rewritten): that item is set aside here too
+    var f = ME.facets || {}, d = drops();
+    KINDS.forEach(function(k){ (f[k] || []).forEach(function(t, i){ var name = t.name || L(t.zh || t.en, t.en || t.zh), head = '- [' + L(MDW[k][0], MDW[k][1]) + '] ' + name; if (gone.some(function(g){ return g.indexOf(head) === 0; }) && !added.some(function(a){ return a.indexOf(head) === 0; }) && d.indexOf(k + ':' + i) < 0) d.push(k + ':' + i); }); });
+    try { sessionStorage.setItem('nr-drop', JSON.stringify(d)); } catch (x) { /* not kept */ }
+    var strip = function(l){ return l.replace(/\s*<!--[\s\S]*?-->\s*/g, '').trim(); };
+    var msg = L('我改了 edit.md。', 'I edited my edit.md.') + (gone.length ? L('\n删掉：\n', '\nRemoved:\n') + gone.map(strip).filter(Boolean).join('\n') : '') + (added.length ? L('\n加上 / 改成：\n', '\nAdded / changed to:\n') + added.map(strip).filter(Boolean).join('\n') : '');
+    try { sessionStorage.setItem('nr-say', msg.slice(0, 3000)); } catch (x) { /* not kept */ }
+    closeMd(); goHome();
+  }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null, REC = null;
+  var SBPH = [L('想补充的一句', 'Anything to add'), L('还想认识谁', 'Who else you want to meet'), L('加到你的卡上', 'Add to your card'), L('想怎么被找到', 'How you want to be found')];
+  var SBPRE = ['', '', L('我还想认识：', 'I also want to meet: '), ''];
+  function sbSync(){ var t = document.getElementById('sbq'), ks = app.querySelector('.ksend'); if (ks) { ks.classList.toggle('ready', !!(t && t.value.trim())); return; } var g = app.querySelector('.dock .go'); if (!t || !g) return; var has = !!t.value.trim(); g.classList.toggle('send', has); g.innerHTML = has ? icon('up') : esc(g.dataset.golabel); g.setAttribute('aria-label', has ? L('发送', 'Send') : g.dataset.golabel); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 96) + 'px'; }
+  function sbSend(){ var t = document.getElementById('sbq'), v = t && t.value.trim(); if (!v) return false; try { sessionStorage.setItem('nr-say', (cur() === 'knock' ? L('我还想认识：', 'I also want to meet: ') : '') + v.slice(0, 600)); } catch (x) { /* not kept */ } goHome(); return true; }
+  var KADD = false;
+  /* what they add on the LoRA step goes in at once (11-29 walk, the user: "这个交互有问题啊！点了之后在下面也不留存，也没法按回车"): a
+     suggestion tapped, or words and Enter, show at once under the box and in Knock with × to take back; each is written to
+     their account (/self intent_add); one the relay did not take yet goes to their agent with the Confirm at the end */
+  function kAdded(){ try { var v = JSON.parse(localStorage.getItem('nr-kadd') || '[]'); return Array.isArray(v) ? v : []; } catch (x) { return []; } }
+  function kKeep(l){ try { localStorage.setItem('nr-kadd', JSON.stringify(l.slice(-30))); } catch (x) { /* this visit */ } }
+  function kAdd(t){
+    t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return;
+    var l = kAdded(); if (l.some(function(x){ return x.t === t; })) return;
+    l.push({ t: t, st: 'busy' }); kKeep(l); repaintKeep();
+    var mark = function(st, id){ var m = kAdded(); m.forEach(function(x){ if (x.t === t) { x.st = st; if (id) x.id = id; } }); kKeep(m); repaintKeep(); };
+    selfCall({ intent_add: t }).then(function(d){ var got = d && Array.isArray(d.intents) ? d.intents.filter(function(x){ return x && x.t === t; })[0] : null; mark(got ? 'ok' : 'fail', got && got.id); }, function(){ mark('fail'); });
+  }
+  function kDrop(t){
+    var l = kAdded(), x = l.filter(function(y){ return y.t === t; })[0]; kKeep(l.filter(function(y){ return y.t !== t; })); repaintKeep();
+    if (x && x.st === 'ok') selfCall({ intent_drop: x.id || t }).then(function(){}, function(){});
+  }
+  // what the relay already holds that was added here: kept as saved
+  function kTake(list){ var m = kAdded(); m.forEach(function(x){ var g = list.filter(function(y){ return y && y.t === x.t; })[0]; if (g) { x.st = 'ok'; x.id = g.id; } }); kKeep(m); }
+  // a line not saved can be tried again with a tap
+  function kRetry(t){ var m = kAdded().filter(function(x){ return x.t !== t; }); kKeep(m); kAdd(t); }
+  function kSay(){ var l = kAdded().filter(function(x){ return x.st !== 'ok' && !x.said; }); if (!l.length) return ''; kKeep(kAdded().map(function(x){ if (x.st !== 'ok') x.said = 1; return x; })); return L('我还想认识：', 'I also want to meet: ') + l.map(function(x){ return x.t; }).join(L('；', '; ')); }
+  function kAddedHtml(){ var l = kAdded(); return l.length ? '<div class="kadded">' + l.map(function(x){ return '<span class="kad"' + (x.st === 'busy' ? ' data-busy' : x.st === 'fail' ? ' data-st="fail"' : '') + '>' + (x.st === 'fail' ? '<button type="button" class="kre" data-kretry="' + esc(x.t) + '" title="' + esc(L('没存上，点一下再试', 'Not saved; tap to try again')) + '">' + esc(x.t) + '</button>' : esc(x.t)) + '<button type="button" data-kdrop="' + esc(x.t) + '" aria-label="' + esc(L('去掉', 'Remove')) + '">×</button></span>'; }).join('') + '</div>' : ''; }
+  function kSugs(){
+    var f = ME.facets || {}, nm = function(t){ return t.name || L(t.zh || t.en, t.en || t.zh); }, ins = (f.interest || []).map(nm), out = [];
+    if (ins[0]) out.push(L('想认识做「' + ins[0] + '」的人', 'Meet people working on ' + ins[0]));
+    if (ins[1]) out.push(L('找人一起做「' + ins[1] + '」', 'Looking for collaborators on ' + ins[1]));
+    out.push(L('在找暑期实习', 'Looking for a summer internship'), L('团队在招人', 'Hiring for my team'), L('会后想约咖啡聊聊', 'Up for coffee chats'), L('在找投资人', 'Talking to investors'));
+    return out;
+  }
+  function kSheet(){
+    return '<div class="msheet ksheet" data-ui="lora_backdrop"><div class="msheet-in"><button type="button" class="mx" data-kclose aria-label="' + esc(L('关闭', 'Close')) + '">' + icon('close') + '</button><h3>' + esc(L('添加', 'Add')) + '</h3>'
+      + '<div class="ksugs">' + kSugs().filter(function(t){ return !kAdded().some(function(x){ return x.t === t; }); }).map(function(t){ return '<button type="button" class="ksug" data-ksug="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>'
+      + '<div class="sbox kbox"><textarea id="sbq" rows="2" enterkeyhint="send" placeholder="' + esc(L('想认识谁、在找什么、喜欢什么', 'Who to meet, what you look for, what you like')) + '"></textarea>' + (SR ? '<button type="button" class="sb-ic sb-mic" data-mic aria-label="' + esc(L('语音输入', 'Speak')) + '">' + icon('mic') + '</button>' : '') + '<button type="button" class="sb-ic ksend" data-ksend aria-label="' + esc(L('发送', 'Send')) + '">' + icon('up') + '</button></div>' + kAddedHtml() + '</div></div>';
+  }
+  function sbMic(b){
+    if (!SR) return; if (REC) { REC.stop(); return; }
+    var t = document.getElementById('sbq'), base = t.value ? t.value.replace(/\s*$/, ' ') : '';
+    REC = new SR(); REC.lang = L('zh-CN', 'en-US'); REC.interimResults = true; REC.continuous = false;
+    REC.onresult = function(e){ var said = ''; for (var i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; t.value = base + said; sbSync(); };
+    REC.onend = function(){ REC = null; b.classList.remove('on'); };
+    REC.onerror = function(){ REC = null; b.classList.remove('on'); };
+    b.classList.add('on'); try { REC.start(); } catch (x) { REC = null; b.classList.remove('on'); }
+  }
+  function paint(){
+    var NM = { who: ME.person.handle ? L('节点', 'Node') : L('身份', 'You'), knock: 'LoRA', context: L('上下文', 'Context'), mode: L('模式', 'Mode') }, names = KEYS.map(function(k){ return NM[k]; });
+    // the same top as the chat page: no logo, a way back on the left, the page's name in the middle (11-20, the user: "这个页面的
+    // 宽度和主页保持一致，现在感觉两个页面很脱节")
+    var h = '<header class="top"><a class="backto" href="/" data-home>' + icon('back') + esc(L('对话', 'Message')) + '</a><b class="ptitle">' + esc(L('设置 instagent', 'Set instagent')) + '</b><span class="topr"><button type="button" class="qbtn" data-howq aria-label="' + esc(L('怎么用', 'How it works')) + '" title="' + esc(L('怎么用', 'How it works')) + '">?</button><button type="button" class="mdbtn" data-md>' + esc(L('编辑 MD', 'Edit MD')) + '</button></span></header>' + (HOWQ ? howSheet() : '');
+    h += '<nav class="steps" aria-label="' + esc(L('步骤', 'Steps')) + '">' + names.map(function(n, i){ return '<button type="button" data-step="' + i + '"' + (i === step ? ' aria-current="step"' : '') + (i < step ? ' class="done"' : '') + '><i></i><span>' + esc(n) + '</span></button>'; }).join('') + '</nav>';
+    var enter = entered !== step; entered = step;
+    // Knock shows every dimension in full; anything new is typed in the box below (11-27, the user: "上面还是把 knock 的 5 种维度展示完整，输入都在下面")
+    var FN = { who: whoStep, knock: knockStep, context: contextStep, mode: modeStep };
+    // one step that fails to draw never freezes the page (12-01): it shows what it can, Confirm still moves on
+    h += KEYS.map(function(k){ try { return FN[k](); } catch (err) { try { console.error('step ' + k, err); } catch (x) { /* none */ } return '<section class="card"></section>'; } }).map(function(x, i){ return '<div class="screen' + (i === step && enter ? ' enter' : '') + '"' + (i === step ? '' : ' hidden') + '>' + x + '</div>'; }).join('');
+    var adds = cur() === 'context' ? '<button class="btn back-btn" type="button" data-add-link title="' + esc(L('其他链接', 'Other link')) + '" aria-label="' + esc(L('其他链接', 'Other link')) + '">' + icon('link') + '</button><label class="btn back-btn upload" title="' + esc(L('本地文件', 'Local file')) + '" aria-label="' + esc(L('本地文件', 'Local file')) + '">' + icon('upload') + '<input type="file" id="c-file" hidden accept=".pdf,.doc,.docx,.md,.txt,.ppt,.pptx,image/*"></label>' : '';
+    // every step ends in the chat page's box: say or type what to add, or go on (11-27, the user: "context 里面下面不是有很多 confirm
+    // 吗？…用户很可能是想输入的…它下面也是那个滚动条，然后右边那个按钮就是也可以是一个比如下一步"; "可不可以调语音输入"); typed words go
+    // to the agent as this step's addition, the button reads Next while the box is empty
+    var goLabel = L('确认', 'Confirm');   // the last one too, and it goes back to Message (11-29 walk, the user: "这里应该也是 confirm 点了之后直接回 message")   // each step's button confirms it (11-27, the user: "next 也不需要吧，就是确定按钮")
+    // the chat box only where writing is the step (Knock); Context ends in its own buttons: add a link or a file, and MCP
+    // (11-27, the user: "我不是说每一页都要能 chat 呀…knock 那一页它确实适合 chat…context 那一页确实它就不适合了呀，它下面肯定显然就是
+    // 输入 context 按钮呀，以及下面我觉得可以把 MCP 放在下面一个按钮")
+    var back = step ? '<button class="btn back-btn" type="button" data-prev aria-label="' + esc(L('上一步', 'Back')) + '">' + icon('back') + '</button>' : '';
+    var goBtn = '<button class="btn primary go" type="button" data-next data-golabel="' + esc(goLabel) + '"' + (cur() === 'who' && (!termsOk() || invalidName) || cur() === 'mode' && settingsBlocked() ? ' disabled' : '') + '>' + esc(goLabel) + '</button>';
+    h += '<div class="dock">' + settingsStatusHtml() + '<div class="dock-in">' + back
+      // Knock: what was drawn out can be wiped (×) and more added; Add opens a sheet with the chat box and suggestions, as Mutual's + does
+      // (11-27, the user: "抽取出来的东西是可以擦掉的，然后也可以加…不要设输入框了吧，就是一个添加，点开后展开一个对话框…再放一些建议添加的内容…就像 Mutual 的那个页面一样")
+      + (cur() === 'knock' ? '<button class="btn back-btn kaddb" type="button" data-kadd>' + icon('plus') + esc(L('添加', 'Add')) + '</button>' : '')
+      + (cur() === 'context' ? adds : '')   // a link button beside the file (11-29 walk, the user: "link 那个按钮还是要加上")
+      + goBtn + '</div></div>' + (MCPOPEN ? mcpSheet() : '') + (KADD && cur() === 'knock' ? kSheet() : '');
+    app.innerHTML = h; app.removeAttribute('aria-busy');
+    settingsPhotoDrawn = myPhoto();
+  }
+  function siteSay(inp){
+    var v = inp.value.trim(), p = SITES.filter(function(x){ return x.k === inp.dataset.site; })[0]; if (!v || !p) return;
+    var link = /^https?:\/\//i.test(v) ? v : /^[\w.-]+\.[a-z]{2,}\//i.test(v) ? 'https://' + v : 'https://' + p.pre + encodeURIComponent(v.replace(/^@/, ''));
+    pendAdd(link); BLK.links = true; repaintKeep();
+  }
+  // what is put in the links box is read at once, each link a row with its switch (12-01, the user: "输入后就要开始后端记录开始获取，
+  // 不是等confirm"; "点了confirm 回去就没了"): never parked for the chat
+  function linksAdd(v){
+    var us = v.split(/[\s,，、]+/).filter(Boolean).map(function(t){ return /^https?:\/\//i.test(t) ? t : /^[\w-]+(\.[\w-]+)+(\/|$)/.test(t) ? 'https://' + t : ''; }).filter(Boolean);
+    us.forEach(function(u){ pendAdd(u); });
+    return us.length;
+  }
+  function say(id){
+    var el = document.getElementById(id), v = el && el.value.trim(); if (!v) return;
+    if (id === 'c-link' && linksAdd(v)) { linkOpen = false; BLK.links = true; repaintKeep(); return; }
+    if (id === 'c-link') v = v.split(/[\s,，、]+/).filter(Boolean).join('\n');
+    try { sessionStorage.setItem('nr-say', v.slice(0, id === 'c-link' ? 4000 : 400)); } catch (x) { /* not kept */ }
+    goHome();
+  }
+  // only a real open or close counts: a repaint draws an open block again, and a browser fires toggle for that too, so
+  // reading the status on every toggle asked again after each repaint (11-29: a tab left open asked /api/connect every ~2 s)
+  app.addEventListener('toggle', function(e){ var d = e.target; if (d && d.dataset && d.dataset.blk) { if (BLK[d.dataset.blk] === d.open) return; BLK[d.dataset.blk] = d.open; if (d.open && d.dataset.blk === 'mcp') mcpStatus().then(repaintKeep); } }, true);
+  // Load: a LoRA saved before (Save LoRA on the chat page) or any notes file, handed to their agent to read
+  app.addEventListener('change', function(e){ var t = e.target; if (!t.matches || !t.matches('[data-loraload]') || !t.files[0]) return; var fr = new FileReader(); fr.onload = function(){ try { sessionStorage.setItem('nr-say', L('这是我的 LoRA，读一下：\n', 'Here is my LoRA, read it:\n') + String(fr.result).slice(0, 12000)); } catch (x) { /* not kept */ } goHome(); }; fr.readAsText(t.files[0]); });
+  app.addEventListener('input', function(e){ if (e.target.id === 'sbq') sbSync(); });
+  app.addEventListener('keydown', function(e){ if (e.target.id === 'sbq' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (KADD) { var v = e.target.value; if (v.trim()) { kAdd(v); var q = document.getElementById('sbq'); if (q) { q.value = ''; q.focus(); sbSync(); } } return; } sbSend(); } });
+  app.addEventListener('click', function(e){
+    if (e.target.closest('[data-home]') && IN) { e.preventDefault(); return goHome(); }
+    if (e.target.hasAttribute('data-lclose') || e.target.closest('button[data-lclose]')) { linkOpen = false; var ls = app.querySelector('.lsheet'); if (ls) ls.remove(); return; }
+    // a sheet's backdrop closes it (Add on Knock, MCP on Context)
+    if (e.target.classList && e.target.classList.contains('msheet')) { KADD = false; MCPOPEN = false; HOWQ = false; var yb = app.scrollTop; paint(); (app.scrollTop = yb); return; }
+    var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-grant-material') || b.hasAttribute('data-revoke-material')) return changeGrant(b);
+    var y = app.scrollTop, again = function(){ paint(); (app.scrollTop = y); };
+    if (b.dataset.step) { saveActiveSetting(); if (cur() === 'who' && invalidName) return; return changeStep(+b.dataset.step); }
+    if (b.hasAttribute('data-prev')) { saveActiveSetting(); return changeStep(Math.max(0, step - 1)); }
+    if (b.hasAttribute('data-mic')) return sbMic(b);
+    if (b.hasAttribute('data-crop')) { var cs0 = null; try { cs0 = localStorage.getItem('nr-photo-src'); } catch (x) { /* none */ } if (cs0) return cropOpen(cs0, cropState()); return cropOpen(myPhoto(), null); }
+    if (b.hasAttribute('data-kadd')) { KADD = true; again(); var kq = document.getElementById('sbq'); if (kq) kq.focus(); return; }
+    if (b.hasAttribute('data-kclose')) { KADD = false; return again(); }
+    if (b.dataset.ksug) return kAdd(b.dataset.ksug);
+    if (b.dataset.kdrop) return kDrop(b.dataset.kdrop);
+    if (b.dataset.kretry) return kRetry(b.dataset.kretry);
+    if (b.hasAttribute('data-ksend')) { var kq2 = document.getElementById('sbq'); if (kq2 && kq2.value.trim()) { kAdd(kq2.value); var kq3 = document.getElementById('sbq'); if (kq3) { kq3.value = ''; kq3.focus(); sbSync(); } } return; }
+    if (b.hasAttribute('data-howq')) { HOWQ = true; return repaintKeep(); }
+    if (b.hasAttribute('data-howclose')) { HOWQ = false; return repaintKeep(); }
+    if (b.hasAttribute('data-mcp')) { MCPOPEN = true; repaintKeep(); mcpStatus().then(repaintKeep); return; }
+    if (b.hasAttribute('data-mcpclose') || b.hasAttribute('data-mcpsheet')) { MCPOPEN = false; return repaintKeep(); }
+    if (b.dataset.mcpgo) return mcpGo(b.dataset.mcpgo);
+    if (b.hasAttribute('data-settings-retry')) return settingsFailures().forEach(function(k){ settingSave(k, settingsPending[k].value); });
+    if (b.hasAttribute('data-next')) saveActiveSetting();
+    if (b.hasAttribute('data-next') && cur() === 'who' && (invalidName || !termsOk())) return;
+    if (b.hasAttribute('data-next') && cur() === 'mode' && settingsBlocked()) return;
+    if (b.hasAttribute('data-next') && cur() === 'who') inviteeAccept();
+    if (b.hasAttribute('data-next') && sbSend()) return;
+    if (b.hasAttribute('data-next')) { if (step === KEYS.length - 1) { var pl = [kSay(), pendSay()].filter(Boolean).join('\n'); if (pl) { try { sessionStorage.setItem('nr-say', pl); } catch (x) { /* not kept */ } goHome(); return; } var cs = conns().map(function(k){ return CONNS.filter(function(c){ return c.k === k; })[0].n; }); if (cs.length) { try { sessionStorage.setItem('nr-say', L('帮我连接：', 'Connect my ') + cs.join(L('、', ', '))); } catch (x) { /* not kept */ } } goHome(); return; } return changeStep(step + 1); }
+    if (b.dataset.q) { quoteAt = quoteAt === b.dataset.q ? '' : b.dataset.q; return again(); }
+    if (b.dataset.id) { var off = drops(), i = off.indexOf(b.dataset.id); if (i >= 0) off.splice(i, 1); else off.push(b.dataset.id); try { sessionStorage.setItem('nr-drop', JSON.stringify(off)); } catch (x) { /* not kept */ } return again(); }
+    if (b.dataset.say) return say(b.dataset.say);
+    if (b.dataset.venue) return settingSave('venue', b.dataset.venue);
+    // a third address pushes the oldest out: two at most, shown by doing it (11-27, the user: "点击还是让他可以点，只是会把之前那个顶下来")
+    if (b.dataset.sfx) { var on = sfx(), d = b.dataset.sfx, k = on.indexOf(d); if (k >= 0) { if (on.length > 1) on.splice(k, 1); } else { on.push(d); if (on.length > 2) on.shift(); } try { localStorage.setItem('nr-sfx', JSON.stringify(on)); } catch (x) { /* this visit */ } return again(); }
+    if (b.dataset.srcx) { dropSrc(b.dataset.srcx, false); return again(); }
+    if (b.dataset.srcback) { dropSrc(b.dataset.srcback, true); return again(); }
+    if (b.hasAttribute('data-md')) return openMd();
+    if (b.hasAttribute('data-connmore')) { CONNMORE = true; return again(); }
+    if (b.dataset.crev) { var rr = b.dataset.crev; invPost('reveal', { ref: rr }).then(function(d){ if (d && d.value) { REVEAL[rr] = d.value; again(); } }, function(){ /* stays masked */ }); return; }
+    if (b.dataset.cdec) { var dr = b.dataset.cdec, dy = b.dataset.yes === '1'; invPost('decide', { ref: dr, yes: dy }).then(function(d){ (ME.invitee.items || []).forEach(function(c){ if (c.ref === dr) c.decision = d.decision; }); again(); }, function(){ /* unchanged */ }); return; }
+    if (b.dataset.cconf) { var ck2 = b.dataset.cconf; selfCall({ contact_confirm: { key: ck2, yes: b.dataset.yes === '1' }, share_list: true }).then(function(d){ if (d && d.share) SHARE = d.share; again(); }, function(){ /* unchanged */ }); return; }
+    if (b.dataset.share) {
+      var sk = b.dataset.share, sv = b.dataset.v, it = shareItem(sk), ks = sk.split('\n').filter(Boolean);
+      if (!b.hasAttribute('data-mixed') && (it ? it.mode : shareMap()[sk]) === sv) return;   // the lit side tapped again
+      // a site's row sets each source it stands for, here and on the relay; one the relay does not hold is kept in this browser
+      var its = ks.map(shareItem).filter(Boolean), sm = shareMap();
+      ks.forEach(function(k){ if (!shareItem(k)) sm[k] = sv; }); if (!it) sm[sk] = sv;
+      try { localStorage.setItem('nr-share-items', JSON.stringify(sm)); } catch (x) { /* this visit */ }
+      if (!its.length) return again();
+      var was = its.map(function(x){ return x.mode; }); its.forEach(function(x){ x.mode = sv; }); again();
+      var o = {}; its.forEach(function(x){ o[x.key] = sv; });
+      selfCall({ share: o }).then(function(d){ if (d && d.share) SHARE = d.share; again(); }, function(){ its.forEach(function(x, i){ x.mode = was[i]; }); again(); });
+      return;
+    }
+    if (b.dataset.grp) { GOPEN[b.dataset.grp] = !GOPEN[b.dataset.grp]; return again(); }
+    // a bound site in Add links: its rows among the sources, opened, brought into view and lit for a moment
+    if (b.dataset.srcgo) {
+      var gk = b.dataset.srcgo; GOPEN[gk] = true; again();
+      var hit = app.querySelectorAll('.docs.one [data-site="' + gk + '"]');
+      if (hit.length && hit[0].scrollIntoView) hit[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+      Array.prototype.forEach.call(hit, function(el){ el.classList.add('flash'); });
+      setTimeout(function(){ Array.prototype.forEach.call(app.querySelectorAll('.flash'), function(el){ el.classList.remove('flash'); }); }, 1600);
+      return;
+    }
+    if (b.dataset.shreq) {
+      var rid = b.dataset.shreq, yes = b.dataset.yes === '1';
+      if (SHARE) SHARE.requests = (SHARE.requests || []).filter(function(r){ return r.id !== rid; });
+      again();
+      selfCall({ share_answer: { id: rid, yes: yes } }).then(function(d){ if (d && d.share) SHARE = d.share; again(); }, function(){ SHLOAD = false; shareLoad(); });
+      return;
+    }
+    if (b.hasAttribute('data-addopen')) { ADDOPEN = true; return again(); }
+    if (b.dataset.conn) { var cn = conns(), ck = cn.indexOf(b.dataset.conn); if (ck >= 0) cn.splice(ck, 1); else cn.push(b.dataset.conn); try { localStorage.setItem('nr-conn', JSON.stringify(cn)); } catch (x) { /* this visit */ } return again(); }
+    if (b.dataset.simm) return simSet(b.dataset.simm, again);
+    if (b.hasAttribute('data-hideco')) return settingSave('hide_co', !hideCo());
+    if (b.hasAttribute('data-scenepage')) return settingSave('scene_page', settingValue('scene_page') === false);
+    // (11-29, the user: "汇总点击之后的胶囊应该就在汇总下面，然后加一个等我问"): When I ask stands alone (nothing goes by itself); any other
+    // condition picked takes it off
+    if (b.dataset.when) { var wv = b.dataset.when, wl = settingValue('when').slice(), wi = wl.indexOf(wv); if (wi >= 0) { if (wl.length > 1) wl.splice(wi, 1); } else if (wv === 'ask') wl = ['ask']; else { wl = wl.filter(function(x){ return x !== 'ask'; }); wl.push(wv); } return settingSave('when', wl); }
+    if (b.dataset.pref) return settingSave(b.dataset.pref, b.dataset.v);
+    if (b.hasAttribute('data-otheradd')) { var oi = document.getElementById('c-other'), ov = oi && oi.value.trim(); if (ov) { ov.split(/[\s,，、]+/).filter(Boolean).forEach(function(u){ pendAdd(/^https?:\/\//i.test(u) ? u : 'https://' + u); }); BLK.links = true; repaintKeep(); } return; }
+    if (b.dataset.pendx) { pendDrop(b.dataset.pendx); return repaintKeep(); }
+    if (b.hasAttribute('data-gapadd')) { BLK.links = true; repaintKeep(); var bl = document.querySelector('[data-blk="links"]'); if (bl && bl.scrollIntoView) bl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (b.dataset.gapx) { var gx = b.dataset.gapx; VGAPS = VGAPS.filter(function(g){ return g.id !== gx; }); repaintKeep(); selfCall({ gap_drop: gx }).then(function(d){ if (d && Array.isArray(d.visit_gaps)) { VGAPS = d.visit_gaps; repaintKeep(); } }, function(){ /* stays dropped here */ }); return; }
+    // the save of their card, kept here until it becomes the wallet card: the page around asks it to be drawn (index.html saveCard)
+    if (b.hasAttribute('data-savecard')) { try { parent.postMessage({ nr: 'save' }, location.origin); } catch (x) { /* only inside the page */ } return; }
+    // the links box opens over the page, the page itself left as it is (12-01, the user: "整页不能抖动")
+    if (b.hasAttribute('data-add-link')) { linkOpen = true; var lh = document.createElement('div'); lh.innerHTML = linkSheet(); app.appendChild(lh.firstChild); var li = document.getElementById('c-link'); if (li) li.focus({ preventScroll: true }); return; }
+  });
+  function cAdd(el){ var v = el.value.trim(), k = el.dataset.cadd; if (!v || el.dataset.busy) return; el.dataset.busy = '1';
+    selfCall({ contact_add: { kind: k, value: v }, share_list: true }).then(function(d){ if (d && d.share) SHARE = d.share; el.value = ''; delete el.dataset.busy; repaintKeep(); },
+      function(){ delete el.dataset.busy; el.setCustomValidity(L('没存上，检查号码再试', 'Not saved; check the number')); el.reportValidity(); }); }
+  app.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.isComposing && e.target.dataset && e.target.dataset.cadd) { e.preventDefault(); cAdd(e.target); } });
+  app.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.cadd) e.target.setCustomValidity(''); });
+  app.addEventListener('focusout', function(e){ if (e.target.dataset && e.target.dataset.cadd) cAdd(e.target); });
+  app.addEventListener('keydown', function(e){ if (e.key === 'Escape' && linkOpen) { window.nrUi?.('context.link_sheet_cancel', { via: 'esc' }); linkOpen = false; paint(); return; } if (e.key !== 'Enter' || e.isComposing) return; if (e.target.id === 'c-link') { if (e.metaKey || e.ctrlKey) { e.preventDefault(); say('c-link'); } return; } if (e.target.id === 'c-role' || e.target.id === 'c-name' || e.target.id === 'c-inst') { e.preventDefault(); e.target.blur(); return; } if (e.target.id === 'c-say') say(e.target.id); else if (e.target.id === 'c-other') { e.preventDefault(); var ob = app.querySelector('[data-otheradd]'); if (ob) ob.click(); } else if (e.target.dataset.site) siteSay(e.target); });
+  app.addEventListener('input', function(e){ var rk = e.target.dataset && e.target.dataset.reach; if (!rk) return; var rm = reachMap(); rm[rk] = e.target.value.trim().slice(0, 120); try { localStorage.setItem('nr-reach', JSON.stringify(rm)); } catch (x) { /* this visit */ } });
+  app.addEventListener('change', function(e){ if (e.target.id === 'c-photo' && e.target.files.length) return setPhoto(e.target.files[0]); if (e.target.id !== 'c-file' || !e.target.files.length) return; if (SRV || e.target.files[0].size === 0) { fileSend(e.target.files[0]); e.target.value = ''; return; } var n = e.target.files[0].name; try { sessionStorage.setItem('nr-say', L('我想加一份文件：', 'I want to add a file: ') + n); } catch (x) { /* not kept */ } goHome(); });
+  app.addEventListener('focusout', function(e){ var k = e.target.dataset && e.target.dataset.settingInput; if (k) settingInputSave(e.target, k); else if (e.target.dataset && e.target.dataset.site && e.target.value.trim()) { var si = e.target; setTimeout(function(){ siteSay(si); }, 0); } });
+  app.addEventListener('change', function(e){ if (e.target.id === 'c-terms') { try { localStorage.setItem('nr-terms', e.target.checked ? '1' : ''); } catch (x) { /* this visit */ } settingsUpdate(); } });
+  app.addEventListener('input', function(e){
+    var k = e.target.dataset && e.target.dataset.settingInput;
+    if (!k) return;
+    settingsInput[k] = e.target.value;
+    if (k === 'name' && invalidName && e.target.value.trim()) { invalidName = false; settingsUpdate(); }
+  });
+  (window.NR_ME ? window.NR_ME.then(function(x){ if (x.e) throw x.e; return x.d; }) : fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); })).then(function(d){ if (!d || !d.person) { location.replace('/'); return; } ME = d; if (ME.personal) KEYS = ['who', 'context', 'mode']; if (!ME.facets) ME.facets = {}; /* nothing prepared yet: the page opens empty, to add to (11-30) */ if (!ME.personal && location.hash === '#knock') step = KEYS.indexOf('knock'); else if (location.hash === '#context') step = KEYS.indexOf('context'); var back = (/[?&]conn=([a-z]+)/.exec(location.search) || [])[1]; if (back && MCPS.some(function(c){ return c.k === back; })) { step = KEYS.indexOf('context'); BLK.mcp = true; MCPST[back] = 'busy'; try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])conn=[a-z]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (x) { /* the address keeps it */ } mcpSettle(back, true); } paint(); settingsLoad(); simGet().then(function(d){ if (d && d.available) { SIMA = d; if (cur() === 'mode') paint(); } }, function(){ /* no simulator */ }); }).catch(function(err){ clog('load', err); if (IN) { app.removeAttribute('aria-busy'); app.innerHTML = '<div class="card" style="margin:24px 16px;padding:16px"><b>' + (zh ? '设置页没能打开' : 'Settings could not open') + '</b><p style="opacity:.7;font-size:13px">' + String(err && err.message || err).replace(/[<>&]/g, '') + '</p><button class="btn primary" type="button" onclick="location.reload()">' + (zh ? '再试一次' : 'Try again') + '</button></div>'; return; } location.replace('/'); });
+})();
+</script>
+</body>
+</html>

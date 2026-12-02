@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>绑定已有 bot · and.bot</title>
+  <link rel="stylesheet" href="/bind/bind.css">
+  <script src="/bind/bind.js" defer></script>
+</head>
+<body>
+  <main>
+    <nav><a href="/">← 返回聊天</a><a href="/join/">我的 bot 与资料</a></nav>
+    <p class="brand">and.bot</p>
+    <h1>绑定已有 bot</h1>
+    <p class="lede">在新入口取码，回到原入口确认。已有资料会继续用于同一个 bot。</p>
+    <p id="message" role="status" aria-live="polite"></p>
+    <section>
+      <h2>当前浏览器</h2>
+      <p id="identity" aria-live="polite">正在读取凭证……</p>
+      <button id="retry-status" class="secondary" type="button" hidden>重新读取状态</button>
+      <p class="hint">凭证只用于当前浏览器。换设备或清除网站数据后，需要通过已绑定的入口重新绑定。</p>
+    </section>
+    <section id="web-enrollment" hidden>
+      <h2>核验在这个浏览器创建的 bot</h2>
+      <p>你的 bot 已经创建。先核验当前浏览器，再从这里为其他设备确认绑定。</p>
+      <button id="verify-web" type="button" disabled>核验当前浏览器</button>
+    </section>
+    <section id="new-entry" hidden>
+      <h2>把这个浏览器绑定到已有 bot</h2>
+      <p>生成绑定码后，在已经认得你的聊天入口私聊发送「绑定入口 绑定码」，或在原浏览器打开本页输入该码并确认。</p>
+      <button id="begin" type="button" disabled>生成绑定码</button>
+      <div id="challenge" hidden>
+        <p class="code" id="binding-code"></p>
+        <p id="expires" class="hint"></p>
+        <p id="pending-status" role="status" aria-live="polite"></p>
+        <p class="hint">只为你自己正在使用的新入口确认绑定。不要把绑定码交给其他人代操作。</p>
+      </div>
+    </section>
+    <section id="old-entry" hidden>
+      <h2>为另一个入口确认绑定</h2>
+      <p>在新入口取得绑定码后，回到这里输入。下一步会展示要绑定的入口，确认后才会授权。</p>
+      <form id="preview-form">
+        <label for="code-input">新入口的绑定码</label>
+        <div class="row"><input id="code-input" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="11" placeholder="B 开头的绑定码" required><button id="preview" type="submit">查看绑定请求</button></div>
+      </form>
+      <div id="approval" hidden>
+        <p id="approval-detail"></p>
+        <p class="hint">绑定后，该入口将以本人身份使用你的 bot，并可授权绑定其他入口。</p>
+        <div class="row"><button id="confirm" type="button">确认绑定这个入口</button><button id="dismiss" class="secondary" type="button">暂不确认</button></div>
+      </div>
+    </section>
+    <section id="bound-entries" hidden>
+      <h2>已绑定入口</h2>
+      <ul id="bindings"></ul>
+      <p class="hint">解除绑定后，该入口将失去本人身份。至少保留一个有效入口用于恢复。</p>
+    </section>
+    <section id="restore-section" hidden>
+      <h2>以前在这个浏览器录入过？</h2>
+      <p>如果浏览器还保留原草稿凭证，可以核验已创建的 bot，恢复 Web 身份。</p>
+      <button id="restore" class="secondary" type="button">核验原草稿凭证</button>
+      <p class="hint">核验不通过时，请回到已绑定的聊天入口确认绑定。公开的 bot 名称不能用来认领。</p>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" data-ui-page="official">
+<head>
+<meta name="description" content="An open project for quiet but resonant networking at NeurIPS 2026: 37,210 authors, 9,274 papers and posters, 291 sessions and events.">
+<meta property="og:title" content="instagent.network · NeurIPS 2026">
+<meta property="og:description" content="Quiet but resonant networking at NeurIPS 2026.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>instagent.network · NeurIPS 2026</title>
+<!--
+  Gmail-safe: everything that matters is inline and single-column, so the layout holds when a client drops this
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style> block (the Gmail app may). No gradients, no rgba. The LoRA card is a picture of the real card on the
+  person's page, so its colours survive dark modes that invert HTML colours (Gmail iOS).
+  This block only adds: dark colours for Apple Mail / iOS Mail, and tighter padding on phones.
+-->
+<style>
+  :root{color-scheme:light dark;supported-color-schemes:light dark;}
+  @media (prefers-color-scheme:dark){
+    .bg{background:#161616 !important;}
+    .bub{background:#1f1f1f !important;border-color:#2e2e2e !important;}
+    .me{background:#2c2c2c !important;border-color:#454545 !important;}
+    .chip{border-color:#454545 !important;}
+    .ink{color:#f0f0f0 !important;}
+    .muted{color:#a3a3a3 !important;}
+    .line{border-color:#2e2e2e !important;}
+    .green{color:#8fd0a8 !important;}
+    a{color:#8fd0a8 !important;}
+  }
+  /* the phone on the left, the three numbers beside it; one column on a phone */
+  .hero{display:flex;flex-direction:column;align-items:center;gap:20px;margin:0 0 16px 0}
+  .phone{width:min(300px,78vw);aspect-ratio:780/1760;padding:11px;border-radius:52px;background:#0b0b0c;box-shadow:0 0 0 1.5px #3a3a3e,0 0 0 4px #1b1b1d,0 24px 60px rgba(0,0,0,.28);flex:none}
+  .screen{width:100%;height:100%;border-radius:42px;overflow:hidden;background:#111;display:flex;flex-direction:column}
+  .sbar{position:relative;height:38px;flex:none;color:#fff;font:600 13px/38px -apple-system,Helvetica,Arial,sans-serif;padding-left:30px}
+  .sbar .island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:31%;height:24px;border-radius:13px;background:#000}
+  .screen video{display:block;width:100%;flex:1;min-height:0;object-fit:cover;object-position:top}
+  .hero .stats{display:flex;width:100%;border:1px solid #e6e6e6;border-radius:12px}
+  .hero .stat{flex:1;text-align:center;padding:16px 6px}.hero .stat + .stat{border-left:1px solid #e6e6e6}
+  .hero .stat .sn{display:block;font-size:30px !important;font-weight:600;line-height:1.1;letter-spacing:-.02em;color:#111}
+  .hero .stat .sl{display:block;margin-top:6px;font-size:13px !important;line-height:1.4;color:#6b6b6b}
+  @media (prefers-color-scheme:dark){ .hero .stats,.hero .stat + .stat{border-color:#2e2e2e !important} .hero .stat .sn{color:#f2f2f2 !important} }
+  @media (min-width:900px){
+    .hero{flex-direction:row;align-items:center;gap:64px}
+    .hero .stats{flex-direction:column;flex:1;border:0;gap:0}
+    .hero .stat{text-align:left;padding:26px 0}.hero .stat + .stat{border-left:0 !important;border-top:1px solid #e6e6e6}
+    .hero .stat .sn{font-size:64px !important;line-height:1}
+    .hero .stat .sl{margin-top:10px;font-size:17px !important;line-height:1.45}
+  }
+  @media (min-width:900px){
+    .outer{padding:56px 0 40px !important;}
+    .col{max-width:760px !important;font-size:15px !important;}
+    .col .ink{font-size:15px !important;}
+    .bub:not(.me){padding:20px 24px !important;}
+    .line .ink{font-size:19px !important;}
+    .col .mark.ink{font-size:44px !important;padding-bottom:26px !important;}
+  }
+  @media (max-width:520px){
+    .outer{padding:8px 0 !important;}
+    .inner{padding-left:12px !important;padding-right:12px !important;}
+  }
+  body, body *{font-family:'Geist','PingFang SC',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif !important}
+  .col .mark.ink, .mark.ink{font-size:34px !important;font-weight:700 !important;letter-spacing:-.03em !important;line-height:1.1 !important}
+  @media (min-width:900px){ .col .mark.ink{font-size:44px !important} }
+  .chip{cursor:default}
+  /* the question box: three questions answered here, then the invitation */
+  .ask{display:flex;align-items:center;gap:8px;margin:14px 0 0 0;padding:6px 6px 6px 8px;background:#fff;border:1px solid #d2d2d2;border-radius:8px}
+  .ask input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:15px;color:#111;padding:8px 4px}
+  .ask button{flex:none;width:34px;height:34px;border:0;border-radius:7px;background:#111;color:#fff;font-size:16px;cursor:pointer}
+  .ask button[disabled]{opacity:.4;cursor:default}
+  .ans{margin:12px 0 0 0;font-size:14px;line-height:1.6;color:#111}
+  .ans .q{font-weight:600;margin:14px 0 4px}
+  .ans .a{white-space:pre-wrap}
+  .ans table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+  .ans td,.ans th{border-bottom:1px solid #e4e4e4;padding:5px 6px;text-align:left;vertical-align:top}
+  .ans .inv{margin-top:12px;padding:10px 12px;border:1px solid #d2d2d2;border-radius:8px}
+  @media (prefers-color-scheme:dark){ .ask{background:#1b1b1b !important;border-color:#454545 !important} .ask input{color:#f2f2f2} .ans{color:#f2f2f2} .ans td,.ans th{border-color:#2e2e2e} .ans .inv{border-color:#454545} .ask button{background:#f2f2f2;color:#111} }
+</style>
+<script type="module" src="/ui.js"></script>
+</head>
+<body class="bg" style="margin:0;padding:0;background:#ffffff;-webkit-text-size-adjust:100%;">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" style="background:#ffffff;">
+<tr><td align="center" class="outer" style="padding:16px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="col" style="width:100%;max-width:600px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.65;color:#111111;">
+<tr><td class="inner" style="padding:0 16px;">
+  <div class="mark ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:24px;font-weight:700;letter-spacing:-.02em;color:#111111;padding:4px 2px 16px;" id="host">instagent.network</div>
+  <script>/* the address it was opened on (neu.rip or instagent.network) */ try { var hn = location.hostname.replace(/^www\./, ''); if (/^(neu\.rip|instagent\.network)$/.test(hn)) { document.getElementById('host').textContent = hn; document.title = hn + ' · NeurIPS 2026'; } } catch (e) {}</script>
+
+  <!-- 1 · the agent's greeting, the three numbers, the chat apps -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:14px 16px;">
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:14px;line-height:1.7;color:#111111;"><div style="margin:0 0 6px 0;">NeurIPS ’26 spans three cities and 10,500 miles. Yet the people you came for are within reach.</div><div style="margin:0;">For now, only invited attendees and authors can join. Not invited? Email <a href="mailto:yipeng@neu.rip" style="color:#1f5a3a;text-decoration:underline;">yipeng@neu.rip</a>.</div></div>
+    </td></tr></table>
+
+  <div class="hero">
+    <div class="phone" aria-label="neu.rip on a phone">
+      <div class="screen"><div class="sbar"><span>9:41</span><i class="island"></i></div><video src="https://www.neu.rip/official/phone-scroll.mp4" autoplay muted loop playsinline></video></div>
+    </div>
+    <div class="stats" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;">
+      <div class="stat"><span class="ink sn">37,210</span><span class="muted sl">authors<br>invited only</span></div>
+      <div class="stat"><span class="ink sn">9,274</span><span class="muted sl">papers &amp; posters<br><b style="color:#E5342A">SYD</b> · <b style="color:#1f7ae0">ATL</b> · <b style="color:#2f9e5b">PAR</b></span></div>
+      <div class="stat"><span class="ink sn">291</span><span class="muted sl">sessions &amp; events<br>workshops to parties</span></div>
+    </div>
+  </div>
+
+  <!-- 4 · wherever you are: messengers and agents (the page's own icons) -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 8px 0;"><tr>
+    <td class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#6b6b6b;">Wherever you prefer</td>
+  </tr></table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:14px 16px 8px 16px;">
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:0 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">Stay in your messenger. Meaningful mutuals reach you there.</div>
+      <div><span data-ui="messenger" data-k="imessage" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/imessage.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">iMessage</span></span><span data-ui="messenger" data-k="whatsapp" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/whatsapp.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">WhatsApp</span></span><span data-ui="messenger" data-k="wechat" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/wechat.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">WeChat</span></span><span data-ui="messenger" data-k="feishu" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/feishu.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Feishu</span></span><span data-ui="messenger" data-k="dingtalk" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/dingtalk.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">DingTalk</span></span></div>
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:10px 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">Start from your own agent. Manage your context and change it any time.</div>
+      <div><span data-ui="agent" data-k="claude" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/claude.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Claude</span></span><span data-ui="agent" data-k="chatgpt" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/chatgpt.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">ChatGPT</span></span><span data-ui="agent" data-k="qwenwork" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/qwenwork.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">QwenWork</span></span><span data-ui="agent" data-k="doubao" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/doubao.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Doubao Work</span></span><span data-ui="agent" data-k="workbuddy" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/workbuddy.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">WorkBuddy</span></span><span data-ui="agent" data-k="openclaw" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/openclaw.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">OpenClaw</span></span><span data-ui="agent" data-k="opencode" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/opencode.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">OpenCode</span></span><span data-ui="agent" data-k="hermes" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/hermes.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Hermes</span></span><span data-ui="agent" data-k="muse" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://www.neu.rip/icons/muse.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Muse</span></span></div>
+    </td>
+  </tr></table>
+
+  <!-- 4b · AI search and connectors (11-30, the user: small icons, like "wherever you prefer", not a picture) -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0 8px 0;"><tr>
+    <td class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:#6b6b6b;">AI search and connectors</td>
+  </tr></table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px 0;"><tr>
+    <td class="bub" style="background:#ffffff;border:1px solid #e6e6e6;border-radius:10px;padding:14px 16px 8px 16px;">
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:0 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">Search what NeurIPS has, in one place.</div>
+      <div><span data-ui="search" data-k="agenda" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/fn-agenda.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">NeurIPS agenda</span></span><span data-ui="search" data-k="papers" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/fn-papers.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Paper library</span></span><span data-ui="search" data-k="jobs" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/fn-jobs.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Job Hunter</span></span></div>
+      <div class="ink" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:10px 0 10px 0;font-size:14px;line-height:1.6;color:#111111;">Connect your calendar and mail, if you like.</div>
+      <div><span data-ui="connector" data-k="gmail" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/conn-gmail.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Gmail</span></span><span data-ui="connector" data-k="google_calendar" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/conn-gcal.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Google Calendar</span></span><span data-ui="connector" data-k="outlook" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/conn-outlook.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Outlook</span></span><span data-ui="connector" data-k="ics" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/conn-ics.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Phone calendar</span></span><span data-ui="connector" data-k="luma" class="ink chip" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;display:inline-block;margin:0 4px 6px 0;padding:4px 10px 4px 5px;border:1px solid #d2d2d2;border-radius:999px;font-size:12.5px;line-height:18px;color:#111111;text-decoration:none;white-space:nowrap;"><img src="https://img.neu.rip/v1/conn-luma.png" width="18" height="18" alt="" style="display:inline-block;width:18px;height:18px;border:0;border-radius:5px;vertical-align:middle;margin:0 6px 0 0;"><span style="vertical-align:middle;">Luma</span></span></div>
+    </td>
+  </tr></table>
+
+  <!-- 5 · the question box: Search answers three questions, then the invitation (12-01) -->
+  <form class="ask" id="ask" data-ui="inputbar"><img src="https://www.neu.rip/icons/a-network-48.png" width="28" height="28" alt="" style="display:block;border:0;border-radius:14px;"><input id="askq" maxlength="400" autocomplete="off" enterkeyhint="send" placeholder="Ask about people or sessions" aria-label="Ask about people or sessions"><button type="submit" aria-label="Send">&#8593;</button></form>
+  <div class="ans" id="ans" aria-live="polite"></div>
+  <script>(function(){
+    var f = document.getElementById('ask'), q = document.getElementById('askq'), box = document.getElementById('ans'), b = f.querySelector('button'), hist = [];
+    var zh = /^zh/i.test(navigator.language || ''), v; try { v = localStorage.getItem('nr-visit') || (Math.random().toString(36).slice(2) + Date.now().toString(36)); localStorage.setItem('nr-visit', v); } catch (e) { v = 'x'; }
+    var esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+    var inv = function(t){ box.insertAdjacentHTML('beforeend', '<div class="inv">' + esc(t).replace('yipeng@neu.rip', '<a href="mailto:yipeng@neu.rip" style="color:#1f5a3a">yipeng@neu.rip</a>') + '</div>'); q.disabled = true; b.disabled = true; q.placeholder = zh ? '等正式邀请' : 'Waiting for an invitation'; };
+    f.addEventListener('submit', function(e){
+      e.preventDefault(); var t = q.value.trim(); if (!t || b.disabled) return;
+      q.value = ''; b.disabled = true; var item = document.createElement('div'); item.innerHTML = '<div class="q">' + esc(t) + '</div><div class="a">…</div>'; box.appendChild(item);
+      fetch('https://search.neu.rip/api/visit-ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q: t, v: v, lang: zh ? 'zh' : 'en', history: hist }) })
+        .then(function(r){ return r.json(); }).then(function(d){
+          var a = item.querySelector('.a');
+          if (d.answer) { a.textContent = d.answer.replace(/\*\*/g, ''); hist.push({ role: 'user', content: t }, { role: 'assistant', content: d.answer.slice(0, 1500) }); }
+          else a.textContent = d.error || (d.invite ? '' : (zh ? '没能回答，请再试一次' : 'No answer; try again'));
+          if (d.rows && d.rows.length) { var ks = Object.keys(d.rows[0]).filter(function(k){ return !/(^|_)id$|^pid$|score/.test(k); }).slice(0, 4); if (ks.length) item.insertAdjacentHTML('beforeend', '<table><tr>' + ks.map(function(k){ return '<th>' + esc(k) + '</th>'; }).join('') + '</tr>' + d.rows.map(function(r){ return '<tr>' + ks.map(function(k){ return '<td>' + esc(r[k]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' + (d.total > d.rows.length ? '<div style="opacity:.6;font-size:12px;margin-top:4px">' + (zh ? '共 ' + d.total + ' 条' : d.total + ' in all') + '</div>' : '')); }
+          if (d.invite) inv(d.invite); else b.disabled = false;
+        }, function(){ item.querySelector('.a').textContent = zh ? '没连上，请再试一次' : 'Could not reach search; try again'; b.disabled = false; });
+    });
+  })();</script>
+
+  <div class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;margin:18px 0 6px 0;font-size:12px;line-height:1.5;color:#6b6b6b;text-align:center;"></td>
+  </tr></table>
+
+  <div class="muted" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',Helvetica,Arial,sans-serif;padding:18px 0 4px 0;font-size:12px;line-height:1.7;color:#6b6b6b;text-align:center;">
+    A quiet but resonant network.<br>
+    <a data-ui="footer" data-k="project_site" href="https://www.neu.rip" style="color:#1f5a3a;text-decoration:underline;">neu.rip</a> is an open project by NeurIPS 26 Attendees.<br>
+    neu.rip is an independent project and is not affiliated with the NeurIPS Foundation.<br>
+  </div>
+
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
