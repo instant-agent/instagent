@@ -1,4 +1,5 @@
 import { withService, observeEnv, logSpan as boundarySpan, logEvent, createLogger } from "../../../relink-relay/live/observability.js";
+import { fetchPublic, publicHttpUrl } from "../../../relink-relay/live/public-fetch.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/model-gateway.ts");
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Bindings } from "./bindings";
@@ -89,6 +90,15 @@ export function bioUsage(line: string, env?: any, ctx?: any) {
   } catch {}
 }
 
+export function modelProxyEndpoint(env: Bindings, path: "/api/v1/bedrock" | "/api/v1/chat/completions") {
+  if (!env.MODEL_PROXY_ORIGIN || !env.PROXY_SECRET) return "";
+  try {
+    const origin = publicHttpUrl(env.MODEL_PROXY_ORIGIN, { httpsOnly: true });
+    if (origin.pathname === "/" && !origin.search && !origin.hash) return new URL(path, origin).href;
+  } catch {}
+  return "";
+}
+
 export class LLM extends WorkerEntrypoint<Bindings> {
   private completionTarget(req: any) {
     if (this.env.MODEL_PROVIDER !== "deepseek") return { via: "openrouter", model: req.model };
@@ -132,6 +142,18 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     }
     return fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST", headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" }, body
+    });
+  }
+  private async completionWithProxy(body: string) {
+    const response = await this.completion(body);
+    if (this.env.MODEL_PROVIDER === "deepseek" || response.status !== 403) return response;
+    const proxy = modelProxyEndpoint(this.env, "/api/v1/chat/completions");
+    if (!proxy || !this.env.OPENROUTER_API_KEY) return response;
+    await response.body?.cancel();
+    return fetch(proxy, {
+      method: "POST", redirect: "manual",
+      headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
+      body,
     });
   }
   constructor(ctx: any, env: any) { super(ctx, observeEnv(env)); USAGE_ENV = env; USAGE_CTX = ctx; }
@@ -218,9 +240,8 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     // what reads pictures again (11-04, the user: "原本用 Haiku，后来换成了 Qwen-VL，也可以通过这个切回 Haiku")
     "anthropic/claude-haiku-5.5": "claude-haiku-5-5"
   };
-  static VERCEL_BEDROCK = "https://vercel-proxy-nine-black.vercel.app/api/v1/bedrock";
   viaBedrock(req: any) {
-    if (this.env.MODEL_PROVIDER === "deepseek") return null;
+    if (this.env.MODEL_PROVIDER === "deepseek" || !modelProxyEndpoint(this.env, "/api/v1/bedrock")) return null;
     const via = req.via || this.env.SONNET_VIA || "openrouter";
     // "replicate" (a relay not yet told) means Bedrock too: Replicate is no longer called
     return (via === "bedrock" || via === "replicate") && req.model in LLM.BEDROCK ? LLM.BEDROCK[req.model] : null;
@@ -235,7 +256,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
   }
   // one OpenAI content part -> Anthropic blocks (data: URLs only for pictures and PDFs, which is what the relay sends;
   // an http(s) picture is fetched here, since Bedrock takes no URL sources)
-  static async part(p: any): Promise<any[]> {
+  static async part(p: any, env?: Bindings): Promise<any[]> {
     if (!p) return [];
     if (typeof p === "string") return p ? [{ type: "text", text: p }] : [];
     if (p.type === "text") return p.text ? [{ type: "text", text: p.text }] : [];
@@ -245,16 +266,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       if (!/^https?:\/\//.test(u || "")) return null;
       try {
         // (11-23, audit 3.5) a named public host on every hop, at most 3 redirects, and 5 MB counted as it arrives
-        let at = new URL(u), r: Response | null = null;
-        const pub = (h: string) => { h = h.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, ""); return h.includes(".") && !/^[\d.]+$/.test(h) && !h.includes(":") && !/^0x/.test(h) && !/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(h); };
-        for (let hop = 0; hop <= 3; hop++) {
-          if (!/^https?:$/.test(at.protocol) || !pub(at.hostname)) return null;
-          r = await fetch(at.href, { redirect: "manual", signal: AbortSignal.timeout(10000) });
-          const loc = r.status >= 300 && r.status < 400 && r.headers.get("location");
-          if (!loc) break;
-          if (hop === 3) return null;
-          at = new URL(loc, at);
-        }
+        const { response: r } = await fetchPublic(u, { env, redirects: 3, timeout: 10000 });
         if (!r || !r.ok || Number(r.headers.get("content-length")) > 5e6 || !r.body) return null;
         const chunks: Uint8Array[] = [];
         let size = 0;
@@ -300,7 +312,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       if (m.role === "system") continue;
       if (m.role === "tool") { push("user", [{ type: "tool_result", tool_use_id: String(m.tool_call_id || "x"), content: LLM.text(m.content) || "(empty)" }]); continue; }
       const parts = Array.isArray(m.content) ? m.content : [m.content];
-      const blocks = (await Promise.all(parts.map((p: any) => LLM.part(p)))).flat();
+      const blocks = (await Promise.all(parts.map((p: any) => LLM.part(p, this.env)))).flat();
       if (m.role === "assistant") {
         for (const c of m.tool_calls || []) {
           let input: any = {};
@@ -341,7 +353,9 @@ export class LLM extends WorkerEntrypoint<Bindings> {
   }
   // one call to Bedrock through Vercel, a busy or dropped one tried again (429: the wait it gives, else 1 s, 2 s…)
   async bedrockFetch(body: any, stream: boolean): Promise<Response> {
-    const raw = () => fetch(LLM.VERCEL_BEDROCK, { method: "POST", headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...stream ? { stream: true } : {} }) });
+    const proxy = modelProxyEndpoint(this.env, "/api/v1/bedrock");
+    if (!proxy) return new Response("Bedrock proxy not configured", { status: 503 });
+    const raw = () => fetch(proxy, { method: "POST", redirect: "manual", headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "Content-Type": "application/json" }, body: JSON.stringify({ ...body, ...stream ? { stream: true } : {} }) });
     const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms));
     let last: Response | null = null;
     for (let i = 0; i < 4; i++) {
@@ -452,16 +466,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
         ...LLM.format(req),
         messages: req.messages || []
       });
-    let r: Response = await this.completion(body);
-    // OpenRouter refuses Anthropic models when the visitor is in mainland China / Hong Kong (the Worker's
-    // subrequest carries their country). Retry from the US through the Vercel proxy, the same one /ask uses.
-    if (this.env.MODEL_PROVIDER !== "deepseek" && r.status === 403 && this.env.PROXY_SECRET) {
-      r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
-        body
-      });
-    }
+    const r = await this.completionWithProxy(body);
     // OpenRouter's own reason (11-04: Qwen3.8 Max and GLM 5.3 answered 400 and nothing said why); no prompt in it
     if (!r.ok) { const error = (await r.text()).slice(0, 300); projectLog.log("bio error", 418, JSON.stringify({ ...this.completionTarget(req), status: r.status, error })); return { ok: false, status: r.status, error, text: "" }; }
     const j: any = await r.json();
@@ -485,14 +490,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       ...Array.isArray(req.tools) && req.tools.length ? { tools: req.tools, tool_choice: req.tool_choice || "auto", parallel_tool_calls: req.parallel_tool_calls !== false } : {},
       messages: req.messages || []
     });
-    let r: Response = await this.completion(body);
-    if (this.env.MODEL_PROVIDER !== "deepseek" && r.status === 403 && this.env.PROXY_SECRET) {
-      r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
-        body
-      });
-    }
+    const r = await this.completionWithProxy(body);
     if (!r.ok) return { ok: false, status: r.status, error: (await r.text()).slice(0, 300) };
     const j: any = await r.json();
     bioUsage(JSON.stringify({ ...this.completionTarget(req), model: j.model || this.completionTarget(req).model, in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0, cost: j.usage?.cost ?? null, tools: true }));
@@ -537,14 +535,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       usage: { include: true },
       messages: req.messages || []
     });
-    let r: Response = await this.completion(body);
-    if (this.env.MODEL_PROVIDER !== "deepseek" && r.status === 403 && this.env.PROXY_SECRET) {
-      r = await fetch("https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${this.env.PROXY_SECRET}`, "x-or-key": this.env.OPENROUTER_API_KEY, "Content-Type": "application/json" },
-        body
-      });
-    }
+    const r = await this.completionWithProxy(body);
     if (!r.ok || !r.body) throw new Error(`llm ${r.status}`);
     // the usage comes in the stream's last chunk (usage.include): the row is written when the stream ends (11-23, before a
     // stream was counted as a call at no cost); a stream the caller dropped is still counted, without tokens

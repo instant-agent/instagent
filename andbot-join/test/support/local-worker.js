@@ -183,7 +183,7 @@ export default {
       return relay.fetch(request, env, ctx);
     }
     if (url.hostname === 'prod.join.example.test') return worker.fetch(request, { ...fixtureEnv(env), LOG_ENV: 'production', CRAWL_PLATFORMS: 'linkedin,x' }, ctx);
-    if (['join-test.invalid', 'www.neu.rip'].includes(url.hostname)) return worker.fetch(request, fixtureEnv(env), ctx);
+    if (['join-fixture.example.workers.dev', 'www.neu.rip'].includes(url.hostname)) return worker.fetch(request, fixtureEnv(env), ctx);
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return new Response('Local development only', { status: 403 });
     const local = fixtureEnv(env);
     if (url.pathname === '/bind') return Response.redirect(new URL('/bind/', url), 302);

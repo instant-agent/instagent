@@ -9,6 +9,7 @@ import { NODE_DEFAULT, nodeState } from "../network/scope.js";
 import { aimsOf } from "../match.js";
 import { paragraphs } from "./answer.js";
 import { createLogger } from "../observability.js";
+import { fetchPublic, publicHttpUrl, readPublicText } from "../public-fetch.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/person-cards.js");
 
 // Introducing one person: a few angles, in the same warm profile-post voice as the people cards.
@@ -325,7 +326,11 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
     const prof = await doStub(env.PERSON, h).profile().catch(() => ({}));
     const sites = (prof.sourceIndex || []).map((x) => String(x.url || "")).filter((u) => /^https:\/\//.test(u) && !/ai\.engineer|linkedin|x\.com|twitter|github\.com|theorg|youtube|bilibili|weixin|zhihu|36kr|medium\.com|substack/.test(u)).slice(0, 3);
     for (const u of sites) {
-      const html = await withTimeout(fetch(u, { headers: { "user-agent": "Mozilla/5.0 and.bot" } }), 8e3, "site").then((r) => r.ok ? r.text() : "").catch(() => "");
+      const html = await fetchPublic(u, {
+        env, headers: { "user-agent": "Mozilla/5.0 and.bot" }, signal: AbortSignal.timeout(8e3),
+        validate: url => publicHttpUrl(url, { httpsOnly: true }),
+      }).then(({ response }) => response.ok ? readPublicText(response, 1024 * 1024) : "").catch(() => "");
+      if (!html) continue;
       const c = (html.match(/<meta[^>]+name=["']theme-color["'][^>]+content=["'](#[0-9a-f]{6})/i) || html.match(/--(?:accent|primary|brand|theme)(?:-color)?\s*:\s*(#[0-9a-f]{6})\b/i) || [])[1] || "";
       if (accentOk(c)) { await env.RL.put(`accent:${h}`, c.toLowerCase()); return { handle: h, accent: c.toLowerCase(), from: u }; }
     }

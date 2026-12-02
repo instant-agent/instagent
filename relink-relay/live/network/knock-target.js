@@ -1,14 +1,5 @@
-// Who a request to meet (knock, tell, share_contact, an answer to a request) is for, from what the model wrote: an id from
-// STATE, an @handle, or a name only one person has (a speaker named before anything showed them, 11-03:
-// "我想认识 Grace Li" from someone without an agent).
-// A bot built for someone and not yet confirmed by them (admin.agent.put ?listed=0: unlisted:<handle>) is in no directory
-// and no search, but its own page is theirs to share: on <handle>.neu.rip a visitor asks to meet them (11-28, the user on
-// shaoxuan.neu.rip: "I couldn't find anyone called 少轩 Shaoxuan here, so nothing went to them"). Such a bot is taken by its
-// exact @handle only, in its own event; a name never finds it, so it stays out of search until they confirm. The request
-// then goes as any other (connKnockSend): to their chat when one is bound, else held for them (connWait).
-//
-// High confidence only (11-30, the user: "handle或名字一定要高置信"): qsx wrote "给 @peng 回复", @peng was not found, and the
-// reply went to @pengyi-fs, another "Yi Peng". So:
+// Resolve a meeting or contact request by its state ID, exact handle or unambiguous name.
+// An unlisted profile is reachable by exact handle within its event, never by a name search.
 // - an @handle is that account and nothing else: never read as a name, never a lookalike; a bare word is that account
 //   only when it is someone in touch, or no one else has it as a name;
 // - a name matches only a whole name or a whole word of one (its Chinese or Latin part, the part before a bracket),
@@ -18,7 +9,7 @@
 const nz = (x) => String(x || "").toLowerCase().replace(/[\s·.\-_]/g, "");
 const HANDLE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 // a name's whole forms: as written, before a bracket, its Chinese part, its Latin part, and each whole word of it
-// ("衣鹏 Yi Peng" → 衣鹏yipeng, 衣鹏, yipeng, yi, peng); never a prefix of a word
+// A partial word never matches.
 export function nameForms(name) {
   const s = String(name || "");
   const out = new Set([nz(s), nz(s.split(/[（(]/)[0]), nz(s.replace(/[^\u3400-\u9fff]/g, "")), nz(s.replace(/[\u3400-\u9fff]/g, "")),

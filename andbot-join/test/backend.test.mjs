@@ -4,6 +4,7 @@ import { relayWithOwners } from './support/relay-owner.mjs';
 import { loadJoinWorker } from './support/worker-vm.mjs';
 import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { sayAims, aimsText, MAX_AIMS, reviewPrefs } from '../aims.js';
@@ -1157,25 +1158,33 @@ test('the review link goes to the event\'s own site (11-03): AIE drafts (and tho
   assert.equal(reviewUrl({ REVIEW_URL: 'https://aie.and.bot/review?env=test' }, ''), 'https://aie.and.bot/review?env=test');
 });
 
-test('on staging a NeurIPS draft\'s review is on neu.rip, an AIE one on aie.and.bot\'s test review (11-29, iMessage from shaoxuan.neu.rip went on as AIE)', async () => {
+const stagingConfigURL = new URL('../wrangler.staging.toml', import.meta.url);
+const productionConfigURL = new URL('../wrangler.toml', import.meta.url);
+const privateDeployConfigExcluded = !existsSync(stagingConfigURL) && !existsSync(productionConfigURL);
+const needsPrivateDeployConfig = { skip: privateDeployConfigExcluded && 'Standalone excludes the production and staging deployment configs' };
+
+test('staging uses each event’s configured review page', needsPrivateDeployConfig, async () => {
   // the staging config as deployed: REVIEW_URL for AIE and drafts without an event, REVIEW_URLS for the events with a site of their own
-  const toml = await readFile(new URL('../wrangler.staging.toml', import.meta.url), 'utf8');
+  const toml = await readFile(stagingConfigURL, 'utf8');
   const v = (k) => (toml.match(new RegExp(`^${k} = '([^']*)'|^${k} = "([^"]*)"`, 'm')) || []).slice(1).find((x) => x != null);
   const staging = { REVIEW_URL: v('REVIEW_URL'), REVIEW_URLS: v('REVIEW_URLS') };
   assert.equal(reviewUrl(staging, 'neurips-2026'), 'https://www.neu.rip/join/review');
   assert.equal(reviewUrl(staging, 'aie-shanghai-2026'), 'https://aie.and.bot/review?env=test');
   assert.equal(reviewUrl(staging, ''), 'https://aie.and.bot/review?env=test');
   assert.equal(reviewUrl(staging, 'other-test-node'), 'https://aie.and.bot/review?env=test', 'an event without its own site keeps REVIEW_URL');
+});
+
+test('review links accept an event map and fall back safely if it is invalid', () => {
   // production sets neither: its links are as before; a map that does not parse is no map
   assert.equal(reviewUrl({}, 'neurips-2026'), 'https://lab.and.bot/join/review');
   assert.equal(reviewUrl({ REVIEW_URLS: '{not json', REVIEW_URL: 'https://x.test/r' }, 'neurips-2026'), 'https://x.test/r');
   assert.equal(reviewUrl({ REVIEW_URLS: { 'neurips-2026': 'https://www.neu.rip/join/review' } }, 'neurips-2026'), 'https://www.neu.rip/join/review');
 });
 
-test('staging reads real pages: the load test\'s fake reader is off, said in the file so keep_vars cannot keep the old "1" (11-29)', async () => {
-  const toml = await readFile(new URL('../wrangler.staging.toml', import.meta.url), 'utf8');
+test('staging reads real pages: the load test\'s fake reader is off, said in the file so keep_vars cannot keep the old "1" (11-29)', needsPrivateDeployConfig, async () => {
+  const toml = await readFile(stagingConfigURL, 'utf8');
   assert.match(toml, /^READER_FAKE = "0"$/m);
-  assert.doesNotMatch(await readFile(new URL('../wrangler.toml', import.meta.url), 'utf8'), /^READER_FAKE = "1"/m);
+  assert.doesNotMatch(await readFile(productionConfigURL, 'utf8'), /^READER_FAKE = "1"/m);
 });
 
 test('what they said in the chat is never shared on its own (11-03), whatever lane it was given; Notification starts at Immediate', async () => {

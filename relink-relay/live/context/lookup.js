@@ -1,5 +1,6 @@
 import { withTimeout } from "../model-client.js";
 import { doStub } from "../worker-runtime.js";
+import { fetchPublic } from "../public-fetch.js";
 
 // Which items of the people's catalogues a question needs (Jev, one yes/no per item), before the bot answers: the
 // asked person's and the other people's it is about. Returns each item's probability, highest first.
@@ -52,7 +53,7 @@ export async function pronounOf(env, h, idn) {
 }
 
 export async function memberPassages(env, h, query, k = 8, grant = null) {
-  if (grant && grant.level !== "all" && grant.level !== "some") return [];
+  if (!grant?.self && grant?.level !== "all" && grant?.level !== "some") return [];
   const st = doStub(env.PERSON, h);
   const prof = await st.profile().catch(() => null);
   if (!prof) return [];
@@ -61,25 +62,28 @@ export async function memberPassages(env, h, query, k = 8, grant = null) {
 }
 
 // A look-up during an answer: one of their own pages, or one of their own GitHub repos (README + folder listing).
-export async function pageText(url) {
-  const r = await withTimeout(fetch(url, { headers: { "user-agent": "Mozilla/5.0 and.bot-lookup" }, redirect: "follow" }), 15e3, "lookup").catch(() => null);
+export async function pageText(url, env) {
+  const r = await fetchPublic(url, { env, headers: { "user-agent": "Mozilla/5.0 and.bot-lookup" }, signal: AbortSignal.timeout(15e3) })
+    .then(({ response }) => response, () => null);
   if (!r?.ok || !/text\/(html|plain|markdown)|json/i.test(r.headers.get("content-type") || "")) return "";
   const t = await r.text();
   return t.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
-export async function githubRepoText(o, r) {
+export async function githubRepoText(o, r, env) {
   const ua = { "user-agent": "Mozilla/5.0 and.bot-lookup" };
+  const read = (url, headers = ua) => fetchPublic(url, { env, headers, signal: AbortSignal.timeout(1e4) })
+    .then(({ response }) => response, () => null);
   const names = async (path) => {
-    const a = await withTimeout(fetch(`https://api.github.com/repos/${o}/${r}/contents/${path}`, { headers: { ...ua, accept: "application/vnd.github+json" } }), 1e4, "gh").catch(() => null);
+    const a = await read(`https://api.github.com/repos/${o}/${r}/contents/${path}`, { ...ua, accept: "application/vnd.github+json" });
     if (a?.ok) { const j = await a.json().catch(() => []); if (Array.isArray(j)) return j.map((x) => x.type === "dir" ? `${x.name}/` : x.name); }
-    const h = await withTimeout(fetch(`https://github.com/${o}/${r}/tree/HEAD/${path}`, { headers: ua }), 1e4, "gh").catch(() => null);
+    const h = await read(`https://github.com/${o}/${r}/tree/HEAD/${path}`);
     const html = h?.ok ? await h.text() : "";
     const esc = path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
     return [...new Set([...html.matchAll(new RegExp(`"name":"([^"]+)","path":"${path ? esc + "\\/" : ""}[^"/]+","contentType":"(directory|file)"`, "g"))].map((m) => m[2] === "directory" ? `${m[1]}/` : m[1]))];
   };
   let readme = "";
   for (const f of ["README.md", "readme.md", "README.rst", "README"]) {
-    const x = await withTimeout(fetch(`https://raw.githubusercontent.com/${o}/${r}/HEAD/${f}`, { headers: ua }), 1e4, "gh").catch(() => null);
+    const x = await read(`https://raw.githubusercontent.com/${o}/${r}/HEAD/${f}`);
     if (x?.ok) { readme = await x.text(); break; }
   }
   const top = await names("");

@@ -685,8 +685,7 @@ export function judgeBlocks(j, tool, args = {}, opts = {}) {
   // a call that reaches a person goes to the person they named, or to nobody (11-24, the long run: "帮我 knock 一下 simmira",
   // nobody of that name in reach, and the request went to another, real person): when the message names people and the
   // call's target is none of them, it does not run
-  // an @handle they typed is that account, matched exactly, never by a part of a name (11-30: "@peng" went in as "yipeng",
-  // which this rule let through because "yipeng" contains "peng", and was asked which of four Yi Pengs)
+  // A typed @handle matches that exact account.
   if (opts.wrote?.length && ["knock", "tell", "share_contact", "withdraw", "block"].includes(tool)) {
     const h = String(args.to || args.handle || "").replace(/^@/, "").toLowerCase();
     if (h && !opts.wrote.includes(h)) return `not run: they wrote ${opts.wrote.map((x) => "@" + x).join(", ")}, and this call names "${h}". Pass the @handle exactly as they wrote it; STATE says who it is and where they stand with them.`;

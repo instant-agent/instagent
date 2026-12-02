@@ -16,7 +16,7 @@ const part = [cut('const HANDLE = /^[a-z]', '\n'), cut('async function handleFre
 const { handleFree, renameLive, shownOf } = vm.runInContext(`(() => { ${part}; return { handleFree, renameLive, shownOf }; })()`, context);
 
 function env({ map = null, relay = { ok: true, id: 'tester', from: 'tester', handle: 'mingke' } } = {}) {
-  const kv = new Map([['dir', [{ handle: 'tester' }, { handle: 'yipeng' }]], ...map ? [['handles', map]] : []]), calls = [];
+  const kv = new Map([['dir', [{ handle: 'tester' }, { handle: 'example-person' }]], ...map ? [['handles', map]] : []]), calls = [];
   return { calls, RL: { get: async (k) => kv.get(k) ?? null }, OPS_KEY: 'k',
     RELAY: { fetch: async (req) => { calls.push({ url: req.url, body: await req.json() }); return new Response(JSON.stringify(typeof relay === 'function' ? relay() : relay)); } } };
 }
@@ -28,10 +28,10 @@ test('a name a bot goes or went by is not free for a new build; nobody renamed: 
   assert.equal(await handleFree(e, 'tester'), false);
   assert.equal(await handleFree(e, 'fresh'), true);
   assert.equal(await handleFree(env(), 'fresh'), true);
-  assert.equal(await handleFree(env(), 'yipeng'), false);
+  assert.equal(await handleFree(env(), 'example-person'), false);
   assert.equal(await handleFree(env(), 'qa-sim-0001'), false, 'the test accounts\' prefix is never free for a real build');
   assert.equal(await shownOf(e, 'tester'), 'mingke');
-  assert.equal(await shownOf(e, 'yipeng'), 'yipeng');
+  assert.equal(await shownOf(e, 'example-person'), 'example-person');
   assert.equal(await shownOf(env(), 'tester'), 'tester');
 });
 

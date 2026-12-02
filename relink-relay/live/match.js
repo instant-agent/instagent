@@ -412,7 +412,7 @@ export async function runMatch(env, node, deps, opts = {}) {
   const roster = await deps.members(node);
   if (!roster) { rep.notes.push("no member list for this node"); return rep; }
   const full = await dirFullRead(env);
-  // nobody by default (11-06, the user: yipeng and tester are real people, "这两个肯定都放，不用排除"); MATCH_EXCLUDE names any
+  // MATCH_EXCLUDE can exclude configured handles from the suggestion pool.
   // and the quiet test personas (QUIET_SENDERS, test environment, 11-23): never on a real person's card, nor given one
   const exclude = new Set([...String(env.MATCH_EXCLUDE || "").split(","), ...String(env.QUIET_SENDERS || "").split(",")].map((x) => x.trim().toLowerCase()).filter(Boolean));
   // the old simulation bots are the crowd in the test environment (SIMS_VISIBLE=on, 11-03), never suggested in production
@@ -1531,7 +1531,7 @@ export async function releaseMore(env, deps, node, h, contact, zh, prefs = {}, o
     if (sent >= show) break;
     done.add(key(w));
     const p = await S.get(`p:${w.id}`);
-    // a card held while they had no chat goes as one waiting for room does (11-05: "看更多" dropped @yipeng's 14 held cards)
+    // A held card follows the same delivery path once a chat becomes available.
     if (!p || !["wait", "hold"].includes(p.status?.[h]) || await S.get(`a:${p.id}:${h}`) || p.members.some((x) => x !== h && offH[x])) continue;
     const got = await deliver(env, deps, SL, p, h, contact, p.texts?.[h] || "", zh, prefs, bundle ? { collect: cards } : {});
     // written into the one message, not sent yet: its status is what the message's send says (below)

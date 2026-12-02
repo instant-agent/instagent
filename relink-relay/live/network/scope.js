@@ -51,7 +51,7 @@ export async function nodeState(env, fresh = false) {
 // (11-04, the user: "如果有 handle，就写在名字前面吧，也就是在各种对话介绍这个人的时候"); a preset speaker or a directory
 // profile is their name only
 export function ownBotIn(ns, h) {
-  return h === "yipeng" || !!ns?.ids.some((id) => ns.members[id]?.get(h)?.status === "claimed");
+  return !!ns?.ids.some((id) => ns.members[id]?.get(h)?.status === "claimed");
 }
 export const nameTag = (ns, h, name) => `${ownBotIn(ns, h) ? `@${h} ` : ""}${name || h}`;
 export function eventsOf(ns, h) {
@@ -156,7 +156,7 @@ export async function nodeMembersEditNow(st, env, id, add, remove) {
       if (id === NODE_DEFAULT) {
         const dir = await env.RL.get("dir", "json");
         if (!open && (!Array.isArray(dir) || !dir.length)) throw new Error("members seed: dir unreadable or empty, not seeding");
-        cur = (Array.isArray(dir) ? dir : []).map((e) => ({ handle: e.handle, role: "author", status: e.handle === "yipeng" ? "claimed" : "simulated", since: "2026-10-07" }));
+        cur = (Array.isArray(dir) ? dir : []).map((e) => ({ handle: e.handle, role: "author", status: "simulated", since: "2026-10-07" }));
       }
     }
     const have = new Set((await rows()).map((x) => x.handle));

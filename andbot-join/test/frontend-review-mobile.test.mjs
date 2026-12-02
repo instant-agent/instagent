@@ -3,6 +3,7 @@
 import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
@@ -65,11 +66,15 @@ test('B7: the brand by host, and the HTML rewrite on its own', () => {
   assert.equal(brandReviewHtml(reviewHtml, 'aie.and.bot'), reviewHtml);
 });
 
-test('B7: production runs the worker for the review page, so lab.and.bot gets its title before any script runs', async () => {
-  const toml = await readFile(new URL('../wrangler.toml', import.meta.url), 'utf8');
+const productionConfigURL = new URL('../wrangler.toml', import.meta.url);
+const stagingConfigURL = new URL('../wrangler.staging.toml', import.meta.url);
+test('B7: production runs the worker for the review page, so lab.and.bot gets its title before any script runs', {
+  skip: !existsSync(productionConfigURL) && !existsSync(stagingConfigURL) && 'Standalone excludes both deployment configs',
+}, async () => {
+  const toml = await readFile(productionConfigURL, 'utf8');
   const first = JSON.parse((toml.match(/^run_worker_first = (\[.*\])$/m) || [])[1] || '[]');
   for (const path of ['/join/api/*', '/join/review', '/join/review/', '/join/review.html']) assert.ok(first.includes(path), path);
-  const staging = await readFile(new URL('../wrangler.staging.toml', import.meta.url), 'utf8');
+  const staging = await readFile(stagingConfigURL, 'utf8');
   assert.match(staging, /^run_worker_first = true$/m, 'staging (neu.rip) runs the worker for every path');
 });
 

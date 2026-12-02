@@ -44,7 +44,7 @@ test('a NeurIPS review opened on www.neu.rip stays there: its way back to the ch
   assert.equal(links.review, '/join/review');
   assert.equal(links.terms, '/terms', "neu.rip's own terms, not AIE Shanghai's");
   assert.equal(links.domain, 'neu.rip', 'a bot there is <handle>.neu.rip');
-  assert.equal(reviewLinks('', 'shaoxuan.neu.rip').domain, 'neu.rip');
+  assert.equal(reviewLinks('', 'sample-owner.neu.rip').domain, 'neu.rip');
   assert.equal(reviewLinks('', 'aie.and.bot').terms, '/join/terms');
   assert.equal(reviewLinks('', 'evil-neu.rip').domain, 'and.bot');
   const hash = '#0123456789abcdef.0123456789abcdef0123456789abcdef';

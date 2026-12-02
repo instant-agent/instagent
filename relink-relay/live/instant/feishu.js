@@ -1,4 +1,5 @@
 import { observeDelivery, createLogger } from "../observability.js";
+import { fetchPublic } from "../public-fetch.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/feishu.js");
 // Feishu API calls, delivery formats and attachment cache used by both the callback and the contact thread.
 import { handlesLoad, showDeep, imHide } from "../handles.js";
@@ -129,7 +130,7 @@ export async function feishuImageUrl(env, url, userAgent) {
   const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(url)))].map((x) => x.toString(16).padStart(2, "0")).join("");
   const app = FS_APP.getStore() || "", ck = app ? `feishu:imgu:${app}:${h}` : `feishu:imgu:${h}`, c = await env.RL.get(ck);
   if (c) return c;
-  const r = await fetch(url, { headers: { "user-agent": userAgent }, signal: AbortSignal.timeout(8e3) });
+  const { response: r } = await fetchPublic(url, { env, headers: { "user-agent": userAgent }, signal: AbortSignal.timeout(8e3) });
   const type = (r.headers.get("content-type") || "").split(";")[0];
   if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) throw new Error(`image ${r.status} ${type}`);
   const buf = await r.arrayBuffer();

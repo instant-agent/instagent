@@ -1,7 +1,6 @@
 import { createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/retrieval.ts");
 import { fileTexts } from "./file-texts";
-import { fallbackKB } from "./fallback-kb";
 import { asciiSafe, asciiDecode } from "./text-encoding";
 
 // =============================================
@@ -34,7 +33,7 @@ async function rewriteQuery(
         messages: [
           {
             role: "system",
-            content: `You optimize search queries for a knowledge base about Yi Peng (衣鹏), an AI product manager.
+            content: `You optimize search queries for a personal knowledge base.
 Given a user question (possibly in Chinese), output JSON with:
 1. "english_query": an English search query for semantic search
 2. "keywords": array of key entities/terms for keyword matching — include:
@@ -79,19 +78,10 @@ Output ONLY valid JSON, no markdown.`,
 // Keyword Search: scan full file texts
 // =============================================
 
-// High-frequency words that appear in >60% of files — filtering these
-// prevents nearly every file from matching on generic queries.
-const STOPWORDS = new Set([
-  "peng", "yi peng", "衣鹏", "yipeng", "一鹏",
-]);
-
 function keywordSearch(
   keywords: string[]
 ): { file: string; text: string; hits: number }[] {
-  // Filter out stopwords before matching
-  const filtered = keywords.filter(
-    (kw) => kw && kw.length >= 2 && !STOPWORDS.has(kw.toLowerCase())
-  );
+  const filtered = keywords.filter((kw) => kw && kw.length >= 2);
   if (filtered.length === 0) return [];
 
   const results: { file: string; text: string; hits: number }[] = [];
@@ -236,17 +226,10 @@ export async function ragRetrieve(
     }
   }
 
-  // Step 6: Fallback — inject KB when vector thin AND keyword empty
-  const usedFallback = rerankCount < 5 && kwResults.length === 0;
-  if (usedFallback) {
-    texts.push(fallbackKB);
-    sources.add("_fallback_knowledge_base");
-  }
-
   return {
     texts,
     sources: [...sources],
     links: [...linkSet],
-    debug: { englishQuery, keywords, kwFiles: [...kwFileSet], fallback: usedFallback, rerankCount, topScore },
+    debug: { englishQuery, keywords, kwFiles: [...kwFileSet], rerankCount, topScore },
   };
 }

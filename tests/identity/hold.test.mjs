@@ -17,7 +17,7 @@ const im = (name, provider = "feishu") => ({ id: `${provider}:app:${name}`, prov
 test("holdHandle keeps the new name for the bot; its owner stays bound to the id; nobody else takes the name", async () => {
   const store = new IdentityStore(new MemoryStorage(), { now: () => Date.UTC(2026, 10, 5) });
   await store.call("importOwner", { identity: im("a"), handle: "tester" });
-  await store.call("importOwner", { identity: im("c"), handle: "yipeng" });
+  await store.call("importOwner", { identity: im("c"), handle: "example-person" });
   assert.deepEqual(await store.call("holdHandle", { handle: "mingke", for: "tester" }), { ok: true, handle: "mingke", heldFor: "tester" });
   // nothing moved: the owner is still the bot's id
   assert.equal((await store.call("ownerByContact", { contact: "web-fa" })).handle, "tester");
@@ -27,8 +27,8 @@ test("holdHandle keeps the new name for the bot; its owner stays bound to the id
   assert.equal((await store.call("importOwner", { identity: im("d"), handle: "mingke" })).error, "bot_retired");
   // again: a no-op; for another bot, or a handle someone holds: refused
   assert.equal((await store.call("holdHandle", { handle: "mingke", for: "tester" })).already, true);
-  assert.equal((await store.call("holdHandle", { handle: "mingke", for: "yipeng" })).error, "handle_taken");
-  assert.equal((await store.call("holdHandle", { handle: "yipeng", for: "tester" })).error, "handle_taken");
+  assert.equal((await store.call("holdHandle", { handle: "mingke", for: "example-person" })).error, "handle_taken");
+  assert.equal((await store.call("holdHandle", { handle: "example-person", for: "tester" })).error, "handle_taken");
   assert.equal((await store.call("holdHandle", { handle: "tester", for: "tester" })).error, "invalid_handle");
   assert.equal((await store.call("holdHandle", { handle: "Bad Name", for: "tester" })).error, "invalid_handle");
 });

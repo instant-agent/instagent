@@ -12,8 +12,7 @@
     var t = function (o) { return o && typeof o === "object" && o[lang]; };
     var all = lang && lang !== "en" && (look.words || []).every(function (w) { return t(w.t); }) && (look.tags || []).every(function (x) { return t(x.t); }) && (look.asks || []).every(function (a) { return t(a.t); }) && (!look.affiliation || t(look.affiliation.t)) && (!look.line || t(look.line_t));
     var s = {}; for (var k in look) s[k] = look[k];
-    // a name written in two scripts ("衣鹏 Yi Peng") is shown in one: the Latin part in English, the Chinese part only when the
-    // whole scene is in Chinese (11-30, the user on their own page: "为什么peng的会那么拉" — it read "Ask about 衣鹏 Yi Peng")
+    // A bilingual name uses the Latin spelling in English and Han characters in Chinese.
     var hanN = (String(name || "").match(/[\u3400-\u9fff]+/g) || []).join(""), latN = String(name || "").replace(/[\u3400-\u9fff·・（）()]+/g, " ").replace(/\s+/g, " ").trim();
     s.lang = all ? lang : "en"; s.name = hanN && latN ? (all && /^(zh|ja)$/.test(lang) ? hanN : latN) : name;
     if (!all) return s;

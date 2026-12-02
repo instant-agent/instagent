@@ -105,7 +105,7 @@ export function cleanLook(spec, handle) {
   }
   const look = { handle, template: spec.template, palette: palette.map((c) => String(c).toLowerCase()), seed: Number.isSafeInteger(spec.seed) ? spec.seed : hashOf(handle), words, props };
   if (spec.bg != null) { if (!HEX.test(String(spec.bg))) return { error: "bad_value", field: "bg" }; look.bg = String(spec.bg).toLowerCase(); }
-  // the name their page shows, for that page only (11-30, the user: "统一 yusen"); cards, Mutual and @lines keep the profile's
+  // Apply the optional scene name only to that page.
   if (typeof spec.name === "string" && spec.name.trim()) look.name = spec.name.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80);
   // what they build, in the print (fiesta: a stream, the point on the route; its mascot one of the props)
   if (spec.brand != null) {

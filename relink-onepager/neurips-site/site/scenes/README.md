@@ -1,8 +1,7 @@
 # Personal scenes
 
-`engine.js`, `props.js` and `manifest.json` are copied byte for byte from the design folder
-`~/Desktop/NeurIPS 2026/个人首页/` (scene system v4, 11-30). Change them there and copy them again; never edit
-them here. `tests/deployment/scene-page.test.mjs` checks that the relay's template and prop ids
+`engine.js`, `props.js` and `manifest.json` are distributed together as the scene system.
+Keep them in sync when changing the scene design. The scene-page tests check that the relay's template and prop ids
 (`relink-relay/live/context/scene-page.js`) match `manifest.json`.
 
 - `visit.html`: a visitor's page on `<handle>.<root>/` (worker.js `scenePage`), the scene, name and role, and the

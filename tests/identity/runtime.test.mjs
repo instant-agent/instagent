@@ -19,7 +19,7 @@ const proofId = 'a'.repeat(16);
 const proofToken = 'b'.repeat(32);
 const wxkfKey = Buffer.alloc(32, 7);
 
-async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {} } = {}) {
+async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {}, pages = {} } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'andbot-identity-runtime-'));
   let runtime;
   const outgoing = [];
@@ -71,6 +71,7 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {
         if (modelAnswer && url.hostname === 'openrouter.ai') {
           return Response.json({ choices: [{ message: { content: modelAnswer(JSON.parse(body).messages) } }] });
         }
+        if (Object.hasOwn(pages, url.href)) return new Response(pages[url.href], { headers: { 'content-type': 'text/html' } });
         if (url.hostname === 'api.dingtalk.com' && url.pathname === '/v1.0/oauth2/accessToken') {
           return Response.json({ accessToken: 'fixture-token', expireIn: 7200 });
         }
@@ -855,6 +856,7 @@ test('personal retrieval applies grants to persisted sources before returning ev
   } });
   assert.equal(seeded.status, 200);
   for (const [grant, expected] of [
+    [null, []],
     [{ level: 'none' }, []],
     [{ level: 'some', kinds: ['paper'], items: ['C3'] }, ['S1']],
     [{ level: 'some', items: ['c2'] }, ['S2']],
@@ -867,6 +869,77 @@ test('personal retrieval applies grants to persisted sources before returning ev
     assert.deepEqual(evidence.map(x => x.project).sort(), expected);
     assert.deepEqual(result.hits.map(x => x.source_id).sort(), expected);
   }
+});
+
+test('personal retrieval uses current source permissions when the catalogue is stale or absent', async (t) => {
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off' } });
+  const handle = 'fixture-author';
+  const index = [
+    { id: 'S1', label: 'Public page', url: 'https://example.invalid/public' },
+    { id: 'S2', label: 'Unverified page', url: 'https://example.invalid/held', check: 'Confirm this page belongs to you' },
+    { id: 'S3', label: 'Reader file', url: 'file:reader-notes.pdf' },
+  ];
+  const chunks = index.map(({ id, url }) => ({ source_id: id, url, project: id, idx: 0, role: 'self', text: `Fixture item ${id}`, vec: '[1]' }));
+  const profile = { handle, name: 'Fixture', sourceIndex: index };
+  const call = (op, ...args) => f.person(handle, op, ...args);
+  const read = async (grant) => {
+    const response = await f.http('/__test/person-retrieval', { method: 'POST', body: { handle, grant } });
+    assert.equal(response.status, 200);
+    const { evidence, result } = await response.json();
+    const keys = result.hits.map((row) => row.source_id).sort();
+    assert.deepEqual(evidence.map((row) => row.project).sort(), keys);
+    return keys;
+  };
+  await call('loadAll', { kv: { profile, 'catalog:v2': { stale: true, items: [
+    { id: 'C1', source_id: 'S1', url: index[0].url, kind: 'page' },
+    { id: 'C2', source_id: 'S2', url: index[1].url, kind: 'page' },
+  ] } }, chunks });
+  assert.deepEqual(await read({ level: 'all' }), ['S1', 'S3']);
+  assert.deepEqual(await read({ level: 'some', kinds: ['page'], items: ['C2'] }), ['S1']);
+
+  await call('loadAll', { kv: { profile }, chunks });
+  await f.restart();
+  assert.deepEqual(await read({ level: 'all' }), ['S1', 'S3']);
+  assert.deepEqual(await read({ level: 'some', kinds: ['page'] }), []);
+  assert.deepEqual(await read({ self: true }), ['S1', 'S2', 'S3']);
+
+  const reader = 'fixture-reader', grant = { level: 'none', asker: reader }, file = 'path:reader-notes.pdf';
+  assert.deepEqual(await call('fileAllowed', file, handle), { ok: true, name: 'reader-notes.pdf' });
+  assert.deepEqual(await call('fileAllowed', file, reader, grant), { ok: false, held: true });
+  await call('setPersonalMaterialGrant', 'S3', reader, true);
+  const direct = await call('personalGrant', grant, reader);
+  assert.deepEqual(await read(direct), ['S3']);
+  assert.deepEqual(await call('fileAllowed', file, reader, grant), { ok: true, name: 'reader-notes.pdf' });
+  await call('setPersonalMaterialGrant', 'S3', reader, false);
+  assert.deepEqual(await read(direct), [], 'a previously granted in-flight request rechecks the direct grant');
+  assert.deepEqual(await read(await call('personalGrant', grant, reader)), []);
+  assert.deepEqual(await call('fileAllowed', file, reader, grant), { ok: false, held: true });
+
+  await call('loadAll', { kv: { profile: { handle, name: 'Fixture' } }, chunks });
+  assert.deepEqual(await read({ level: 'all' }), [], 'a legacy snapshot with no evidence of scope stays private');
+  assert.deepEqual(await read({ self: true }), ['S1', 'S2', 'S3']);
+});
+
+test('personal retrieval lookups retain current contact permissions and work before a catalogue is built', async (t) => {
+  const url = 'https://example.invalid/profile';
+  const held = 'private@example.invalid', approved = 'approved@example.invalid', open = 'open@example.invalid';
+  const f = await fixture(t, { pages: { [url]: `<p>Public fixture page. ${held} ${approved} ${open}</p>` } });
+  const call = (op, ...args) => f.person('fixture-lookup', op, ...args);
+  const reader = 'fixture-reader', allow = [`S1|${url}`];
+  await call('loadAll', { kv: { profile: { handle: 'fixture-lookup', name: 'Fixture', sourceIndex: [
+    { id: 'S1', label: 'Home page', url },
+  ] } }, srctext: [{ source_id: 'S1', text: `${approved} ${open}` }] });
+  await call('setShare', { [`contact:email:${open}`]: 'agent' });
+  const [request] = await call('shareAsk', reader, 'Fixture Reader', 'Contact request', [`contact:email:${approved}`]);
+  await call('shareAnswer', request.id, true);
+  assert.equal(await call('lookup', url, null, null), null);
+  assert.equal(await call('lookup', url, null, { allow: [], asker: reader }), null);
+  assert.equal(f.outgoing.length, 0, 'unauthorized lookups do not reach the remote site');
+  const read = async (gate) => (await call('lookup', url, null, gate)).text;
+  assert.equal(await read({ allow, asker: reader }), `Public fixture page. (withheld) ${approved} ${open}`);
+  assert.equal(await read({ allow, asker: 'another-reader' }), `Public fixture page. (withheld) (withheld) ${open}`);
+  assert.equal(await read({ allow, solo: true }), 'Public fixture page. (withheld) (withheld) (withheld)');
+  assert.equal(await read({ self: true }), `Public fixture page. ${held} ${approved} ${open}`);
 });
 
 test('admin source routes preserve old chunks, whole-text backfills and the ops-key gate across restart', async (t) => {

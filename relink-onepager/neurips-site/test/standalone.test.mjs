@@ -31,6 +31,25 @@ test('network-free site reads only the profile of the account returned by the lo
   assert.deepEqual(paths, ['/whoami', '/a/fictional-local/profile']);
 });
 
+test('a standalone owner gets the deployment’s configured channel links', async () => {
+  const RELAY = { async fetch(req) {
+    return new URL(req.url).pathname === '/whoami'
+      ? Response.json({ handle: 'fictional-local' })
+      : Response.json({ name: 'Local Person' });
+  } };
+  const response = await request('/me', {
+    RELAY,
+    PERSONAL_FEISHU_URL: 'https://feishu.example.invalid/agent',
+    PERSONAL_DINGTALK_URL: 'https://dingtalk.example.invalid/agent',
+    PERSONAL_WECHAT_URL: 'http://not-https.example.invalid/',
+  }, { headers: { cookie: sessionCookie } });
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).channels, {
+    feishu: 'https://feishu.example.invalid/agent',
+    dingtalk: 'https://dingtalk.example.invalid/agent',
+  });
+});
+
 test('identity outage leaves the account unavailable', async () => {
   const response = await request('/me', { RELAY: { fetch: async () => new Response(null, { status: 503 }) } },
     { headers: { cookie: sessionCookie } });

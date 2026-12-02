@@ -55,18 +55,20 @@ if (direct) localTest('crawl merge requires the operator key and acceptance or e
 });
 
 if (direct) localTest('workers.dev exposes only authenticated reader status and crawl routes, while the site binding can serve review', async () => {
-  const publicOrigin = 'https://join-test.invalid';
+  const publicOrigin = 'https://join-fixture.example.workers.dev';
+  const publicFetch = (path, options) => request(new URL(path, publicOrigin), options);
   const headers = { 'x-reader-key': 'local-fixture-only', 'x-relay-key': 'local-fixture-only' };
   for (const path of ['/', '/join/review', '/join/review.mjs', '/join/api/draft', '/join/api/reader/next', '/join/api/reader/status/extra', '/join/api/crawlish/run']) {
-    assert.equal((await request(new URL(path, publicOrigin), { headers })).status, 404, path);
+    const response = await publicFetch(path, { headers });
+    assert.equal(response.status, 404, path + ' ' + (await response.text()).slice(0, 160));
   }
   for (const path of ['/join/api/reader/status', '/join/api/crawl/status?run_id=fixture-run']) {
-    assert.equal((await request(new URL(path, publicOrigin))).status, 403);
-    assert.equal((await request(new URL(path, publicOrigin), { headers })).status, 200);
+    assert.equal((await publicFetch(path)).status, 403);
+    assert.equal((await publicFetch(path, { headers })).status, 200);
   }
-  const merge = new URL('/join/api/crawl/merge', publicOrigin);
-  assert.equal((await request(merge, { headers: { 'x-relay-key': headers['x-relay-key'] } })).status, 403);
-  assert.equal((await request(merge, { headers: { 'x-reader-key': headers['x-reader-key'] } })).status, 403);
+  const merge = '/join/api/crawl/merge';
+  assert.equal((await publicFetch(merge, { headers: { 'x-relay-key': headers['x-relay-key'] } })).status, 403);
+  assert.equal((await publicFetch(merge, { headers: { 'x-reader-key': headers['x-reader-key'] } })).status, 403);
   const review = await viaBinding(new URL('https://www.neu.rip/join/review'));
   assert.equal(review.status, 200);
   assert.match(review.headers.get('content-type'), /text\/html/);

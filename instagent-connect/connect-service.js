@@ -165,6 +165,11 @@ export class Connect extends WorkerEntrypoint {
     }, remoteLogContext, "instagent-connect"));
   }
 
+  confirmAction(owner, code, remoteLogContext = undefined) {
+    return withService("instagent-connect", this.env, () => boundarySpan("rpc.confirmAction", {}, () =>
+      vault(this.env, owner).confirmAction(owner, code), remoteLogContext, "instagent-connect"));
+  }
+
   // ---- meetings ----
   // me asks other for [start, start+minutes): held on both sides; the relay tells them (knock / tell) and they answer
   async hold(owner, me, other, { start, minutes = 30, topic = "" } = {}, remoteLogContext = undefined) {
