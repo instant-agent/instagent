@@ -72,18 +72,20 @@ export function settingsOut(t) {
 // everyone but the owner, with or without a grant
 export async function materialGrantKeys(storage, grant, held = null) {
   if (grant?.self) return null;
-  const base = await grantKeysOf(storage, grant);
-  if (!held?.size) return base;
-  const all = base || new Set(storage.sql.exec("SELECT DISTINCT source_id, COALESCE(url, '') AS url FROM chunks").toArray().map(materialKey));
-  return new Set([...all].filter((k) => !held.has(k.slice(0, k.indexOf("|")))));
-}
-async function grantKeysOf(storage, grant) {
-  if (grant?.level !== "all" && grant?.level !== "some") return new Set();
-  const cat = await storage.get("catalog:v2");
+  if (!grant || !["all", "some"].includes(grant.level)) return new Set();
+  const [profile, cat] = await Promise.all([storage.get("profile"), storage.get("catalog:v2")]);
+  const sources = (profile?.sourceIndex || []).map((s) => ({ ...s, source_id: s.id }));
   const catalog = cat?.items || [];
+  // Older profiles may hold the confirmation flag only in a valid catalogue. A stale flag
+  // can still protect an unindexed material but must not override an indexed source's current state.
+  const indexedIds = new Set(sources.map((s) => String(s.source_id)));
+  const pending = new Set(catalog.filter((s) => s.check && (!cat.stale || !indexedIds.has(String(s.source_id)))).map(materialKey));
+  const pendingIds = new Set(sources.filter((s) => s.check).map((s) => String(s.source_id)));
+  const readable = (s) => !pendingIds.has(String(s.source_id)) && !held?.has(String(s.source_id)) && !pending.has(materialKey(s));
   if (grant.level === "all") {
-    if (!catalog.some((item) => item.check)) return null;
-    return new Set(catalog.filter((item) => !item.check).map(materialKey));
+    if (!pending.size && !pendingIds.size && !held?.size) return null;
+    const chunks = storage.sql.exec("SELECT DISTINCT source_id, COALESCE(url, '') AS url FROM chunks").toArray();
+    return new Set([...chunks, ...sources, ...catalog].filter(readable).map(materialKey));
   }
   const kinds = new Set(grant.kinds || []);
   const selected = new Set((grant.items || []).map((id) => String(id).toLowerCase()));
@@ -91,13 +93,12 @@ async function grantKeysOf(storage, grant) {
   // Direct grants also cover newly uploaded sources while the derived catalogue is being rebuilt.
   if (grant.asker && grant.directSources?.length) {
     const approved = new Set(grant.directSources);
-    const profile = await storage.get("profile");
-    for (const source of profile?.sourceIndex || []) {
-      if (!source.removed && !source.check && approved.has(source.id)) keys.add(materialKey({ source_id: source.id, url: source.url }));
+    for (const source of sources) {
+      if (!source.removed && approved.has(source.id) && readable(source)) keys.add(materialKey(source));
     }
   }
   for (const item of catalog) {
-    if (item.check) continue;
+    if (!readable(item)) continue;
     if (kinds.has(item.kind) || selected.has(String(item.id).toLowerCase())
       || (item.url && selected.has(String(item.url).toLowerCase()))
       || selected.has(String(item.source_id).toLowerCase())) {
@@ -128,11 +129,12 @@ export async function retrieveMaterial(env, storage, question, name, k, context,
 async function retrieveMaterialLogged(env, storage, question, name, k, context, grant, held, heldC) {
   const allow = await materialGrantKeys(storage, grant, held);
   if (allow && !allow.size) return { hits: [], debug: { grant: grant?.level || "none" } };
-  const { englishQuery, keywords } = await rewriteQuery(env, question, name, context);
-  const qvecs = await embedQueries(env, [...new Set([question, englishQuery])]);
+  // Read the authorized rows before awaiting the models so an older grant decision cannot admit a newly written chunk.
   const rows = storage.sql.exec(
     "SELECT id, source_id, project, url, role, text, vec FROM chunks"
   ).toArray().filter((r) => !allow || allow.has(materialKey(r)));
+  const { englishQuery, keywords } = await rewriteQuery(env, question, name, context);
+  const qvecs = await embedQueries(env, [...new Set([question, englishQuery])]);
   const scored = rows.map((r) => {
     const v = JSON.parse(r.vec);
     return { ...r, vec: "", score: Math.max(...qvecs.map((q) => cosine(q, v))), kw: keywordScore(r.text, keywords) };

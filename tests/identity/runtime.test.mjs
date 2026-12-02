@@ -189,6 +189,80 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {
   };
 }
 
+test('standalone browser and verified IM binding commands choose the reader language before delivery', async t => {
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off', SELF_ORIGIN: 'http://localhost:8884' } });
+  const web = await f.http('/identity/session', { method: 'POST', body: {} });
+  const cookie = web.headers.get('set-cookie').split(';', 1)[0];
+  const { principal: { contact } } = await web.json();
+  const send = (text, lang, stream = false) => f.http('/__test/relay/chat', { method: 'POST', cookie,
+    headers: { 'x-test-real-contact': '1' }, body: { text, lang, stream } });
+  const streaming = await send('/bind', 'en', true);
+  assert.match(streaming.headers.get('content-type'), /ndjson/);
+  const frames = (await streaming.text()).trim().split('\n').map(line => JSON.parse(line));
+  assert.deepEqual(frames, [{ type: 'ack' }, { type: 'reply', reply: 'Open the /bind/ page to confirm the binding.', to: 'identity', parts: 0 }]);
+  assert.match((await (await send('/bind', 'zh-Hant')).json()).reply, /^请打开/);
+  assert.match((await (await send('binding status', 'zh-Hans')).json()).reply, /^Open the \/bind/);
+  await f.thread(contact + '|enam', 'setLang', 'en');
+  const direct = await f.thread(contact + '|enam', 'inbound', contact, '/bind', null);
+  assert.match(direct.reply, /^Bind from.*http:\/\/localhost:8884\/bind\//);
+
+  const number = '+12025550170';
+  async function im(text) {
+    const start = f.outgoing.length;
+    const result = await f.http('/__test/relay/loop', {
+      method: 'POST',
+      headers: { 'x-bridge-secret': 'runtime-loop-verification', 'x-test-real-contact': '1' },
+      body: { event: 'message_inbound', webhook_id: crypto.randomUUID(), contact: number, channel: 'whatsapp', text },
+    });
+    assert.equal(result.status, 200);
+    const sent = f.outgoing.slice(start).filter(({ url }) => new URL(url).hostname === 'a.loopmessage.com').map(({ body }) => JSON.parse(body));
+    assert.equal(sent.length, 1);
+    return sent[0].text;
+  }
+  assert.match(await im('binding status'), /^This chat is not bound/);
+  const channel = await f.getKV('loop:whatsapp:' + number);
+  await f.thread(channel + '|enam', 'setLang', 'zh-Hans');
+  assert.match(await im('/bind'), /^绑定码：/);
+  await f.thread(channel + '|enam', 'setLang', 'en');
+  assert.match(await im('/bind'), /^Binding code:/);
+  await owner(f, 'link-lang', 'binding-fixture');
+  const offered = await f.rpc('offer', { handle: 'binding-fixture' });
+  assert.equal(offered.ok, true);
+  assert.equal(await im(offered.code), 'Connected this chat to your @binding-fixture.');
+});
+
+test('standalone share receipt uses the recipient locale and keeps quoted words intact', async t => {
+  const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off', AGENT_INBOX: 'on' } });
+  const account = await f.http('/identity/session', { method: 'POST', body: {} });
+  const cookie = account.headers.get('set-cookie').split(';', 1)[0];
+  const { principal } = await account.json();
+  const ownerHandle = 'receipt-owner', readerHandle = 'receipt-reader';
+  assert.equal((await f.rpc('importOwner', { identity: principal, handle: ownerHandle })).ok, true);
+  const reader = await owner(f, 'receiptr', readerHandle);
+  await f.putKV('ownerc:' + readerHandle, reader.contact);
+  await f.putKV('agentkeyof:' + readerHandle, 'fixture');
+  await f.thread(principal.contact + '|enam', 'setLang', 'zh-Hans');
+  await f.thread(reader.contact + '|enam', 'setLang', 'en');
+  const seeded = await f.http('/__test/person-fixture', { method: 'POST', body: {
+    handle: ownerHandle,
+    snapshot: { kv: { profile: { handle: ownerHandle, name: 'Fixture', sourceIndex: [{ id: 'S1', label: 'Sample note' }] } }, chunks: [] },
+  } });
+  assert.equal(seeded.status, 200);
+  async function approve(question) {
+    const [request] = await f.person(ownerHandle, 'shareAsk', readerHandle, 'Recipient', question, ['label:Sample note']);
+    const response = await f.http('/__test/relay/self', { method: 'POST', cookie, headers: {
+      'x-test-real-contact': '1', 'x-test-real-person': '1',
+    }, body: { share_answer: { id: request.id, yes: true } } });
+    assert.equal(response.status, 200);
+    return JSON.parse(await f.getKV('agentbox:' + readerHandle)).at(-1).text;
+  }
+  assert.equal(await approve('示例问题'), 'Fixture said yes to sharing what you asked about ("示例问题"). Ask again to get it.');
+  await f.thread(principal.contact + '|enam', 'setLang', 'en');
+  await f.thread(reader.contact + '|enam', 'setLang', 'zh-Hans');
+  assert.equal(await approve('Example question'), 'Fixture 同意把你问到的资料给你（你问的是：Example question）。再问一次就能看到。');
+  assert.deepEqual(f.outgoing, []);
+});
+
 test('a standalone handoff that carries no conversation reports only the current chat binding', async t => {
   const f = await fixture(t, { bindings: { INTERCONTEXT_NETWORK: 'off' } });
   const bound = await owner(f, 'handoff1', 'fixture-agent');

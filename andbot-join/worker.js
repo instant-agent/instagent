@@ -2665,7 +2665,9 @@ ${aimsText(aims, zh) || "（没说）"}
       await this.syncPrefs(meta);
       // tell the person on the channel that confirmed (the relay's /admin/notify); a web page confirm has no channel
       if (b.contact && (!b.contact.startsWith("web-") || b.by === "im") && !b.notified) {
-        const zh = /^\+?86/.test(b.contact) || /[\u4e00-\u9fff]/.test(meta.name || "") || (b.contact.startsWith("web-") && meta.lang === "zh");
+        const zh = personal
+          ? (meta.lang ? langCode(meta.lang) === "zh" : /^\+?86/.test(b.contact))
+          : /^\+?86/.test(b.contact) || /[\u4e00-\u9fff]/.test(meta.name || "") || (b.contact.startsWith("web-") && meta.lang === "zh");
         // the same last line on every channel (docs/ONBOARDING-FLOW.md step 5), by how they chose to be reached (11-03,
         // the user: just after setup "想认识谁，直接说" asks again for what they already said; active is told the bot
         // has started on it, quiet that it is findable and reaches out for nobody)

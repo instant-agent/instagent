@@ -67,37 +67,65 @@ export async function ensureImIdentity(env, identity, legacyContact = identity?.
   return r.principal;
 }
 
+// each line in the language the command was typed in (11-29, the user: never Chinese and English mixed): the English
+// commands (/bind, bind existing bot, confirm bind …) get English, the Chinese ones Chinese
 const ERRORS = {
-  owner_required: "这个入口还没有可验证的 bot 归属。请使用已绑定入口确认；若原先在网页录入，可回原浏览器恢复凭证。",
-  already_bound: "这个入口已经绑定 bot，无需重复绑定。",
-  revoked: "这个入口已解除绑定。请生成新绑定码，在其他已绑定入口确认。",
-  code_invalid: "绑定码不正确或已失效，请检查或在新入口重新生成。",
-  code_expired: "绑定码已过期，请在新入口重新生成。",
-  preview_required: "请先发送「绑定入口 加上绑定码」，查看将要绑定的入口。",
-  approved_by_other: "这次绑定正在由另一个入口确认，请在原确认入口继续。",
-  binding_conflict: "这个入口已属于另一个 bot，不能直接覆盖或合并。",
-  rate_limited: "操作次数过多，请稍后再试。",
-  last_binding: "这是最后一个可用入口，请先绑定另一个入口再解除。",
-  bot_retired: "这个 bot 已删除，原入口不能恢复其归属。请使用新的用户名创建 bot。",
-  not_found: "没有找到这个已绑定入口。",
+  owner_required: ["这个入口还没有可验证的 bot 归属。请使用已绑定入口确认；若原先在网页录入，可回原浏览器恢复凭证。", "This chat is not tied to a bot yet in a way we can check. Confirm from a chat that is already bound; if you set up on the web, go back to that browser to restore it."],
+  already_bound: ["这个入口已经绑定 bot，无需重复绑定。", "This chat is already bound to a bot; nothing more to do."],
+  revoked: ["这个入口已解除绑定。请生成新绑定码，在其他已绑定入口确认。", "This chat was unbound. Make a new binding code and confirm it from another bound chat."],
+  code_invalid: ["绑定码不正确或已失效，请检查或在新入口重新生成。", "That binding code is wrong or no longer valid. Check it, or make a new one in the new chat."],
+  code_expired: ["绑定码已过期，请在新入口重新生成。", "That binding code has expired. Make a new one in the new chat."],
+  preview_required: ["请先发送「绑定入口 加上绑定码」，查看将要绑定的入口。", "First send \"bind\" followed by the code, to see which chat will be bound."],
+  approved_by_other: ["这次绑定正在由另一个入口确认，请在原确认入口继续。", "Another chat is confirming this binding; carry on there."],
+  binding_conflict: ["这个入口已属于另一个 bot，不能直接覆盖或合并。", "This chat belongs to another bot; it cannot be taken over or merged."],
+  rate_limited: ["操作次数过多，请稍后再试。", "Too many tries; please try again later."],
+  last_binding: ["这是最后一个可用入口，请先绑定另一个入口再解除。", "This is your last bound chat. Bind another one before unbinding this."],
+  bot_retired: ["这个 bot 已删除，原入口不能恢复其归属。请使用新的用户名创建 bot。", "That bot was deleted, so this chat cannot get it back. Create a bot with a new username."],
+  not_found: ["没有找到这个已绑定入口。", "No such bound chat."],
 };
 
-export async function handleImBinding(env, identity, text, legacyContact = identity?.contact) {
+export async function bindingReadsZh(text, threadZh = null) {
+  const typed = String(text || "").trim();
+  const neutral = /^\/[a-z]+$/i.test(typed) || /^B[A-HJ-NP-Z2-9]{10}$/i.test(typed);
+  return neutral ? !!(threadZh && await Promise.resolve().then(threadZh).catch(() => false)) : /[㐀-鿿]/.test(typed);
+}
+
+export function bindingPage(env) {
+  if (env.INTERCONTEXT_NETWORK !== "off") return "https://aie.and.bot/bind/";
+  try {
+    const url = new URL("/bind/", env.SELF_ORIGIN);
+    if (/^https?:$/.test(url.protocol) && !url.username && !url.password) return url.href;
+  } catch { /* a relative route is available without a configured origin */ }
+  return "/bind/";
+}
+
+const EN_CHANNEL = { feishu: "Feishu", wecom: "WeCom", wxkf: "WeChat", dingtalk: "DingTalk", imessage: "iMessage", whatsapp: "WhatsApp", web: "Web browser" };
+function englishBindingLabel(entry) {
+  const label = String(entry.label || "");
+  if (label && !/[㐀-鿿]/.test(label)) return label;
+  const channel = EN_CHANNEL[entry.provider] || "Chat";
+  const suffix = label.match(/ · ([A-Za-z0-9_-]{1,4})$/)?.[1];
+  return suffix ? `${channel} · ${suffix}` : channel;
+}
+
+export async function handleImBinding(env, identity, text, legacyContact = identity?.contact, threadZh = null) {
   const command = bindingCommand(text);
   if (!command) return null;
-  if (!env.IDENTITY) return "绑定功能暂未配置，请稍后再试。";
-  if (!identity) return "请在已验证的私聊入口操作绑定；群聊和未验证入口不能授权。";
+  const en = env.INTERCONTEXT_NETWORK === "off" && !await bindingReadsZh(text, threadZh);
+  const L = (zh, e) => (en ? e : zh);
+  if (!env.IDENTITY) return L("绑定功能暂未配置，请稍后再试。", "Binding is not set up yet; please try again later.");
+  if (!identity) return L("请在已验证的私聊入口操作绑定；群聊和未验证入口不能授权。", "Bind from a verified one-to-one chat; group chats and unverified chats cannot authorise it.");
   const principal = await ensureImIdentity(env, identity, legacyContact);
-  if (!principal) return "暂时无法验证这个入口，请稍后再试。";
-  if (command.op === "help") return "新入口发送「绑定已有 bot」获取绑定码；原入口发送「绑定入口 绑定码」，查看后发送「确认绑定 绑定码」。";
+  if (!principal) return L("暂时无法验证这个入口，请稍后再试。", "This chat cannot be verified right now; please try again later.");
+  if (command.op === "help") return L("新入口发送「绑定已有 bot」获取绑定码；原入口发送「绑定入口 绑定码」，查看后发送「确认绑定 绑定码」。", "In the new chat send \"bind existing bot\" to get a code; in your original chat send \"bind <code>\", check it, then send \"confirm bind <code>\".");
   const r = await registry(env).call(command.op, { identity, ...(command.code ? { code: command.code } : {}), ...(command.id ? { id: command.id } : {}), rateKey: identity.id });
-  if (!r.ok) return `${ERRORS[r.error] || "这次绑定没有完成，请稍后重试。"}${r.handle ? `（@${r.handle}）` : ""}`;
-  if (command.op === "begin") return `绑定码：${r.code}\n5 分钟内，回到你已录入并建好 bot 的原入口，发送「绑定入口 ${r.code}」。确认后，这个入口就能使用同一个 bot。\n请只在你自己发起绑定时操作，不要把绑定码转给别人。`;
-  if (command.op === "preview") return `准备将「${r.target.label}」绑定到你的 @${r.handle}，作为本人使用已有 bot 和资料。\n如果这个新入口是你本人正在使用的，发送「确认绑定 ${r.code}」。不是你发起的，请不要确认。`;
-  if (command.op === "confirm") return `已绑定到 @${r.handle}。回到新入口发送「绑定状态」即可查看。`;
-  if (command.op === "status") return r.principal.handle ? `这个入口已绑定 @${r.principal.handle}。` : r.pending?.state === "pending" || r.pending?.state === "awaiting_confirmation" ? "正在等待原入口确认绑定。" : "这个入口尚未绑定 bot，发送「绑定已有 bot」获取绑定码。";
-  if (command.op === "list") return r.bindings.length ? `已绑定入口：\n${r.bindings.map((x) => `${x.label}${x.current ? "（当前入口）" : ""}\n解除命令：解绑入口 ${x.id}`).join("\n\n")}\n也可在已绑定的网页打开 https://aie.and.bot/bind/ 管理。` : "没有可查看的已绑定入口。";
-  return "已解除这个入口的绑定。其他入口仍可使用原 bot。";
+  if (!r.ok) return `${(ERRORS[r.error] || ["这次绑定没有完成，请稍后重试。", "The binding did not go through; please try again later."])[en ? 1 : 0]}${r.handle ? (en ? ` (@${r.handle})` : `（@${r.handle}）`) : ""}`;
+  if (command.op === "begin") return L(`绑定码：${r.code}\n5 分钟内，回到你已录入并建好 bot 的原入口，发送「绑定入口 ${r.code}」。确认后，这个入口就能使用同一个 bot。\n请只在你自己发起绑定时操作，不要把绑定码转给别人。`, `Binding code: ${r.code}\nWithin 5 minutes, go back to the chat where you set up your bot and send "bind ${r.code}". Once confirmed, this chat uses the same bot.\nOnly do this when you started the binding yourself, and never pass the code on.`);
+  if (command.op === "preview") return L(`准备将「${r.target.label}」绑定到你的 @${r.handle}，作为本人使用已有 bot 和资料。\n如果这个新入口是你本人正在使用的，发送「确认绑定 ${r.code}」。不是你发起的，请不要确认。`, `About to bind "${englishBindingLabel(r.target)}" to your @${r.handle}, to use your bot and material as yourself.\nIf that new chat is yours, send "confirm bind ${r.code}". If you did not start this, do not confirm.`);
+  if (command.op === "confirm") return L(`已绑定到 @${r.handle}。回到新入口发送「绑定状态」即可查看。`, `Bound to @${r.handle}. Send "binding status" in the new chat to see it.`);
+  if (command.op === "status") return r.principal.handle ? L(`这个入口已绑定 @${r.principal.handle}。`, `This chat is bound to @${r.principal.handle}.`) : r.pending?.state === "pending" || r.pending?.state === "awaiting_confirmation" ? L("正在等待原入口确认绑定。", "Waiting for your original chat to confirm.") : L("这个入口尚未绑定 bot，发送「绑定已有 bot」获取绑定码。", "This chat is not bound to a bot yet; send \"bind existing bot\" to get a code.");
+  if (command.op === "list") return r.bindings.length ? (en ? `Bound chats:\n${r.bindings.map((x) => `${englishBindingLabel(x)}${x.current ? " (this chat)" : ""}\nTo unbind: unlink binding ${x.id}`).join("\n\n")}\nYou can also manage them at ${bindingPage(env)} in a bound browser.` : `已绑定入口：\n${r.bindings.map((x) => `${x.label}${x.current ? "（当前入口）" : ""}\n解除命令：解绑入口 ${x.id}`).join("\n\n")}\n也可在已绑定的网页打开 ${bindingPage(env)} 管理。`) : L("没有可查看的已绑定入口。", "No bound chats to show.");
+  return L("已解除这个入口的绑定。其他入口仍可使用原 bot。", "This chat is unbound. Your other chats still use the bot.");
 }
 
 // what went out with pictures, handed to index.js (loopKeep) so a message Loop later reports failed can be sent again

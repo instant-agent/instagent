@@ -101,6 +101,10 @@ export const createPersonAgent = ({
       // contacts given from outside their material (an invitation's candidates, docs/INVITEE-CONTEXT.md §4.5): kept
       // apart from contacts:v1, which is worked out again from the material, so a rebuild never drops them
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS contact_seed (key TEXT PRIMARY KEY, kind TEXT, value TEXT, origin TEXT, status TEXT, is_primary INTEGER DEFAULT 0, at TEXT)");
+      const profile = this.ctx.storage.kv.get("profile");
+      if (profile?.sourceIndex?.some((s) => s.check)) {
+        this.ctx.storage.transactionSync(() => this.syncHeld());
+      }
     });
   }
   keepText(id, text) {
@@ -1069,7 +1073,8 @@ export const createPersonAgent = ({
     const okd = new Set();
     if (materialAccess && !isSelf && grant?.asker) { const oks = this.shareOks(); for (const s0 of p.sourceIndex || []) if ((oks.get(shareKeyOf(s0)) || new Set()).has(grant.asker)) okd.add(String(s0.id)); }
     const jc = jc0 ? { ...jc0, items: (jc0.items || []).filter((x) => (!allow || allow.has(`${x.source_id}|${x.url || ""}`)) && !okd.has(String(x.source_id))) } : jc0;
-    const askItems = [...!isSelf && jc0 ? (jc0.items || []).filter((x) => heldNow.has(String(x.source_id))) : [], ...contactAsk];
+    const pendingIds = new Set((p.sourceIndex || []).filter((s) => s.check).map((s) => String(s.id)));
+    const askItems = [...!isSelf && jc0 ? (jc0.items || []).filter((x) => heldNow.has(String(x.source_id)) && !pendingIds.has(String(x.source_id))) : [], ...contactAsk];
     const judgeP = !isSelf && this.env.SHARE_JUDGE === "on" && materialAccess && (jc?.items?.length || askItems.length || contactAgent.length)
       ? withTimeout(this.shareJudge(question, askerRole, recent, [...jc?.items || [], ...contactAgent], askItems), 2500, "share judge").catch(() => ({ hold: [], need_ok: [], failed: "timeout" })) : Promise.resolve(null);
     const [{ hits: hits0, debug }, judged] = await Promise.all([this.retrieve(question, p.name, 8, recent, grant), judgeP]);

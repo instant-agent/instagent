@@ -120,7 +120,7 @@ import { EventRoomScheduler } from "./network/event-room.js";
 import { aimsOf, contactsOf as matchContacts, isChatKey, isSim } from "./match.js";
 import { paceWaiting, releaseMore, rebundle, openCards, matchLeft, matchAnswer, runMatch, matchDirty, matchAsked, matchHeld, matchInbox, matchReply, matchTellAll, matchQueue, matchDue, matchRunGet, matchRunQueued, matchRetext, lastJSON, zhSaid, contactKind, fingerprint as matchFp } from "./match.js";
 import { askJSON, shape } from "./llm-json.js";
-import { registry, bindingCommand, imBindingHelp, imIdentity, ensureImIdentity, handleImBinding, legacyOwner, secretEqual, sendLoopBinding, onLoopSent } from "./identity-im.js";
+import { registry, bindingCommand, bindingPage, bindingReadsZh, imBindingHelp, imIdentity, ensureImIdentity, handleImBinding, legacyOwner, secretEqual, sendLoopBinding, onLoopSent } from "./identity-im.js";
 import { handlesLoad, handlesNow, anyRenamed, shownHandle, resolveHandle, showText, resolveText, showDeep, resolveDeep, showBody, resolveUrl, shownEdit, renameShown, imHide } from "./handles.js";
 
 // src/shared.ts
@@ -6504,7 +6504,9 @@ Newest message: ${text}` }
     this._owner = undefined; this._keepTurn = false;
     // Unsupported channels and direct RPC paths cannot send binding codes to the model.
     if (bindingCommand(text)) {
-      const reply = "请在已验证的 IM 私聊入口操作绑定，或打开 https://aie.and.bot/bind/。";
+      const zh = this.env.INTERCONTEXT_NETWORK !== "off" || await bindingReadsZh(text, () => this.talkZh(contact));
+      const page = bindingPage(this.env);
+      const reply = zh ? `请在已验证的 IM 私聊入口操作绑定，或打开 ${page}。` : `Bind from a verified one-to-one chat in your app, or open ${page}.`;
       if (onPart) await onPart(reply);
       else await this.send(contact, reply, FINDER);
       return { to: FINDER, reply, layer: "identity" };
@@ -6665,7 +6667,8 @@ Newest message: ${text}` }
         return { to: FINDER, message_id, reply: this.out(msg), layer: "join-code" };
       }
       if (jc?.join) {
-        const zh = /^\+?86/.test(contact) || /[\u4e00-\u9fff]/.test(String(text || ""));
+        const zh = /[\u4e00-\u9fff]/.test(String(text || "")) || (personal
+          ? await this.talkZh(contact).catch(() => false) : /^\+?86/.test(contact));
         let r = {};
         try {
           const response = await this.env.JOIN.fetch(new Request("https://join/join/api/claim", { method: "POST", headers: { "content-type": "application/json", "x-claim-key": this.env.JOIN_CLAIM_KEY }, body: JSON.stringify({ code: jcode, contact, channel: contact.includes("@") ? "email" : "im" }) }));
@@ -8298,7 +8301,8 @@ async function imEnqueue(env, kind, who, text, im) {
     return;
   }
   if (bindingCommand(text)) {
-    const reply = await handleImBinding(env, identity, text, oldContact);
+    const reply = await handleImBinding(env, identity, text, oldContact, () => im.lang
+      ? /^zh/i.test(im.lang) : doStub(env.CONTACT, contact + "|enam").talkZh(contact));
     await imSend(env, im, reply);
     return;
   }
@@ -8393,7 +8397,7 @@ async function imLink(env, identity, contact, text, im) {
   const m = String(text || "").match(LINK_CODE);
   if (!m || !env.IDENTITY || !identity) return null;
   const thread = doStub(env.CONTACT, contact + "|enam");
-  const zh = /[\u3400-\u9fff]/.test(text) || !!await thread.talkZh(contact).catch(() => true);
+  const zh = /[\u3400-\u9fff]/.test(text) || !!await thread.talkZh(contact).catch(() => env.INTERCONTEXT_NETWORK !== "off");
   return linkAccept(env, identity, contact, m[1].toUpperCase(), im, zh);
 }
 __name(imLink, "imLink");
@@ -8429,6 +8433,7 @@ async function linkAccept(env, identity, contact, code, im, zh, hand = false) {
     } catch (e) { projectLog.error("link hand over", 9221, e); }
   }
   if (r.already) return hand ? "" : zh ? `这里已经接在你的 @${h} 上了。` : `This chat is already your @${h}.`;
+  if (env.INTERCONTEXT_NETWORK === "off") return zh ? `这个对话已接到你的 @${h}。` : `Connected this chat to your @${h}.`;
   return zh ? `接上了：这里现在就是你的 @${h}。有人想认识你、有新推荐，会直接发到这里。${moved ? "之前在等你的，接着就发过来。" : ""}`
     : `Connected: this chat is now your @${h}. Intros and new suggestions come here as they happen.${moved ? " What was waiting for you follows now." : ""}`;
 }
@@ -10343,6 +10348,10 @@ async function wantedAnswer(env, ctx, code, b) {
 }
 __name(wantedAnswer, "wantedAnswer");
 async function connZh(env, pk) {
+  if (env.INTERCONTEXT_NETWORK === "off") {
+    const contact = await connContactOf(env, pk).catch(() => null);
+    return contact ? connThread(env, contact).talkZh(contact).catch(() => false) : false;
+  }
   const c = await connContactOf(env, pk);
   return c ? connThread(env, c).talkZh(c).catch(() => true) : true;
 }
@@ -11906,7 +11915,15 @@ async function publicChat(req, env, ctx, demo = false, visitor = false) {
     if (!await isMember()) return tooMuch(size > 4096 && text.length <= 500 ? "too_large" : "too_long");
     if (text.length > LONG_CHARS) return tooMuch("too_long");
   }
-  if (bindingCommand(text)) return out({ reply: "请打开 /bind/ 页面完成绑定确认。", to: "identity" });
+  if (bindingCommand(text)) {
+    const personal = env.INTERCONTEXT_NETWORK === "off";
+    const zh = !personal || await bindingReadsZh(text, () => /^(en|zh)(?:-|$)/i.test(String(b.lang || ""))
+      ? /^zh/i.test(b.lang) : doStub(env.CONTACT, contact + "|enam").talkZh(contact));
+    const result = { reply: zh ? "请打开 /bind/ 页面完成绑定确认。" : "Open the /bind/ page to confirm the binding.", to: "identity" };
+    if (!personal || !(b?.stream || (req.headers.get("accept") || "").includes("application/x-ndjson"))) return out(result);
+    const frames = [{ type: "ack" }, { type: "reply", ...result, parts: 0 }].map(frame => JSON.stringify(frame)).join("\n");
+    return new Response(frames + "\n", { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-cache, no-transform", ...CHAT_CORS } });
+  }
   // sabotage gets silence (11-09, the user: "keep silence and block these sabatage messages"): a visitor without a bot of
   // their own whose message the model reads as probing the bot itself gets an empty reply, no turn, no model; see chatLocked
   if (!await isMember() && await chatLocked(env, contact, bridge ? null : req.headers.get("cf-connecting-ip"), text)) {
@@ -12223,7 +12240,9 @@ async function a2a(env, handle, rpc, grant = null, caller = null) {
     const contextId = message.contextId ?? (caller ? (message.messageId ?
       await pairwise(env, JSON.stringify(["initial", caller.key, message.messageId]), handle) : crypto.randomUUID()) : undefined);
     const dialog = caller && { contact: caller.contact, key: await pairwise(env, JSON.stringify([caller.key, contextId]), handle), messageId: message.messageId || null };
-    const r = await askPerson(env, handle, text, [], rpc.params?.metadata?.asker_role, null, { scene: "a2a", ...grant ? { grant } : {} }, { via: "a2a", dialog });
+    const zh = langOfText(text) === "zh";
+    const reader = env.INTERCONTEXT_NETWORK === "off" ? { reads: zh ? "Simplified Chinese" : "English", lang: zh ? "zh-Hans" : null } : {};
+    const r = await askPerson(env, handle, text, [], rpc.params?.metadata?.asker_role, null, { scene: "a2a", ...reader, ...grant ? { grant } : {} }, { via: "a2a", dialog });
     return json({
       jsonrpc: "2.0",
       id,

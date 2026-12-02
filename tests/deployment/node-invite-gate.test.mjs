@@ -88,7 +88,7 @@ test('who may vouch: codes, admin-set channels, a handoff from a member, our own
 test('the A2A handler forwards the authorized grant to personal retrieval', () => {
   // Gate behavior is tested directly in relay-routing.test.mjs.
   const handler = cut('async function a2a(env', '__name(a2a,');
-  assert.match(handler, /askPerson\(env, handle, text,[^\n]+\{ scene: "a2a", \.\.\.grant \? \{ grant \} : \{\} \}/);
+  assert.match(handler, /askPerson\(env, handle, text,[^\n]+\{ scene: "a2a", \.\.\.reader, \.\.\.grant \? \{ grant \} : \{\} \}/);
 });
 
 test('someone from before nodes is in the default event and stays in', async () => {

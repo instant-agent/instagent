@@ -62,8 +62,8 @@ export async function memberPassages(env, h, query, k = 8, grant = null) {
 }
 
 // A look-up during an answer: one of their own pages, or one of their own GitHub repos (README + folder listing).
-export async function pageText(url) {
-  const r = await fetchPublic(url, { headers: { "user-agent": "Mozilla/5.0 and.bot-lookup" }, signal: AbortSignal.timeout(15e3) })
+export async function pageText(url, validate) {
+  const r = await fetchPublic(url, { validate, headers: { "user-agent": "Mozilla/5.0 and.bot-lookup" }, signal: AbortSignal.timeout(15e3) })
     .then(({ response }) => response, () => null);
   if (!r?.ok || !/text\/(html|plain|markdown)|json/i.test(r.headers.get("content-type") || "")) return "";
   const t = await r.text();
