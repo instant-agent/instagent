@@ -97,13 +97,25 @@ test('a sign-in started with ?back= offers the way back to neu.rip, and only to 
 // every row of neu.rip's "Add connectors" comes back: the seven Composio sign-ins (Composio stood in for here),
 // Apple Calendar's pasted link (a stand-in calendar), and Luma above
 test('every connector on /context ends on a done page that goes back to neu.rip', async (t) => {
-  let callback = '';
+  let callback = '', pendingProfile;
+  const authConfigs = Object.fromEntries(['gmail', 'google', 'outlook', 'calendly', 'calcom', 'eventbrite', 'notion']
+    .map(provider => [`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`, `fixture-${provider}`]));
   const outbound = async (req) => {
     const u = new URL(req.url);
     if (u.hostname === 'backend.composio.dev') {
       if (u.pathname.endsWith('/tool_router/session')) return Response.json({ session_id: 's1' });
       if (u.pathname.endsWith('/link')) { callback = (await req.json()).callback_url; return Response.json({ redirect_url: 'https://auth.example/signin', connected_account_id: 'ca_1' }); }
       if (u.pathname.endsWith('/connected_accounts/ca_1')) return Response.json({ status: 'ACTIVE' });
+      if (u.pathname.endsWith('/tools/execute/proxy')) {
+        const { endpoint } = await req.json();
+        if (endpoint.endsWith('/users/me/profile')) {
+          if (pendingProfile) {
+            pendingProfile.started.resolve();
+            await pendingProfile.resume.promise;
+          }
+          return Response.json({ successful: true, data: { emailAddress: 'mailbox@example.com' } });
+        }
+      }
       return Response.json({ successful: true, data: {} });
     }
     if (u.hostname === 'calendar.example' || u.hostname === 'api.lu.ma') return new Response('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR\r\n', { headers: { 'content-type': 'text/calendar' } });
@@ -113,7 +125,15 @@ test('every connector on /context ends on a done page that goes back to neu.rip'
     {
       name: 'relay-fixture', modules: true, compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
       serviceBindings: { CONNECT: { name: 'connect', entrypoint: 'Connect' } },
-      script: `export default { async fetch(request, env) { const [method, ...args] = await request.json(); return Response.json(await env.CONNECT[method](...args)); } }`,
+      durableObjects: { CONNECT_VAULT: { className: 'Vault', scriptName: 'connect' } },
+      script: `export default { async fetch(request, env) {
+        const [method, ...args] = await request.json();
+        if (method === 'ingestTestMail') {
+          const vault = env.CONNECT_VAULT.get(env.CONNECT_VAULT.idFromName(args[0]));
+          return Response.json(await vault.mailIn(...args));
+        }
+        return Response.json(await env.CONNECT[method](...args));
+      } }`,
     },
     {
       name: 'connect', modules: true, compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
@@ -121,7 +141,7 @@ test('every connector on /context ends on a done page that goes back to neu.rip'
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', COMPOSIO_API_KEY: 'test-key' },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', COMPOSIO_API_KEY: 'test-key', ...authConfigs },
       outboundService: outbound,
     },
   ] });
@@ -158,4 +178,36 @@ test('every connector on /context ends on a done page that goes back to neu.rip'
   assert.deepEqual((await call('status', 'owner-lics')).connections.map((c) => c.provider), ['luma_ics']);
   assert.equal((await call('disconnect', 'owner-lics', 'luma')).had, true);
   assert.deepEqual((await call('status', 'owner-lics')).connections, []);
+
+  const { address } = await call('forwarding', 'owner-gmail', false);
+  const token = address.match(/^cal-([a-z2-7]{20})@/)[1];
+  const start = new Date(Date.now() + 3 * 86_400_000).toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const invite = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', 'UID:mail-fixture',
+    `DTSTART:${start}`, 'DURATION:PT1H', 'SUMMARY:Fixture sync', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const mail = { from: 'sender@example.com', subject: 'Friday sync', at: Date.now(), text: '', ics: [invite], token };
+  const feed = (await call('feed', 'owner-gmail')).url;
+  assert.deepEqual(await call('ingestTestMail', 'owner-gmail', { ...mail, forwarder: 'other@example.com' }),
+    { ok: false, why: 'unauthorized' });
+  assert.equal((await call('status', 'owner-gmail')).forwarding.mails, 0);
+  assert.doesNotMatch(await (await connect.fetch(feed)).text(), /SUMMARY:Fixture sync/);
+  assert.deepEqual(await call('ingestTestMail', 'owner-gmail', { ...mail, forwarder: 'mailbox@example.com' }),
+    { ok: true, receipts: 0, invites: 1 });
+  assert.equal((await call('status', 'owner-gmail')).forwarding.mails, 1);
+  assert.match(await (await connect.fetch(feed)).text(), /SUMMARY:Fixture sync/);
+  pendingProfile = { started: Promise.withResolvers(), resume: Promise.withResolvers() };
+  const inFlight = call('ingestTestMail', 'owner-gmail', {
+    ...mail, forwarder: 'mailbox@example.com', ics: [invite.replace('mail-fixture', 'in-flight-fixture').replace('Fixture sync', 'In-flight fixture')],
+  });
+  await pendingProfile.started.promise;
+  let rotated;
+  try { rotated = await call('forwarding', 'owner-gmail', true); }
+  finally { pendingProfile.resume.resolve(); }
+  assert.notEqual(rotated.address, address);
+  assert.deepEqual(await inFlight, { ok: false, why: 'unauthorized' });
+  pendingProfile = undefined;
+  assert.deepEqual((await call('status', 'owner-gmail')).forwarding, { mails: 0, last: null });
+  assert.deepEqual(await call('forwarding', 'owner-gmail', false), rotated);
+  assert.doesNotMatch(await (await connect.fetch(feed)).text(), /SUMMARY:In-flight fixture/);
+  assert.deepEqual(await call('ingestTestMail', 'owner-gmail', { ...mail, forwarder: 'mailbox@example.com' }),
+    { ok: false, why: 'unauthorized' });
 });

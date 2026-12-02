@@ -133,6 +133,6 @@ async function adminAsk({ request, params: { handle }, dependencies: d }) {
   }
   const t0 = Date.now();
   const result = await askPerson(env, handle, String(b.question || ''), b.history || [], b.asker_role, null,
-    { scene: b.scene || 'a2a', ...about, prefetch: b.prefetch !== false }, { via: 'api' });
+    { scene: b.scene || 'a2a', ...about, prefetch: b.prefetch !== false, grant: { level: 'all' } }, { via: 'api' });
   return json({ ...result, ms: Date.now() - t0 });
 }

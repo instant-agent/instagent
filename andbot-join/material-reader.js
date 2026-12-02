@@ -1,6 +1,7 @@
 // Read public source material for a draft. Draft owns scheduling, storage and the decision to build.
 import { TEXT } from "./aims.js";
 import { serviceFetch } from "../relink-relay/live/observability.js";
+import { fetchPublic } from "../relink-relay/live/public-fetch.js";
 import { readPublicPage } from "./public-page.js";
 import { readSource } from "./sources.js";
 import { joinGitHubActivity, joinSource, readAPISource, sourceAccount } from "./sources-api.js";
@@ -75,13 +76,20 @@ function stripHtml(h) {
     .replace(/&#x([0-9a-f]{1,6});/gi, (m, h) => { const n = parseInt(h, 16); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; }).replace(/&#(\d{1,7});/g, (m, d) => { const n = Number(d); return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m; })
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*/g, "\n\n").trim();
 }
-async function get(url, accept, extra) {
-  const r = await fetch(url, { headers: { "user-agent": UA, accept: accept || "*/*", ...(extra || {}) }, redirect: "follow", cf: { cacheTtl: 0 } });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const len = Number(r.headers.get("content-length") || 0);
-  if (len > 8 * 1024 * 1024) { const e = new Error("page too large"); e.pdf = /pdf/i.test(r.headers.get("content-type") || "") || /\.pdf$/i.test(new URL(r.url || url).pathname); e.url = r.url || url; throw e; }
-  return r;
+async function fetchMaterial(env, url, accept, extra) {
+  const result = await fetchPublic(url, { env, headers: { "user-agent": UA, accept: accept || "*/*", ...(extra || {}) }, cf: { cacheTtl: 0 } });
+  const { response } = result;
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (Number(response.headers.get("content-length")) > 8 * 1024 * 1024) {
+    const error = new Error("page too large");
+    error.pdf = /pdf/i.test(response.headers.get("content-type") || "") || /\.pdf$/i.test(new URL(result.url).pathname);
+    error.url = result.url;
+    await response.body?.cancel();
+    throw error;
+  }
+  return result;
 }
+const get = async (env, url, accept, extra) => (await fetchMaterial(env, url, accept, extra)).response;
 // a PDF over the 8 MB a Worker reads (11-02, the user: a paper with many figures): the cloud desktop (class Desk)
 // downloads it itself and turns it into text with pdftotext, figures left out
 async function pdfOnDesk(env, url) {
@@ -115,8 +123,8 @@ async function htmlText(env, name, html, { main = false, title = "" } = {}) {
   return { text, ld, found };
 }
 async function readPage(env, url) {
-  let r;
-  try { r = await get(url, "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5"); }
+  let r, landed;
+  try { ({ response: r, url: landed } = await fetchMaterial(env, url, "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5")); }
   catch (e) {
     if (!e.pdf) throw e;
     const d = await pdfOnDesk(env, e.url), mb = Math.round(d.bytes / 1048576);
@@ -131,7 +139,7 @@ async function readPage(env, url) {
   if (shown && /参数错误|已被(发布者)?删除|违规|无法查看|环境异常|不存在/.test(shown)) throw failure(`打不开（页面上写着：${shown.trim()}）`, `Could not open it (the page says: ${shown.trim()})`);
   const title = (body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1];
   const h = await htmlText(env, "page.html", body, { main: true, title: title || "" });
-  return { text: h.text, title: title ? stripHtml(title) : "", imgs: htmlImages(body, r.url || url), pictureCandidates: htmlPictureCandidates(body), ld: h.ld };
+  return { text: h.text, title: title ? stripHtml(title) : "", imgs: htmlImages(body, landed), pictureCandidates: htmlPictureCandidates(body), ld: h.ld };
 }
 // the repos pinned on a GitHub profile page (the API shows them only with a token)
 export function pinnedRepos(html) {
@@ -154,9 +162,9 @@ export function rankRepos(repos, now = Date.now()) {
 }
 export async function readGitHub(env, seg, ctx = {}) {
   const auth = env && env.GITHUB_TOKEN ? { authorization: `Bearer ${String(env.GITHUB_TOKEN).trim()}` } : {};
-  const gh = (path) => get("https://api.github.com" + path, "application/vnd.github+json", auth).then((r) => r.json());
+  const gh = (path) => get(env, "https://api.github.com" + path, "application/vnd.github+json", auth).then((r) => r.json());
   const zh = ctx.lang !== "en";
-  const readme = async (full) => { try { return (await (await get(`https://raw.githubusercontent.com/${full}/HEAD/README.md`)).text()).slice(0, 12000); } catch (e) { return ""; } };
+  const readme = async (full) => { try { return (await (await get(env, `https://raw.githubusercontent.com/${full}/HEAD/README.md`)).text()).slice(0, 12000); } catch (e) { return ""; } };
   if (seg.length === 1) {
     const user = await gh(`/users/${seg[0]}`);
     const own = rankRepos((await gh(`/users/${seg[0]}/repos?per_page=100&sort=pushed`)).filter((x) => !x.fork)).slice(0, 8);
@@ -165,7 +173,7 @@ export async function readGitHub(env, seg, ctx = {}) {
     try { const e = await gh(`/users/${user.login}/events/public?per_page=100`); if (Array.isArray(e)) events = e; } catch (e) { /* none */ }
     const social = await joinGitHubActivity(user, events).catch(() => null);
     let pinned = [];
-    try { pinned = pinnedRepos(await (await get(`https://github.com/${user.login}`, "text/html")).text()); } catch (e) { /* the page did not open */ }
+    try { pinned = pinnedRepos(await (await get(env, `https://github.com/${user.login}`, "text/html")).text()); } catch (e) { /* the page did not open */ }
     const counts = new Map();
     for (const e of events) { const n = e && e.repo && e.repo.name; if (n && /^(Push|PullRequest|PullRequestReview|PullRequestReviewComment|Issues|IssueComment|Create|Release)Event$/.test(e.type || "")) counts.set(n, (counts.get(n) || 0) + 1); }
     const lower = (x) => String(x).toLowerCase(), seen = new Set(pinned.map((x) => lower(x.full_name)));
@@ -214,8 +222,8 @@ export function xStatuses(results, user) {
   return (results || []).filter((p) => p && p.type === "status" && p.url).map((p) => ({ url: p.url, date: p.created_timestamp || p.created_at, text: p.text || "",
     repost: !!p.reposted_by || String(p.author && p.author.screen_name || "").toLowerCase() !== String(user).toLowerCase() }));
 }
-async function readX(user) {
-  const j = await (await get(`https://api.fxtwitter.com/${user}`, "application/json")).json();
+async function readX(env, user) {
+  const j = await (await get(env, `https://api.fxtwitter.com/${user}`, "application/json")).json();
   const x = j.user || {};
   if (!x.screen_name) throw new Error("profile not found");
   const works = [];
@@ -223,7 +231,7 @@ async function readX(user) {
   for (let page = 0; page < 3; page++) {
     try {
       await sleep(300);
-      const t = await (await get(`https://api.fxtwitter.com/2/profile/${x.screen_name}/statuses${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, "application/json")).json();
+      const t = await (await get(env, `https://api.fxtwitter.com/2/profile/${x.screen_name}/statuses${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`, "application/json")).json();
       const got = xStatuses(t && t.results, x.screen_name);
       works.push(...got);
       cursor = (t && t.cursor && t.cursor.bottom) || "";
@@ -361,7 +369,7 @@ ${posts.length ? `\n### 最近的文章（网站订阅）\n${postList}` : ""}`;
 // about, not taken (11-01 sim: someone else's paper sent as "my paper"), unless they said how it is theirs.
 const xmlText = (x) => String(x || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 async function readArxiv(env, aid, ctx = {}) {
-  const feed = await (await get(`https://export.arxiv.org/api/query?id_list=${encodeURIComponent(aid)}`, "application/atom+xml")).text();
+  const feed = await (await get(env, `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(aid)}`, "application/atom+xml")).text();
   const e = (feed.match(/<entry>([\s\S]*?)<\/entry>/) || [])[1] || "";
   const tag = (t) => xmlText((e.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)<\\/${t}>`)) || [])[1]);
   const title = tag("title"), authors = [...e.matchAll(/<author>\s*<name>([\s\S]*?)<\/name>/g)].map((m) => xmlText(m[1])).filter(Boolean);
@@ -374,11 +382,11 @@ async function readArxiv(env, aid, ctx = {}) {
   const head = [`arXiv:${aid} · ${title}`, authors.length && `作者：${authors.join(", ")}`, tag("published").slice(0, 10) && `发表：${tag("published").slice(0, 10)}`, "", `摘要：${tag("summary")}`].filter((x) => x !== false && x !== undefined).join("\n");
   let full = "", note = null;
   try {
-    const h = await fetch(`https://arxiv.org/html/${aid}`, { headers: { "user-agent": UA, accept: "text/html" }, redirect: "follow" });
+    const { response: h } = await fetchPublic(`https://arxiv.org/html/${aid}`, { env, headers: { "user-agent": UA, accept: "text/html" } });
     if (h.ok && /html/i.test(h.headers.get("content-type") || "") && Number(h.headers.get("content-length") || 0) <= 8 * 1024 * 1024) full = (await htmlText(env, `${aid}.html`, await h.text(), { main: true, title })).text;
   } catch (err) { /* no HTML version */ }
   if (!full.trim()) {
-    try { const r = await get(`https://arxiv.org/pdf/${aid}`, "application/pdf"); full = await convert(env, `${aid}.pdf`, new Blob([await r.arrayBuffer()], { type: "application/pdf" })); }
+    try { const r = await get(env, `https://arxiv.org/pdf/${aid}`, "application/pdf"); full = await convert(env, `${aid}.pdf`, new Blob([await r.arrayBuffer()], { type: "application/pdf" })); }
     catch (err) {
       // too large for a Worker: the cloud desktop reads it; if that fails too, the abstract stays
       if (/too large/.test(String(err && err.message))) { try { const d = await pdfOnDesk(env, `https://arxiv.org/pdf/${aid}`), mb = Math.round(d.bytes / 1048576); full = d.text; note = both("note", `论文 PDF 有 ${mb} MB，读了文字（${d.pages} 页），图没读`, `The paper's PDF is ${mb} MB: read its text (${d.pages} pages), not its figures`); } catch (e2) { note = both("note", "论文 PDF 太大，先读了标题、作者和摘要", "The paper's PDF is too large; read its title, authors and abstract for now"); } }
@@ -446,7 +454,7 @@ async function homepageDocument(env, raw, ctx, renderPage, scope, linkedCV = fal
   };
   let direct, final = raw, reason = "other";
   try {
-    const { response, url } = await socialFetch(raw, { fetcher: ctx.fetcher, validate, headers: { accept: "text/html,application/xhtml+xml,application/pdf" } });
+    const { response, url } = await socialFetch(raw, { env, fetcher: ctx.fetcher, validate, headers: { accept: "text/html,application/xhtml+xml,application/pdf" } });
     final = url;
     reason = responseReason(response);
     if (reason) {
@@ -518,7 +526,7 @@ async function readSiteForCrawl(env, url, ctx, renderPage) {
         if (pageImages >= 4) break;
         if (seen.has(picture.src)) continue;
         seen.add(picture.src);
-        const image = picture.bytes ? picture : await downloadPicture(picture.src, "homepage", ctx.fetcher);
+        const image = picture.bytes ? picture : await downloadPicture(picture.src, "homepage", ctx.fetcher, undefined, env);
         if (image?.w && image.w >= 60 && Math.abs(image.w - image.h) / image.w < 0.12) {
           keep({ ...image, src: picture.src, how: picture.how, alt: picture.alt });
           pageImages++;
@@ -555,7 +563,7 @@ async function readSiteForCrawl(env, url, ctx, renderPage) {
 export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) {
   if (ctx.crawl) return readSiteForCrawl(env, url, ctx, renderPage);
   const home = new URL(url.origin + "/");
-  const r = await get(home.href, "text/html,application/xhtml+xml");
+  const { response: r, url: landed } = await fetchMaterial(env, home.href, "text/html,application/xhtml+xml");
   let html = await r.text();
   let rendered = false;
   const body = (html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i) || [])[1] || "";
@@ -566,7 +574,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
     html = page.html; rendered = true;
   }
   // An account's default Pages host does not establish ownership of a different redirect target.
-  if (ctx.githubAccount && (!githubPage(home.href, ctx.githubAccount) || !githubPage(r.url || home.href, ctx.githubAccount))) ctx = { ...ctx, githubAccount: undefined };
+  if (ctx.githubAccount && (!githubPage(home.href, ctx.githubAccount) || !githubPage(landed, ctx.githubAccount))) ctx = { ...ctx, githubAccount: undefined };
   const h = await htmlText(env, "home.html", html);
   const author = metaAuthor(html);
   // a page drawn by scripts (11-01: lennysnewsletter.com, Substack) names its author only in its head
@@ -580,7 +588,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
   for (const f of feeds) {
     try {
       await sleep(300);
-      const fr = await fetch(f, { headers: { "user-agent": UA, accept: "application/rss+xml,application/atom+xml,application/xml,text/xml" } });
+      const { response: fr } = await fetchPublic(f, { env, headers: { "user-agent": UA, accept: "application/rss+xml,application/atom+xml,application/xml,text/xml" } });
       if (!fr.ok) continue;
       posts = feedEntries(await fr.text());
       if (posts.length) break;
@@ -593,7 +601,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
     const have = new Set(posts.map((e) => e.link.replace(/[?#].*$/, "")));
     for (let off = 0; off < 100; off += 25) {
       let got = [];
-      try { await sleep(300); got = substackArchive(await (await get(`${home.origin}/api/v1/archive?sort=new&offset=${off}&limit=25`, "application/json")).json()); } catch (e) { break; }
+      try { await sleep(300); got = substackArchive(await (await get(env, `${home.origin}/api/v1/archive?sort=new&offset=${off}&limit=25`, "application/json")).json()); } catch (e) { break; }
       for (const e of got) if (!have.has(e.link.replace(/[?#].*$/, ""))) { have.add(e.link); posts.push(e); }
       if (got.length < 25 || got.some((e) => Date.now() - when(e) > WORKS_MS)) break;
     }
@@ -684,7 +692,7 @@ async function sitePics(env, ctx, used, renderPage) {
       let f;
       if (c.how) {
         try {
-          const image = await downloadPicture(c.src, "homepage");
+          const image = await downloadPicture(c.src, "homepage", undefined, undefined, env);
           if (image?.w && Math.abs(image.w - image.h) / image.w < 0.12 && image.bytes.length >= 2000 && image.bytes.length <= 4e6) {
             f = { data: base64(image.bytes), mime: image.mime, w: image.w, h: image.h };
           }
@@ -694,7 +702,7 @@ async function sitePics(env, ctx, used, renderPage) {
           else failed.add(c.page);
         }
       } else {
-        f = await fetchImage(c.src, UA);
+        f = await fetchImage(c.src, UA, env);
         if (!f) failed.add(c.page);
       }
       if (f) pics.push({ ...f, src: c.src, how: c.how || (portraitKeyword(`${c.alt || ""} ${c.src}`) ? "keyword" : "top_square"), ctx: { doc: `${c.page.path} ${c.page.url}`, alt: c.alt } });
@@ -761,14 +769,14 @@ export async function readLink(env, raw, ctx = {}, renderPage = readPublicPage) 
     const result = await joinSource(source, platform);
     return ctx.depth && result.text ? keepIfTheirs(env, ctx, url, result) : result;
   }
-  if ((host === "x.com" || host === "twitter.com") && seg.length) return readX(seg[0]);
+  if ((host === "x.com" || host === "twitter.com") && seg.length) return readX(env, seg[0]);
   // YouTube, Spotify, 小宇宙, 即刻, Bonjour (sources.js): their public data first; a page that gives nothing that way
   // goes on to the usual path below. Reached through someone's link (depth), it is kept only when it is theirs.
   let src = null;
-  try { src = await readSource(url, { convert: (n, b) => convert(env, n, b) }); } catch (e) { src = null; }
+  try { src = await readSource(url, { env, convert: (n, b) => convert(env, n, b) }); } catch (e) { src = null; }
   if (src) return ctx.depth && src.text ? keepIfTheirs(env, ctx, url, src) : src;
   if (host === "youtube.com" || host === "youtu.be" || host === "m.youtube.com") {
-    const j = await (await get(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url.href)}`, "application/json")).json();
+    const j = await (await get(env, `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url.href)}`, "application/json")).json();
     return { text: `YouTube: ${j.title} — ${j.author_name}`, title: `YouTube · ${j.title}`, ...both("note", "暂时只读了标题，字幕之后再读", "Only the title for now; captions later") };
   }
   if (host === "arxiv.org" || host === "www.arxiv.org") {

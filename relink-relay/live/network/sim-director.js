@@ -442,7 +442,7 @@ async function background(ctx) {
   const guests = astirNow.filter((g) => g !== host && g !== S.h).slice(0, 3);
   for (const g of guests) await act(ctx, "background", g, () => D.link(host, g), "background");
   // the line is the get-together's own, read by everyone asked: it names the event, never one of them (with their name
-  // in the brief, it came out "… @chenyusen", "@Chen Yusen you're in", 11-29 Yusen's page)
+  // Avoid echoing a real handle into a simulated example.
   const line = await speak(ctx, "background", host, SAY.gather(`You are going to "${ev.title}"${ev.kind ? ` (${ev.kind})` : ""} and want a few people you know to go together; everyone you ask reads the same line.`, whenOf(ctx), S.zh));
   const gid = line ? await act(ctx, "background", host, () => D.gatherNew(host, { line, when: ev.when || "", where: ev.where || "", size: 6, invite: [S.h, ...guests] }), "gathering") : null;
   if (typeof gid !== "string") return;

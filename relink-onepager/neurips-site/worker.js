@@ -34,7 +34,7 @@ const json = (d, extra = {}, status = 200) => new Response(JSON.stringify(plainT
 
 import { LUMA } from "./luma.js";
 import { inviteeApi, inviteeForMe, inviteeIdOf, inviteeOn, testenvOf } from "./invitee.js";
-import { PROFILES, profileHost, HANDLE_DOMAINS, SITE_HOSTS, OWN_PAGES } from "./profiles.js";
+import { profileHost, HANDLE_DOMAINS, SITE_HOSTS } from "./profiles.js";
 import { limitUiRows, parseBatch, readReport, readUiBody, rollupAndPrune, writeRows } from "./ui-events.js";
 
 export default observeWorker("instagent-neurips-agent", {
@@ -67,6 +67,7 @@ async function localSite(req, env, ctx) {
   }
   if (local.hostname === "connect.localhost") return env.CONNECT_HTTP.fetch(req);
   const path = local.pathname;
+  if (path === "/admin/dingtalk/start" && req.method === "POST") return env.RELAY.fetch(req);
   if (/^\/(?:pc\/(?:look|person(?:\/|$))|peer$|api\/(?:conn(?:\/|$)|hf\/|invitee\/|intro$|viewed$|shown$|gathers$)|[it]\/|official(?:\/|$)|admin\/)/.test(path)) return new Response("Network unavailable", { status: 404 });
   if (path === "/bind" || path.startsWith("/bind/")) {
     if (!env.LOCAL_CHAT_SITE) return new Response("Local bind page unavailable", { status: 503 });
@@ -120,19 +121,6 @@ async function siteFetch(req, env, ctx) {
     // handle goes on to its own origin untouched
     const lab = u.hostname.toLowerCase().match(/^([a-z0-9-]+)\.([a-z0-9.-]+)$/);
     if (lab && lab[1] !== "www" && SITE_HOSTS.has(lab[1]) && HANDLE_DOMAINS.includes(lab[2])) return env.INTERCONTEXT_NETWORK === "off" ? new Response("Unknown local site", { status: 404 }) : fetch(req);
-    // their own page, as it is, on their address (profiles.js OWN_PAGES): every path from that origin, nothing of ours added;
-    // <handle>.neu.rip keeps the scene page
-    // on <handle>.neu.rip only the home path is their page (11-30, the user: peng.neu.rip shows i.and.bot too, "好的"): the owner's
-    // links (/i/, /o/, /t/), /context, /api and the rest stay ours, so the settings are still reached there
-    // the owner on their own address gets the site, never their visitors' page (12-01, the user: "如果我自己进的话，应该进网页页面吧"):
-    // their own links (/i/, /o/, /t/) are always ours, and a browser holding their invitation sees the site on every path
-    const ownLinks = /^\/(?:i|o|t)\//.test(u.pathname);
-    let ownPage = lab && HANDLE_DOMAINS.includes(lab[2]) && Object.hasOwn(OWN_PAGES, lab[1]) && !ownLinks && (lab[2] !== "neu.rip" || u.pathname === "/" || u.pathname === "/index.html") ? OWN_PAGES[lab[1]] : null;
-    if (ownPage && env.INVITE_KEY && /(?:^|;\s*)nr_inv=/.test(req.headers.get("cookie") || "")) {
-      let me = null; try { me = await invited(req, env); } catch { me = null; }
-      if (me && me.kind === "h" && me.handle === lab[1]) ownPage = null;
-    }
-    if (ownPage && env.INTERCONTEXT_NETWORK !== "off") return ownPageFetch(req, u, ownPage);
     const hh = profileHostOf(env, u);
     if (hh || u.hostname === "www.neu.rip") {
       if (u.pathname === "/api/ui") return uiCollect(req, env, ctx, u, hh);
@@ -141,9 +129,7 @@ async function siteFetch(req, env, ctx) {
     // any handle's own address (walk 1.3): one the relay does not have goes to www, the path kept
     // read where this browser lives (a /t/ browser: the test relay), not only the site's default (11-30, the release session: after
     // the switch to production, visits to staging-only handles became a stream of 404 profile+card reads on production)
-    // a production invitation (/i/<token>) is production whatever this browser was switched to (12-01: shaoxuan's /i/ link, opened
-    // in a browser still holding nr_env=test, was sent on by the test relay's records to qsx.neu.rip, then to www, and ended at
-    // /?invite=bad): the switch is not read for it, and the page it opens takes the switch off (below)
+    // An invitation to production always uses the production profile.
     const prodDoor = /^\/i\/[A-Za-z0-9_.-]{4,160}$/.test(u.pathname);
     if (hh && !u.pathname.startsWith("/api/") && !await profileOf(env, hh, !prodDoor && !!(env.STAGING && env.TESTENV_CODE && /(?:^|;\s*)nr_env=test/.test(req.headers.get("cookie") || "")) || testDefault(env))) return new Response(null, { status: 302, headers: { location: `https://www.neu.rip${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
     // a page's own error, to the log (12-01: the settings page failed on one phone and nobody could see why); text only, cut short
@@ -180,7 +166,7 @@ async function siteFetch(req, env, ctx) {
     // one address for both (11-22, the user again: "你生成的地址就用正常地址，然后只是加 token，我就可以以你本人身份进入就完了呀"):
     // /t/<code>/<invite token> switches to the test environment and opens as that person in one hop; a bad code is not found,
     // a bad token goes to the door as /i/ does
-    // a fresh start for one account on the test relay (11-22, the user: "清空之前对话，重新进入 yusen 或某个账户"):
+    // A fresh start for one account on the test relay:
     // /t/<code>/reset/<invite token> forgets this browser's session with the test relay (a new contact there, so an empty
     // chat; the account's own bot and its claim are kept, the claim moves to the new contact on the first visit) and
     // everything the page kept on the device, then opens as that account for the first time. Never production: the code
@@ -286,19 +272,13 @@ async function siteFetch(req, env, ctx) {
       return json({ facets: pub }, priv);
     }
     if (im || u.pathname === "/" || u.pathname === "/index.html") {
-      // the project's own page for anyone who comes to www without an invitation (11-30, the user: "页面好了的话，就发布上两个域名吧
-      // 因为邮件里面底部应该也需要"); an invitation, a /t/ browser, ?app (the page's own links) or ?invite= open the app as before
-      if (env.INTERCONTEXT_NETWORK !== "off" && !im && !ph && !switched && (req.method === "GET" || req.method === "HEAD") && !u.searchParams.has("app") && !u.searchParams.has("invite") && !await invited(req, env)) {
-        const op = await env.ASSETS.fetch(new Request(new URL("/official/index.html", u)));
-        if (op.ok) return new Response(op.body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", vary: "cookie" } });
-      }
       // a person's own page (11-30, the user: "owner决定，默认公开，但也可以不启用"): on their address, anyone but the owner
       // sees their scene and the dialog about them (scenes/visit.html), while the relay this browser talks to gives a scene
       // and the owner has not turned it off; the owner gets act 1 (their scene drawing in, scenes/intro.js) over their home
       let introHead = "";
       if (ph && (req.method === "GET" || req.method === "HEAD")) {
         const sc = await sceneOf(env, ph, testenv);
-        // (11-30, from the release session: shaoxuan.neu.rip drew qsx's scene under the name @shaoxuan) one address per person
+        // Redirect a moved scene to its current handle.
         if (sc?.moved) return new Response(null, { status: 301, headers: { location: `https://${sc.moved}.${u.hostname.slice(ph.length + 1)}${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
         if (sc) {
           const own = !!inv || await ownerHere(req, env, u, ph, testenv);
@@ -335,7 +315,7 @@ async function siteFetch(req, env, ctx) {
       // 都叫 个人名字 和 .instagent 吧", then for neu.rip too: "也改"); links keep the real host
       let html = (await page.text()).replace("</head>", `${head}</head>`).replace("<html", asInv ? '<html data-inv="1"' : "<html");
       if (env.INTERCONTEXT_NETWORK === "off") html = html.replace("<html", '<html data-network="off" data-program="' + (env.PC ? 'on' : 'off') + '"');
-      // (11-30 later, the user: "我们所有个人主页的标题就放他的域名吧…直接放他的域名就好了 比如 yusen.neu.rip") the host they are on
+      // Label a personal page with its own address.
       const dom = attr(u.hostname.toLowerCase());
       if (ph) html = html.replace("<title>neu.rip · unofficial</title>", `<title>${dom}</title>`).replace('<span class="nm">neu.rip</span>', `<span class="nm">${dom}</span>`);
       const out = new Headers({ "content-type": "text/html; charset=utf-8", ...keep, ...NOINDEX, ...im ? { "set-cookie": `nr_inv=${im[1]}; Path=/; Max-Age=5184000; HttpOnly; Secure; SameSite=Lax`, "referrer-policy": "no-referrer" } : {} });
@@ -691,7 +671,6 @@ async function fetchRelayProfile(svc, request) {
 export async function profileOf(env, h, test = testDefault(env)) {
   if (!h) return null;
   if (env.INTERCONTEXT_NETWORK === "off") return relayProfile(env, h, false);
-  if (Object.hasOwn(PROFILES, h)) return PROFILES[h];
   if (!/^[a-z][a-z0-9-]{2,23}$/.test(h)) return null;
   // kept per relay; someone who is not there is remembered ten minutes (a handle made a moment ago is still found on the
   // first visit after that, and never after a profile read failed)
@@ -1202,8 +1181,7 @@ export async function sceneOf(env, h, test) {
     const d = await fetchRelayProfile(svc, new Request(`https://${host}/a/${h}/profile`, { headers: { accept: "application/json", ...test ? { "x-testenv": String(env.TESTENV_CODE) } : {} } }));
     // a relay without the switch (SCENE_PAGES off) or without a scene: no page, the door as before
     if (d?.name && typeof d.scene_page === "boolean" && d.look && typeof d.look === "object") {
-      // the page shows the look's own name when it has one (the user: "统一 yusen"), else the profile's
-      // (never a name the spec writer made up: only one that is part of the profile's own name, e.g. "Yusen" of "陈宇森 Chen Yusen")
+      // The scene may use a shorter name present in the profile.
       const ln = d.look && typeof d.look.name === "string" ? d.look.name.trim() : "", pageName = ln && String(d.name || "").toLowerCase().includes(ln.toLowerCase()) ? ln : d.name;
       v = { handle: h, name: String(pageName).slice(0, 80), affiliation: String(d.affiliation || "").slice(0, 120), role: String(d.role || "").slice(0, 60), look: d.look, ask: d.ask === true, on: d.scene_page };
       // a handle folded into another (shown as one name, the profile is theirs): the page lives at the profile's own address
@@ -1267,19 +1245,6 @@ async function ownerHere(req, env, u, h, test) {
   if (test) hd.set("x-testenv", String(env.TESTENV_CODE));
   const r = await svc.fetch(new Request(`https://${test ? STAGING_HOST : RELAY_HOST}/whoami`, { method: "POST", headers: hd, body: "{}" })).catch(() => null);
   return String((r?.ok ? await r.json().catch(() => null) : null)?.handle || "") === h;
-}
-async function ownPageFetch(req, u, origin) {
-  // the origin is only ever one of profiles.js OWN_PAGES, never taken from the request; nothing of the visitor's session here
-  // (cookies, auth) and no hop-by-hop header goes to it
-  const t = new URL(u.pathname + u.search, origin), hd = new Headers(req.headers);
-  for (const k of ["cookie", "authorization", "proxy-authorization", "connection", "keep-alive", "te", "trailer", "transfer-encoding", "upgrade", "x-relay-key", "x-claim-key", "x-testenv"]) hd.delete(k);
-  const r = await fetch(new Request(t, { method: req.method, headers: hd, body: req.method === "GET" || req.method === "HEAD" ? undefined : req.body, redirect: "manual" }));
-  const out = new Headers(r.headers);
-  out.delete("set-cookie");
-  // a redirect within that page's own site stays on this address
-  const loc = out.get("location");
-  if (loc) { try { const l = new URL(loc, origin); if (l.origin === new URL(origin).origin) out.set("location", `${u.origin}${l.pathname}${l.search}${l.hash}`); } catch { /* as sent */ } }
-  return new Response(r.body, { status: r.status, statusText: r.statusText, headers: out });
 }
 async function scenePage(req, env, u, sc) {
   const page = await env.ASSETS.fetch(new Request(new URL("/scenes/visit", u)));

@@ -1,11 +1,14 @@
-export type Bindings = {
+import type { LocalPublicFetchBindings } from "../../../relink-relay/live/public-fetch.js";
+
+export type Bindings = LocalPublicFetchBindings & {
   MODEL_PROVIDER?: string;
+  MODEL_PROXY_ORIGIN?: string;
   DEEPSEEK_API_KEY?: string;
   OPENROUTER_VISION_MODEL?: string;
   DASHSCOPE_API_KEY: string;
   OPENROUTER_API_KEY: string;
   PROXY_SECRET: string;
-  // "bedrock": Anthropic models from Amazon Bedrock through the Vercel proxy (LLM.bedrock), OpenRouter if it fails;
+  // "bedrock": Anthropic models from Amazon Bedrock through the configured model proxy, OpenRouter if it fails.
   // unset: OpenRouter. ("replicate", from before 11-04, now means Bedrock too.)
   SONNET_VIA?: string;
   // RepGate's binding, no longer used (Replicate's line, 11-03); the class stays until a migration deletes it

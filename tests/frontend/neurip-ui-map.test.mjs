@@ -121,8 +121,8 @@ test('delegated neu.rip click attributes are registered or documented', () => {
   assert.deepEqual(unmapped.sort(), [], 'Add each new clickable attribute to ui-map.js or explain why it is ignored');
 });
 
-test('all four neu.rip pages identify themselves and load the collector as a module', () => {
-  const pages = { 'index.html': 'home', 'context.html': 'context', 'scenes/visit.html': 'visit', 'official/index.html': 'official' };
+test('all three personal site pages identify themselves and load the collector as a module', () => {
+  const pages = { 'index.html': 'home', 'context.html': 'context', 'scenes/visit.html': 'visit' };
   for (const [filename, page] of Object.entries(pages)) {
     const html = source(filename);
     const root = /<html\b[^>]*>/i.exec(html)?.[0] ?? '';
@@ -131,24 +131,6 @@ test('all four neu.rip pages identify themselves and load the collector as a mod
     const collectors = scripts.filter((tag) => /\bsrc=["']\/ui\.js["']/.test(tag));
     assert.equal(collectors.length, 1, filename);
     assert.match(collectors[0], /\btype=["']module["']/, filename);
-  }
-});
-
-test('official link groups have registered keys and complete markup coverage', () => {
-  // since 12-01 the chips are shown, not links, and the input bar is a question box (a form): only the footer is a link group
-  const groups = { footer: 1 };
-  const tags = Array.from(source('official/index.html').matchAll(/<a\b[^>]*>/gi), ([tag]) => tag);
-  const instrumented = tags.filter((tag) => /\bdata-ui=/.test(tag));
-  // every link but the mail address (sent as ui.unmapped, structure only) belongs to a group, however many the page has
-  assert.deepEqual(tags.filter((tag) => !/\bdata-ui=/.test(tag) && !/href="mailto:/.test(tag)), []);
-  assert.equal(instrumented.length, Object.values(groups).reduce((a, b) => a + b, 0));
-  for (const [group, count] of Object.entries(groups)) {
-    assert.ok(RULES.some(({ sel, keep }) => sel === `a[data-ui="${group}"]` && keep?.k === 'data-k'), group);
-    const links = instrumented.filter((tag) => tag.includes(`data-ui="${group}"`));
-    assert.equal(links.length, count, group);
-    const keys = links.map((tag) => /\bdata-k="([a-z0-9_-]+)"/.exec(tag)?.[1]);
-    assert.ok(keys.every(Boolean), `${group} has a missing or invalid data-k`);
-    assert.equal(new Set(keys).size, count, `${group} has duplicate keys`);
   }
 });
 

@@ -21,11 +21,11 @@ export function shareKeyOf(src) {
 export function defaultMode(src) {
   return src && !src.url && src.from ? "ask" : "agent";
 }
-// the source ids held for this asker: set to (or by default) "ask" and not yet said yes to for them
+// A source awaiting verification by its owner stays private, as do removed sources. Other "ask" sources can be shared per reader.
 export function heldFor(index, modes, oks, asker) {
   const held = new Set();
   for (const s of index || []) {
-    if (s.removed) { held.add(String(s.id)); continue; }
+    if (s.removed || s.check) { held.add(String(s.id)); continue; }
     const k = shareKeyOf(s);
     if ((modes.get(k) || defaultMode(s)) !== "ask") continue;
     if (asker && (oks.get(k) || new Set()).has(asker)) continue;

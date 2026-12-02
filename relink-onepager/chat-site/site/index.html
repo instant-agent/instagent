@@ -205,8 +205,16 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
 
   /* ---------- 第一条消息下面的两个按钮：这位访客专属的 opt-in，带手机语言和这个活动的码；要不到就用固定消息（码照样写进去） ---------- */
   var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  function setSms(to, b){ document.getElementById('sms').href = 'sms:' + to + (ios ? '&' : '?') + 'body=' + encodeURIComponent(b); }
-  function setWa(to, b){ document.getElementById('wa').href = 'https://wa.me/' + to.replace(/\D/g, '') + '?text=' + encodeURIComponent(b); }
+  function setSms(to, b){
+    var link = document.getElementById('sms');
+    link.href = 'sms:' + to + (ios ? '&' : '?') + 'body=' + encodeURIComponent(b);
+    link.removeAttribute('aria-disabled');
+  }
+  function setWa(to, b){
+    var link = document.getElementById('wa');
+    link.href = 'https://wa.me/' + to.replace(/\D/g, '') + '?text=' + encodeURIComponent(b);
+    link.removeAttribute('aria-disabled');
+  }
   function optin(ev){
     var fixed = "I'm in!" + (ev.code ? ' ' + ev.code : '') + "\n\n\"!gwSa\"";
     ['sms', 'whatsapp'].forEach(function(ch){
@@ -505,8 +513,8 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
     bubble('in', ev.hello + '\n\n' + L.via);
     // the two ways into the real chat, right under the first message
     var row = document.createElement('div'); row.className = 'reach';
-    row.innerHTML = '<a class="im" id="sms" href="sms:+16034518941">' + IM_SVG + '<span></span></a>' +
-      '<a class="wa" id="wa" href="https://wa.me/16034518941" target="_blank" rel="noopener">' + WA_SVG + '<span></span></a>';
+    row.innerHTML = '<a class="im" id="sms" aria-disabled="true">' + IM_SVG + '<span></span></a>' +
+      '<a class="wa" id="wa" aria-disabled="true" target="_blank" rel="noopener">' + WA_SVG + '<span></span></a>';
     row.querySelector('.im span').textContent = L.im; row.querySelector('.wa span').textContent = L.wa;
     log.appendChild(row);
     // two rows of three above the input, then "more", which lays every question out

@@ -1,5 +1,4 @@
-// The people index (11-26, the user: "你每个人的每一类维度，都要能indexing到。你看看我在i.and.bot怎么做我的的"; plan:
-// ~/Desktop/NeurIPS 2026/people-index-plan.html). One item per (person, dimension, thing) that their own material states,
+// Index one item per person, dimension and fact stated in that person's own material,
 // made by context's extraction: {dim, text, quote, url, src_kind, visibility, date}. Items live in a Vectorize index
 // (env.PEOPLE_VEC, one vector each, metadata handle/dim/vis) and a D1 table with an FTS5 twin (env.PEOPLE_DB) for the
 // words side (names, tools, rare terms). A search is facets (from the judge: which dimensions the ask is about, in

@@ -77,7 +77,7 @@ export async function expandNeed(env, query, model = null, looseJSON) {
 // who people search never offers as someone to meet (11-02, 30-user test: old simulation bots, "Yuki Tanaka (SIM)"
 // @sima22, and the operator's own account came up as attendees). Directory entries carry no test flag yet, so: an entry
 // marked test, a simulated person (name ending "(SIM)", handle sim<a-d><n>), or a handle in FIND_HIDE (a comma list;
-// nobody by default since 11-06: the user, of @yipeng and @tester, "这两个肯定都放，不用排除"). They stay in the directory and can
+// The configured exclusions determine whether a handle participates in search.
 // still be asked by name; nothing is deleted.
 const FIND_HIDE_DEFAULT = "";
 export function findHidden(e, env, presets = {}) {

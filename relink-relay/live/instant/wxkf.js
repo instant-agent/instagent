@@ -1,4 +1,5 @@
 import { observeDelivery, createLogger, deliveryReceipt, traceContext, logSpan } from "../observability.js";
+import { fetchPublic } from "../public-fetch.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/wxkf.js");
 // WeChat Customer Service API, cached media and per-conversation delivery window.
 import { handlesLoad, showDeep, imHide } from "../handles.js";
@@ -242,7 +243,8 @@ export async function wxkfMenu(env, chat, head, items, tail, welcomeCode) {
 export async function wxkfImageUrl(env, url) {
   const ck = `wxkf:mediau:${url.replace(/[^\w]/g, "").slice(-80)}`, c = await env.RL.get(ck);
   if (c) return c;
-  const r = await fetch(url, { signal: AbortSignal.timeout(8e3) }), type = (r.headers.get("content-type") || "").split(";")[0];
+  const { response: r } = await fetchPublic(url, { env, signal: AbortSignal.timeout(8e3) });
+  const type = (r.headers.get("content-type") || "").split(";")[0];
   if (!r.ok || !/^image\/(jpeg|png|gif)$/.test(type)) throw new Error(`image ${r.status} ${type}`);
   const j = await wxkfApi(env, "media/upload?type=image", wxkfForm(await r.arrayBuffer(), type === "image/png" ? "poster.png" : type === "image/gif" ? "poster.gif" : "poster.jpg", type));
   if (!j.media_id) throw new Error("wxkf media: no id");

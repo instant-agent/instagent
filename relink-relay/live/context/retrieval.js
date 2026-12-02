@@ -1,5 +1,7 @@
 // Material visible to a single caller: resolve the owner's grant before fetching or ranking any passages.
 import { cosine, embedQueries } from "../embedding.js";
+import { logSpan } from "../observability.js";
+import { shareKeyOf, withheldContacts } from "./share.js";
 
 const REWRITE_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
 const RERANK_MODEL = "@cf/baai/bge-reranker-base";
@@ -72,33 +74,32 @@ export function settingsOut(t) {
 // everyone but the owner, with or without a grant
 export async function materialGrantKeys(storage, grant, held = null) {
   if (grant?.self) return null;
-  const base = await grantKeysOf(storage, grant);
-  if (!held?.size) return base;
-  const all = base || new Set(storage.sql.exec("SELECT DISTINCT source_id, COALESCE(url, '') AS url FROM chunks").toArray().map(materialKey));
-  return new Set([...all].filter((k) => !held.has(k.slice(0, k.indexOf("|")))));
+  if (grant?.level !== "all" && grant?.level !== "some") return new Set();
+  return grantKeysOf(storage, grant, held);
 }
-async function grantKeysOf(storage, grant) {
-  if (!grant) return null;
-  const cat = await storage.get("catalog:v2");
-  const catalog = cat?.items || [];
-  if (grant.level === "all") {
-    if (!catalog.some((item) => item.check)) return null;
-    return new Set(catalog.filter((item) => !item.check).map(materialKey));
-  }
-  if (grant.level !== "some") return new Set();
+async function grantKeysOf(storage, grant, held) {
+  const [profile, cat] = await Promise.all([storage.get("profile"), storage.get("catalog:v2")]);
+  const catalog = Array.isArray(cat?.items) ? cat.items : [];
+  // A current source index covers sources added before the catalogue is rebuilt. Older dumps may only have a catalogue.
+  // Treat confirmation or removal in either record as restrictive and never infer access to unlisted chunks.
+  const index = Array.isArray(profile?.sourceIndex) ? profile.sourceIndex : null;
+  const excluded = new Set([...catalog.filter((item) => item.check).map((item) => String(item.source_id)), ...(held || [])]);
+  const sources = index ? index.filter((source) => !source.removed && !source.check && !excluded.has(String(source.id))) : [];
+  const sourceKeys = new Set(sources.map((source) => materialKey({ source_id: source.id, url: source.url })));
+  const items = catalog.filter((item) => !excluded.has(String(item.source_id)) && (!index || sourceKeys.has(materialKey(item))));
+  if (grant.level === "all") return index ? sourceKeys : new Set(items.map(materialKey));
   const kinds = new Set(grant.kinds || []);
   const selected = new Set((grant.items || []).map((id) => String(id).toLowerCase()));
   const keys = new Set();
   // Direct grants also cover newly uploaded sources while the derived catalogue is being rebuilt.
   if (grant.asker && grant.directSources?.length) {
-    const approved = new Set(grant.directSources);
-    const profile = await storage.get("profile");
-    for (const source of profile?.sourceIndex || []) {
-      if (!source.removed && !source.check && approved.has(source.id)) keys.add(materialKey({ source_id: source.id, url: source.url }));
+    const requested = new Set(grant.directSources);
+    const approved = new Set(storage.sql.exec("SELECT key FROM share_ok WHERE asker = ?", grant.asker).toArray().map((row) => row.key));
+    for (const source of sources) {
+      if (requested.has(source.id) && approved.has(shareKeyOf(source))) keys.add(materialKey({ source_id: source.id, url: source.url }));
     }
   }
-  for (const item of catalog) {
-    if (item.check) continue;
+  for (const item of items) {
     if (kinds.has(item.kind) || selected.has(String(item.id).toLowerCase())
       || (item.url && selected.has(String(item.url).toLowerCase()))
       || selected.has(String(item.source_id).toLowerCase())) {
@@ -150,5 +151,3 @@ async function retrieveMaterialLogged(env, storage, question, name, k, context, 
   const hits = [...kwTop, ...vecTop].filter((h) => !seen2.has(h.id) && seen2.add(h.id)).map((h) => ({ ...h, text: grant?.self ? settingsOut(h.text) : withheldContacts(settingsOut(h.text), heldC) })).filter((h) => h.text);
   return { hits, debug: { englishQuery, keywords, reranked: !!rr } };
 }
-import { logSpan } from "../observability.js";
-import { withheldContacts } from "./share.js";

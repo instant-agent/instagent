@@ -40,14 +40,10 @@ export function drinkFacts(mine, over = false) {
 // the poster that explains it (11-06, the user: "如果有人问这个，你可以把海报再发一遍，有中文也有英文的"): sent with the answer
 export const DRINK_POSTER = (zh) => `[[img:/posters/${zh ? "zh" : "en"}/drinks.png]] ${zh ? "遇见一个人，一起喝一杯" : "Meet your mutual, get a drink together"}`;
 
-// who made this, for anyone interested in the network itself (11-06, the user: "感兴趣可以找谁的话…就是认识一下我")
-export const MAKER = { handle: "yipeng", name: "Yi Peng" };
-const makerFacts = () => `WHO MADE IT: ${MAKER.name} (@${MAKER.handle}), an independent developer, built this network for the event. Anyone curious about the network itself, wanting to build on it or to stay in touch after the event, or asking whom to talk to about it: offer to introduce them to ${MAKER.name}; on their yes, knock {to: "${MAKER.handle}"} with their words as the note.`;
-
-// what about_service returns to the model: the terms (their language first), the drink code, who made it, how to use them
+// what about_service returns to the model: the terms (their language first) and the drink code
 export function aboutService(zh, mine, over = false) {
   const t = zh ? TERMS.zh : TERMS.en;
-  return `ABOUT THIS SERVICE (answer from this alone, in a sentence or two in their language, only what they asked; point to the terms page only when they want the full text: ${TERMS_URL}). The service ends within 72 hours AFTER the event closes: until then they can still use it and connect.\nTERMS OF USE:\n- ${t.join("\n- ")}\n${drinkFacts(mine, over)}\n${makerFacts()}`;
+  return `ABOUT THIS SERVICE (answer from this alone, in a sentence or two in their language, only what they asked; point to the terms page only when they want the full text: ${TERMS_URL}). The service ends within 72 hours AFTER the event closes: until then they can still use it and connect.\nTERMS OF USE:\n- ${t.join("\n- ")}\n${drinkFacts(mine, over)}\nWHO MADE IT: No event owner’s contact is configured.`;
 }
 
 // an event that is not AIE Shanghai (node-config.js about): its own statement when it has one, else that none is set.

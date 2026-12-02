@@ -78,6 +78,7 @@ html[data-inv] .seg[hidden]{display:flex}
 .msg p{margin:0 0 8px}.msg p:last-child{margin:0}
 .msg img.pic{display:block;width:100%;max-width:390px;height:auto;border-radius:8px;margin:0 0 8px}.msg ul{margin:4px 0;padding-left:18px}
 .msg code{display:block;font-family:var(--mono);font-size:12.5px;background:var(--inset);border:1px solid var(--hair);border-radius:8px;padding:10px 12px;margin:8px 0;white-space:pre-wrap}
+.msg pre{margin:0}.msg pre code{overflow-wrap:anywhere}
 .copy{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink)}
 .msg.typing{display:flex;align-items:center;gap:5px;padding:18px}
 .msg.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.4;animation:blink 1.3s infinite}
@@ -934,9 +935,7 @@ a.copy{display:inline-block;text-decoration:none}
 .pcart{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pav>img,.pcph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
 .pcart .gl{fill:none;stroke-linecap:round;stroke-linejoin:round}
-/* the first message's outline while the page script is still on its way (#feed's .boot, gone with welcome()'s first
-   feed.innerHTML = ''): the frame no longer stands empty between the first paint and the card (11-28, the user on
-   shaoxuan.neu.rip: "加载了 input 框和页面 border，但是实际内容等待时间还是很长，会出现一段时间白屏") */
+/* Keep a conversation placeholder visible until the welcome is ready. */
 .boot{display:contents}
 .boot .msg{display:flex;flex-direction:column;gap:10px}
 .boot .msg.in:not(.quick){width:min(82%,420px)}
@@ -1004,13 +1003,26 @@ a.copy{display:inline-block;text-decoration:none}
     if (host === 'neurips.cc') return 'neurips.cc' + (path.length > 1 ? path.replace(/^\/virtual\/2026/, '').slice(0, 28) : '');
     return u.length > 48 ? host + (path.length > 1 ? path.slice(0, 20) + '…' : '') : u;
   }
-  function md(t){
+  function markdown(t){
     var inline = function(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|[\s(（])(https?:\/\/[^\s<)）]+)/g, function(_, pre, u){ return pre + '<a href="' + u + '" target="_blank" rel="noopener">' + esc(linkText(u)) + '</a>'; }); };
     return String(t).trim().split(/\n{2,}/).map(function(block){
       var lines = block.split('\n');
       if (lines.every(function(l){ return /^\s*[-•·]\s/.test(l); })) return '<ul>' + lines.map(function(l){ return '<li>' + inline(l.replace(/^\s*[-•·]\s/, '')) + '</li>'; }).join('') + '</ul>';
       return '<p>' + lines.map(function(l){ var html = inline(l).replace(/ \[\[gather:([a-f0-9]{10})\]\]$/, '<span hidden data-ginvid="$1"></span>'); return gInvParse(l) ? '<span class="ginvp" data-ginvline>' + html + '</span>' : html; }).join('<br>') + '</p>';
     }).join('');
+  }
+  function md(t){
+    var source = String(t), result = '', at = 0;
+    var fences = /^ {0,3}(`{3,})[^`\r\n]*\r?\n([\s\S]*?)^ {0,3}\1`*[ \t]*\r?(?:\n|$)/gm;
+    for (var block of source.matchAll(fences)) {
+      var before = source.slice(at, block.index);
+      if (before.trim()) result += markdown(before);
+      result += '<pre><code>' + esc(block[2].replace(/\r?\n$/, '')) + '</code></pre>';
+      at = block.index + block[0].length;
+    }
+    if (!at) return markdown(source);
+    var after = source.slice(at);
+    return result + (after.trim() ? markdown(after) : '');
   }
   // a picture from the network ([[img:<path>]] caption): an answer card or a photo
   var IMG = /^\[\[img:(\/api\/p\/[a-f0-9]{16,32}\.jpg|\/api\/d\/[a-f0-9]{10,24}\/(?:c\d+|sheet\d)\.jpg)\]\]\s*([\s\S]*)$/;
@@ -1020,11 +1032,8 @@ a.copy{display:inline-block;text-decoration:none}
      from its first byte (data-inv), so the right one is read before anything is drawn */
   var KEEP = document.documentElement.hasAttribute('data-inv') ? 'nr-chat' : 'nr-chat-v', kept = [], restoring = false;
   try { kept = JSON.parse(localStorage.getItem(KEEP) || '[]'); if (!Array.isArray(kept)) kept = []; } catch (e) { kept = []; }
-  /* the conversation kept in this browser is one relay session's: another visit in the same browser (a different test link, a
-     different person) started with the last one's turns above its welcome, and a bot taken by typing its code left the
-     visitor's turns and the code itself in the feed (11-27, the Yusen walk P1-4: sample turns from 11/20 and the claim code
-     shown as a bubble). The session's id is kept beside the turns; turns from another session are dropped. A browser that has
-     turns but no id yet keeps them once (everyone's history before this change) */
+  /* Keep browser history with its relay session. A changed session drops the previous turns.
+     A browser that already has turns with no saved session ID retains those turns on the first upgrade. */
   function keptFor(sid){
     if (!sid) return;
     if (globalThis.NR_PERSONAL_SITE) {
@@ -1610,8 +1619,7 @@ a.copy{display:inline-block;text-decoration:none}
     { d: 3600, cap: L('3 万+ 研究者受邀。\n让信号高过喧嚣', '30,000+ researchers invited.\nLet\'s get signals above the hype') },
     { d: 2200, same: true }
   ]; }
-  // whose LoRA the film plays: the owner's own, or, on someone else's address, that person's for the visitor (11-27, the user on
-  // yusen.neu.rip as a new visitor: "这里的 card 也应该是动画啊")
+  // Use the visitor's subject profile or the signed-in owner's own profile.
   function lfWho(){ return ME.visitor ? { f: ME.ownerFacets || {}, name: (ME.owner || {}).call || (ME.owner || {}).name || '', papers: [], near: [], venue: (ME.owner || {}).venues || (ME.owner || {}).venue || '' } : { f: ME.facets || {}, venue: (typeof MYCITY === 'function' && MYCITY()) || (ME.person || {}).venues || '', name: (ME.person || {}).name || '', papers: ME.papers || [], near: ME.near || [] }; }
   function lfData(){
     var W0 = lfWho(), f = W0.f, KINDS = ['intent', 'interest', 'taste', 'skills', 'tools'],   /* no repos: skills and stack are already drawn from them (11-27, the user: "stack skill 就抽取了 repo的") */ cap = { intent: 2, interest: 3, taste: 2, skills: 3, tools: 3, repos: 2 };
@@ -1911,9 +1919,7 @@ a.copy{display:inline-block;text-decoration:none}
     var pe = ME.person, ps = ME.papers || [], f = ME.facets;
     var GLYPH = { intent: 'search', interest: 'bulb', taste: 'heart', skills: 'medal' };
     var done = confirmed();
-    // the welcome above a prepared card, in the user's own words, one paragraph (11-27: "Hi Yusen. We're not starting from zero.
-    // Let's review and build on that, and decide what stays between us and with other instagents."; "更简练一些不要换行了"; the
-    // button "Review & Curate"); once the card is theirs, the short line
+    // A prepared profile gets the review invitation until the owner confirms it.
     var nm1 = first(pe.name), hasCtx = !!f && ['intent', 'interest', 'taste', 'skills', 'tools'].some(function(k){ return (f[k] || []).length; });
     var h = done ? '<p>' + esc(L('你好，' + nm1 + '。这是你的卡；要加什么，直接在下面说。', 'Hi ' + nm1 + '. This is your card. To add anything, just say it below.')) + '</p>'
       // the first greeting in the user's words (11-27: "Hi xx, It's lucky I know a little about you. Let's review and build on that. You
@@ -2351,10 +2357,8 @@ a.copy{display:inline-block;text-decoration:none}
      when a chat reply says the log changed. With no /conn (404) everything stays as before: localStorage and the wanted page */
   var CACTN = 0, CLOG = null, CONN_OFF = false, cWait = null, CDIRTY = false, STICK = {}, DRAWN = [];
   function connH(){ return { 'content-type': 'application/json', 'x-andbot-request': '1' }; }
-  /* someone who came in without a prepared card and took a bot by typing its code in the chat is that bot's owner for the
-     relay, while /me still calls them a guest (11-27, the Yusen walk: Mutual 0 in every group, no badge on an incoming knock,
-     though /api/conn and /api/viewed had the data). Whether this session owns a bot is the relay's to say: /api/self answers
-     200 for an owner, 403 no_bot otherwise. Asked on arrival and after each reply until it says yes */
+  /* The relay establishes ownership even when the site view still identifies the visitor as a guest.
+     Ask after each reply until the relay confirms ownership. */
   /* a setting chosen before the person's bot exists (an invitee who opened the link and has not written yet: /self answers 403
      no_bot) is kept here, shown as chosen, and sent once the bot is theirs (11-30, testing: the first tap said "没存上") */
   function pendingSelf(){ try { return JSON.parse(localStorage.getItem('nr-self-pend') || 'null') || null; } catch (x) { return null; } }
@@ -2733,10 +2737,7 @@ a.copy{display:inline-block;text-decoration:none}
   if (typeof MutationObserver === 'function' && typeof requestAnimationFrame === 'function') new MutationObserver(function(){ if (!pcScT) pcScT = requestAnimationFrame(function(){ pcScT = 0; pcScenes(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 
   // the relay's own pictures (/api/p/…) come through the Hong Kong copy where the grid pictures do (PICB)
-  // directory handles carry an id after the name ("gokulputhumanaillam-t4649c99d"): shown without it, kept whole underneath
-  // the @ shown is the one the relay sends, so it always resolves (11-27, the Yusen walk: cards said @jiangnanye while replies
-  // said @jiangnanye-a555825). The relay's own map makes the short handle public on both environments (the user: "生产环境改
-  // handle"); the few whose short form is not unique arrive full, and a cut here would make them ambiguous
+  // Trust the relay's display handle and preserve the underlying handle for routing.
   // a handle as people go by it. Cards kept in this browser from before the rename map carry the full id ("@hanozbhathena-t25639d54");
   // shownFix asks the relay (/shown, the same map new cards use) once per restore and rewrites them; the page itself never cuts a
   // handle, since people who share a base arrive full on purpose (11-27, testing's run on adbc674c; networking: the map stays
@@ -2757,8 +2758,7 @@ a.copy{display:inline-block;text-decoration:none}
   }
   var pcPhoto = function(p){ var u = typeof p.photo === 'string' && /^(https:\/\/|\/)[^\s"'()<>]+$/.test(p.photo) ? p.photo : ''; return /^\/api\/(?:p|avatar)\//.test(u) ? PICB + u : u; };
   // every person card reads the same three rows, @handle, name and place, one line about them: when the relay sent no verdict
-  // the first of their points stands in for it, on the tile and in the open card, and is not repeated in the list under it
-  // (11-27, the Yusen walk P1-6: some cards had a verdict, others only "Name · Affiliation", open or not)
+  // the first of their points stands in for it and is omitted from the list below.
   function pcLine(p){ return String(p.verdict || (p.points || [])[0] || '').trim(); }
   function pcPts(p){ var pts = p.points || []; return (p.verdict ? pts : pts.slice(1)).slice(0, 4); }
   function pcHtml(cards){
@@ -3117,8 +3117,7 @@ a.copy{display:inline-block;text-decoration:none}
       if (it?.person?.handle === h && applyLineUnread(receipt.id, receipt)) paintBadge();
     });
   }
-  // an open thread follows what comes in: every 4 s while it is on screen and nothing of theirs is still sending (11-27, testing's
-  // walk: Daniel's reply did not show in Yusen's open thread)
+  // Refresh an open thread while it is visible and no message is sending.
   setInterval(function(){
     if (!PERSON || PERSON.sheet.inert || document.visibilityState !== 'visible') return;
     var thread = PERSON.sheet.querySelector('[data-thr]');
@@ -3491,8 +3490,7 @@ a.copy{display:inline-block;text-decoration:none}
   // what goes in the box is the fuller line their card keeps behind the chip (its q), not a template around the chip's two words
   // (11-23, the user: "太死板了 不要那么四包 都是 find people for…你这个intent用户肯定是有更具体上下文的，只是 胶囊里字比较少")
   // a short ask in their own voice, from the facet's label in the page's language; the card's source quote (its q) is never
-  // put in the box (11-24, the user on junliang's taps: "现在是直接引用了一段原文，这个完全没有rewrite，推荐出来对用户来说非常
-  // 奇怪而且太长了"); the relay reads the quote from the card by the facet sent with the message and searches with it as
+  // put in the box. The relay uses the quote as context for the requested facet.
   // background. A facet's own ask (ask_zh / ask_en, or ask) goes first when the card has one
   var KQ = {
     intent: function(zh, en){ return L('想找' + zh + '相关的人', 'Looking for people around ' + en); },
@@ -3502,7 +3500,7 @@ a.copy{display:inline-block;text-decoration:none}
   // which facet the text in the box came from ("interest:0"): sent with the message as its own field, kept while they edit
   // the text, dropped when they clear the box
   // and the facet's own text with it (facet_text): both labels, the quote, its source, as the capsule's tooltip shows them;
-  // the relay holds no copy of the card (junliang's comes from profiles.js), so it searches with this as background
+  // send the facet as context if the relay does not already have its text.
   var KF = null, KT = '';
   function facetText(t){
     var lab = [t.zh, t.en].filter(function(x, i, a){ return x && a.indexOf(x) === i; }).join(' / ');
@@ -3519,9 +3517,8 @@ a.copy{display:inline-block;text-decoration:none}
     var kc = knocks(); if (!kc.length) return '<p>' + esc(L('想约点什么？', 'Want to set something up?')) + '</p>' + promptsHtml(3);
     return '<div class="klab">Knock</div><div class="kchips">' + kc.map(function(x){ return '<button type="button" class="kchip ' + x.k + '" data-knock="' + esc(x.say) + '" data-facet="' + esc(x.facet) + '" data-facet-text="' + esc(x.text) + '">' + glyph(x.g) + '<span>' + esc(x.label) + '</span></button>'; }).join('') + '</div>';
   }
-  /* the order for someone with a card (11-27, the user on yusen.neu.rip: "把 IM 的卡片提上来，把 Vibe 拆出去。Vibe 和 Knock 都放在
-     下面的 How It Works 里面，做成一个折叠的东西"; of the octopus's menu: "根据这个出一个卡片…cluster 里面有推荐给他的，不光是现在这
-     几个人。这个卡片放在绑 IM 的后面，绑完之后才展示出来，才是下一步"): the card, then joining from an IM; once an IM is picked,
+  /* Show the card first, then the linked channels and the remaining actions.
+     Continue when a channel is selected,
      the next step, a card of their cluster (the people suggested to them) and Knock; Vibe, and Knock until then, folded below */
   function nextCard(){
     // everyone suggested to them counts, not only the ones already open in Mutual; the rest are a tap away there
@@ -3689,7 +3686,7 @@ a.copy{display:inline-block;text-decoration:none}
      和 .instagent 吧"; for neu.rip too: "也改"); links keep the real host. The event site (www) stays neu.rip */
   var PHOST = (location.hostname.toLowerCase().match(/^([a-z0-9-]+)\.(?:neu\.rip|insta\.gent|instagt\.me|neurips\.bio)$/) || [])[1] || '';
   if (PHOST === 'www') PHOST = '';
-  // the host itself (11-30 later, the user: titles and names are the person's domain, e.g. yusen.neu.rip)
+  // Personal pages label themselves with their own host.
   var BRAND = PHOST ? location.hostname.toLowerCase() : 'neu.rip';
   function connNote(lab, url){ var o = lab && lab.parentNode.querySelector('.cnote'); if (o) o.remove(); if (!lab) return; lab.insertAdjacentHTML('afterend', '<p class="cnote">' + esc(L('这里打不开登录页。请在浏览器里打开 ' + BRAND + ' 再连接', 'Sign-in can\u2019t open here. Open ' + BRAND + ' in your browser to connect')) + (url ? ' <button type="button" class="copy" data-copyurl="' + esc(url) + '">' + esc(L('复制链接', 'Copy link')) + '</button>' : '') + '</p>'); }
   function connApi(body){ return session().then(function(){ return fetch(API + '/connect', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: JSON.stringify(body) }); }).then(function(r){ return r.json().catch(function(){ return {}; }); }, function(){ return {}; }); }
@@ -4446,9 +4443,9 @@ a.copy{display:inline-block;text-decoration:none}
   }
   // this visit's code, waited for a moment when the tap came before it (11-23, the user: "能续接的就续接，不能续接的你就走原来这个方式")
   function handReady(){ return HAND ? Promise.resolve(HAND) : Promise.race([handoff(), new Promise(function(r){ setTimeout(function(){ r(null); }, 2500); })]); }
-  /* the visit's hand code rides in the opt-in text, as on aie.and.bot (11-28, the user on shaoxuan.neu.rip/t/<token>: iMessage
-     sent "I'm in!" with Loop's code alone and got "还没收到你的资料"): Loop's webhook lands in production while this page's chat
-     may run on the test environment (NR_DEFAULT_ENV); production sends the contact on for a hand code made there (testEnv),
+  /* Include the visit's link code in the opt-in text.
+     The messaging provider may receive it in a different environment from the web session.
+     The relay forwards it to the matching session,
      and the hand carries this visit on and joins their bot, as Feishu, DingTalk and WeChat do (toApp). Asked after the claim,
      so the hand knows the bot; none at hand: Loop's text as before */
   // Loop's opt-in for each channel and this visit's hand code, asked ahead (11-30, the user: "应该点击就跳转了，怎么会有下面这种动作，
@@ -4494,22 +4491,6 @@ a.copy{display:inline-block;text-decoration:none}
       add('<p>' + L('暂时拿不到收件号码。', 'Could not get the number.') + '</p><button type="button" class="copy" data-go="' + (ch === 'sms' ? 'imessage' : 'whatsapp') + '"><b>' + L('重试 ', 'Retry ') + app + '</b></button>', 'msg in');
     });
   }
-  /* Feishu, DingTalk and WeChat open a network's own bot in each (11-30, the user: "明明都建好了还不改跳转"; before, AIE
-     Shanghai's, whose chats live on production and never found the code this page got from the test relay), as on aie.and.bot
-     (11-20, the user: "你现在引入的那些跳 IM 的卡片只有个框吗？原来那些跳转的服务全部都没有放进来啊"): a one-time code for this
-     visit, asked ahead, carries it on there in the NeurIPS node; WeChat's link carries the code itself, Feishu and DingTalk get
-     it copied, to paste once their chat opens */
-  var FEISHU = 'https://applink.feishu.cn/client/bot/open?appId=cli_ab80fbf5a6389d16';
-  // DingTalk: a network's own robot (11-30, app "anetwork", Stream, its chats on production in neurips-2026) sits in the same
-  // organisation as AIE Shanghai's; there is no link to a robot, so the way in is the organisation's invitation, and the line
-  // says which robot to send the code to (AIE's greets whoever joins)
-  var DINGTALK = 'https://h5.dingtalk.com/invite-page/index.html?corpId=ding582c7686d226ef2135c2f4657eb6378f&inviteCode=4kYRwFss1gpCBye&dtaction=os';
-  // the robot's own chat (11-30, the user: "直接跳这个机器人"): DingTalk's jumprobot scheme with the robot's chatbotUserId (relay
-  // /dingtalk/status?app=instagent shows it once the robot has had a message); empty: the invitation alone, as before. Only
-  // members of the organisation can chat with it, so the invitation stays beside it for anyone who has not joined
-  var DINGTALK_ROBOT = '$:LWCP_v1:$u+wnv2zWPYVWFY4gOd4rAiOIOFkSqsdD';   // a network robot (anetwork, robotCode dingkcqzt5ixzgbplfrw), read 12-01 from /dingtalk/status?app=instagent
-  var DINGTALK_JUMP = DINGTALK_ROBOT ? 'dingtalk://dingtalkclient/action/jumprobot?dingtalkid=' + encodeURIComponent(DINGTALK_ROBOT) : '';
-  var WECHAT = 'https://work.weixin.qq.com/kfid/kfc4cbe0eee2b3b8f29';
   var HAND = null, handWait = null;
   function handoff(){
     if (handWait) return handWait;
@@ -4517,40 +4498,13 @@ a.copy{display:inline-block;text-decoration:none}
       .then(function(r){ return r.json(); }).then(function(o){ HAND = o && o.code || null; if (!HAND) handWait = null; return HAND; }, function(){ handWait = null; return null; });
     return handWait;
   }
-  var APPN = function(k){ return k === 'feishu' ? L('飞书', 'Feishu') : k === 'dingtalk' ? L('钉钉', 'DingTalk') : L('微信', 'WeChat'); };
   function toApp(k, label){
-    if (globalThis.NR_PERSONAL_SITE) {
-      var url = (ME.channels || {})[k];
-      if (!url) return flash(L('尚未配置此渠道', 'This channel is not configured'), 'bad');
-      return handReady().then(function(code){
-        if (!code) return flash(L('无法获取绑定码，请重试', 'Could not get a link code. Try again.'), 'bad');
-        add('<code>' + esc(code) + '</code><a class="copy" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>', 'msg in');
-      });
-    }
-    add(esc(label), 'msg out');
-    // the code asked ahead (primeIm): the app opens inside the tap; else after a short wait for it
-    if (HAND) return toAppGo(k);
-    handReady().then(function(){ toAppGo(k); });
-  }
-  function toAppGo(k){
-    var code = HAND; HAND = null; handWait = null; handoff();
-    if (k === 'wechat') {
-      if (phone) { location.href = WECHAT + (code ? '?scene_param=' + encodeURIComponent(code) : ''); return; }
-      var w = bot(L('用手机微信扫这个码，就进到网络的对话' + (code ? '；进去后发这个码接着这里聊：' + code : '。'), 'Scan this with WeChat on your phone to open the network’s chat' + (code ? '; once in, send this code to carry on from here: ' + code : '.')));
-      w.insertAdjacentHTML('beforeend', '<img class="qr" src="/icons/wechat-qr.png" alt="' + esc(L('微信二维码', 'WeChat QR code')) + '">');
-      return;
-    }
-    var jump = k === 'dingtalk' && DINGTALK_JUMP, app = k === 'feishu' ? FEISHU : jump ? DINGTALK_JUMP : DINGTALK, line = code ? L('接上网页 ', 'From the web ') + code : '';
-    if (!line) { if (phone || jump) location.href = app; else { var wo = null; try { wo = window.open(app, '_blank'); if (wo) wo.opener = null; } catch (x) { /* below */ } if (!wo) location.href = app; } return; }
-    // the chat says the line is copied, with the line and a button below; only when the copy did not take does a message say so
-    // (12-01), so the "copied" in the chat is not the last word
-    var cp; try { cp = navigator.clipboard.writeText(line); } catch (x) { cp = Promise.reject(x); }
-    Promise.resolve(cp).catch(function(){ flash(L('没自动复制上，点下面的按钮再复制', 'Couldn\u2019t copy it for you. Use the button below'), 'bad'); });
-    var d = bot(jump ? L('已复制下面这句。点下面打开「a network」机器人，发给它就接着这里聊；还没加入组织的，先点「加入」（免审批）：', 'Copied the line below. Open the “a network” bot below and send it this line to carry on from here; not in the organisation yet? Tap “Join” first (no approval needed):') : k === 'dingtalk' ? L('已复制下面这句。点下面加入（免审批），然后在钉钉里打开「a network」机器人，把这句发给它，就接着这里聊：', 'Copied the line below. Join below (no approval needed), then open the “a network” bot in DingTalk and send it this line to carry on from here:') : L('已复制下面这句。打开' + APPN(k) + '后粘贴发出，就接着这里聊：', 'Copied the line below. Paste it once ' + APPN(k) + ' opens, to carry on from here:'));
-    d.insertAdjacentHTML('beforeend', '<code>' + esc(line) + '</code><p><a class="copy" href="' + esc(app) + '" target="_blank" rel="noopener" data-copyopen="' + esc(line) + '">' + esc(jump ? L('复制并打开 a network', 'Copy and open a network') : k === 'dingtalk' ? L('复制并加入', 'Copy and join') : L('复制并打开' + APPN(k), 'Copy and open ' + APPN(k))) + '</a>' + (jump ? ' <a class="copy" href="' + esc(DINGTALK) + '" target="_blank" rel="noopener">' + esc(L('加入', 'Join')) + '</a>' : '') + '</p>');
-    // on a computer the first click opens the app as well (11-29, the user: "桌面版点击feishu也根本不跳转"): the line is copied and the
-    // app's page opens in a new tab while the click still counts; the message stays here, in view, for a second try
-    if (!phone) { try { d.scrollIntoView({ block: 'nearest' }); } catch (x) { /* shown anyway */ } if (jump) { location.href = app; return; } try { var wo2 = window.open(app, '_blank'); if (wo2) wo2.opener = null; } catch (x) { /* the link above */ } }
+    var url = (ME.channels || {})[k];
+    if (!url) return flash(L('尚未配置此渠道', 'This channel is not configured'), 'bad');
+    return handReady().then(function(code){
+      if (!code) return flash(L('无法获取绑定码，请重试', 'Could not get a link code. Try again.'), 'bad');
+      add('<code>' + esc(code) + '</code><a class="copy" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>', 'msg in');
+    });
   }
   function choose(k, label){
     if (ME.personal && /^(feishu|dingtalk|wechat)$/.test(k)) return toApp(k, label);
@@ -4558,7 +4512,7 @@ a.copy{display:inline-block;text-decoration:none}
     if (k === 'own') { location.href = 'https://www.neu.rip/'; return; }
     // a visitor says whom they want to meet here first, so the app they pick carries it on (as on aie.and.bot)
     if (ME.visitor && !VASKED && /^(imessage|whatsapp|feishu|dingtalk|wechat)$/.test(k)) {
-      // with their @handle, which is how the relay finds a bot not listed yet (11-28: "少轩 Shaoxuan" alone found no one)
+      // Prefer the exact handle for an unlisted profile.
       VASKED = true; var nm0 = (ME.owner || {}).name || '', oh = /^[a-z0-9-]{2,40}$/.test((ME.owner || {}).handle || '') ? '@' + ME.owner.handle + ', ' : '';
       return Promise.resolve(ask(L('我想认识 ' + nm0 + '（' + oh.replace(', ', '，') + location.host + '）', 'I would like to meet ' + nm0 + ' (' + oh + location.host + ')'))).then(function(){ choose(k, label); });
     }
@@ -4661,8 +4615,7 @@ a.copy{display:inline-block;text-decoration:none}
   }
   // how to bring one's own agent: the line to send it and the connector, as one turn of the chat
   function agentHow(){
-    // someone already here (yusen.neu.rip, an invited author) is not asked to make an agent: their own agent connects to the
-    // node they have (11-20, the user: "我进陈宇森这个网站，显然就应该知道是他呀，为什么还在让我创建 agent 呢")
+    // Existing owners connect their own agent directly.
     if (ME.person) {
       var who = ME.person.handle ? '@' + ME.person.handle : (ME.person.call || ME.person.name || '');
       var c1 = add(md(L('你已经在这里了（' + who + '），不用再建。让你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）或 Claude、ChatGPT 替你问这个网络，给它加一个连接器（MCP），地址是你自己的：', 'You are already here (' + who + '), nothing to create. To let the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) or Claude and ChatGPT ask this network for you, add a connector (MCP) with your own address:')), 'msg in');

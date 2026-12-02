@@ -12,11 +12,13 @@ function section(start, end) {
 const source = [
   section('  var FLASH', '  var BYOSTATE'),
   section('  function connAct(', '  function connNew('),
-  section('  function toAppGo(', '  function choose('),
+  section('  function toApp(', '  function choose('),
 ].join('\n');
-const tick = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(resolve => setImmediate(resolve)); };
+const tick = async (n = 6) => {
+  for (let i = 0; i < n; i++) await new Promise(resolve => setImmediate(resolve));
+};
 
-function page({ reply = () => Response.json({}), clipboard = { writeText: async () => {} } } = {}) {
+function page({ reply = () => Response.json({}), channels = {}, code = 'K7Q2' } = {}) {
   const flashes = [], said = [];
   const flashEl = {
     className: '', innerHTML: '', setAttribute() {}, removeAttribute() {},
@@ -25,20 +27,16 @@ function page({ reply = () => Response.json({}), clipboard = { writeText: async 
   const context = vm.createContext({
     API: '/api', L: (_zh, en) => en, esc: String,
     document: { createElement: () => flashEl, body: { appendChild() {} } },
-    navigator: { clipboard },
     setTimeout: () => 0, clearTimeout() {},
     CLOG: { items: { c1: { id: 'c1', dir: 'in', state: 'wait', person: { handle: 'ada' } } }, order: ['c1'], skip: [], badge: 1 },
     CACTN: 0, STICK: {},
     recs: () => [], connSync() {}, connPaint() {}, connUntemp() {}, connSeen() {}, connH: () => ({}),
     session: async () => ({}),
     fetch: async () => reply(),
-    // toAppGo
-    HAND: 'K7Q2', handWait: null, handoff() {}, phone: false, DINGTALK_JUMP: '', FEISHU: 'https://feishu.example.invalid/',
-    DINGTALK: 'https://dingtalk.example.invalid/', WECHAT: '', APPN: () => 'Feishu',
-    bot: text => { said.push(text); return { insertAdjacentHTML() {}, scrollIntoView() {} }; },
-    open: () => ({}),
+    ME: { channels },
+    handReady: async () => code,
+    add: text => said.push(text),
   });
-  context.window = context;
   vm.runInContext(source, context);
   return { context, flashes, said, get flash() { return flashes.at(-1); } };
 }
@@ -65,16 +63,22 @@ test('a card action that went through shows no message', async () => {
   assert.equal(p.flash, undefined);
 });
 
-test('the hand-off line says when it could not be copied for them', async () => {
-  let p = page({ clipboard: { writeText: () => Promise.reject(new Error('denied')) } });
-  p.context.toAppGo('feishu');
-  await tick();
-  assert.match(p.said[0], /Copied the line below|Copied/);
-  assert.deepEqual(p.flash, { kind: 'bad', text: 'Couldn’t copy it for you. Use the button below' });
-  p = page();
-  p.context.toAppGo('feishu');
-  await tick();
-  assert.equal(p.flash, undefined, 'a copy that took says nothing more than the chat');
+test('a channel handoff shows the configured URL only with a link code', async () => {
+  const channels = { feishu: 'https://feishu.example.invalid/' };
+  const connected = page({ channels });
+  await connected.context.toApp('feishu', 'Feishu');
+  assert.match(connected.said[0], /<code>K7Q2<\/code>.*href="https:\/\/feishu\.example\.invalid\/"/);
+  assert.equal(connected.flash, undefined);
+
+  const unavailable = page({ channels, code: null });
+  await unavailable.context.toApp('feishu', 'Feishu');
+  assert.equal(unavailable.said.length, 0);
+  assert.deepEqual(unavailable.flash, { kind: 'bad', text: 'Could not get a link code. Try again.' });
+
+  const unconfigured = page();
+  await unconfigured.context.toApp('feishu', 'Feishu');
+  assert.equal(unconfigured.said.length, 0);
+  assert.deepEqual(unconfigured.flash, { kind: 'bad', text: 'This channel is not configured' });
 });
 
 // loading at the top (12-01, the user: "第 5 项读取中的提示也改了吧"): timers are driven by hand

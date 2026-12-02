@@ -1,5 +1,6 @@
 import { resolveRoute, runRoute } from './http-routing.js';
 import { logEvent } from './observability.js';
+import { fetchPublic, publicHttpUrl, readPublicText } from './public-fetch.js';
 // 11-03, the user: "只能创建和设置，不能进行后续沟通" — an agent tool creates and sets up a person's bot (andbot-join) and
 // connects their own service; it no longer reads an inbox or asks the network. /agent/inbox, /agent/ask and minting a key
 // answer 410 gone; keys already given out stop working with them, and agentNote writes nothing. The code below them stays
@@ -45,30 +46,52 @@ export async function agentNote(env, handle, item) {
 }
 
 // AGENT_CHECK_LOCAL (wrangler dev only, never set on the Worker): a test service on http://localhost may be checked
-const local = (env, u) => !!env.AGENT_CHECK_LOCAL && u.protocol === "http:" && u.hostname === "localhost";
+const local = (env, u) => !!env.AGENT_CHECK_LOCAL && u.protocol === "http:" && u.hostname === "localhost" && !u.username && !u.password;
+
+function agentUrl(env, raw) {
+  const url = new URL(raw);
+  return local(env, url) ? url : publicHttpUrl(url, { httpsOnly: true });
+}
+
+export async function fetchAgentUrl(env, raw, options = {}) {
+  const url = agentUrl(env, raw);
+  if (local(env, url)) {
+    const response = await fetch(url.href, { ...options, signal: options.signal || AbortSignal.timeout(20000), redirect: "manual" });
+    if (response.status >= 300 && response.status < 400 && response.headers.has("location")) {
+      await response.body?.cancel();
+      throw new Error("local agent redirects are not allowed");
+    }
+    return response;
+  }
+  const { response } = await fetchPublic(url, {
+    ...options, env, redirects: options.method === "POST" ? 0 : 3,
+    validate: next => publicHttpUrl(next, { httpsOnly: true }),
+  });
+  return response;
+}
 
 // the person's service answers a one-time code before it is ever called with someone's question
 async function endpointCheck(env, b, d) {
   let url = String(b.url || ""), protocol = String(b.protocol || ""), name = "";
   const cardUrl = String(b.card_url || "");
   if (cardUrl) {
-    let u; try { u = new URL(cardUrl); } catch { return { error: "bad_url" }; }
-    if (u.protocol !== "https:" && !local(env, u)) return { error: "bad_url" };
+    let u; try { u = agentUrl(env, cardUrl); } catch { return { error: "bad_url" }; }
     let card;
     try {
-      const r = await fetch(u.href, { headers: { accept: "application/json", "user-agent": "and.bot relay (agent check)" }, redirect: "follow" });
+      const r = await fetchAgentUrl(env, u, { headers: { accept: "application/json", "user-agent": "and.bot relay (agent check)" } });
       if (!r.ok) return { error: "card_unreachable", status: r.status };
-      const t = await r.text(); if (t.length > 65536) return { error: "card_too_big" };
+      const t = await readPublicText(r, 65536);
+      if (t === null) return { error: "card_too_big" };
       card = JSON.parse(t);
     } catch { return { error: "card_not_json" }; }
     const ifs = Array.isArray(card.supportedInterfaces) ? card.supportedInterfaces : [];
     const rpc = ifs.find((x) => /jsonrpc/i.test(x.protocolBinding || x.transport || "")) || (card.url ? { url: card.url } : null);
-    if (!rpc || !(/^https:\/\//.test(String(rpc.url || "")) || env.AGENT_CHECK_LOCAL && /^http:\/\/localhost:/.test(String(rpc.url || "")))) return { error: "no_jsonrpc_interface" };
+    if (!rpc || typeof rpc.url !== "string" ||
+        !(/^https:\/\//.test(rpc.url) || env.AGENT_CHECK_LOCAL && /^http:\/\/localhost:/.test(rpc.url))) return { error: "no_jsonrpc_interface" };
     url = rpc.url; protocol = "a2a"; name = String(card.name || "").slice(0, 80);
   }
   if (!d.protocols.includes(protocol)) return { error: "bad_protocol", protocols: d.protocols };
-  let u; try { u = new URL(url); } catch { return { error: "bad_url" }; }
-  if (!local(env, u) && (u.protocol !== "https:" || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|\[)/i.test(u.hostname))) return { error: "bad_url" };
+  try { agentUrl(env, url); } catch { return { error: "bad_url" }; }
   const nonce = "AB-" + hex(4).toUpperCase();
   const q = { question: `and.bot is connecting this service to its owner's profile. Reply with exactly this code and nothing else: ${nonce}`, history: [], via: "verify" };
   let said = "";

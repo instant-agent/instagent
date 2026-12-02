@@ -2497,8 +2497,8 @@ ${aimsText(aims, zh) || "（没说）"}
       const ls = loginSite(url) || (who ? preparedPage(url, who) : null);
       // 即刻's public share page usually carries the profile and recent posts: read it before queueing for the browser
       // 小宇宙: the plain read first; when Cloudflare's fetch is refused, the cloud browser reads the same page
-      if (ls && ls.site === "xiaoyuzhou") { try { const r = await readSource(new URL(url), {}); if (r && r.text) return r; } catch (e) { /* the browser queue */ } }
-      if (ls && ls.site === "jike") { try { const r = await readJike(new URL(url)); if (r && r.text && r.text.length >= THIN) return r; } catch (e) { /* the browser queue */ } }
+      if (ls && ls.site === "xiaoyuzhou") { try { const r = await readSource(new URL(url), { env: this.env }); if (r && r.text) return r; } catch (e) { /* the browser queue */ } }
+      if (ls && ls.site === "jike") { try { const r = await readJike(new URL(url), this.env); if (r && r.text && r.text.length >= THIN) return r; } catch (e) { /* the browser queue */ } }
       // their own LinkedIn profile through Apify when it is on for this draft (linkedin-apify.js, LINKEDIN_JOIN): read
       // now, no browser line, so staging (no LinkedIn login) reads it; a profile that is gone is said so; Apify not
       // usable now goes on to the queue below as before

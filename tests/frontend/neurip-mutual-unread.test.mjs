@@ -9,7 +9,7 @@ const source = [
   section('  function connLoad()', '  /* Viewed'),
   section('  function connApply(', '  function syncOpenGather('),
   section('  var PEOPLE =', '  function hapSheet('),
-  section('  function loadThread(', '  // an open thread follows'),
+  section('  function loadThread(', '  // Refresh an open thread'),
   section('  function paintBadge()', '  function tab('),
 ].join('\n');
 

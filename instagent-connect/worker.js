@@ -13,7 +13,7 @@ const projectLog = createLogger("instagent-connect", "instagent-connect/worker.j
 
 import * as luma from "./luma.js";
 import { page, connectPage, donePage, safeBack, backHtml } from "./pages.js";
-import { parseMail, forwarded } from "./mail.js";
+import { authenticatedForwarder, parseMail, forwarded } from "./mail.js";
 import { seal } from "./crypto.js";
 import { origin, vault, readCode, readFeed } from "./access.js";
 import { tellRelay } from "./relay-notifications.js";
@@ -30,11 +30,15 @@ export default observeWorker("instagent-connect", {
       const to = String(message.to || "").toLowerCase();
       const t = to.match(/^cal-([a-z0-9]{6,20})@/)?.[1];
       if (!t) { message.setReject("no such address"); return; }
+      if (message.rawSize > 3e6) { message.setReject("too large"); return; }
+      const raw = await new Response(message.raw).text();
+      const forwarder = authenticatedForwarder(raw);
+      if (!forwarder) { message.setReject("sender not authorized"); return; }
       const owner = await vault(env, `mail:${t}`).pointer();
       if (!owner) { message.setReject("no such address"); return; }
-      if (message.rawSize > 3e6) { message.setReject("too large"); return; }
-      const m = forwarded(parseMail(await new Response(message.raw).text()));
+      const m = { ...forwarded(parseMail(raw)), forwarder, token: t };
       const r = await vault(env, owner).mailIn(owner, m);
+      if (r.why === "unauthorized") message.setReject("sender not authorized");
       projectLog.log("mail in", 37, JSON.stringify({ ok: r.ok, receipts: r.receipts || 0, invites: r.invites || 0 }));
     } catch (e) { projectLog.error("mail in", 38, String(e && e.message || e).slice(0, 200)); }
   },

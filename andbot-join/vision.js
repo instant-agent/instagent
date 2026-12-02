@@ -2,6 +2,7 @@
 // in it. Haiku copies the words and says what the picture shows; a picture dense with words is copied again by Sonnet
 // (Haiku's copying is about two thirds as complete). Decoration, icons and avatars are dropped.
 // Qwen3-VL since 11-03: OpenRouter refuses Anthropic models for this account
+import { fetchPublic } from "../relink-relay/live/public-fetch.js";
 export const VISION = "qwen/qwen3-vl-235b-a22b-instruct", DENSE = "qwen/qwen3-vl-235b-a22b-instruct";
 // at most this many pictures per doc or site, and per person (one draft)
 export const PER_DOC = 20, PER_PERSON = 100;
@@ -84,9 +85,9 @@ export function htmlImages(html, base) {
   return out;
 }
 // fetch one picture: a usable type and size (an icon-sized file is skipped), as base64
-export async function fetchImage(src, ua) {
+export async function fetchImage(src, ua, env) {
   try {
-    const r = await fetch(src, { headers: { "user-agent": ua, accept: "image/webp,image/jpeg,image/png,image/gif;q=0.9" }, redirect: "follow" });
+    const { response: r } = await fetchPublic(src, { env, headers: { "user-agent": ua, accept: "image/webp,image/jpeg,image/png,image/gif;q=0.9" } });
     if (!r.ok) return null;
     const mime = (r.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
     if (!MIMES.includes(mime)) return null;
