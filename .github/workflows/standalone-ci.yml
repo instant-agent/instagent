@@ -1,0 +1,79 @@
+name: Standalone CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: standalone-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [deployment-checks, identity, web-and-join, build]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: |
+          npm ci --ignore-scripts
+          npm ci --ignore-scripts --prefix bio/worker
+          npm ci --ignore-scripts --prefix andbot-join
+          npm ci --ignore-scripts --prefix card-render
+      - name: Test deployment rules and corpus integrity
+        if: matrix.suite == 'deployment-checks'
+        run: |
+          node bio/worker/scripts/file-texts.mjs generate
+          npm run test:deployment
+      - name: Test identity and local Worker state
+        if: matrix.suite == 'identity'
+        run: npm run test:identity
+      - name: Check out the exact pull request base
+        if: matrix.suite == 'identity' && github.event_name == 'pull_request'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .compat-baseline
+          persist-credentials: false
+      - name: Test persisted Worker data across upgrade and rollback
+        if: matrix.suite == 'identity' && github.event_name == 'pull_request'
+        run: node tests/compat/worker-upgrade.mjs "$GITHUB_WORKSPACE/.compat-baseline"
+      - name: Test the web UI and Join storage
+        if: matrix.suite == 'web-and-join'
+        run: |
+          npm run test:web
+          npm --prefix andbot-join run test:workerd
+      - name: Build Workers without deployment
+        if: matrix.suite == 'build'
+        run: |
+          npm run cloudflare:check
+          npm run typecheck:bio
+          node relink-onepager/neurips-site/build.mjs
+
+  validate:
+    name: Standalone CI required
+    if: always()
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require every Standalone suite to pass
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+        run: test "$CHECKS_RESULT" = success
