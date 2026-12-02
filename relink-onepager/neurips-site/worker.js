@@ -61,6 +61,14 @@ async function localSite(req, env, ctx) {
   const personal = local.hostname.match(/^([a-z][a-z0-9-]{1,39})\.localhost$/);
   if (!personal && !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) return new Response("Unknown local site", { status: 404 });
   const origin = req.headers.get("origin");
+  if (req.method === "POST" && local.pathname === "/api/identity/session" && origin !== local.origin) {
+    logEvent("web.session_origin.rejected", {
+      http_method: "POST",
+      http_route: "/api/identity/session",
+      status: 403,
+      reason: origin === null ? "origin_missing" : origin === "null" ? "origin_opaque" : "origin_mismatch",
+    }, "warn");
+  }
   if (origin && origin !== local.origin) return new Response("Unexpected origin", { status: 403 });
   if (req.method === "POST" && local.pathname.startsWith("/api/identity/") && origin !== local.origin) {
     return json({ ok: false, error: "forbidden_origin" }, { "cache-control": "no-store" }, 403);
