@@ -57,6 +57,7 @@ jobs:
           node relink-onepager/neurips-site/build.mjs
 
   validate:
+    name: Standalone CI required
     if: always()
     needs: checks
     runs-on: ubuntu-latest
