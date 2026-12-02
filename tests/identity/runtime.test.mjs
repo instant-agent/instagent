@@ -855,6 +855,9 @@ test('personal retrieval applies grants to persisted sources before returning ev
   } });
   assert.equal(seeded.status, 200);
   for (const [grant, expected] of [
+    [undefined, []],
+    [null, []],
+    [{}, []],
     [{ level: 'none' }, []],
     [{ level: 'some', kinds: ['paper'], items: ['C3'] }, ['S1']],
     [{ level: 'some', items: ['c2'] }, ['S2']],

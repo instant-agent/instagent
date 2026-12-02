@@ -42,7 +42,7 @@ test('rewriting a search uses the person’s name without assuming their profess
     return { data: [[1]] };
   } } };
   const storage = { sql: { exec: () => ({ toArray: () => [] }) } };
-  await retrieveMaterial(env, storage, 'latest work', 'Fixture Author', 3, '', null);
+  await retrieveMaterial(env, storage, 'latest work', 'Fixture Author', 3, '', { level: 'all', self: true });
   assert.match(systemPrompt, /public work of Fixture Author/);
   assert.doesNotMatch(systemPrompt, /an ML researcher/i);
 });

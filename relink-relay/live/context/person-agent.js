@@ -455,14 +455,15 @@ export const createPersonAgent = ({
   }
   async evalPrompts(question, kind) {
     const p = await this.profile(), first = p.name.split(" ")[0], zhQ = /[\u4e00-\u9fff]/.test(question);
-    const { hits } = await this.retrieve(question, p.name, 8, "");
+    const grant = { level: "all", self: true };
+    const { hits } = await this.retrieve(question, p.name, 8, "", grant);
     const ctxBlock = hits.map((h) => `[${h.source_id}] ${h.project} (${h.url})\n${h.text}`).join("\n\n");
     const [voice, who, self] = await Promise.all([this.style(p.name), this.persona().catch(() => ({})), this.selfPrompt()]);
     const oldSys = legacySys(p, first, zhQ, {}, who, voice, void 0, ctxBlock);
-    const gh = limited ? [] : [...new Set((p.sourceIndex || []).map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
+    const gh = [...new Set((p.sourceIndex || []).map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
     const newSys = turnSystem(self.text, gh, "chat", {}, "", ctxBlock)(true);
     const run = (sysText) => llm(this.env, [{ role: "system", content: sysText }, { role: "user", content: question }], 1400, true).catch((e) => `ERROR ${e?.message || e}`);
-    const [a, b] = await Promise.all([run(oldSys), this.ask(question, [], void 0, null, { scene: "chat" }).then((r) => r.answer, (e) => `ERROR ${e?.message || e}`)]);
+    const [a, b] = await Promise.all([run(oldSys), this.ask(question, [], void 0, null, { scene: "chat", grant }).then((r) => r.answer, (e) => `ERROR ${e?.message || e}`)]);
     const strip = (t) => String(t).replace(/\s*[\[\u3010]S\d+(?:[,\s\uFF0C]*S?\d+)*[\]\u3011]/g, "").trim();
     return { handle: p.handle, voice: !!voice, roles: who?.stage || "", ctx_chars: ctxBlock.length, old: { prompt_chars: oldSys.length, rules_chars: oldSys.length - ctxBlock.length, answer: strip(a) }, new: { prompt_chars: newSys.length, rules_chars: newSys.length - ctxBlock.length, answer: strip(b) } };
   }
@@ -1053,23 +1054,25 @@ export const createPersonAgent = ({
     // who decides on each item (share.js, 11-29): for anyone but the owner, their agent weighs the items it may decide
     // for this asker and question, in parallel with the retrieval (no added wait), and says which items needing the
     // owner's yes this question would need; those are asked of the owner and the asker hears that they were
-    const isSelf = !!grant?.self, heldNow = isSelf ? new Set() : await this.heldSet(grant);
+    const isSelf = !!grant?.self, materialAccess = isSelf || grant?.level === "all" || grant?.level === "some";
+    const heldNow = isSelf ? new Set() : await this.heldSet(grant);
     // the contacts their material holds are items too (11-28): "agent" ones go to the judge with the rest, "ask" ones
     // not yet said yes to for this asker are withheld and may be put to the owner
-    const contacts = isSelf ? [] : await this.contactsShared().catch(() => []), heldC0 = isSelf ? new Set() : solo ? new Set(contacts.map((c) => c.key)) : await this.contactHeld(grant);
+    const contacts = !materialAccess || isSelf ? [] : await this.contactsShared().catch(() => []);
+    const heldC0 = !materialAccess || isSelf ? new Set() : solo ? new Set(contacts.map((c) => c.key)) : await this.contactHeld(grant);
     const cItem = (c, i, tag) => ({ id: `${tag}${i + 1}`, kind: "contact", title: `${c.kind} (in ${c.in.join(", ").slice(0, 120)})`, key: c.key });
     const contactAgent = contacts.filter((c) => !heldC0.has(c.key)).map((c, i) => cItem(c, i, "K")), contactAsk = contacts.filter((c) => heldC0.has(c.key)).map((c, i) => cItem(c, i, "Q"));
     // a person with no catalogue written yet (it is made only on request, so most have none): the judge reads their
     // sources by label and opening text instead, with no model call (11-29 staging walk: no catalogue, no judge, so an
     // item kept for their yes was held but never asked for)
-    const jc0 = cat0 || (!isSelf && this.env.SHARE_JUDGE === "on" ? await this.catalog(false, true).then((d) => d && { items: (d.items || []).map((x) => ({ ...x, title: x.label || x.project || "", takeaway: x.head || "" })) }).catch(() => null) : null);
+    const jc0 = cat0 || (materialAccess && !isSelf && this.env.SHARE_JUDGE === "on" ? await this.catalog(false, true).then((d) => d && { items: (d.items || []).map((x) => ({ ...x, title: x.label || x.project || "", takeaway: x.head || "" })) }).catch(() => null) : null);
     // what the owner already said yes to for this asker is theirs to have: never weighed again (11-29 staging walk: after a
     // yes the judge held the item once more and the asker was refused)
     const okd = new Set();
-    if (!isSelf && grant?.asker) { const oks = this.shareOks(); for (const s0 of p.sourceIndex || []) if ((oks.get(shareKeyOf(s0)) || new Set()).has(grant.asker)) okd.add(String(s0.id)); }
+    if (materialAccess && !isSelf && grant?.asker) { const oks = this.shareOks(); for (const s0 of p.sourceIndex || []) if ((oks.get(shareKeyOf(s0)) || new Set()).has(grant.asker)) okd.add(String(s0.id)); }
     const jc = jc0 ? { ...jc0, items: (jc0.items || []).filter((x) => (!allow || allow.has(`${x.source_id}|${x.url || ""}`)) && !okd.has(String(x.source_id))) } : jc0;
     const askItems = [...!isSelf && jc0 ? (jc0.items || []).filter((x) => heldNow.has(String(x.source_id))) : [], ...contactAsk];
-    const judgeP = !isSelf && this.env.SHARE_JUDGE === "on" && grant?.level !== "summary" && (jc?.items?.length || askItems.length || contactAgent.length)
+    const judgeP = !isSelf && this.env.SHARE_JUDGE === "on" && materialAccess && (jc?.items?.length || askItems.length || contactAgent.length)
       ? withTimeout(this.shareJudge(question, askerRole, recent, [...jc?.items || [], ...contactAgent], askItems), 2500, "share judge").catch(() => ({ hold: [], need_ok: [], failed: "timeout" })) : Promise.resolve(null);
     const [{ hits: hits0, debug }, judged] = await Promise.all([this.retrieve(question, p.name, 8, recent, grant), judgeP]);
     const keyOf = (x) => `${x.source_id}|${x.url || ""}`;
@@ -1099,8 +1102,6 @@ export const createPersonAgent = ({
     const wholeText0 = whole ? whole.read === "file" ? await this.fileText(whole, 14e3) : this.itemText(whole, 1e4) : "";
     const wholeText = isSelf ? wholeText0 : solo ? noContacts(wholeText0) : withheldContacts(wholeText0, heldC);
     const used = wholeText ? hits.filter((h) => !(h.source_id === whole.source_id && (h.url || "") === (whole.url || ""))) : hits;
-    const voice = await this.style(p.name);
-    const who = await this.persona();
     const index = p.sourceIndex || [];
     let citationNumber = Math.max(0, ...index.filter((s) => /^S\d+$/.test(s.id)).map((s) => Number(s.id.slice(1))));
     const crawlCitations = new Map(index.filter((s) => s.origin === "prebuilt" && /^[a-f0-9]{16}$/.test(s.id)).map((s) => [s.id, `S${++citationNumber}`]));
@@ -1117,18 +1118,19 @@ ${h.text}`)].join("\n\n");
     const self = limited ? { text: `You are the personal agent of ${p.name}. Answer only from the material available in CONTEXT.` } : await this.selfPrompt(false, p.kind === "archive" ? opts.reach || null : null);
     // preset (presetsAll): the network tells the asker about this person; the CONTEXT is what was gathered in public
     if (opts.preset) self.text = presetSelf(p, opts.preset);
-    const gh = [...new Set((p.sourceIndex || []).map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
+    const allowedSources = index.filter((s) => !allowU || allowU.has(`${s.id}|${s.url || ""}`));
+    const gh = [...new Set(allowedSources.map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
     const cross = !solo && (opts.thread?.length || others.length);
     const agendaCtx = !solo && p.kind === "archive" && p.event ? await agendaBlock(this.env, p.event, [question, recent].filter(Boolean).join("\n"), opts.reach || null, (String(askerRole || "").match(/\(@([\w-]+)\)/) || [])[1] || null).catch((e) => (projectLog.error("agenda", 887, e), "")) : "";
     // contacts given from outside their pages (an invitation's, §4.5): the confirmed ones this asker may have, for the
     // owner every one with what is still unconfirmed; what their pages spell out reaches the answer through the material
-    const given = limited || solo || grant?.level === "summary" ? [] : (isSelf ? await this.contactItems().catch(() => []) : contacts).filter((c) => c.seed && !c.material && (isSelf || !heldC.has(c.key)));
+    const given = limited || solo || !materialAccess ? [] : (isSelf ? await this.contactItems().catch(() => []) : contacts).filter((c) => c.seed && !c.material && (isSelf || !heldC.has(c.key)));
     const givenBlock = given.length ? `[contact] ${p.name}'s contact details on file, not from their pages${isSelf ? " (a candidate is one they have not confirmed as theirs yet)" : ""}:\n${given.map((c) => `- ${c.kind}: ${c.value}${isSelf && c.seed.status !== "confirmed" ? " (candidate)" : ""}`).join("\n")}` : "";
     const ctxAll = givenBlock ? `${ctxBlock}${ctxBlock ? "\n\n" : ""}${givenBlock}` : ctxBlock;
     // their uploaded files this asker may be handed now (file-share.js): what is held for the owner's yes, or held by their
     // agent for this question, is not offered; a public summary offers none
     const fileHeld = new Set([...heldNow, ...(p.sourceIndex || []).filter((s0) => (allowU && !allowU.has(`${s0.id}|${s0.url || ""}`)) || holdKeys.has(`${s0.id}|${s0.url || ""}`)).map((s0) => String(s0.id))]);
-    const offered = solo || grant?.level === "summary" ? [] : filesOffered(p.sourceIndex, fileHeld, citationFor);
+    const offered = solo || !materialAccess ? [] : filesOffered(p.sourceIndex, fileHeld, citationFor);
     const fileLink = offered.length ? async (cid) => { const f = offered.find((x) => String(x.cid).toUpperCase() === cid); if (!f) return null; const url = await fileUrl(this.env, { handle: p.handle, source_key: f.source_key, asker: isSelf ? p.handle : grant?.asker || "" }); return url ? { cid: f.cid, name: f.name, url } : null; } : null;
     const sysFor0 = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), okd.size ? "Part of your material you held back earlier you have since said yes to giving this person: it is in CONTEXT now, so give it to them plainly (if you told them you would check, say you did and you agreed)." : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", agendaCtx ? `${agendaCtx}\n\n${ctxAll}` : ctxAll);
     const sysFor = opts.preset ? (...a) => `${sysFor0(...a)}\n\n${PRESET_LAST}` : sysFor0;

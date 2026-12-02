@@ -28,7 +28,7 @@ function model() {
   return { calls, stream };
 }
 
-async function people(t, { stream, home } = {}) {
+async function people(t, { stream, home, extra = [] } = {}) {
   const m = model(), names = [];
   const Agent = agentClass({ llmJSON, stream: stream || m.stream });
   const by = {};
@@ -39,7 +39,7 @@ async function people(t, { stream, home } = {}) {
   const A = await harnessAgent(t, { Agent, env });
   const B = await harnessAgent(t, { Agent, env });
   by.a = A.a; by.b = B.a;
-  await A.a.ingest({ name: 'Ann Lee', handle: 'a', event: 'Event', sources: [src('home', home || `Ann works on world models. Write to ${A_MAIL}.`, 'S1'), src('notes', `Private notes ${HELD_MARK}.`, 'S2')] });
+  await A.a.ingest({ name: 'Ann Lee', handle: 'a', event: 'Event', sources: [src('home', home || `Ann works on world models. Write to ${A_MAIL}.`, 'S1'), src('notes', `Private notes ${HELD_MARK}.`, 'S2'), ...extra] });
   await B.a.ingest({ name: 'Bo Chen', handle: 'b', event: 'Event', sources: [src('bhome', `Bo works on world models too ${B_MARK}.`, 'S1')] });
   await A.a.setShare({ 'https://example.org/notes': 'ask' });
   // the contact on A's page is set to "agent" (what a member could be given): a visitor still never gets it
@@ -73,11 +73,28 @@ test("a visit draws on that person's own material only: no other person, no held
 
 test('the same fixture as a member shows what the visit gate keeps out (the test would catch a leak)', async (t) => {
   const { A, m } = await people(t);
-  const r = await A.a.ask('What does Ann work on?', [], 'Eve (@eve), a member', null, { scene: 'chat', grant: { level: 'all', kinds: [], items: [] }, reach: null });
+  const r = await A.a.ask('What does Ann work on?', [], 'Eve (@eve), a member', null, { scene: 'chat', grant: { level: 'all', kinds: [], items: [] }, reach: { b: { level: 'all' } } });
   const all = m.calls.join('\n') + r.answer;
   assert.match(all, new RegExp(B_MARK), 'a member\'s look-up of b reaches b');
   assert.match(all, /ann\.private@example\.com/, 'a contact set to "agent" reaches a member');
   assert.doesNotMatch(all, new RegExp(HELD_MARK));
+});
+
+test('an answer without a material grant cannot expose passages, contacts or model lookups', async (t) => {
+  const repo = 'fixture-private-repo-owner';
+  const { A, m, names } = await people(t, { extra: [{ id: 'S3', label: 'Repository', url: `https://github.com/${repo}/project`, text: 'Private Repository' }] });
+  A.a.env.INTERCONTEXT_NETWORK = 'off';
+  A.a.env.SHARE_JUDGE = 'on';
+  A.a.shareJudge = () => assert.fail('no grant means no sharing judgement');
+  const answer = await A.a.ask('What does Ann work on?', [], '', null);
+  assert.deepEqual(answer.retrieval.hits, []);
+  assert.deepEqual(answer.lookup, [{ target: 'person: b | world models', found: false }]);
+  assert.ok(!names.includes('b'));
+  assert.doesNotMatch(m.calls[0], /Ann works on world models|HELDMARK991|ann\.private@example\.com/);
+  assert.ok(!m.calls[0].includes(repo), 'the model never gets a lookup URL from an inaccessible source');
+  assert.equal(await A.a.lookup('search: world models'), null);
+  await A.a.ask('What does Ann work on?', [], 'Ann', null, { grant: { level: 'all', self: true } });
+  assert.ok(m.calls.some(prompt => prompt.includes(repo)), 'the owner retains the lookup URL');
 });
 
 test('a visit is never the owner and never anyone signed in', async (t) => {

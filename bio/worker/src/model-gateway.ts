@@ -1,4 +1,5 @@
 import { withService, observeEnv, logSpan as boundarySpan, logEvent, createLogger } from "../../../relink-relay/live/observability.js";
+import { fetchPublic } from "../../../relink-relay/live/public-fetch.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/model-gateway.ts");
 import { WorkerEntrypoint } from "cloudflare:workers";
 import type { Bindings } from "./bindings";
@@ -245,16 +246,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       if (!/^https?:\/\//.test(u || "")) return null;
       try {
         // (11-23, audit 3.5) a named public host on every hop, at most 3 redirects, and 5 MB counted as it arrives
-        let at = new URL(u), r: Response | null = null;
-        const pub = (h: string) => { h = h.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, ""); return h.includes(".") && !/^[\d.]+$/.test(h) && !h.includes(":") && !/^0x/.test(h) && !/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(h); };
-        for (let hop = 0; hop <= 3; hop++) {
-          if (!/^https?:$/.test(at.protocol) || !pub(at.hostname)) return null;
-          r = await fetch(at.href, { redirect: "manual", signal: AbortSignal.timeout(10000) });
-          const loc = r.status >= 300 && r.status < 400 && r.headers.get("location");
-          if (!loc) break;
-          if (hop === 3) return null;
-          at = new URL(loc, at);
-        }
+        const { response: r } = await fetchPublic(u, { redirects: 3, timeout: 10000 });
         if (!r || !r.ok || Number(r.headers.get("content-length")) > 5e6 || !r.body) return null;
         const chunks: Uint8Array[] = [];
         let size = 0;

@@ -6,20 +6,21 @@ import { githubRepoText, memberPassages, namedIn, pageText, pronounOf } from "./
 import { withheldContacts } from "./share.js";
 
 export async function lookupFor(agent, target, onStart = null, gate = null) {
+  if (!gate || (gate.allow !== null && !Array.isArray(gate.allow))) return null;
   const t = String(target || "").trim(), p = await agent.profile();
   const allowed = (it) => !gate?.allow || gate.allow.includes(`${it.source_id}|${it.url || ""}`);
   const pm = t.match(/^person:\s*@?([^|]+?)\s*(?:\|\s*(.+))?$/i);
   if (pm) {
     // a visitor on the person's own page (scene "visit", 11-30) is told about this person only: never another member
-    if (gate?.solo || agent.env.INTERCONTEXT_NETWORK === "off") return null;
+    if (gate.solo || !gate.reach || agent.env.INTERCONTEXT_NETWORK === "off") return null;
     // another member of the network: their own material, searched with the same retrieval as their own bot's,
     // for what agent bot asked (else the question)
     const pool = await agent.env.RL.get("dir", "json") || [];
     const h = pool.find((a) => a.handle === pm[1].trim().toLowerCase())?.handle || namedIn(pm[1], pool)[0];
     if (!h || h === p.handle) return null;
     // another person's material only as far as they open it to agent asker
-    const g = gate?.reach ? gate.reach[h] : null;
-    if (gate?.reach && !g) return null;
+    const g = gate.reach[h];
+    if (g?.level !== "all" && g?.level !== "some") return null;
     if (onStart) await onStart();
     const [ps, pr, prof] = await Promise.all([memberPassages(agent.env, h, pm[2] || agent.lastQuestion || pm[1], 8, g), pronounOf(agent.env, h), doStub(agent.env.PERSON, h).profile().catch(() => ({}))]);
     if (!ps.length) return null;

@@ -19,3 +19,4 @@
 !relink-relay/live/observability.js
 !relink-relay/live/http-routing.js
 !relink-relay/live/rpc-log-contracts.js
+!relink-relay/live/public-fetch.js

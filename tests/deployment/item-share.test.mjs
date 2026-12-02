@@ -25,7 +25,7 @@ test('an item set to "ask" is held from others until its owner says yes to that 
   assert.equal(list.items.find((x) => x.key === 'https://example.org/home').mode, 'agent');
   assert.deepEqual(await keys(a, ME), ['everything']);
   assert.deepEqual(await keys(a, BOB), ['S1|https://example.org/home']);
-  assert.deepEqual(await keys(a, null), ['S1|https://example.org/home']);
+  assert.deepEqual(await keys(a, null), []);
   // bob's question needed it: one request, asked once
   assert.equal(a.shareAsk('bob', 'Bob', 'Can I see the CV?', ['https://example.org/cv']).length, 1);
   assert.equal(a.shareAsk('bob', 'Bob', 'Again?', ['https://example.org/cv']).length, 0);

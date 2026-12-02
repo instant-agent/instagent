@@ -2,18 +2,12 @@
 // cookies. Session guardrails limit hosts to the page and common CDNs; URL filtering also rejects private literals
 // and local hostnames. This is a hostname policy, not DNS pinning.
 import puppeteer from "@cloudflare/puppeteer";
+import { publicHttpUrl } from "../relink-relay/live/public-fetch.js";
 
 const HTML_MAX = 2 * 1024 * 1024;
-const PRIVATE_NAME = /(?:^|\.)(?:localhost|localdomain|local|internal|intranet|lan|home|arpa)$/i;
 function publicUrl(raw) {
-  let u;
-  try { u = new URL(raw); } catch { throw new Error("public_page_bad_url"); }
-  const host = u.hostname.replace(/\.$/, "");
-  // Reject IP literals altogether, including URL-normalized hexadecimal/octal IPv4 and IPv4-mapped IPv6.
-  if (u.protocol !== "https:" || u.username || u.password || (u.port && u.port !== "443") ||
-      !host.includes(".") || host.includes(":") || /^[\d.]+$/.test(host) ||
-      PRIVATE_NAME.test(host) || !/^[a-z\d.-]+$/i.test(host)) throw new Error("public_page_bad_url");
-  return u;
+  try { return publicHttpUrl(raw, { httpsOnly: true, defaultPort: true }); }
+  catch { throw new Error("public_page_bad_url"); }
 }
 async function within(ms, task, label) {
   let timer;

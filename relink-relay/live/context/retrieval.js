@@ -78,14 +78,13 @@ export async function materialGrantKeys(storage, grant, held = null) {
   return new Set([...all].filter((k) => !held.has(k.slice(0, k.indexOf("|")))));
 }
 async function grantKeysOf(storage, grant) {
-  if (!grant) return null;
+  if (grant?.level !== "all" && grant?.level !== "some") return new Set();
   const cat = await storage.get("catalog:v2");
   const catalog = cat?.items || [];
   if (grant.level === "all") {
     if (!catalog.some((item) => item.check)) return null;
     return new Set(catalog.filter((item) => !item.check).map(materialKey));
   }
-  if (grant.level !== "some") return new Set();
   const kinds = new Set(grant.kinds || []);
   const selected = new Set((grant.items || []).map((id) => String(id).toLowerCase()));
   const keys = new Set();

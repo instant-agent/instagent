@@ -2,6 +2,7 @@
 import { TEXT } from "./aims.js";
 import { serviceFetch } from "../relink-relay/live/observability.js";
 import { readPublicPage } from "./public-page.js";
+import { fetchPublic } from "../relink-relay/live/public-fetch.js";
 import { readSource } from "./sources.js";
 import { joinGitHubActivity, joinSource, readAPISource, sourceAccount } from "./sources-api.js";
 import { pagePictures } from "./read-page.js";
@@ -76,7 +77,7 @@ function stripHtml(h) {
     .replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*/g, "\n\n").trim();
 }
 async function get(url, accept, extra) {
-  const r = await fetch(url, { headers: { "user-agent": UA, accept: accept || "*/*", ...(extra || {}) }, redirect: "follow", cf: { cacheTtl: 0 } });
+  const { response: r } = await fetchPublic(url, { headers: { "user-agent": UA, accept: accept || "*/*", ...(extra || {}) }, cf: { cacheTtl: 0 } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const len = Number(r.headers.get("content-length") || 0);
   if (len > 8 * 1024 * 1024) { const e = new Error("page too large"); e.pdf = /pdf/i.test(r.headers.get("content-type") || "") || /\.pdf$/i.test(new URL(r.url || url).pathname); e.url = r.url || url; throw e; }
@@ -374,7 +375,7 @@ async function readArxiv(env, aid, ctx = {}) {
   const head = [`arXiv:${aid} · ${title}`, authors.length && `作者：${authors.join(", ")}`, tag("published").slice(0, 10) && `发表：${tag("published").slice(0, 10)}`, "", `摘要：${tag("summary")}`].filter((x) => x !== false && x !== undefined).join("\n");
   let full = "", note = null;
   try {
-    const h = await fetch(`https://arxiv.org/html/${aid}`, { headers: { "user-agent": UA, accept: "text/html" }, redirect: "follow" });
+    const { response: h } = await fetchPublic(`https://arxiv.org/html/${aid}`, { headers: { "user-agent": UA, accept: "text/html" } });
     if (h.ok && /html/i.test(h.headers.get("content-type") || "") && Number(h.headers.get("content-length") || 0) <= 8 * 1024 * 1024) full = (await htmlText(env, `${aid}.html`, await h.text(), { main: true, title })).text;
   } catch (err) { /* no HTML version */ }
   if (!full.trim()) {
@@ -580,7 +581,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
   for (const f of feeds) {
     try {
       await sleep(300);
-      const fr = await fetch(f, { headers: { "user-agent": UA, accept: "application/rss+xml,application/atom+xml,application/xml,text/xml" } });
+      const { response: fr } = await fetchPublic(f, { headers: { "user-agent": UA, accept: "application/rss+xml,application/atom+xml,application/xml,text/xml" } });
       if (!fr.ok) continue;
       posts = feedEntries(await fr.text());
       if (posts.length) break;

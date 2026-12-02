@@ -1,4 +1,5 @@
 import { matchTestenvRoute, testenvRouteGuards } from "./testenv-http-routes.js";
+import { fetchPublic } from "./public-fetch.js";
 import { matchDebugHttpRoute } from './debug-http-routes.js';
 import { matchAdminToolsHttpRoute } from './admin-tools-http-routes.js';
 import { matchAdminMediaHttpRoute } from './admin-media-http-routes.js';
@@ -9241,30 +9242,17 @@ bioLinks.strip = (text, idx) => String(text || "").replace(BIO_URL_RE, (raw) => 
 // what a profile page says about itself: name, a line, a picture (and on Linktree its links). Linktree carries its data
 // as JSON (__NEXT_DATA__), TikTok in its page state; the others by their og: tags, the site's own suffixes cut off.
 // A page behind a login or a bot check gives only its address.
-// a host that names a public site: no IP literals, no single-label or local names (Workers' own egress refuses private
-// networks; this keeps a link from being steered to an address instead of a site)
-function publicHost(h) {
-  h = String(h || "").toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
-  if (!h.includes(".") || /^[\d.]+$/.test(h) || h.includes(":") || /^0x/i.test(h)) return false;
-  return !/(^|\.)(localhost|local|internal|lan|home|corp|intranet)$/.test(h);
-}
 async function bioRead(url) {
   const u = new URL(url), out = { url, host: u.hostname.replace(/^www\./, ""), name: "", line: "", image: "", links: [] };
   const seg = u.pathname.split("/").filter(Boolean).map(decodeURIComponent), handle = (["in", "u", "people", "user", "c"].includes(seg[0]) ? seg[seg.length - 1] : seg[0]) || "";
   let html = "";
   try {
-    // redirects by hand (11-23, audit 3.6): each hop http(s) to a named public host, at most 5
-    let at = new URL(url), r = null;
-    for (let hop = 0; hop <= 5; hop++) {
-      if (!/^https?:$/.test(at.protocol) || !publicHost(at.hostname)) throw new Error(`not a public address: ${at.hostname}`);
-      r = await fetch(at.href, { headers: { "user-agent": BIO_UA, "accept": "text/html", "accept-language": "zh-CN,zh;q=0.9,en;q=0.8" }, redirect: "manual", signal: AbortSignal.timeout(8e3) });
-      const loc = r.status >= 300 && r.status < 400 && r.headers.get("location");
-      if (!loc) break;
-      if (hop === 5) throw new Error("too many redirects");
-      at = new URL(loc, at);
-    }
+    const { response: r, url: final } = await fetchPublic(url, {
+      headers: { "user-agent": BIO_UA, "accept": "text/html", "accept-language": "zh-CN,zh;q=0.9,en;q=0.8" },
+      timeout: 8e3,
+    });
     if (r.ok && /html/.test(r.headers.get("content-type") || "")) html = (await r.text()).slice(0, 15e5);
-    out.final = at.href;
+    out.final = final;
   } catch (e) { out.error = String(e?.message || e); }
   const dec = (x) => String(x || "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).trim();
   const meta = (p) => { const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${p}["'][^>]*content=["']([^"']*)`, "i")) || html.match(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:property|name)=["']${p}["']`, "i")); return m ? dec(m[1]) : ""; };

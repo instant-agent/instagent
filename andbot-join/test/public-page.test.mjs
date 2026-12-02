@@ -1,4 +1,5 @@
 import * as logging from '../../relink-relay/live/observability.js';
+import { publicHttpUrl } from '../../relink-relay/live/public-fetch.js';
 import test from 'node:test';
 import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
@@ -34,7 +35,7 @@ function setup({ gotoError, waitError, finalUrl = URL_HOME, status = 200, html, 
   };
   const browser = { async newPage() { calls.push(['page']); return page; }, async close() { calls.push(['close']); } };
   const puppeteer = { async launch(binding, options) { calls.push(['launch', binding, options]); return launch ? launch(browser) : browser; } };
-  const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, puppeteer, URL, setTimeout: timers.setTimeout || setTimeout, clearTimeout: timers.clearTimeout || clearTimeout });
+  const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, puppeteer, publicHttpUrl, URL, setTimeout: timers.setTimeout || setTimeout, clearTimeout: timers.clearTimeout || clearTimeout });
   const readPublicPage = vm.runInContext(`(() => { ${source.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return readPublicPage; })()`, context);
   function request(url, { method = 'GET', top = false } = {}) {
     const outcome = [];

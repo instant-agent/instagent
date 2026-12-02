@@ -5,6 +5,7 @@
 // model cannot take (HEIC from an iPhone, TIFF, AVIF) or one too large for it is turned into JPEG with Images, and
 // each one left out is logged with the reason.
 import { createLogger } from "../observability.js";
+import { fetchPublic } from "../public-fetch.js";
 import { b64 } from "../worker-runtime.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/image-input.js");
 
@@ -69,7 +70,7 @@ export async function attachmentParts(urls, env, { fetchImpl = fetch } = {}) {
         header = v.metadata?.type || "";
         buf = v.value;
       } else {
-        const r = await fetchImpl(url);
+        const { response: r } = await fetchPublic(url, { fetcher: fetchImpl });
         status = r.status;
         if (!r.ok) return unread("download failed", n, status);
         header = r.headers.get("content-type") || "";

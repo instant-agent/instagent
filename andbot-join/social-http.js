@@ -1,37 +1,31 @@
 import { defaultAvatar, githubIdenticon, imageInfo } from "./social-pictures.js";
+import { fetchPublic, publicHttpUrl } from "../relink-relay/live/public-fetch.js";
 
 export const UA = "Mozilla/5.0 (compatible; and.bot-join/1.0; +https://lab.and.bot/join)";
-const PRIVATE_NAME = /(?:^|\.)(?:localhost|localdomain|local|internal|intranet|lan|home|arpa)$/i;
 
 export class SocialError extends Error {
   constructor(reason) { super(reason); this.reason = reason; }
 }
 
 export function publicUrl(raw, allowHttp = false) {
-  let u;
-  try { u = new URL(raw); } catch { throw new SocialError("dead_link"); }
-  const host = u.hostname.replace(/\.$/, "");
-  if (!(u.protocol === "https:" || (allowHttp && u.protocol === "http:")) || u.username || u.password || u.port ||
-      !host.includes(".") || host.includes(":") || /^[\d.]+$/.test(host) ||
-      PRIVATE_NAME.test(host) || !/^[a-z\d.-]+$/i.test(host)) throw new SocialError("dead_link");
-  return u;
+  try { return publicHttpUrl(raw, { httpsOnly: !allowHttp, defaultPort: true }); }
+  catch { throw new SocialError("dead_link"); }
 }
 
 // Never forward credentials to a redirect target. Validate each public URL before fetching it.
 export async function socialFetch(raw, { fetcher = fetch, headers, redirects = 4, httpsOnly = false, signal, validate } = {}) {
-  let url = publicUrl(raw, !httpsOnly);
-  for (let i = 0; i <= redirects; i++) {
-    validate?.(url);
-    const requestSignal = signal || AbortSignal.timeout(20000);
-    const response = await fetcher(url.href, { headers: { "user-agent": UA, ...headers }, redirect: "manual", signal: requestSignal });
-    const location = response.headers.get("location");
-    if (response.status < 300 || response.status > 399 || !location) return { response, url: url.href };
-    await response.body?.cancel();
-    const next = publicUrl(new URL(location, url), !httpsOnly);
-    if (headers?.authorization && next.origin !== url.origin) throw new SocialError("dead_link");
-    url = next;
-  }
-  throw new SocialError("dead_link");
+  const initial = publicUrl(raw, !httpsOnly);
+  return fetchPublic(initial, {
+    fetcher, redirects, signal, headers: { "user-agent": UA, ...headers },
+    validate: (url) => {
+      publicUrl(url, !httpsOnly);
+      if (headers?.authorization && url.origin !== initial.origin) throw new SocialError("dead_link");
+      validate?.(url);
+    },
+  }).catch(error => {
+    if (error.message === "too many redirects" || error.message === "fetch requires a public HTTP(S) URL") throw new SocialError("dead_link");
+    throw error;
+  });
 }
 
 export function challengePage(html) {

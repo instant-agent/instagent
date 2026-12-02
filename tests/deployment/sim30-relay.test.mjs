@@ -487,8 +487,8 @@ test('what someone said of their own settings leaves every returned passage; the
   const rows = [{ id: 1, source_id: 'S1', url: '', project: 'Tools', text, vec: '[1]', role: 'self' }];
   const storage = { sql: { exec: () => ({ toArray: () => rows }) } };
   const ai = { run: async () => ({ data: [[1]] }) };
-  const evidence = await materialEvidence(storage, [1], 4, null);
-  const retrieved = await retrieveMaterial({ AI: ai }, storage, 'eval', 'Test', 8, '', null);
+  const evidence = await materialEvidence(storage, [1], 4, { level: 'all', self: true });
+  const retrieved = await retrieveMaterial({ AI: ai }, storage, 'eval', 'Test', 8, '', { level: 'all', self: true });
   assert.equal(evidence[0].text, 'I build eval tools.');
   assert.equal(retrieved.hits[0].text, 'I build eval tools.');
   const { search, prompts } = discoveryFixture([]);

@@ -19,7 +19,7 @@ RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 # only marks those files as ES modules, nothing is installed from it
 COPY andbot-join/package.json andbot-join/reader-timeout.js andbot-join/read-page.js andbot-join/social-pictures.js andbot-join/social-http.js andbot-join/extract.js andbot-join/sites.js andbot-join/sources.js andbot-join/quality.js andbot-join/note-lang.js /app/andbot-join/
 COPY andbot-join/desk/server.mjs ./
-COPY relink-relay/live/observability.js relink-relay/live/rpc-log-contracts.js relink-relay/live/http-routing.js /app/relink-relay/live/
+COPY relink-relay/live/observability.js relink-relay/live/rpc-log-contracts.js relink-relay/live/http-routing.js relink-relay/live/public-fetch.js /app/relink-relay/live/
 
 ENV PORT=8080 CHROME_PATH=/usr/bin/chromium NODE_ENV=production
 EXPOSE 8080

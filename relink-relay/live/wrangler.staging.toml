@@ -13,7 +13,7 @@ keep_vars = true
 
 [[rules]]
 type = "ESModule"
-globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "testenv-http-routes.js", "*-http-routes.js", "mcp-http-routes.js", "ops-http-routes.js", "roles.js", "program.js", "node-config.js", "transcripts.js", "digest.js", "match.js", "llm-json.js", "broadcast.js", "pulse.js", "neurip-live.js", "event-room.js", "nudge.js", "pace.js", "conncard.js", "voucher.js", "wanted.js", "service-info.js", "agenda.js", "dir-store.js", "dir-snapshot.js", "ctx-judge.js", "public-context.js", "preset-agents.js", "luma-neurips.js", "venue-neurips.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "instant/*.js", "context/*.js", "context-page.js", "network/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
+globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "testenv-http-routes.js", "*-http-routes.js", "mcp-http-routes.js", "ops-http-routes.js", "roles.js", "program.js", "node-config.js", "transcripts.js", "digest.js", "match.js", "llm-json.js", "broadcast.js", "pulse.js", "neurip-live.js", "event-room.js", "nudge.js", "pace.js", "conncard.js", "voucher.js", "wanted.js", "service-info.js", "agenda.js", "dir-store.js", "dir-snapshot.js", "ctx-judge.js", "public-context.js", "preset-agents.js", "luma-neurips.js", "venue-neurips.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "instant/*.js", "context/*.js", "context-page.js", "network/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
 fallthrough = true
 
 [ai]
