@@ -5,7 +5,7 @@ import net from "node:net";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-const ROOT = process.env.TABBITDANCE_PROJECT_ROOT || "/Users/YI/Desktop/claude/tabbit-dance";
+const ROOT = process.env.TABBITDANCE_PROJECT_ROOT;
 const SESSION = "andbot-join-reader";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,6 +27,7 @@ function parseResult(res) {
 }
 
 export async function openTabbit({ log = () => {} } = {}) {
+  if (!ROOT) return { available: false, reason: "Set TABBITDANCE_PROJECT_ROOT to use Tabbit" };
   if (!(await portOpen(8876))) return { available: false, reason: "tabbit not available (hub 8876 unreachable)" };
   const transport = new StdioClientTransport({
     command: process.execPath,
