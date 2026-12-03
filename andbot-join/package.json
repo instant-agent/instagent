@@ -1,6 +1,7 @@
 {
   "name": "andbot-join",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@cloudflare/containers": "^0.3.7",

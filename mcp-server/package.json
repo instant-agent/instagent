@@ -2,6 +2,7 @@
   "name": "andbot-mcp",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "andbot — MCP server exposing Yi Peng's bio knowledge base and the and.bot Q&A API.",
   "type": "module",
   "bin": {
