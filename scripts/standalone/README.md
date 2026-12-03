@@ -34,7 +34,7 @@ The defaults point at the hosted service. A self-hosted deployment sets its own.
 
 | Variable | Worker | Meaning | Default |
 | --- | --- | --- | --- |
-| `SITE_DOMAIN` | site, join, relay | Domain the personal sites live under (`<handle>.<domain>`, `www.<domain>`) | `neu.rip` |
+| `SITE_DOMAIN` | site, join, relay | Domain the personal sites live under (`<handle>.<domain>`, `www.<domain>`). Any hosted domain works: `neu.rip`, `and.bot`, `insta.gent`, `insta.moi`, `neurips.bio`, `instagt.me`; or a domain of your own | `neu.rip` |
 | `JOIN_ORIGIN` | site, join, relay | Where an agent is created and reviewed | `https://lab.and.bot` |
 | `RELAY_PUBLIC_URL` | relay | The relay's public origin, used for A2A, MCP and channel callbacks | `https://relay.and.bot` (local: `http://localhost:8884`) |
 | `SUPPORT_EMAIL` | relay | A contact address shown to people; nothing is shown without it | unset |

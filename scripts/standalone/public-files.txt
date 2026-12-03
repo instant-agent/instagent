@@ -4,7 +4,6 @@ AUTHORS
 CONTRIBUTING.md
 DEPENDENCY-LICENSES.md
 LICENSE
-NOTICE
 README.md
 andbot-join/README.md
 andbot-join/aims.js

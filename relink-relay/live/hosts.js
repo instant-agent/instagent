@@ -1,5 +1,7 @@
 // Public addresses of this installation. Each comes from the environment; without it, the hosted service is used.
 //   SITE_DOMAIN       the domain personal sites live under (<handle>.<domain>, www.<domain>)
+//                     default neu.rip; any hosted domain works (neu.rip, and.bot, insta.gent, insta.moi, neurips.bio,
+//                     instagt.me), or a domain of your own
 //   SITE_ORIGIN       the site's own origin, when it is not www.<SITE_DOMAIN>
 //   RELAY_PUBLIC_URL  this relay's public origin (A2A, MCP, channel callbacks)
 //   JOIN_ORIGIN       where an agent is created and reviewed (andbot-join)

@@ -18,4 +18,4 @@ The four npm lockfiles declare MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apach
 
 These transitive versions describe the reviewed Python environment. The requirements file pins the four direct dependencies. Later installations can resolve different transitive versions or platform wheels.
 
-The two bundled browser scripts retain their [MIT notices](relink-onepager/neurips-site/site/vendor/LICENSES.md). The project itself is licensed under the Apache License 2.0; see LICENSE and NOTICE.
+The two bundled browser scripts retain their [MIT notices](relink-onepager/neurips-site/site/vendor/LICENSES.md). The project itself is licensed under the MIT License; see LICENSE.

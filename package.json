@@ -1,6 +1,6 @@
 {
   "private": true,
-  "license": "Apache-2.0",
+  "license": "MIT",
   "scripts": {
     "personal:start": "node --env-file-if-exists=.env scripts/standalone/start.mjs",
     "check:build": "node scripts/standalone/start.mjs --check",

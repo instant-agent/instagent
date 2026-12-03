@@ -1,1 +1,1 @@
-{"name": "card-render", "private": true, "license": "Apache-2.0", "type": "module", "dependencies": {"@cloudflare/puppeteer": "1.4.0"}}
+{"name": "card-render", "private": true, "license": "MIT", "type": "module", "dependencies": {"@cloudflare/puppeteer": "1.4.0"}}

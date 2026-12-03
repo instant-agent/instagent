@@ -1,6 +1,8 @@
 // The hosted domain and the handles under it. <handle>.<SITE_DOMAIN> is that agent's own page; the names below are
 // reserved for the deployment's own services and are never a handle.
 export const DEFAULT_SITE_DOMAIN = "neu.rip";
+// The domains the hosted service serves personal pages on. SITE_DOMAIN may name any of them (or a domain of your own).
+export const HOSTED_DOMAINS = ["neu.rip", "and.bot", "insta.gent", "insta.moi", "neurips.bio", "instagt.me"];
 
 export const siteDomain = (env) => String(env?.SITE_DOMAIN || DEFAULT_SITE_DOMAIN).toLowerCase().replace(/^\.+|\.+$/g, "");
 

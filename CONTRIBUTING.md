@@ -35,4 +35,6 @@ Test data is fictional: example.com addresses, +1 555 01xx numbers, made-up name
 
 ## Licence and sign-off
 
-The project is licensed under the Apache License 2.0. Contributions are made under its section 5: anything you submit is licensed under the same terms. Sign off every commit with the [Developer Certificate of Origin](https://developercertificate.org/) (`git commit -s`).
+The project is licensed under the MIT License (see LICENSE). By submitting a contribution you agree that it is licensed under the same terms. Sign off every commit with the [Developer Certificate of Origin](https://developercertificate.org/) (`git commit -s`).
+
+The MIT License covers the code only. The names and logos "a network", "instagent", "and.bot" and "neu.rip" are not licensed with it; you may use them to describe where the code came from, not to brand your own product or service.

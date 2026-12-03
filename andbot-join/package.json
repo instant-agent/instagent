@@ -1,7 +1,7 @@
 {
   "name": "andbot-join",
   "private": true,
-  "license": "Apache-2.0",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@cloudflare/puppeteer": "^1.4.0",
