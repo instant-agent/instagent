@@ -115,7 +115,7 @@ test('an existing 30-character personal handle opens its own profile and scene',
   assert.equal(visitor.owner.handle, handle);
   assert.equal(visitor.person, undefined);
   assert.equal(visitor.ownerFacets.intent, undefined);
-  const visitorPage = await load('/');
+  const visitorPage = await load('/?view=visitor');
   assert.equal(visitorPage.status, 200);
   assert.match(await visitorPage.text(), /<body>\/scenes\/visit<\/body>/);
   assert.equal((await load('/i/synthetic-invitation')).status, 404);
@@ -131,7 +131,7 @@ test('a www-only session opens the matching personal workspace while explicit pr
   const handle = 'example-owner', main = 'https://www.example.test', personal = 'https://example-owner.example.test';
   let viewer = handle;
   const env = { SITE_DOMAIN: 'example.test',
-    ASSETS: { fetch: async () => new Response('<head></head><body></body>') },
+    ASSETS: { fetch: async () => new Response('<head></head><body><main></main></body>') },
     RELAY: { fetch: async req => {
       const path = new URL(req.url).pathname;
       if (path === '/whoami') {
@@ -143,18 +143,42 @@ test('a www-only session opens the matching personal workspace while explicit pr
     } },
   };
   const get = (url, cookie = '') => site.fetch(new Request(url, { headers: { cookie } }), env, context);
-  assert.match(await (await get(personal)).text(), /www\.example\.test\/owner-home\/example-owner/);
-  assert.doesNotMatch(await (await get(personal + '/?view=visitor', sessionCookie)).text(), /owner-home|scenes\/intro/);
+  const entry = await (await get(personal)).text();
+  assert.match(entry, /www\.example\.test\/owner-home\/example-owner/);
+  assert.doesNotMatch(entry, /id="scene-data"/);
+  const preview = await (await get(personal + '/?view=visitor', sessionCookie)).text();
+  assert.match(preview, /owner-home\/example-owner\?open=1/);
+  assert.doesNotMatch(preview, /personal-owner-ready|scenes\/intro/);
   assert.equal((await (await get(personal + '/me?view=visitor', sessionCookie)).json()).visitor, true);
   const frame = main + '/owner-home/' + handle;
-  assert.equal((await get(frame)).status, 204);
+  assert.match(await (await get(frame)).text(), /personal-owner-unavailable/);
   const owner = await get(frame, sessionCookie);
   assert.equal(owner.status, 200);
   assert.match(owner.headers.get('cache-control'), /no-store/);
   assert.equal(owner.headers.get('content-security-policy'), 'frame-ancestors ' + personal);
   assert.match(await owner.text(), /scenes\/intro\.js/);
+  const direct = await get(frame + '?check=1', sessionCookie);
+  assert.equal(direct.status, 200);
+  const directPage = await direct.text();
+  assert.match(directPage, /scenes\/intro\.js/);
+  assert.doesNotMatch(directPage, /personal-owner-ready/);
   viewer = 'another-person';
-  assert.equal((await get(frame, sessionCookie)).status, 204);
+  assert.match(await (await get(frame, sessionCookie)).text(), /personal-owner-unavailable/);
+  for (const cookie of ['', sessionCookie]) {
+    const visitor = await get(frame + '?check=1', cookie);
+    assert.equal(visitor.status, 302);
+    assert.equal(visitor.headers.get('location'), personal + '/?view=visitor');
+    assert.equal((await get(frame + '?open=1', cookie)).headers.get('location'), '/bind/');
+  }
+});
+
+test('the central site serves the existing browser binding UI at the origin holding the login', async () => {
+  const origin = 'https://www.example.test';
+  const env = { SITE_DOMAIN: 'example.test', CHAT_SITE: { fetch: req => new Response(req.url) } };
+  for (const path of ['/bind/', '/bind/bind.css', '/bind/bind.js']) {
+    const response = await site.fetch(new Request(origin + path), env, context);
+    assert.equal(await response.text(), origin + path);
+  }
 });
 
 test('local proxy refuses cross-site writes before origin translation', async () => {

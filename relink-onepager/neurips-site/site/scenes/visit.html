@@ -15,6 +15,7 @@
   main { position:relative; width:100%; max-width:440px; height:100%; overflow:hidden; background:linear-gradient(var(--bg,#000) 50%, var(--low,var(--bg,#000)) 50%) }
   .stage { position:absolute; left:0; right:0; top:0; bottom:76px; display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; transition:opacity .6s, transform .6s, filter .6s }
   .stage > svg.art { width:100%; flex:1; min-height:0; overflow:hidden }
+  .owner-entry { position:absolute; z-index:3; right:12px; top:max(12px,env(safe-area-inset-top)); padding:8px 12px; border-radius:16px; background:#15171c; color:#fff; font:13px system-ui; text-decoration:none }
   .who { align-self:stretch; background:var(--low,transparent); text-align:center; padding:0 24px 18px; opacity:0; animation:rise .9s .5s ease-out forwards }
   @keyframes rise { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
   /* where the name sits, by composition (a dialog at the bottom would crowd a name there):

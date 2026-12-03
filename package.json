@@ -10,7 +10,7 @@
     "test:security": "node --test tests/standalone/*.test.mjs instagent-connect/test/*.test.mjs bio/worker/scripts/personal-model.test.mjs",
     "check:distribution": "node scripts/standalone/check-distribution.mjs",
     "typecheck:bio": "node bio/worker/node_modules/typescript/bin/tsc --project bio/worker/tsconfig.json",
-    "test:web": "node --test andbot-join/test/backend*.test.mjs andbot-join/test/frontend-*.test.mjs andbot-join/test/presentation.test.mjs andbot-join/test/reader-quality.test.mjs andbot-join/test/relate.test.mjs andbot-join/test/public-page.test.mjs tests/frontend/*.test.mjs"
+    "test:web": "node --test andbot-join/test/backend*.test.mjs andbot-join/test/frontend-*.test.mjs andbot-join/test/presentation.test.mjs andbot-join/test/reader-quality.test.mjs andbot-join/test/relate.test.mjs andbot-join/test/public-page.test.mjs relink-onepager/neurips-site/test/standalone.test.mjs tests/frontend/*.test.mjs"
   },
   "dependencies": {
     "marked": "^17.0.3"

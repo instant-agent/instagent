@@ -85,7 +85,7 @@ worker("lab", "relink-onepager/chat-site/worker.js", {
   assets: assets("relink-onepager/chat-site/site"), services: [relay, onboard],
 }, addresses, publicService("lab"));
 worker("site", "relink-onepager/neurips-site/worker.js", {
-  assets: assets("relink-onepager/neurips-site/site"), services: [relay, onboard],
+  assets: assets("relink-onepager/neurips-site/site"), services: [relay, onboard, service("CHAT_SITE", "lab")],
 }, { ...addresses, PERSONAL_ORIGIN: relayOrigin }, [
   custom(site), custom("www." + site), { pattern: "*." + site + "/*", zone_name: site },
 ]);

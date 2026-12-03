@@ -130,6 +130,9 @@ async function siteFetch(req, env, ctx, browserUrl = new URL(req.url)) {
   const fl = u.pathname.match(/^\/f\/([\w-]{40,1200})$/);
   if (fl && (req.method === "GET" || req.method === "HEAD")) return env.RELAY.fetch(new Request(`https://${RELAY_HOST}/f/${fl[1]}`, { method: req.method }));
   if (u.pathname === "/me") return me(req, env, u);
+  if (u.hostname === www && (u.pathname === "/bind" || u.pathname.startsWith("/bind/")) && env.CHAT_SITE) {
+    return env.CHAT_SITE.fetch(req);
+  }
   const frame = u.pathname.match(/^\/owner-home\/([a-z][a-z0-9-]{2,29})$/);
   if (frame && u.hostname === www) return ownerFrame(req, env, u, browserUrl, frame[1]);
   if ((u.pathname === "/join" || u.pathname.startsWith("/join/")) && env.JOIN) return joinProxy(req, env, u);
@@ -168,8 +171,8 @@ async function homePage(req, env, u, ph, browserUrl) {
     if (sc?.moved) return new Response(null, { status: 301, headers: { location: `https://${sc.moved}.${u.hostname.slice(ph.length + 1)}${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
     const preview = u.searchParams.get("view") === "visitor";
     const own = !preview && await ownerHere(req, env, u, ph);
-    if (!preview && !own) introHead = ownerFrameLoader(browserUrl, ph);
-    if (sc?.on && !own) return scenePage(req, env, u, sc, introHead);
+    if (!preview && !own) return personalEntry(req, browserUrl, ph, await og(env, u));
+    if (sc?.on && !own) return scenePage(req, env, u, sc, browserUrl);
     if (sc && own) introHead = sceneIntro(sc);
   }
   return chatPage(req, env, u, ph, introHead);
@@ -177,34 +180,55 @@ async function homePage(req, env, u, ph, browserUrl) {
 
 // Keep the private workspace and all its API calls on the origin holding the host-only
 // session cookie. The public page receives only a readiness signal from its own frame.
-function ownerFrameLoader(browserUrl, handle) {
+function centralHome(browserUrl, handle) {
   const main = new URL(browserUrl.origin);
   main.hostname = isLocal(main.hostname) ? "localhost" : main.hostname.replace(/^[^.]+/, "www");
-  return `<script>document.addEventListener('DOMContentLoaded', function () {
+  return new URL('/owner-home/' + handle, main);
+}
+
+function personalEntry(req, browserUrl, handle, meta) {
+  const home = centralHome(browserUrl, handle);
+  const zh = /^zh/i.test(req.headers.get("accept-language") || "");
+  const html = `<!doctype html><html lang="${zh ? 'zh' : 'en'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>${handle}</title>${meta}<style>:root{color-scheme:light dark;font:16px system-ui}body{margin:0;display:grid;place-items:center;min-height:100dvh}a{color:inherit}</style>
+  <body><p><a target="_top" href="${home.href}?open=1">${zh ? '打开个人主页' : 'Open personal home'}</a></p>
+  <script>
+  (function () {
     if (window !== window.top) return;
     const frame = document.createElement('iframe');
     frame.hidden = true; frame.title = document.title;
     frame.allow = 'clipboard-write';
-    frame.src = '${main.origin}/owner-home/${handle}';
+    frame.src = '${home.href}';
+    function firstParty() { location.replace('${home.href}?check=1'); }
+    const timer = setTimeout(firstParty, 4000);
     function ready(event) {
-      if (event.origin !== '${main.origin}' || event.source !== frame.contentWindow || event.data !== 'personal-owner-ready') return;
+      if (event.origin !== '${home.origin}' || event.source !== frame.contentWindow) return;
+      if (!['personal-owner-ready','personal-owner-unavailable'].includes(event.data)) return;
+      clearTimeout(timer);
       window.removeEventListener('message', ready);
+      if (event.data === 'personal-owner-unavailable') { firstParty(); return; }
       for (const el of document.body.children) if (el !== frame) { el.hidden = true; el.inert = true; }
       frame.style.cssText = 'display:block;position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647';
       frame.hidden = false;
     }
     window.addEventListener('message', ready);
     document.body.appendChild(frame);
-  });</script>`;
+  })();</script></body></html>`;
+  return new Response(req.method === "HEAD" ? null : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-store", ...NOINDEX } });
 }
 
 async function ownerFrame(req, env, u, browserUrl, handle) {
   const parent = new URL(browserUrl.origin);
   parent.hostname = handle + "." + (isLocal(parent.hostname) ? "localhost" : siteDomain(env));
   const headers = { "cache-control": "private, no-store", "content-security-policy": "frame-ancestors " + parent.origin, ...NOINDEX };
-  if (req.method !== "GET" || (await whoami(req, env, u))?.handle !== handle) return new Response(null, { status: 204, headers });
+  if (req.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, allow: "GET" } });
+  const open = u.searchParams.get("open") === "1", check = u.searchParams.get("check") === "1";
+  if ((await whoami(req, env, u))?.handle !== handle) {
+    if (open || check) return new Response(null, { status: 302, headers: { ...headers, location: open ? "/bind/" : parent.origin + "/?view=visitor" } });
+    return new Response(`<script>parent.postMessage('personal-owner-unavailable','${parent.origin}')</script>`, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+  }
   const scene = await sceneOf(env, handle);
-  const ready = `<script>window.NR_BOOT.me.then(function(me) {
+  const ready = open || check ? "" : `<script>window.NR_BOOT.me.then(function(me) {
     if (me.person && me.person.handle === '${handle}') window.parent.postMessage('personal-owner-ready', '${parent.origin}');
   });</script>`;
   const page = await chatPage(req, env, new URL(`https://${handle}.${siteDomain(env)}/`), handle, (scene ? sceneIntro(scene) : "") + ready, false);
@@ -397,10 +421,14 @@ const sceneData = (sc) => `<script id="scene-data" type="application/json">${JSO
 async function ownerHere(req, env, u, h) {
   return (await whoami(req, env, u))?.handle === h;
 }
-async function scenePage(req, env, u, sc, extraHead = "") {
+async function scenePage(req, env, u, sc, browserUrl) {
   const page = await env.ASSETS.fetch(new Request(new URL("/scenes/visit", u)));
   if (!page.ok) return env.ASSETS.fetch(req);
-  const html = (await page.text()).replace("</head>", `${await og(env, u)}${sceneData(sc)}${extraHead}</head>`);
+  const head = await og(env, u) + sceneData(sc);
+  const ownerUrl = centralHome(browserUrl, sc.handle);
+  const label = /^zh/i.test(req.headers.get("accept-language") || "") ? "我是本人" : "Owner workspace";
+  const html = (await page.text()).replace("</head>", () => head + "</head>")
+    .replace("<main>", () => `<main><a class="owner-entry" href="${ownerUrl.href}?open=1" target="_top">${label}</a>`);
   return new Response(req.method === "HEAD" ? null : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", vary: "cookie", "referrer-policy": "no-referrer", ...NOINDEX } });
 }
 async function sceneApi(req, env, u, h) {
