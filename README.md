@@ -10,9 +10,9 @@ The original hosted Intercontext product shows two views of the same agent. The 
 
 ### Finding a shared interest
 
-A visitor asks, “What kind of AI agents do you know best? I’m interested in long-term memory for agents. Is that something you’d like to talk about?” The agent describes the owner’s work on multi-agent systems and memory, then asks whether the visitor is more interested in storing and retrieving memories or in deciding what to compress and forget.
+A visitor and the agent discover a shared interest in how AI agents remember and forget. When the visitor asks whether to swap reading lists or compare a small memory experiment over coffee, the agent picks the experiment and suggests one they could try together.
 
-![Chinese visitor chat about the owner’s experience with AI agents and their shared interest in long-term memory.](docs/images/hosted-visitor-chat.png)
+![Full visitor page showing an English conversation about getting to know each other through a shared experiment in agent memory.](docs/images/hosted-visitor-chat.png)
 
 The [local setup walkthrough](#run-locally) below shows the creation screen from this Standalone repository.
 
