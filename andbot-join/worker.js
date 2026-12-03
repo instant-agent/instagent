@@ -1048,9 +1048,7 @@ export class Draft extends ReliableDraft {
       return { iid: page.iid, url: page.url };
     });
   }
-  // Reading done, call them (10-31, docs/ONBOARDING-FLOW.md step 4): a draft started from a chat tells that chat once a
-  // batch is read, 90 s after the last thing finished (so a burst of links gets one message), with the review link.
-  // Nobody has to come back and ask; saying "就这些了" first gets the same link and counts as told.
+  // After a batch of reads settles, send one review link to the chat that started the draft.
   async alarm(remoteLogContext = undefined) {
     return withService("andbot-join", this.env, () => boundarySpan("rpc.alarm", {}, async () => {
     await super.alarm();

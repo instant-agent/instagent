@@ -1,4 +1,3 @@
-// neu.rip, fixes carried over from PR 115 onto the page with the LoRA film (11-28; docs/NEURIP-UI-REVIEW.md lists them).
 // The page has no module to import, so these read its source; the behaviour was walked in a browser at 375 px and 1280 px.
 import test from 'node:test';
 import assert from 'node:assert/strict';

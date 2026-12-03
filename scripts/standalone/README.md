@@ -16,8 +16,6 @@ npm ci --prefix andbot-join
 npm ci --prefix card-render
 python3 -m venv .artifacts/standalone/converter-env
 .artifacts/standalone/converter-env/bin/pip install -r scripts/standalone/converter-requirements.txt
-python3 -m venv .artifacts/standalone/converter-env
-.artifacts/standalone/converter-env/bin/pip install -r scripts/standalone/converter-requirements.txt
 mkdir -p .artifacts/models
 curl -fL --retry 2 -o .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf \
   https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf
@@ -39,7 +37,7 @@ MODEL_API_KEY=replace-with-your-provider-key
 
 ## 选配供应商
 
-PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在本机提取。扫描 PDF 没有文字层时会显示读取失败。可以把页面另存为图片，配置下表中的视觉模型再上传。网页读取队列随本机服务启动。需要网站登录的链接可在 `.env.join` 配置原读取账号，或直接粘贴正文。配置 `READER_LOCAL_SITES` 的网站需要同时运行原项目的本机浏览器读取器。
+PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在本机提取。扫描 PDF 没有文字层时会显示读取失败。可以把页面另存为图片，配置下表中的视觉模型再上传。网页读取队列随本机服务启动。对于无法直接读取的链接，请使用页面提供的个人授权入口（如适用），或粘贴你有权提供的正文。
 
 每个 Worker 读取仓库根目录属于自己的私有环境文件，格式为每行 `名称=值`。修改后重新启动。生成的身份、签名和日历加密密钥由启动器单独保存。以下文件都受 Git 忽略规则保护。
 
