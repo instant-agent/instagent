@@ -10,6 +10,17 @@ import { startReader } from "./reader.mjs";
 import { localDocuments } from "./documents.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const { MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY } = process.env;
+const customModel = [MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY].some(value => value !== undefined);
+if (customModel) {
+  if (![MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY].every(value => value?.trim())) {
+    throw new Error("Configure MODEL_BASE_URL, MODEL_NAME and MODEL_API_KEY together");
+  }
+  const url = URL.parse(MODEL_BASE_URL);
+  if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
+    throw new Error("MODEL_BASE_URL must be an HTTPS API base URL without credentials, query or fragment");
+  }
+}
 const state = join(root, ".artifacts/standalone");
 const port = Number(process.env.PORT || 8884);
 const origin = `http://localhost:${port}`;
@@ -91,7 +102,8 @@ worker("join", "andbot-join/worker.js", {
 { OPS_KEY: ops, CLAIM_KEY: claim, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents") });
 worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
   d1_databases: [{ binding: "DB", database_name: "personal-bio", database_id: "00000000-0000-0000-0000-000000000001" }]
-}, { MODEL_PROVIDER: "deepseek" }, { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "" });
+}, customModel ? { MODEL_PROVIDER: "openai-compatible", MODEL_BASE_URL, MODEL_NAME } : { MODEL_PROVIDER: "deepseek" },
+customModel ? { MODEL_API_KEY } : { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "" });
 worker("connect", "instagent-connect/worker.js", { ...durable({ VAULT: "Vault" }), r2_buckets: files("JOIN_FILES"),
   services: [service("HOOK","relay","AgendaHook")] }, { ORIGIN: connectOrigin, PUBLIC_ORIGIN: origin }, { VAULT_KEY: key("vault", "base64") });
 worker("cards", "card-render/index.js", { kv_namespaces: rl, browser: { binding: "BROWSER", remote: false } }, { PUBLIC_ORIGIN: origin });
@@ -117,6 +129,7 @@ function run(cmd, args) {
   const env = { ...process.env, WRANGLER_SEND_METRICS: "false" };
   if (cmd === process.execPath) env.NODE_OPTIONS = [env.NODE_OPTIONS, "--require", JSON.stringify(join(root,"scripts/standalone/local-assets.cjs"))].filter(Boolean).join(" ");
   delete env.DEEPSEEK_API_KEY;
+  delete env.MODEL_API_KEY;
   const child = spawn(cmd, args, { cwd: root, env, stdio: "inherit" });
   children.push(child);
   child.on("error", err => { console.error(err.message); stop(1); });
