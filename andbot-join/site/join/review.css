@@ -1,6 +1,6 @@
-/* the profile review (11-03), on aie.and.bot/review: four steps (handle, knock, context, mode), one screen at a time,
-   the step's buttons in a dock at the bottom. The aie.and.bot chat's greys and hairlines, the system's own font, dark
-   ink for actions, the brand red only in the octopus. */
+
+
+
 :root{color-scheme:light;--bg:#f5f5f3;--card:#fff;--fg:#141414;--muted:#6b6b68;--faint:#9a9a95;--line:#e7e7e3;--line-strong:#d0d0cb;--well:#f1f1ee;
   --ink:#141414;--ink-fg:#fff;--on:#eeeeea;--red:#E5342A;--good:#2f8a57;--good-bg:#e9f5ee;--warn:#9c6213;--warn-bg:#fff4e3;--bad:#b8443d;--bad-bg:#fcedeb;
   --shadow:0 1px 2px #1414140a,0 6px 20px #14141408;--mono:ui-monospace,"SF Mono",Menlo,monospace;--col:560px;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
@@ -9,9 +9,9 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
 .wrap{max-width:720px;margin:0 auto;padding:12px 16px calc(88px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-/* the frame (11-30, the user: the keyboard pushed the page up): fixed to the visible viewport (review.mjs keepFrame sets
-   --vvt and --vvh from visualViewport), the document never scrolls, only the column inside it; each part keeps its own
-   centred width, so the scrollbar is the window's edge */
+
+
+
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 .wrap{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);max-width:none;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .wrap > *{flex-shrink:0}
@@ -20,10 +20,10 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 html.kb .dock{display:none}
 button,input,textarea,a{-webkit-tap-highlight-color:transparent}button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-/* a long press on a button never selects its words (11-30, iPhone test O9: the first tap on 确认 selected 认) */
+
 button,.btn,label.btn,.icon-btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button:disabled,input:disabled,textarea:disabled{opacity:.45;cursor:not-allowed}
-/* text fields show focus by their own border (11-03, the user: no box drawn round a field once it is tapped) */
+
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--ink) 30%,transparent);outline-offset:2px}
 a{color:var(--fg);text-underline-offset:3px}a.btn{text-decoration:none}[hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -34,7 +34,7 @@ h3{font-size:13px;line-height:1.4;margin:0 0 8px;font-weight:600;color:var(--fg)
 p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:8px;font-size:11.5px;color:var(--faint)}
 
 /* the top: the octopus on black and the wordmark in the logo's own letters; edit.md; the language as one icon */
-/* the header sits in the same centred column as the steps and the screens (11-03, the user: "就应该对齐吧") */
+
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;max-width:var(--col);margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--fg)}
 .logo{width:30px;height:30px;border-radius:8px;flex:none}
@@ -59,7 +59,7 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .steps button i{display:block;height:3px;border-radius:3px;background:var(--line)}
 .steps button.done{color:var(--muted)}.steps button.done i{background:var(--muted)}
 .steps button[aria-current="step"]{color:var(--fg);font-weight:600}.steps button[aria-current="step"] i{background:var(--ink)}
-/* the rise plays once, when a step is entered, never on a re-render while typing or moving between fields (11-04) */
+
 .screen{width:100%;max-width:var(--col);margin:0 auto;display:flex;flex-direction:column;gap:12px}.screen.enter{animation:rise .22s ease-out}
 .step-title{font-size:24px;margin:6px 0 2px}
 
@@ -108,7 +108,7 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .chip .remove{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:none;color:var(--faint)}
 .chip .remove .i{width:12px;height:12px}
 .chip.ghost{gap:8px;padding:0 12px;color:var(--muted);font-size:12.5px;border-style:dashed}
-/* a tag just added (a sentence said, a file read) lights up once (11-30) */
+
 .chip.new{border-color:var(--ink);animation:lit 1.6s ease-out}
 @keyframes lit{0%{box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 18%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
 @media(hover:hover){.chip .remove:not(:disabled):hover{color:var(--bad);background:var(--bad-bg)}}
@@ -131,7 +131,7 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .dl small{display:block;font-size:11.5px;color:var(--bad)}.dl small.by{color:var(--muted)}
 .crawl-candidates .dl{white-space:normal;overflow-wrap:anywhere}
 .crawl-candidates .dl small{color:var(--muted);margin:2px 0}
-/* a picture's preview after its name, and the whole picture over the page (11-30) */
+
 .thumb{flex:none;display:block;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--well);cursor:zoom-in}
 .thumb img{display:block;width:100%;height:100%;object-fit:cover}
 .lightbox{position:fixed;z-index:20;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh);display:grid;place-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));background:rgba(0,0,0,.82);cursor:zoom-out;animation:lfade .15s ease-out}
@@ -178,7 +178,7 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .conds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .cond{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12.5px;padding:4px 11px;min-height:32px}
 .cond .i{width:14px;height:14px}
-/* a chosen condition is filled in ink with a tick (11-30, iPhone test O6: grey on grey did not say which were on) */
+
 .cond[aria-pressed="true"]{border-color:var(--ink);color:var(--ink-fg);background:var(--ink);font-weight:600}
 .node-line{font-size:12.5px;color:var(--muted);text-align:center}.node-line b{font-family:var(--mono);color:var(--fg)}
 
@@ -203,14 +203,14 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .notice > span:not(.spin){flex:1;min-width:0}
 .notice.warning{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warn-bg);color:var(--warn)}
 .notice.error{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:var(--bad-bg);color:var(--bad)}
-/* saving, saved and errors float over the page instead of pushing it down and back up (11-04, the user: a field left
-   made the whole page shift) */
+
+
 .notice.feedback{position:fixed;z-index:6;left:50%;top:calc(var(--vvt,0px) + 10px + env(safe-area-inset-top));transform:translateX(-50%);width:calc(100% - 32px);max-width:var(--col);box-shadow:var(--shadow)}
 
-/* the dock: the step's buttons, centred at the bottom over a soft fade, out of the content's way; kept short (11-30,
-   iPhone test O8: with Safari's toolbar it took a fifth of the screen), the buttons still 46px to tap */
+
+
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:14px 16px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 30%);pointer-events:none}
-/* the terms of use above the last step's confirm (11-04) */
+
 .wrap:has(.dock .terms){padding-bottom:calc(116px + env(safe-area-inset-bottom))}
 .dock .terms{display:flex;align-items:center;justify-content:center;gap:4px;max-width:var(--col);margin:0 auto 6px;font-size:12.5px;line-height:1.4;color:var(--muted);pointer-events:auto}
 .dock .terms label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
@@ -230,15 +230,15 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.25}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @media(max-width:560px){.wrap{padding-inline:14px}.wordmark{height:15px}.step-title{font-size:22px}.opt{grid-template-columns:1fr;gap:6px;padding:12px;align-content:start;align-items:start}.opt-ic{grid-row:auto}.md-state{display:none}.md textarea{font-size:13px;padding:12px}}
-/* phones (11-01): every field at 16px, so iOS does not zoom in when one is tapped; tap targets a finger can hit */
+
 @media(pointer:coarse){.say input,.add input,.chip input,.name-input,.handle-input,.addr input,.md textarea{font-size:16px}
   .chip{height:34px}.chip .remove{width:28px;height:28px}.drop{width:36px;height:36px}}
 @media(max-width:350px){.wordmark{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* a passing note (11-06): leaving Context with links still being read */
+
 .toast{position:fixed;z-index:7;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:999px;background:rgba(28,28,28,.92);color:#fff;border:1px solid rgba(255,255,255,.14);font-size:13px;line-height:1.4;white-space:nowrap;box-shadow:var(--shadow);pointer-events:none;animation:toast 2.4s ease both}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,6px)}6%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 
-/* edit.md when its texts did not load (11-06) */
+
 .md-fail{color:var(--muted)}
 .md-fail .row{display:flex;gap:8px;margin-top:12px}

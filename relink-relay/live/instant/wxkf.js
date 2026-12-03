@@ -105,7 +105,7 @@ export async function wxkfSendMsg(env, chat, msgtype, body, o = {}) {
   // the count here is only an estimate (KV: the reset on their message and the counts from sends race and read stale
   // values; 11-01 it blocked a reply WeChat would have taken): WeChat itself refuses what is over its limit
   const [open_kfid, touser] = String(chat).split("|"), qk = `wxkf:q:${touser}`, q = await env.RL.get(qk, "json") || { n: 0, at: 0 };
-  // the fifth is always a 继续 (11-06, the user: "我们不是永远会保持不要用完的吗？然后再上一条就让它点、有一个交互嘛，就是'继续
+
   // 发送'"): what would have used it, and anything after it, waits (wxkf:pend:<touser>) and goes when they tap (wxkfCont);
   // their tap is a message of theirs, so WeChat opens five more
   if (!o.cont && q.at && Date.now() - q.at <= WXKF_WINDOW && q.n >= 4) {
@@ -185,7 +185,7 @@ export async function wxkfCont(env, chat) {
   }
   return true;
 }
-// the button and the line above it (11-06, the user: "ok 继续在线 吧…在最后一条消息中也告诉他，点击一下…这样才能收到消息？因为微信客服的
+
 // 消息数有时候会受限"): why they tap, said every time
 const WX_CONT = { zh: "继续在线", en: "Stay online" };
 const WX_CONT_LINE = { zh: "微信客服能发的消息条数有限，点一下「继续在线」，后面的消息才能收到。", en: "WeChat limits how many messages we can send you: tap Stay online to keep getting them." };

@@ -90,7 +90,7 @@ async function fetchMaterial(env, url, accept, extra) {
   return result;
 }
 const get = async (env, url, accept, extra) => (await fetchMaterial(env, url, accept, extra)).response;
-// a PDF over the 8 MB a Worker reads (11-02, the user: a paper with many figures): the cloud desktop (class Desk)
+
 // downloads it itself and turns it into text with pdftotext, figures left out
 async function pdfOnDesk(env, url) {
   if (!env.DESK) throw new Error("page too large");
@@ -396,7 +396,7 @@ async function readArxiv(env, aid, ctx = {}) {
   return { text: full.trim() ? `${head}\n\n## 全文\n\n${full}` : head, title: `arXiv · ${title}`.slice(0, 120), ...note || {} };
 }
 // the line a page that could not be tied to the person gets: not a verdict but a question, so they say how it relates
-// (11-02, the user: "这个我还没理解和你的关系，你可以给我讲一讲关联性是什么"); what they say is read with it again
+
 const RELATE_ASK = "你可以讲讲它和你有什么关联吗？比如是你做的、你参与的，还是写你的，说完我按你说的再读一遍";
 const RELATE_ASK_EN = "Could you tell me how it relates to you? For example, did you make it, take part in it, or is it about you? Once you say, I'll read it again with that in mind.";
 // what: "page" (this page) or "outlink" (a page reached through one of their links); {skip, skip_en}
@@ -714,7 +714,7 @@ async function sitePics(env, ctx, used, renderPage) {
     }
   } finally { if (pics.length < left) await ctx.pics.back(left - pics.length); }
   if (!pics.length) return {};
-  // kept as the person's pictures too (11-03, the user: their own homepage's pictures count); not only the JPEGs
+
   // (11-05: most sites' pictures are PNG or WebP, and every one was left out), each made a JPEG when given (givePics)
   const keep = pics.map((p) => ({ ...p.mime === "image/jpeg" ? { jpg: p.data } : { data: p.data, mime: p.mime }, alt: String(p.ctx.alt || "").slice(0, 200), avatar: avatarHow(p.how) && portraitKeyword(`${p.ctx.alt || ""} ${p.src || ""}`), how: p.how, w: p.w, h: p.h, src: p.src }));
   const seen = await describeAll(env, pics).catch(() => []);

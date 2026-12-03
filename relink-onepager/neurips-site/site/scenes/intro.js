@@ -22,16 +22,16 @@
   var el = document.getElementById("scene-data"), d = null;
   try { d = el ? JSON.parse(el.textContent) : null; } catch (e) { d = null; }
   if (!d || !d.name || !d.look || !window.Scenes) return;
-  // the film's replay button (index.html, 11-30, the user: "动画的右下角可以放一个重播按钮，让整体从全屏第一幕动画开始重播"): the whole
+
   // entry again, from the full screen
   window.nrSceneReplay = function () { if (!document.getElementById("scene-intro")) play(true); };
   var key = "scene-intro:" + d.handle, last = 0;
   try { last = +localStorage.getItem(key) || 0; } catch (e) { last = 0; }
   if (!(last && Date.now() - last < 6 * 36e5)) play(false);
   function play(again) {
-  // act 1 is theirs and quick (11-30, the user: "他本人的动画要更快一点吧，3、4 秒内"): the scene draws in at twice its pace, holds,
+
   // and hands off in 0.8 s; 1.8 s held the first time (and on a replay), 1.1 s later, so about 2.6 s and 1.9 s in all
-  // (11-30, the user: "第一次进入缩短全屏停留的时间，改为 1.8s，所有情况的过渡改为 0.8s")
+
   var hold = last && !again ? 1100 : 1800, PACE = 2, HAND = 800;
   if (!again) try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* every visit then */ }
   var calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -58,10 +58,10 @@
   who.appendChild(h);
   var place = (spec.lang !== "en" && spec.affiliation ? [spec.affiliation.institution, spec.affiliation.role] : [d.affiliation, d.role]).filter(Boolean).join(" · ");
   if (place) { var r = document.createElement("div"); r.textContent = place; r.style.cssText = "margin-top:5px;font:13.5px/1.45 -apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;opacity:.72"; who.appendChild(r); }
-  // the name where the composition leaves room, as on their page (scenes/visit.html NAMEPOS; 11-30, the user: "底部或者上面随你吧")
+
   var np = { bloom: "tc", form: "tc", orbit: "tc", spiro: "tc", boil: "tl", branch: "tl", horizon: "tl", metro: "tl", planet: "tl", radar: "tl", ripple: "tl", script: "tl", stars: "tl", thread: "tl", mobile: "bl", poster: "bl", print: "bl", line: "bl", fiesta: "bl", press: "tl" }[spec.template];
   // on a computer the name is centred, right under a picture sized to the middle of the screen, never down at the bottom
-  // edge (11-30, the user: "PC 端的时候，那个名字还是得居中一下吧，水平也靠近中间一点，不要太靠底部了")
+
   var wide = innerWidth >= 700;
   if (wide) { var side = "min(66vh,560px)"; svg.style.flex = "none"; svg.style.width = side; svg.style.height = side; who.style.padding = "22px 24px 0"; }
   else if (np === "tl" || np === "tc") { who.style.order = "-1"; who.style.padding = "max(34px,env(safe-area-inset-top)) 26px 0"; }

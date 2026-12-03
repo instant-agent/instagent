@@ -42,7 +42,7 @@ export function mergeWorks(site, url, fromFeed, fromPage) {
   return out;
 }
 
-// The pictures on the page (11-03, the user: "只要它上面是图片的就都可以，包括它个人的主页"; "至少放个头像。否则你叫人的
+
 // 时候，这些人连个图都没有"): every picture big enough to be one, as an element screenshot (a signed CDN address expires,
 // a screenshot does not), with its alt text, and the profile photo marked. What each one is and whether it is theirs is
 // the figure library's to sort (the relay's FIG_SYS keeps their own, drops other people's posts).
@@ -56,7 +56,7 @@ const AVATAR_SEL = {
   jike: "[class*='Avatar'] img, img[class*='avatar']", juejin: ".avatar img, img.avatar", sspai: ".avatar img, img.avatar", xueqiu: ".profiles__hd__avatar img, img.avatar",
   scholar: "#gsc_prf_pup-img",
 };
-// a picture made to fit, in a page (11-05, the user: "好多人的介绍画面其实都没有头像"): drawn on a canvas no longer than
+
 // `side` and saved as a JPEG of at most `bytes`, a little smaller each try; null when the page will not draw it (a
 // site's rules can refuse a data: picture; the build then makes it fit, reader-cf.js shrinkPics). Shared with shrinkPics.
 export const FIT_JPEG = async ({ b64, mime, side, bytes, explainFailure }) => {

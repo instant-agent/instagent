@@ -1,4 +1,4 @@
-// Transgull's transcripts of the talks (11-06, the user: "如果有用户想要的话，就说有 Transgull 的 transcript 可以分享给他，是关于
+
 // 这个演讲的详细内容，但是不太准确，也没有经过嘉宾审定。然后把 Transgull 的链接丢给他就好…按这个最新议程和实际上排的这个线，把这些排
 // 下来"). Made from the event's Transgull share page (https://transgull.com/event-interpretation-share/evt_7AifkjrqSsgR): one stream per stage and half day; each talk with
 // the time it actually ran in its stream (cut at the host's hand-off line), not the agenda's. The 11-06 afternoon had not
@@ -590,7 +590,7 @@ export const TG_TALKS = [
 "md": true
 }
 ];
-// each talk's own file on aie.and.bot (11-06, the user: "最好把它和具体讲者的内容切块分开，这样能按照议程来。也可以让他下载分别的
+
 // MD 吧，他如果非要在里面混着也行"): Chinese, English and the original, to read, copy or save
 export const TG_BASE = "https://aie.and.bot/transcripts/";
 export const tgFile = (t) => t?.md ? `${TG_BASE}${t.id}.md` : "";

@@ -9,7 +9,7 @@ import { paragraphs } from "../context/answer.js";
 import { createLogger } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/answer-cards.js");
 
-// What goes into someone's figure library (11-03, the user: "为什么图库里人像的照片要删呀？…合影、团队这种你就放在它里面，
+
 // 如果 cue 到了相关的东西再用呗；如果没 cue 到，也有 schema 呀，关键是把 schema 确定好就行了"): everything on their pages is
 // kept and sorted by what it is, who is in it and when it would be the right picture. Only other people's posts or
 // content and broken images are dropped. A people card or an answer uses "work" unless the request cues another kind.
@@ -81,12 +81,12 @@ CONTENT: use ONLY facts in the answer; keep every number exactly as given; techn
 MARKUP: inline style attributes only; no <script>, <style>, class, id, images, links or external URLs. Close every tag, quote every attribute, never write two braces in a row.
 Output ONLY JSON: {"cards":[{"point":"the key sentence","html":"<div style=...>...</div>"}]}`;
 
-// Cards under an answer the asker has just read: they add to it, never repeat it (the user: either deeper information
+
 // the text does not have, or another thing altogether). With the material, the specifics beneath a point; without
 // it (a connected bot's answer, whose content stays its own), the same point in another form only.
 export var UNDER_ANSWER = (withMaterial) => `THESE CARDS GO UNDER THE ANSWER, which the asker has just read. They add to it and never repeat it: no sentence, list, number or claim from the answer restated or summarised; a card that would mostly say again what the text says is left out. ${withMaterial ? "Each card adds what the answer leaves out, from THEIR MATERIAL: the specifics beneath one of its points (the actual inputs and outputs, the setup, the data, the numbers, the steps, a comparison the text only names), or the same point in a form text cannot give (how the parts connect, a timeline). Facts only from the answer and THEIR MATERIAL; this overrides CONTENT above." : "Each card shows one point of the answer in a form text cannot give (how the parts connect, a flow, a comparison laid out), adding structure, not words; facts only from the answer."} Zero cards is right when there is nothing worth adding: then output {"cards":[]}.`;
 
-// A picture under an answer (the user: "现在太像是一个文摘的东西……如果他真的是说我要做张图让你更理解的话……质量还太低"):
+
 // it shows what text cannot, a relationship drawn, never text moved into boxes. Briefings and person cards keep
 // their text; this is for cards that are meant to make something clearer by drawing it.
 export var VISUAL_UNDER = `THESE CARDS GO UNDER THE ANSWER, which the asker has just read; they never repeat it. A card exists only to show what text cannot: how things connect, flow, loop, compare or scale. This overrides STRUCTURE and CONTENT above.

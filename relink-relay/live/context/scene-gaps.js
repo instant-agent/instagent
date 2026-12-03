@@ -1,4 +1,4 @@
-// What visitors on a person's own page asked that their open material does not answer (11-30, the user: "这种上下文都还
+
 // 没有的，是不是应该要提示本人加入更多上下文而不是乱答"). The visit answer says in one sentence that the person has not shared
 // it yet and that the question is passed to them (the model's judgement, marked [[GAP]], context/scene-page.js); the
 // question is kept here for the owner only, as a prompt to add material: the question's text and nothing of who asked

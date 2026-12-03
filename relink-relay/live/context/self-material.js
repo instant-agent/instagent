@@ -1,7 +1,7 @@
 import { joinCall } from "../mcp-context.js";
 import { doStub } from "../worker-runtime.js";
 
-// The owner adding to or taking from their own material on neu.rip's settings page (/context, 11-30, the user: 修复直接开).
+
 // Before, a link typed there showed "being read" while nothing read it, a file was only named in the chat box, and a
 // source taken out stayed with the bot. Now, for someone whose bot is live (the caller has checked the web session owns
 // handle h): links and files go to Join as material added after the build, read now and handed to the bot at once

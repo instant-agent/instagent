@@ -1,4 +1,4 @@
-// The reader's notes in two languages (11-27, the user: Chinese or English by the person's system language and the
+
 // language they typed in, English first). A read result's skip / error / note holds the Chinese words, as it always has,
 // with the English beside it as skip_en / error_en / note_en; an item keeps note (Chinese) and note_en. Items read before
 // this have only note (Chinese, or English on an English draft) and are shown as they are. The language is picked where

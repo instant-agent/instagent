@@ -57,7 +57,7 @@ export const routes = [
       if (!contact || !text) return json({ error: "contact and text required" }, 400);
       const web = contact.startsWith("web-");
       if (!web && !await operatorLoopAllowed(env, contact)) return json(NOT_IN_TEST, 409);
-      // review: true puts their review page's link under the text (11-05, the user: "你应该直接把 review 页面给他")
+
       if (b.review === true) {
         const r = await wxkfJoinCall(env, "im/review", { contact }).catch((e) => ({ error: String(e?.message || e) }));
         if (!r?.url) return json({ error: `no review link: ${r?.error || "none"}` }, 409);

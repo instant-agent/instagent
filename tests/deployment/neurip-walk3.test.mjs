@@ -11,7 +11,7 @@ test('the first send shows immediately and a second send waits through account p
   const q = { value: 'First message', focus() {} };
   const send = {};
   const from = page.indexOf("  var busy = false, PENDQ = '';");
-  const to = page.indexOf('  // the paragraphs of a part already on screen', from);
+  const to = page.indexOf('  function paras(', from);
   assert.ok(from >= 0 && to > from);
   const ask = vm.runInNewContext(page.slice(from, to) + '\nask', {
     q, send, MAXQ: 0, TAB: 'chat', TO: null, KF: null, ME: { person: true },

@@ -141,7 +141,7 @@ export function specCheck(raw, handle, corpus) {
   }
   // an affiliation quote that is page furniture (menus, sign-in, JSON) is not theirs to show (first500/fix_quotes.py)
   if (sp.affiliation?.quote && (/search this site|embedded files|skip to (main )?content|sign in|navigation|menu/i.test(sp.affiliation.quote) || /^[\s{["]/.test(sp.affiliation.quote) || /":/.test(sp.affiliation.quote) || String(sp.affiliation.quote).length > 220)) errs.push("affiliation quote is not a sentence of theirs");
-  // one language per scene (11-30, the user: "为什么动画里会又有中文又有英文啊？不太对啊"): what shows on the page, all with Chinese
+
   // in it or none; a Latin technical term inside a Chinese phrase is fine
   // (then, 11-30: "默认产品是英文的，但如果检测到用户系统是其他语言…只是改变文字"): the scene's own strings are English, with no
   // Chinese characters; another language's text lives in t / line_t / name_t and is shown instead, whole, to a viewer in it
@@ -149,7 +149,7 @@ export function specCheck(raw, handle, corpus) {
   const en = [...words.map((w) => w?.text), ...(Array.isArray(sp.tags) ? sp.tags.map((x) => x?.text) : []), ...asksL.flatMap((a) => [a?.label, a?.q]), sp.line, sp.affiliation?.institution, sp.affiliation?.role].map((x) => String(x || "").trim()).filter(Boolean);
   const zhInEn = en.filter((x) => /\p{Script=Han}/u.test(x));
   if (zhInEn.length) errs.push(`English strings carry Chinese (${zhInEn.slice(0, 3).join(" / ")}): give the English as text and the original under t.zh`);
-  // a question's capsule is what the box shows: a few words (11-30, the user: "这些推荐 prompt 还是太长呀")
+
   for (const a of Array.isArray(sp.asks) ? sp.asks : []) if (String(a?.label || "").length > 24) errs.push(`ask label "${String(a.label).slice(0, 50)}" is ${String(a.label).length} chars: at most 24, 2-4 words`);
   if (sp.daily) errs.push("daily must be absent");
   if (errs.length) return { errs };

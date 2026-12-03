@@ -42,7 +42,7 @@ export async function* modelStreamChunks(opening) {
 // max_tokens. Claude 5 models also think (hidden) before they write, and that counts against max_tokens: a small
 // limit cut answers mid-sentence ("场景是 termin"). Every call to them gets at least 8,000 tokens.
 function budget(m, n) { return /claude-(sonnet|opus|haiku)-5/.test(String(m || "")) ? Math.max(n, 8e3) : n; }
-// PROMPT_CACHE (11-25, the user: "提示词当然缓存啊"): every call says cache: true, and bio-proxy marks the system prompt
+
 // as a cache breakpoint on Bedrock, so the fixed instructions of the judgment, the harness and the cards are read from the
 // cache (a tenth of the input price) after the first call in five minutes. Staging first.
 // SONNET_VIA (11-03, OpenRouter restricted the account from Anthropic models): every call to bio-proxy carries it as
@@ -91,7 +91,7 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
   }
   // Answers about a person never fall back to a weaker model: it invents details. Fail instead.
   if (strict && viaBio) throw new Error("llm unavailable (strict)");
-  // the fallback (11-04, the user: "Make GLM the fallback"): GLM 5.3 through bio-proxy, before Workers AI's Llama. In the
+
   // blind comparison of 38 answers it tied Sonnet 5 overall (4.24) and was the fastest; Llama was what made answers vague
   // while Anthropic answered 403. Its reasoning (low) counts against max_tokens, hence the extra room
   const fb = env.FALLBACK_MODEL || "z-ai/glm-5.3";
@@ -161,9 +161,9 @@ export function wellFormed(messages) {
 }
 // All text generation: Sonnet 5.5 since 10-11 (set the TEXT_MODEL var to go back, e.g. anthropic/claude-sonnet-4.6).
 export function textModel(env) { return env.TEXT_MODEL || "anthropic/claude-sonnet-5.5"; }
-// what reads pictures (11-03, the user: "看图…切 qwen vl"): a figure's check, the images someone sends, a photo's look.
+
 // Kept apart from TEXT_MODEL, which may name a model that cannot see (DeepSeek, while Anthropic answers 403).
-// Haiku 5.5 again from 11-04 (the user: "原本用 Haiku，后来换成了 Qwen-VL，也可以通过这个切回 Haiku"), from Bedrock;
+
 // VISION_MODEL = "qwen/qwen3-vl-235b-a22b-instruct" goes back to Qwen VL
 export function visionModel(env) { return env.VISION_MODEL || "anthropic/claude-haiku-5.5"; }
 // The router (who a message goes to, and the judgment fields): the ROUTER_MODEL var, else the text model.

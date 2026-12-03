@@ -52,7 +52,7 @@ export async function dingtalkToken(env, key = DT_APP.getStore() ?? "") {
   return d.accessToken;
 }
 // one message (text / markdown / actionCard) back to where it came from
-// A reaction on the person's message as it arrives, chosen by what it means (react-pick.js, 11-30, the user: "dingding也有吧"):
+
 // the robot's emotion reply, a small bubble under their message (emotionType 2, the text emotion with the emoji as its text);
 // a working one is recalled when the turn ends (dingtalkUnreact)
 const dtEmotion = (im, e) => ({ openMsgId: im.msg, openConversationId: im.chat, emotionType: 2, emotionName: e,
@@ -161,7 +161,7 @@ export async function dingtalkPart(env, im, value, format) {
   }
   return dingtalkText(env, im, format.turnText([text], ""));
 }
-// one answer as one message (11-03, the user: "整个进入后的welcome boarding是乱的"): its paragraphs and a programme
+
 // picture together in one markdown message, as the web page shows them; when the first words are alone for 1.5 s they go
 // out at once so nobody waits on a slow answer. A person's photo or a deck page (no public address) follows as an image.
 export function dingtalkOutbox(env, im, format) {

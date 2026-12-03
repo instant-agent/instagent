@@ -1,6 +1,6 @@
 // The reader's lines (11-04): each line is one set of dedicated reader accounts, read with its own headless browser,
 // its own cloud desktop instance and its own pace per site, so two lines read twice as many pages without either
-// account going faster than one account should (the user, 11-03: "作为双线缓解读取鸭梨", "并行云浏览器和云电脑，可以增一组实例").
+
 //
 //   a: READER_COOKIES (as before, unchanged)
 //   b: READER_COOKIES_B, READER_COOKIES_B_2, READER_COOKIES_B_3 (shards, merged by platform), and READER_STORAGE_B
@@ -177,7 +177,7 @@ export function loginSites(env, line = "a") {
   const { cookies, storage } = lineOf(env, line);
   return Object.keys(SITES).filter((s) => (cookies[s] || []).some((c) => c && c.name && c.value) || (storage[s] || []).length);
 }
-// the sites only the local reader opens (11-06, the user: "Linking 的就直接接过来读，直接接到本地。老的那个肯定不行了，也不要
+
 // 去读了，把它直接停掉"): LinkedIn revokes a login used from the cloud (11-05: both lines' li_at, and the account was signed
 // out in the person's own browser too), so no cloud line opens it; its pages wait in the queue for the Mac's Tabbit
 // (reader-local/backfill.mjs, POST /reader/next {local, sites}). READER_LOCAL_SITES="linkedin,…" ("-" for none)

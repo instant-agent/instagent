@@ -62,7 +62,7 @@ export function noSubject(t) {
   return String(t || "").replace(/(\u4ED6|\u5979|(?<![A-Za-z])TA|\u6211)\s?\u7684/g, "").replace(/(^|[\uFF0C\u3002\uFF1B\uFF1A\u3001,;:\s])(\u4ED6|\u5979|TA|\u6211)\s?(?=[\u662F\u5728\u4E5F\u66FE\u73B0\u6B63\u8FD8\u505A\u628A\u4ECE\u5BF9\u4EE5\u5DF2\u60F3\u8BA4\u559C\u5E38\u4F1A\u628A\u7528\u6700])/g, "$1").trim();
 }
 
-// The line above the points is a headline (10-15, the user: like The Economist or The Information, two lines at
+
 // most, a little larger than the points and smaller than the name). A sentence that would not fit in two lines is
 // really a point, so it goes first among the points instead.
 export function headlineFits(t) {
@@ -79,7 +79,7 @@ export function pointsCard(why, points, accent, person, fig = "") {
   return `<div style="width: 400px; box-sizing: border-box; padding: 18px 24px 24px; display: flex; flex-direction: column; gap: 14px; color: #1d2124; font-family: 'Geist','PuHuiTi','PingFang SC',sans-serif">${why && headlineFits(noSubject(why)) ? `<div style="font-size: 16px; line-height: 23px; font-weight: 700">${esc(noSubject(why))}</div>` : ""}${fig ? `<div>[[FIG:${fig}]]</div>` : ""}<div style="display: flex; flex-direction: column; gap: 11px">${[...why && !headlineFits(noSubject(why)) ? [why] : [], ...(points || []).slice(0, fig ? 2 : 3)].map((t) => row(t, false)).join("")}${person ? row(person, true) : ""}</div></div>`;
 }
 
-// The line under a person's name on their card (11-03, the user: "title 和简介只能写他现在所在的机构，以及官方列出来的
+
 // title，不能那么长"): their current role, which they give on the review page or which a speaker's official listing
 // gives (profile current_role, as the review page keeps it, 24f6070; PATCH /admin/profile writes it); else the first clause of their affiliation, about 40 characters
 // at most; else nothing. What they did before is for their context, not this line.
@@ -93,7 +93,7 @@ export function shortRole(aff) {
   return cut > 8 ? t.slice(0, cut).trim() : "";
 }
 
-// The line under a name on every card (11-04, the user: "所有卡片咱们都不写 title，只写他现在所在的机构，写一个或两个都行。
+
 // 写 title 给人感觉太生硬了……这介绍都是文字可以有，但卡片上就不要用了"): the organisations they are at now, one or two,
 // without any title. The model reads it out of their affiliation once (KV orgline:<handle>, with the text it came from);
 // until then, the part after the title in "Title, Org" or "Title at Org", else nothing. Text lists keep the role.
@@ -243,7 +243,7 @@ export function createPersonCards({ llmJSON, bioJSON, pickFigures, makeCards }) 
     }
   }
 
-  // a few words on who someone is, after their handle in a pushed suggestion (11-04, the user: "handle 后面要带一个很简短的
+
   // 介绍…简短的一句话、可能就几个词，说明这是个什么人就好了"): what they do and, if it fits, where, in the reader's language,
   // from their own role and affiliation lines; the person card under it keeps only where they are (f089ee5). Cached per
   // line and language; the organisation line when the model gives nothing

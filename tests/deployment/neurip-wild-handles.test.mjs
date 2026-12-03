@@ -14,7 +14,7 @@ test("profileHost takes any handle on the address zones, never the site's own na
 const relay = (rows) => ({ calls: [], async fetch(r) { this.calls.push(new URL(r.url).pathname); const p = new URL(r.url).pathname; return p in rows ? new Response(JSON.stringify(rows[p]), { status: 200 }) : new Response('{"error":"not_found"}', { status: 404 }); } });
 
 test("profileOf reads a named public profile from the relay", async () => {
-  const svc = relay({ "/a/newperson/profile": { handle: "newperson", name: "New Person", affiliation: "Lab X", photo: "https://relink-relay-staging.luckily-app.workers.dev/avatar/newperson.jpg", role: "PhD", venues: ["Sydney", "Mars"], facets: { interest: [{ en: "agents", zh: "智能体" }], skills: [{ en: "RL" }], tools: ["JAX"], intent: [{ en: "never shown" }] } } });
+  const svc = relay({ "/a/newperson/profile": { handle: "newperson", name: "New Person", affiliation: "Lab X", photo: "https://relink-relay-staging.orchid-app.workers.dev/avatar/newperson.jpg", role: "PhD", venues: ["Sydney", "Mars"], facets: { interest: [{ en: "agents", zh: "智能体" }], skills: [{ en: "RL" }], tools: ["JAX"], intent: [{ en: "never shown" }] } } });
   const env = { RELAY: svc, TESTENV_CODE: "T", NR_DEFAULT_ENV: "test" };
   const p = await profileOf(env, "newperson");
   assert.equal(p.name, "New Person");

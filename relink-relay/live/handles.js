@@ -1,4 +1,4 @@
-// A bot's handle as people see it (11-05, the user, on renaming a live bot: "handle 应该也只是它的一个字段吧？它本身应该是
+
 // 这个 bot 有一个单独的 ID 的呀"). The handle a bot was built with is its id, for good: its PERSON object, every KV key
 // under it, the lists it is in, its connections and its owner binding stay on that id and nothing is ever copied. What
 // people and agents see is a field: one KV key "handles" = {shown: {<id>: <name>}, byShown: {<name>: <id>}}.

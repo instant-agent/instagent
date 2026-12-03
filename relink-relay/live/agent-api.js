@@ -1,7 +1,7 @@
 import { resolveRoute, runRoute } from './http-routing.js';
 import { logEvent } from './observability.js';
 import { fetchPublic, publicHttpUrl, readPublicText } from './public-fetch.js';
-// 11-03, the user: "只能创建和设置，不能进行后续沟通" — an agent tool creates and sets up a person's bot (andbot-join) and
+
 // connects their own service; it no longer reads an inbox or asks the network. /agent/inbox, /agent/ask and minting a key
 // answer 410 gone; keys already given out stop working with them, and agentNote writes nothing. The code below them stays
 // for the service check, which still runs.

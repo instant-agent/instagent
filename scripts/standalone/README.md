@@ -74,7 +74,7 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 个人授权和材料在 `relink-relay/live/context/`。个人 Agent 可以读取主人提交的资料，按授权回应已知地址的请求。
 
-Optional Network questions: redeem an invitation on the hosted service while signed in as the owner. Configure only `INTERCONTEXT_NETWORK_ORIGIN` and `INTERCONTEXT_NETWORK_ACCESS_TOKEN` in the launcher's private environment. Never copy hosted cookies or owner connectors. After validation, sign in to the local web chat as the same handle and use `/network @handle your question`. This only shares the question. Keep both variables unset for personal-only use.
+Hosted Network access is not available in this release: there is no deployed service contract for this client. Network controls stay hidden by default and are not needed for the personal agent. Keep `INTERCONTEXT_NETWORK_ORIGIN` and `INTERCONTEXT_NETWORK_ACCESS_TOKEN` unset for normal use. The optional client adapter requires explicitly configured, compatible infrastructure and a verified matching owner; never provide hosted cookies or owner connectors.
 
 ## Publishing and source export
 

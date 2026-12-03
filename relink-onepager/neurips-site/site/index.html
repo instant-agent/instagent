@@ -43,9 +43,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible{
 .app{height:100%;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);font-size:14px;line-height:1.7}
 .top{flex:none;padding:calc(env(safe-area-inset-top,0px) + 14px) 28px 8px;background:var(--bg)}
 html[data-inv] .top .name{visibility:hidden}
-/* the frame (11-21, the user: "Mobile 端现在稳定性不太好…外框的框架，是不是用一个更成熟的方案"): the app shell is fixed to the
-   visible viewport (visualViewport: the keyboard and the browser bars come off it), so the document never scrolls or bounces
-   under it; only the feed and Mutual scroll inside */
+
 .app{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh)}
 .setsheet{position:absolute;inset:0;z-index:30;background:var(--bg);transform:translateY(16px);opacity:0;transition:transform .22s ease,opacity .2s ease}
 .setsheet.on{transform:none;opacity:1}
@@ -57,8 +55,7 @@ html.hr .log,html.hr .todo{padding-top:calc(var(--toph,60px) + 12px);scroll-padd
 html[data-inv] .seg[hidden]{display:flex}
 .nav{min-height:44px;display:flex;align-items:center;gap:20px;position:relative}
 .name{margin:0;display:flex;align-items:center;gap:10px;min-width:0;font-size:19px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-/* the octopus back in the chat box, black and white, none at the top: the two tabs are weight enough (11-19, the user:
-   "顶部不放icon了 就在chatbox原来那个位置吧。因为两个tab已经够重了") */
+
 .field .oct{flex:none;width:28px;height:28px;margin-right:10px;color:var(--ink)}
 .name small{font-size:12px;font-weight:500;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:0 8px;line-height:20px}
 .simclk{margin-left:auto;border:1px solid var(--hair);background:var(--inset);color:var(--ink);font:500 12.5px/1 var(--font-ui);padding:7px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}.simclk:active{transform:scale(.97)}.simclk:not([hidden])+.lang{margin-left:4px}
@@ -83,10 +80,10 @@ html[data-inv] .seg[hidden]{display:flex}
 /* the welcome and the ways in */
 .quick{align-self:flex-start;width:min(100%,520px)}
 .quick .rows{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
-/* one short message at the top centre for what a tap did; it fades by itself (12-01, the user: "复制成功的提示并不突出，修改为message的方式提示") */
+
 .flash{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:400;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;transform:translate(-50%,-12px);opacity:0;padding:10px 16px;border:1px solid var(--hair);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:14px;line-height:1.4;pointer-events:none;transition:opacity .2s,transform .2s}.flash.on{opacity:1;transform:translate(-50%,0)}
 .flash i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#1a8f4c}.flash.bad i{background:#d93025}.flash.plain i{display:none}.flash.wait i{background:none;color:var(--muted)}
-/* while a message at the top says it is loading, the place it opens into stays shut (12-01, the user: "第 5 项读取中的提示也改了吧") */
+
 .open:empty,.pers:empty{display:none}
 @media(prefers-reduced-motion:reduce){.flash{transition:none}}
 .vx{border:1px solid var(--hair);border-radius:8px;background:var(--bg)}.vx>summary{list-style:none;border:0;min-height:50px}.vx>summary::-webkit-details-marker{display:none}.vx>summary>span{flex:1}.vx>summary i{font-style:normal;color:var(--muted);font-weight:400}.vx[open]>summary i{transform:rotate(45deg)}
@@ -114,16 +111,14 @@ html[data-inv] .seg[hidden]{display:flex}
 .qcnt{flex:none;margin:0 6px;font-size:12px;font-variant-numeric:tabular-nums;color:#d93025;white-space:nowrap}
 .field{flex:1;min-width:0;display:flex;align-items:center;min-height:48px;border:1px solid var(--line-strong);border-radius:8px;padding:4px 6px 4px 10px;background:var(--card);box-shadow:var(--shadow)}
 .field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
-/* where the octopus was: the agenda, and the few things used most, one tap away (11-19, the user: "Agenda 还是放在一个按钮里
-   感觉应该代替现在章鱼的位置。比较常用那个地方可以点击展开几个常用组件") */
+
 .field .kit{position:relative;flex:none;display:grid;place-items:center;width:36px;height:36px;margin:0 8px 0 -4px;border:0;border-radius:50%;background:var(--inset);color:var(--ink);cursor:pointer}
-.kit /* the badge on the octopus, top right (11-21, the user: "要么加个@在右上角？"; then "再加个 + 第一次进入的时候3个各显示1秒。就理解了？"):
-   @ talk to someone, sliders its settings, + add context; on the first visit the three in turn, a second each, then the one kept */
+.kit
 .kplus{position:absolute;right:-1px;top:-1px;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--card);box-shadow:0 0 0 2px var(--card)}
 .kit .kplus svg{width:9px;height:9px;display:none}.kplus[data-b=at] .b-at,.kplus[data-b=tune] .b-tune,.kplus[data-b=plus] .b-plus{display:block}
 .kplus .b-at text{font:700 9.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;fill:currentColor}
 .kplus.flip{animation:kflip .28s ease}@keyframes kflip{from{transform:scale(.4);opacity:0}}
-.field .kit:hover,.field .kit[aria-expanded=true]{background:rgba(127,127,127,.18)}.field /* the octopus with a plus: tools and settings (11-20, the user: "左下角还是可以用章鱼，但是加一个加号，让人理解是一个设置的 icon") */
+.field .kit:hover,.field .kit[aria-expanded=true]{background:rgba(127,127,127,.18)}.field
 .kit>svg{width:24px;height:24px}
 .bar{position:relative}
 .kitmenu{position:absolute;left:28px;bottom:calc(100% - 4px);z-index:20;min-width:232px;padding:6px;border:1px solid var(--line-strong);border-radius:12px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -137,24 +132,18 @@ html[data-inv] .seg[hidden]{display:flex}
 @media(hover:hover) and (pointer:fine){.o:hover,.q:hover{background:var(--inset)}.lang:hover{color:var(--ink)}.copy:hover{background:var(--inset)}.field button:not(:disabled):hover{background:var(--accent-hover)}}
 @media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
   html,body{overflow:hidden}
-  /* the column is the fixed, transformed box here, so a "fixed" sheet inside it is placed against the column, not the window:
-     the page sheet fills the column (11-30, the user on a computer: "pc 的论文和海报还全是问题啊这个界面啥情况": it sat 24px
-     low and its question bar was cut off at the bottom) */
+
   .app .agenda.full.page{left:0;right:0;top:0;width:auto;height:100%;transform:none;border:0;border-radius:0;box-shadow:none}
   .app{position:fixed;left:50%;right:auto;top:24px;margin:0;width:min(880px,calc(100% - 48px));height:calc(100vh - 48px);height:calc(100dvh - 48px);transform:translateX(-50%);border:1px solid var(--hair);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
 }
-/* every text field at 16px or more on a phone (12-01, the user: tapping the invite field under Networking zoomed the page in,
-   and in some browsers it then kept flickering): iOS zooms into a field under 16px, and with the shell following the visible
-   viewport (--vvt/--vvh below) the zoom and the shell chase each other. One rule for every field rather than one per field,
-   !important since a field's own rule is often more specific; the event title stays at its own 17px */
+
 @media(max-width:639px),(pointer:coarse){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],[type=color],.dtitle),textarea,select){font-size:16px!important}}
 @media(max-width:639px){.top{padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px}.name{font-size:17px}.log{padding:16px}.msg{max-width:92%;padding:12px 14px}.bar{padding:8px 16px max(8px,env(safe-area-inset-bottom,0px))}.field textarea{font-size:16px;max-height:64px}.field button{width:40px;height:40px}}
 /* a list in a bubble (the IM choices, How it works) runs edge to edge as it does on a computer, its rows carrying their own
    padding; the phone's .msg rule above gave it a second padding, and it is as wide as the card above it */
 @media(max-width:639px){.msg.opts:not(.tstep){padding:0;max-width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* the schedule (11-18): venue, day and kind tabs and a search over the official sessions; a row opens to the session as
-   the library holds it (what it is, what runs inside it, its page on neurips.cc) with a way to ask about it */
+
 .agenda{align-self:flex-start;width:min(100%,640px);max-width:100%;padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:calc(var(--fh, 100dvh) - 24px)}
 .agenda > *{flex:none}.agenda > .slots{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .agenda .ah{position:relative;padding:14px 48px 8px 16px}
@@ -191,9 +180,7 @@ html[data-inv] .seg[hidden]{display:flex}
 .open .acts{display:flex;flex-wrap:wrap;gap:8px}
 .more{display:block;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:9px 16px;font-size:12.5px;color:var(--muted);cursor:pointer;text-align:center}
 .agenda .af{padding:9px 16px 12px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
-/* search on a phone (11-23, the user: "移动端webview开 agenda搜索后，抖动全局…agenda paper这两个东西如果进行搜索交互，应该是一个展开到全屏的组件"):
-   touching the search turns the schedule or papers card into a sheet over the whole visible viewport, its list scrolling
-   inside; the card no longer follows the feed's height while the keyboard opens; × puts it back in the chat */
+
 .agenda .xfull{display:none;position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:none;border-radius:8px;color:var(--ink);cursor:pointer;place-items:center}
 .agenda .xfull svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .agenda.full{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);width:auto;max-width:none;max-height:none;z-index:40;margin:0;border:0;border-radius:0;box-shadow:none;animation:none}
@@ -203,27 +190,23 @@ html[data-inv] .seg[hidden]{display:flex}
 .agenda.full .find input{font-size:16px}
 .agenda.full .af{display:none}
 .agenda.full > .slots{padding-bottom:env(safe-area-inset-bottom,0px)}
-/* Agenda, Papers and Posters as their own page (11-28, the user: "搜索paper poster 和 agenda的页面应该直接全屏浮层，上面可以搜关键词，
-   下面可以ai query 问询"): opened from home or a chip they cover the window at once (a framed panel on a desktop), the keyword
-   search right under the head, the list scrolling, and a box at the foot that asks the agent; × or Esc closes the page */
+
 .agenda.full > .ah{order:-2}.agenda.full > .find{order:-1;padding-top:2px}
 .agenda.full > .slots{flex:1 1 auto;min-height:0;overflow:auto}
 .agenda .aq{display:none}
 svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{display:contents}
 .pcav{position:absolute;left:14px;top:14px;width:56px;height:56px;border-radius:50%;overflow:hidden;z-index:2;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.18);background:#fff}.pcav>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
-/* the sheet's own conversation (11-30, the user: "如果是在这个组件里搜，就不应该退出来…直接在展开的那一层里去对话") */
+
 .agenda > .lth{order:8;max-height:48%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 16px 4px;border-top:1px solid var(--hair);display:flex;flex-direction:column}.agenda > .lth:empty{display:none}.agenda > .lth > .msg{max-width:100%}
 .agenda.full > .aq{display:flex;order:9;align-items:center;gap:8px;margin:0;padding:10px 16px max(10px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--hair);background:var(--card)}
 .aq .field{flex:1}.aq .field .kit{cursor:default}.aq .field textarea{font-size:16px}
-/* scrolling the list down folds the head's tabs, search and the ask box away; up, or a pause, brings them back (the user,
-   11-29: "往上滑动的时候，顶上的胶囊和输入框应该收起") */
+
 .agenda.full > .tabs,.agenda.full > .find,.agenda.full > .bar2,.agenda.full > .sub,.agenda.full > .aq{transition:max-height .2s ease,opacity .2s ease,padding .2s ease}
 .agenda.full.fold > .tabs,.agenda.full.fold > .find,.agenda.full.fold > .bar2,.agenda.full.fold > .sub,.agenda.full.fold > .aq{max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;overflow:hidden;border:0;pointer-events:none}
 .agenda.full > .tabs,.agenda.full > .find,.agenda.full > .bar2,.agenda.full > .sub{max-height:80px}.agenda.full > .aq{max-height:200px}
 @media(min-width:640px){.agenda.full.page{left:50%;right:auto;top:24px;width:min(880px,calc(100vw - 48px));height:calc(100vh - 48px);height:calc(100dvh - 48px);transform:translateX(-50%);border:1px solid var(--hair);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.38)}.agenda.full.page .ah{padding-top:14px}.agenda.full.page .xfull{top:8px}.agenda.full.page .ext{top:10px}.agenda.full.page > .aq{padding-bottom:12px}}
 @media(max-width:639px){.open{padding-left:16px}}
-/* papers (11-18): the programme's topics as tabs, a full-text search, a list that follows topics, searches and starred
-   papers in this browser; a paper opens to its abstract, links and authors, an author to their other papers */
+
 .papers .slot .tm{width:50px}
 .papers .bar2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 16px 10px}
 .papers .fol{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-strong);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
@@ -251,22 +234,14 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .copy.pri{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
 .msg .fine{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .msg li small{display:block;color:var(--muted);font-size:12px}
-/* what the page says of them, as badges (11-19, the user: "最好是一些徽章，再加上这种文字描述…现在 demo 里全是字"): a row a
-   kind, a tap takes a badge away before they confirm; named tools are their own row, set apart from the description */
+
 .who{margin:0 0 10px;line-height:1.35}.who b{display:block;font-size:17px;font-weight:600}.who small{font-size:12.5px;color:var(--muted)}
-/* each thing is an item, as in a game's inventory (11-19, the user: "很像一个游戏、宝可梦、王者荣耀道具库…不是纯文本的胶囊会
-   更好"). The set is drawn for this product (design sheet "neu.rip 道具图标", the user: "要么claude design我们做一套吧…还是要和
-   产品的组件一致性高一些"; "不要红色吧…用这次neurips的主题色"; "这几个维度可以有些颜色配色差异"; "技术栈用反白的相关技术产品
-   icon的抽象版"): six kinds, each its own tile shape and colour, the theme the purple of the NeurIPS logo; one
-   line weight, one spot of the kind's colour in each picture. The pictures live in this page (#glyphs) and in
-   /icons/tools.svg; nothing is fetched from elsewhere. A kind is a narrow label at the left of its row; an item's whole
-   name stands beside its tile, never cut. A tap only takes an item away (again brings it back); adding is said in the
-   chat, never tapped */
+
 :root{--nr:#68448B}
 .fc{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 6px;align-items:center;padding:8px 0 6px;border-top:1px solid var(--hair);--c:#64748B;--bg:#E2E8F0;--fg:#1E293B;--a:var(--c)}
 .fc:first-of-type{border-top:0}
 .fc .fl .fli{display:block;margin-top:3px;font-size:9.5px;font-weight:500;line-height:1.2;white-space:normal;opacity:.8}
-/* written out, not a hover title: a title is slow to show and never shows on a phone (11-23, the user: "hover上去不迅速，还是直接文字吧") */
+
 .fc .fl{padding-top:0;font-size:11px;font-weight:600;line-height:1.2;color:var(--c);white-space:nowrap}
 .fc .tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px 10px}
 .fc.intent{--c:#68448B;--bg:#68448B;--fg:#fff;--a:#fff}
@@ -290,10 +265,7 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .fc.tools .ico svg.mono{fill:currentColor;stroke:none;width:24px;height:24px;font:700 10.5px var(--sans, system-ui);letter-spacing:-.02em}
 #glyphs .a{fill:var(--a);stroke:none}#glyphs .as{stroke:var(--a)}#glyphs .d{fill:currentColor;stroke:none}
 .tag .lb{flex:1;min-width:0;font-size:12.5px;line-height:1.3;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-/* the detail of an item: its whole name, the words it was distilled from and where they stand (11-19, the user: "hover
-   上去应该能看到它更长的相关文档，包括 quote 的是什么、来自哪里…移动端：点击可以展开详情"). With a mouse it floats under the
-   item on hover and a click takes the item away; on a touch screen a tap opens it in place, across the row, and the
-   button inside takes the item away or brings it back, so a stray tap never removes anything */
+
 .tag .tip{display:none;font-size:12px;line-height:1.45;color:var(--ink)}
 .tag .tip b{display:block;font-weight:600}
 .tag .tip q{display:block;margin:4px 0 0;color:var(--muted);quotes:'\201C' '\201D'}
@@ -323,9 +295,7 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .kin b{white-space:nowrap;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
 .kin span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .msg img.pic[data-zoom]{cursor:zoom-in}
-/* on a phone the people of one answer are one block of square thumbnails, four across; a tap opens them full size to swipe
-   through, so nothing in the chat scrolls sideways against the swipe to Mutual (11-22, the user: "八个出一个缩略图…每个都是正方形，
-   然后点击之后出一个可以滑动看的空间") */
+
 .msg.pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;max-width:100%;padding:4px}.msg.pics img.pic{width:100%;max-width:none;aspect-ratio:1;object-fit:cover;object-position:50% 8%;margin:0;border-radius:6px;background:var(--hair)}
 @media(min-width:640px){.msg.pics{max-width:520px;gap:6px;padding:6px}.msg.pics img.pic{border-radius:8px;cursor:pointer}}
 .pview{position:fixed;inset:0;z-index:60;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior:contain;background:rgba(0,0,0,.9);scrollbar-width:none}
@@ -344,8 +314,7 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .tag .x{flex:none;width:16px;height:16px;border-radius:50%;background:var(--accent-bg);color:var(--muted);font-size:11px;line-height:16px;text-align:center;opacity:0}
 .tag[aria-pressed=false] .ico{filter:grayscale(1);opacity:.3}.tag[aria-pressed=false] .lb{opacity:.4;text-decoration:line-through}
 .tag[aria-pressed=false] .x{opacity:0!important}
-/* the card says it with an icon, never a sentence (11-21, the user: "不要搞这种解释性的话在界面上…你只要放一个 icon 不就行了嘛"):
-   a small × on each item while the card is theirs to edit */
+
 .quick:has(.ncbtn) .tag .x{opacity:.55}
 @media(hover:hover) and (pointer:fine){.quick:has(.ncbtn) .tag:hover .x{opacity:1}}
 @media(max-width:420px){.fc .tags{grid-template-columns:repeat(2,minmax(0,1fr))}.tag.wide{grid-column:1/-1}}
@@ -356,9 +325,7 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .pl li i{font-style:normal;color:var(--muted);font-size:12.5px}
 .sec{margin:14px 0 0;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:var(--muted)}
 @media(max-width:639px){.todo{padding:16px}.seg button{padding:5px 10px}.name{gap:8px}.name small{font-size:11px;padding:0 6px;line-height:18px}}
-/* the first message's outline while the page script is still on its way (#feed's .boot, gone with welcome()'s first
-   feed.innerHTML = ''): the frame no longer stands empty between the first paint and the card (11-28, the user on
-   shaoxuan.neu.rip: "加载了 input 框和页面 border，但是实际内容等待时间还是很长，会出现一段时间白屏") */
+
 .boot{display:contents}
 .boot .msg{display:flex;flex-direction:column;gap:10px}
 .boot .msg.in:not(.quick){width:min(82%,420px)}
@@ -412,7 +379,7 @@ a.copy{display:inline-block;text-decoration:none}
   var LAYER = null, feed = document.getElementById('feed'), q = document.getElementById('q'), send = document.getElementById('send'), qcnt = document.getElementById('qcnt');
   // the most /chat takes from this visitor, known once it has refused a message as too long (413: 500, a member 20,000)
   var MAXQ = 0;
-  // the feed follows new things only while it sits at the bottom (11-25, the user in the replay: "这个长对话滚动条我滑动一直抖动，
+
   // 滑不上去"): a picture that loads, a card or a streamed line no longer pulls someone reading further up back down; what the
   // person does themselves (sending, opening the chat, a tap that adds a step) still goes to the bottom
   var FEEDB = true;
@@ -442,16 +409,16 @@ a.copy{display:inline-block;text-decoration:none}
   // a picture from the network ([[img:<path>]] caption): an answer card or a photo
   var IMG = /^\[\[img:(\/api\/p\/[a-f0-9]{16,32}\.jpg|\/api\/d\/[a-f0-9]{10,24}\/(?:c\d+|sheet\d)\.jpg)\]\]\s*([\s\S]*)$/;
   // the conversation kept in this browser (as on aie.and.bot): only the screen; the network's memory is the relay's
-  /* a visitor without an invitation keeps theirs too, apart (11-30, O18: a refresh left only the welcome): what they asked
-     before coming in by a link is not shown above their own first turn once they are in. The Worker marks an invited page
-     from its first byte (data-inv), so the right one is read before anything is drawn */
+
+
+
   var KEEP = document.documentElement.hasAttribute('data-inv') ? 'nr-chat' : 'nr-chat-v', kept = [], restoring = false;
   try { kept = JSON.parse(localStorage.getItem(KEEP) || '[]'); if (!Array.isArray(kept)) kept = []; } catch (e) { kept = []; }
-  /* the conversation kept in this browser is one relay session's: another visit in the same browser (a different test link, a
-     different person) started with the last one's turns above its welcome, and a bot taken by typing its code left the
-     visitor's turns and the code itself in the feed (11-27, the Yusen walk P1-4: sample turns from 11/20 and the claim code
-     shown as a bubble). The session's id is kept beside the turns; turns from another session are dropped. A browser that has
-     turns but no id yet keeps them once (everyone's history before this change) */
+
+
+
+
+
   function keptFor(sid){
     if (!sid) return;
       KEEP = 'nr-personal-chat:' + sid + ':' + (ME.person && ME.person.handle || '');
@@ -481,9 +448,9 @@ a.copy{display:inline-block;text-decoration:none}
     if (s === '[[welcome]]') return add(personalLinks(), 'msg in quick');
     if (s === '[[apps]]') { setTimeout(handoff, 300); return add(apps().filter(function(x){ return x.k !== 'here'; }).map(row).join(''), 'msg in opts'); }
     var pm = s.match(IMG);
-    // people come as one picture each: on a computer they gather into one grid of three across (11-22, the user: "PC 上…3×2
+
     // 的卡片…不要一张一张蹦出来"); a picture with words under it stays on its own
-    // the grid shows the relay's small copy (t<N>.jpg, 400 px, ~30 KB); a tap opens the full card (11-23, the user: "你渲染图片不需要
+
     // 那么大呀，在手机版上就感觉就是一个很小的图片")
     var thumb = pm ? PICB + pm[1].replace(/\/c(\d+)\.jpg$/, '/t$1.jpg') : '', mid = pm ? PICB + pm[1].replace(/\/c(\d+)\.jpg$/, '/m$1.jpg') : '';
     var picTag = pm ? '<img class="pic" data-ui="message_image" data-zoom data-full="' + esc(mid) + '" src="' + esc(thumb) + '" alt="" decoding="async" onerror="nrPicErr(this)">' : '';
@@ -491,7 +458,7 @@ a.copy{display:inline-block;text-decoration:none}
       var lastM = feed.lastElementChild; if (lastM && lastM.classList.contains('pics')) { lastM.insertAdjacentHTML('beforeend', picTag); lastM.lastElementChild.onload = down; return lastM; } var g = add(picTag, 'msg in pics');  g.querySelector('img').onload = down; return g; }
     if (pm) { var d = add('<img class="pic" data-ui="message_image" data-zoom src="' + esc(pm[1]) + '" alt="">' + (pm[2] ? md(pm[2]) : ''), 'msg in'); d.querySelector('img').onload = down; return d; }
     // a reply about or from one person starts with a line "@handle" (or "@handle · Name"): shown as their avatar and handle,
-    // and a tap makes them who the next message goes to (11-24, the user: "这种问一个人应该是他的头像@agent name 在开头的第一行
+
     // 开头回答，这样也方便再次点击后可以at"). The avatar comes from /api/avatar/<handle>.jpg; without one, the first letter
     var sp = s.match(/^@([A-Za-z0-9][\w.-]{0,40})[ \t]*(?:[\u00B7:\u2014-][ \t]*([^\n]{1,60}))?[ \t]*(?:\n+([\s\S]*))?$/);
     if (sp) return add(speaker(sp[1], sp[2]) + (sp[3] && sp[3].trim() ? md(sp[3]) : ''), 'msg in');
@@ -533,7 +500,7 @@ a.copy{display:inline-block;text-decoration:none}
     return sessWait;
   }
 
-  /* ---------- by invitation (11-19): who this visit is (/me), the door, the first message, To do ---------- */
+
   var ME = {}, OK = '';
   var MARK = { 'gpt-4o': '#knot', 'gpt-5': '#knot', 'gpt-4': '#knot', chatgpt: '#knot', codex: '#knot', gymnasium: 'openaigym', pytorch: 'pytorch', tensorflow: 'tensorflow', jax: '', docker: 'docker', kubernetes: 'kubernetes', unity: 'unity', blender: 'blender', 'unreal engine 5': 'unrealengine', 'unreal engine': 'unrealengine',
     'hugging face transformers': 'huggingface', diffusers: 'huggingface', 'weights & biases': 'weightsandbiases', 'pytorch lightning': 'lightning', selenium: 'selenium', ros: 'ros', 'claude code': 'claude', claude: 'claude',
@@ -547,12 +514,12 @@ a.copy{display:inline-block;text-decoration:none}
     // the shell follows the visible viewport (iOS keeps the layout viewport when the keyboard opens)
     var vv = window.visualViewport;
     // without visualViewport (in-app browsers: WeChat, DingTalk, Feishu) the window's own height; a var() whose fallback (dvh) the
-    // browser lacks leaves the shell's height auto and nothing scrolls (12-01, the user: "在微信和钉钉和飞书webview下页面无法滚动")
+
     function size(){ if (!root.style) return; root.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); root.style.setProperty('--vvt', Math.round(vv ? vv.offsetTop : 0) + 'px'); if (window.scrollY) window.scrollTo(0, 0); }
     if (vv) { vv.addEventListener('resize', size); vv.addEventListener('scroll', size); }
     if (window.addEventListener) window.addEventListener('resize', size); if (window.addEventListener) window.addEventListener('orientationchange', function(){ setTimeout(size, 300); }); size();
     if (!top) return;
-    // the top hides on scroll on a phone only (11-21, the user: "在 PC 窗口下，顶部的 Message 和 Mutual 现在是固定不动的，不用随着
+
     // 滑动消失，只有 Mobile 端需要"); headroom-style: transform only, a 24px run of the finger before it changes, back at the top,
     // never moved by the page scrolling itself (a new message) or by the rubber band at either end
     var mq = window.matchMedia && matchMedia('(max-width:639px), (hover:none) and (pointer:coarse)');
@@ -604,7 +571,7 @@ a.copy{display:inline-block;text-decoration:none}
   function toolIcon(name, g){
     var k = String(name || '').toLowerCase(), slug = MARK[k], ini = esc(String(name || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map(function(w){ return w[0]; }).join('').slice(0, 3).toUpperCase() || '·');
     // a tool with no mark of its own: the picture of what it is for (chosen with the tool), else its initials; never one
-    // shared stand-in (11-19, the user: "stack里的是不是太雷同了")
+
     if (slug && slug[0] === '#') return glyph(slug.slice(1));
     if (!slug && g) return glyph(g);
     if (!slug) { var w = String(name || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' '); return '<svg class="mono" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="15.800" text-anchor="middle">' + esc((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '·').slice(0, 2)).toUpperCase()) + '</text></svg>'; }
@@ -642,11 +609,11 @@ a.copy{display:inline-block;text-decoration:none}
         }, function(){ return { failed: true }; });
     }, function(){ return { failed: true }; });
   }
-  /* a message whose answer this page did not see to the end (11-28, the user: refreshed before the agent answered, the page
-     said "没连上，请重发" while the agent was still on it, and the answer came only with the next minute's /held, or a second
-     refresh). The page notes the message as it goes (nr-pend) and drops the note when the answer has come; a page that
-     finds the note, or hears busy from /held, shows that the answer is coming and asks /held every few seconds until it
-     is there. Leaving the page is not a failed send: nothing is said or kept for it */
+
+
+
+
+
   var PEND = 'nr-pend', LEAVING = false, CU = null, PEND_MS = 5 * 60e3;
   window.addEventListener('pagehide', function(){ LEAVING = true; });
   window.addEventListener('pageshow', function(e){ LEAVING = false; if (e.persisted && pendGet()) catchUp(pendGet().id); });
@@ -728,18 +695,18 @@ a.copy{display:inline-block;text-decoration:none}
     return [
       { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', show: ios || !phone },
       { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', show: true },
-      // shown for the demo (11-19, the user: "飞书钉钉微信也放上去啊。反正是demo"): picking one is noted here; the NeurIPS
+
       // bots in these apps are not set up yet, so nothing opens
       { k: 'feishu', icon: 'feishu', t: L('飞书', 'Feishu'), show: !!(ME.person || ME.visitor) },
       { k: 'dingtalk', icon: 'dingtalk', t: L('钉钉', 'DingTalk'), show: !!(ME.person || ME.visitor) },
       { k: 'wechat', icon: 'wechat', t: L('微信', 'WeChat'), show: !!(ME.person || ME.visitor) },
-      // your own agents, as on aie.and.bot (11-20, the user: "Your Own AI 应该是 BYO Agents 但是说明是可以在desktop构建，这部分
+
       // 直接参照AIE那套已经做好"): a coding or work agent builds over /agent.md, Claude or ChatGPT gets a connector
       { k: 'agent', t: L('自带智能体', 'BYO Agents'), tag: 'Desktop', these: ['claude', 'chatgpt', 'qwenwork', 'doubao', 'workbuddy', 'openclaw', 'opencode', 'hermes', 'muse'], goHtml: byoGo(), busy: BYOSTATE === 'busy', show: true },
       { k: 'here', t: L('就在这里聊', 'Chat right here'), show: true }
     ].filter(function(x){ return x.show; });
   }
-  // no explanatory subtitles anywhere (11-21, the user: "desktop 这种一个标签就解决了，禁止用这种解释性的副标题啰嗦"): the title,
+
   // its icons and at most a short tag
   function row(x){
     var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'own' ? '<span class="ic here">＋</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/sites/link.svg" alt=""></span>';
@@ -747,7 +714,7 @@ a.copy{display:inline-block;text-decoration:none}
     var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<small>' + esc(names[n]) + '</small>'; }).join(' · ') + '</span>' : '';
     return '<button type="button" class="o" data-go="' + x.k + '"' + (x.busy ? ' aria-disabled="true"' : '') + '>' + ic + '<span class="t"><b>' + esc(x.t) + (x.tag ? '<i class="otag">' + esc(x.tag) + '</i>' : '') + '</b>' + these + '</span>' + (x.goHtml || '<span class="go">›</span>') + '</button>';
   }
-  // the whole profile page is Set instagent (11-19 "my instagent"; 11-20, the user: "my instagent 改为 set instagent")
+
   function kitHtml(){
     var CTX = '<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>';
     var h = '';
@@ -892,7 +859,7 @@ a.copy{display:inline-block;text-decoration:none}
     return id;
   }
   // "Loading…" at the top while something is read, shown only past 300 ms (a cached read says nothing); the returned stop takes
-  // it away, unless another message has taken its place since (12-01, the user: "第 5 项读取中的提示也改了吧")
+
   function flashWait(text, detail){
     var id = 0, t = setTimeout(function(){ if (!detail || detail.isConnected) id = flash(text, 'wait'); }, 300);
     function stop(){
@@ -958,7 +925,7 @@ a.copy{display:inline-block;text-decoration:none}
   // how to bring one's own agent: the line to send it and the connector, as one turn of the chat
   function agentHow(){
     // someone already here (yusen.neu.rip, an invited author) is not asked to make an agent: their own agent connects to the
-    // node they have (11-20, the user: "我进陈宇森这个网站，显然就应该知道是他呀，为什么还在让我创建 agent 呢")
+
     if (ME.person) {
       var who = ME.person.handle ? '@' + ME.person.handle : (ME.person.call || ME.person.name || '');
       var c1 = add(md(L('你已经在这里了（' + who + '），不用再建。让你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）或 Claude、ChatGPT 替你问这个网络，给它加一个连接器（MCP），地址是你自己的：', 'You are already here (' + who + '), nothing to create. To let the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) or Claude and ChatGPT ask this network for you, add a connector (MCP) with your own address:')), 'msg in');
@@ -985,7 +952,7 @@ a.copy{display:inline-block;text-decoration:none}
   var busy = false, PENDQ = '';
   async function ask(text, quiet, intro, stay){
     text = text.trim(); if (!text) return;
-    // sent while the last turn is still running: it goes as soon as that one ends (11-27, testing's walk: a message typed during the
+
     // 是 turn stayed in the box and needed a second send)
     if (busy) { if (!quiet && !intro && !(stay && stay.thread)) PENDQ = text; return; }
     if (!quiet && !intro && MAXQ && text.length > MAXQ) { fit(); return; }
@@ -1021,7 +988,7 @@ a.copy{display:inline-block;text-decoration:none}
         var lines = buf.split('\n'); buf = lines.pop();
         lines.forEach(function(l){
           if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
-          // each part shows the moment it comes, and the dots stay under it until the answer is done (11-22, the user: "等了很久，
+
           // 我都以为不会出来了才出来…正常的应该你渲染好一个，这一个就可以出现在上面")
           if (m.type === 'part' && m.text && m.text.trim()) { wait.remove(); var pn = bot(m.text.replace(/^NeurIPS 2026\n/, ''), pid); if (!first && pn) first = pn; shown++; paras(m.text, seen);  wait.className = 'msg in typing'; wait.innerHTML = '<i></i><i></i><i></i>'; feed.appendChild(wait); down(); }
           else if (m.type === 'status') { var st = String(m.text || '').replace(/^NeurIPS 2026\n/, '').trim(); if (st || !shown) { wait.className = 'msg in typing said'; wait.textContent = st || L('在找…', 'Looking…'); feed.appendChild(wait); down(); } }
@@ -1049,10 +1016,10 @@ a.copy{display:inline-block;text-decoration:none}
       busy = false; fit(); if (!lay) q.focus(); if (PENDQ) { var pq = PENDQ; PENDQ = ''; if (q.value.trim() === pq) setTimeout(function(){ ask(q.value); }, 0); }
     }
   }
-  // the paragraphs of a part already on screen: the reply after it shows only what is new (11-27 walk: a part held for
+
   // them came first and the reply's own line, "已转达…", was dropped as if it were that part)
   function paras(t, into){ String(t || '').replace(/^NeurIPS 2026\n/, '').split(/\n{2,}/).forEach(function(x){ x = x.trim(); if (x) into[x] = 1; }); }
-  // on a phone the box grows to two lines at most (11-22, the user: "chatbox 在移动里面不能有超过2行")
+
   function overQ(){ return MAXQ > 0 && q.value.length > MAXQ; }
   function fit(){ q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, matchMedia('(max-width:639px)').matches ? 64 : 120) + 'px'; var ov = overQ(); qcnt.hidden = !ov; if (ov) qcnt.textContent = q.value.length.toLocaleString() + ' / ' + MAXQ.toLocaleString(); send.disabled = busy || !q.value.trim() || ov; }
   q.addEventListener('input', fit);
@@ -1071,7 +1038,7 @@ a.copy{display:inline-block;text-decoration:none}
       pv.innerHTML = '<button type="button" class="pvx" aria-label="close">\u00d7</button><button type="button" class="pva l" data-pvgo="-1" aria-label="previous">\u2039</button><button type="button" class="pva r" data-pvgo="1" aria-label="next">\u203a</button><div class="pvn">' + (at + 1) + ' / ' + all.length + '</div>' + all.map(function(x){ return '<div class="pv" data-ui="picture_backdrop"><img alt="" src="' + esc(x.getAttribute('src')) + '" data-full="' + esc(x.dataset.full || '') + '"></div>'; }).join('');
       document.body.appendChild(pv); pv.scrollLeft = at * pv.clientWidth;
       // the small copy is on screen at once (already loaded for the grid); the full card replaces it once it has arrived, the one
-      // in view first (11-23, the user, in DingTalk's browser: "图片…根本就不渲染")
+
       var up = function(im){ var u = im.dataset.full; if (!u || im.src.indexOf(u) >= 0) return; var big = new Image(); big.onload = function(){ im.src = big.src; }; big.onerror = function(){ var l = local(u); if (l !== u) { big.onerror = null; big.src = l; } }; big.src = u; };
       var ims = [].slice.call(pv.querySelectorAll('.pv img')); if (ims[at]) up(ims[at]); setTimeout(function(){ ims.forEach(up); }, 300);
       pv.addEventListener('scroll', function(){ var n = pv.querySelector('.pvn'); if (n) n.textContent = (Math.round(pv.scrollLeft / pv.clientWidth) + 1) + ' / ' + all.length; }, { passive: true });
@@ -1080,14 +1047,14 @@ a.copy{display:inline-block;text-decoration:none}
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.to && /^p:[A-Za-z0-9][\w.-]{0,40}$/.test(b.dataset.to)) { q.value = '@' + b.dataset.to.slice(2) + ' '; fit(); q.focus(); return; }
     if (b.dataset.lang) { lang = b.dataset.lang; menu(false); try { localStorage.setItem('nr-lang', lang); } catch (x) { /* not kept */ } return paint(); }
-    // the row's title alone: its tag (Desktop, iPhone) sits in the same <b> and ran into it (11-30, B10: "BYO AgentsDesktop")
+
     // BYO Agents: the tap copies the connector address with the line that says what to do with it, and the row says so; nothing
-    // is put in the chat (11-30, the user: "这个点击直接显示已复制那个 MCP 地址和 instruction 就好了，不要再在里面弹消息了")
+
     if (b.dataset.go === 'agent') return byoCopy();
     if (b.dataset.go) return choose(b.dataset.go, b.querySelector('b').firstChild.textContent);
     if (b.hasAttribute('data-mcp')) {
       // a miss puts the button back as it was and says so at the top; "no url" is caught too (it was thrown past the handler
-      // of the same then, and the button stayed on Getting it…) (12-01)
+
       var mcp0 = b.textContent; b.disabled = true; b.textContent = L('正在拿…', 'Getting it…');
       fetch(API + '/mcp-key?node=' + NODE, { method: 'POST', credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(o){
         if (!o || !o.url) throw new Error('no url');

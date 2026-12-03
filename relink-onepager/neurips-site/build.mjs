@@ -1,5 +1,5 @@
 // What instagent-neurips-agent serves (wrangler.toml [build], 11-28): site/ copied to .build/site/ with the comments and
-// spaces taken out of the pages' inline scripts and styles and out of the stylesheets (the user, on the blank wait before
+
 // shaoxuan.neu.rip shows its card: "两个都做"). index.html carries its whole script inline, about 290 KB of which a third is
 // comments and indentation; a phone downloads all of it before the page script runs and the card can be drawn.
 // Nothing is renamed or rewritten: esbuild parses each script and prints it again without the whitespace and comments, so

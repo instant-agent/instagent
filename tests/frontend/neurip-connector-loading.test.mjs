@@ -10,7 +10,7 @@ function section(start, end) {
   return html.slice(from, to);
 }
 const source = [
-  section('  function apps(', '  // the whole profile page'),
+  section('  function apps(', '  function kitHtml('),
   section('  var FLASH', '  function agentHow('),
   section("  document.addEventListener('click', function(e){\n    var km = document.getElementById('kitmenu');", '  var langBtn ='),
 ].join('\n');

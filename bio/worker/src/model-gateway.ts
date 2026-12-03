@@ -312,7 +312,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
         push("assistant", blocks);
       } else push("user", blocks);
     }
-    // a conversation must open with the user, and an assistant turn may not end it (no prefill on Claude 5.5)
+
     if (!out.length || out[0].role !== "user") out.unshift({ role: "user", content: [{ type: "text", text: "(start)" }] });
     if (out[out.length - 1].role === "assistant") out.push({ role: "user", content: [{ type: "text", text: "Continue." }] });
     const body: any = {

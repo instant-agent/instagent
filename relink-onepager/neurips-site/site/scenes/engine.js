@@ -8432,7 +8432,7 @@
   /* The instagent mark, one per person: the same black octopus for everyone, with one small accent of their own —
      their first prop as a tiny badge at its edge, in their main colour. Returns SVG markup; reads at 30 px. */
   function mark(spec, size, opts) {
-    // 11-30, the user: "这个章鱼不应该强制黑色背景 而应该融入背景": by default the octopus is drawn in currentColor on no
+
     // disc, so it takes the colour of whatever bar or page it sits on; opts.solid keeps the old black disc
     const solid = !!(opts && opts.solid), fg = solid ? "#fff" : "currentColor";
     const P = (root.PROPS || {})[(spec.props || [])[0]], main = pal3(spec)[0], badge = contrast(main, "#000000") < 2.2 ? mix(main, "#ffffff", 0.45) : main, ink = contrast(badge, "#000000") > contrast(badge, "#ffffff") ? "#000000" : "#ffffff";

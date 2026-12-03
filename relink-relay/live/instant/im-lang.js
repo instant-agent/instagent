@@ -1,4 +1,4 @@
-// A chat app's own language for the person (11-30, the user: "无论feishu dingding 都要看系统语言和用户输入决定回复语言").
+
 // Their own words decide first (langOfText / zhOf in index.js); when they do not (a bare "hi", a sticker, a button), the
 // thread's "lang" (setLang, from im.lang on every inbound message) does, through the same readerOf → region path that
 // Loop's phone language and area code use. Never Chinese just because the app sits in a Chinese tenant.

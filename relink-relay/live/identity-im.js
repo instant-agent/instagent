@@ -67,7 +67,7 @@ export async function ensureImIdentity(env, identity, legacyContact = identity?.
   return r.principal;
 }
 
-// each line in the language the command was typed in (11-29, the user: never Chinese and English mixed): the English
+
 // commands (/bind, bind existing bot, confirm bind …) get English, the Chinese ones Chinese
 const ERRORS = {
   owner_required: ["这个入口还没有可验证的 bot 归属。请使用已绑定入口确认；若原先在网页录入，可回原浏览器恢复凭证。", "This chat is not tied to a bot yet in a way we can check. Confirm from a chat that is already bound; if you set up on the web, go back to that browser to restore it."],

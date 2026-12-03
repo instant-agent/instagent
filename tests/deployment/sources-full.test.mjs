@@ -68,7 +68,7 @@ test('the chat copy route: behind the ops key, claim key to andbot-join, no cont
 });
 
 test('material(): every item not removed, text whole from where it was kept, with aims and their own introduction', async () => {
-  const method = jgrab('  async material() {', '  // the quiet-setup nudge');
+  const method = jgrab('  async material() {', '  async imNudge(');
   const D = new Function(`return class { ${method} }`)();
   const kv = new Map([
     ['meta', { name: '安一', current_role: 'AI builder', lang: 'zh', status: 'ready' }],

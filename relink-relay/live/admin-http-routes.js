@@ -240,7 +240,7 @@ export const routes = [
         }
         return json({ found });
       }
-      // POST {handle, dry?}: by the person (11-04, the user: "不能从我用户的维度去掉数据么"): every chat account bound to
+
       // their bot in the identity store, plus the numbers whose owner binding names it; dry lists them, else each is
       // forgotten as below. The bot itself and its material stay, preset
       if (b.handle) {
@@ -467,7 +467,7 @@ export const routes = [
     }
   },
   {
-    // a bot's own material as PUT /admin/agent takes it (12-01, the user: "认领合并": one person's two bots made one, the
+
     // material of one written into the other); read-only, operator only
     id: 'admin.agent.doc.get', path: '/admin/agent/:handle/doc', methods: ["GET"], auth: 'admin',
     match: (url, req, { env }) => { const m = url.pathname.match(/^\/admin\/agent\/([\w-]+)\/doc$/); return m ? { m } : null; },
@@ -484,7 +484,7 @@ export const routes = [
     match: (url, req, { env }) => { const p = url.pathname; const m = p.match(/^\/admin\/agent\/([\w-]+)$/); return ((m)) ? { m } : null; },
     handle: async ({ request: req, url, params: { m }, dependencies: { env, doStub, json, projectLog, registry }, authorization }) => {
 
-      // ?keep_handle=1, the test environment only (11-23, testing for the user: tom's bot cleared so he sets it up and
+
       // claims it again): the bot, its bindings and the pages that vouched for it (agentof:<contact>) go, the handle is
       // not retired, and what was prepared for him stays (unlisted:<h>, the wanted code), so the claim rebuilds from it
       const h = m[1].toLowerCase(), keep = url.searchParams.get("keep_handle") === "1";

@@ -129,7 +129,7 @@ export class IdentityStore {
       expiresAt: at + SESSION_TTL, sessionHash: tokenHash,
     };
     return this.storage.transaction(async (tx) => {
-      // a wide limit while we test (11-02, the user: limits are set after testing)
+
       if (!await this.limit(tx, `session:${rateHash}`, 1000)) return fail("rate_limited");
       if (await tx.get(`contact:${contact}`) || await tx.get(`session:${tokenHash}`)) return fail("identity_conflict");
       await tx.put({
@@ -261,7 +261,7 @@ export class IdentityStore {
     });
   }
 
-  // a one-time owner link from the person's own chat (11-30, the user: "想设置下我" got a bare <h>.neu.rip/context that
+
   // opened as a visitor): the relay checked and spent the link (KV ownlink:<id>); this binds the browser's session to the
   // handle, as a restore does, without touching the onboarding draft
   async attachOwnerLink({ token, handle, linkId }) {
@@ -506,7 +506,7 @@ export class IdentityStore {
     });
   }
 
-  // From the web to an IM (11-02, the user: "网页版上还是建议他加入一个 IM 吧"): a bot that lives on a web chat only gets
+
   // a code there, and the IM entry that sends it is bound to that bot. Only the relay asks for one, from inside the web
   // thread that already belongs to the bot (its owner binding), so holding the code proves control of an entry of the
   // bot, the same proof as a claim code typed back or a B-code confirmed. One live code per bot (a new one voids the

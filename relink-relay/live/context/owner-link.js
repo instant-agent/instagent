@@ -1,4 +1,4 @@
-// A one-time link from a person's own chat into their own page, signed in (11-30, the user: "想设置下我" got a bare
+
 // <h>.neu.rip/context, which opened as a visitor). KV ownlink:<code> {h, contact} for 15 minutes, spent by neu.rip's
 // /o/<t|p><code> through the relay's /identity/ownlink.
 // Only in a one-to-one chat that is the owner's own bound contact (main's review: anyone who sees the link within

@@ -1,8 +1,8 @@
 /* www.neu.rip/context: a copy of aie.and.bot's review page styles (andbot-join/site/join/review.css), the brand colour
    the NeurIPS purple, then what this page adds at the end. Keep the copy in step with the original. */
-/* the profile review (11-03), on aie.and.bot/review: four steps (handle, knock, context, mode), one screen at a time,
-   the step's buttons in a dock at the bottom. The aie.and.bot chat's greys and hairlines, the system's own font, dark
-   ink for actions, the brand red only in the octopus. */
+
+
+
 :root{color-scheme:light;--bg:#f5f5f3;--card:#fff;--fg:#141414;--muted:#6b6b68;--faint:#9a9a95;--line:#e7e7e3;--line-strong:#d0d0cb;--well:#f1f1ee;
   --ink:#141414;--ink-fg:#fff;--on:#eeeeea;--red:#68448B;--good:#2f8a57;--good-bg:#e9f5ee;--warn:#9c6213;--warn-bg:#fff4e3;--bad:#b8443d;--bad-bg:#fcedeb;
   --shadow:0 1px 2px #1414140a,0 6px 20px #14141408;--mono:ui-monospace,"SF Mono",Menlo,monospace;--col:560px;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}
@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-size:14px;line-height:1.
 .wrap{max-width:720px;margin:0 auto;padding:12px 16px calc(112px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
 button,input,textarea,a{-webkit-tap-highlight-color:transparent}button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}button:disabled,input:disabled,textarea:disabled{opacity:.45;cursor:not-allowed}
-/* text fields show focus by their own border (11-03, the user: no box drawn round a field once it is tapped) */
+
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--ink) 30%,transparent);outline-offset:2px}
 a{color:var(--fg);text-underline-offset:3px}a.btn{text-decoration:none}[hidden]{display:none!important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -24,7 +24,7 @@ h3{font-size:13px;line-height:1.4;margin:0 0 8px;font-weight:600;color:var(--fg)
 p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:8px;font-size:11.5px;color:var(--faint)}
 
 /* the top: the octopus on black and the wordmark in the logo's own letters; edit.md; the language as one icon */
-/* the header sits in the same centred column as the steps and the screens (11-03, the user: "就应该对齐吧") */
+
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;max-width:var(--col);margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--fg)}
 .logo{width:30px;height:30px;border-radius:8px;flex:none}
@@ -49,7 +49,7 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .steps button i{display:block;height:3px;border-radius:3px;background:var(--line)}
 .steps button.done{color:var(--muted)}.steps button.done i{background:var(--muted)}
 .steps button[aria-current="step"]{color:var(--fg);font-weight:600}.steps button[aria-current="step"] i{background:var(--ink)}
-/* the rise plays once, when a step is entered, never on a re-render while typing or moving between fields (11-04) */
+
 .screen{width:100%;max-width:var(--col);margin:0 auto;display:flex;flex-direction:column;gap:12px}.screen.enter{animation:rise .22s ease-out}
 .step-title{font-size:24px;margin:6px 0 2px}
 
@@ -129,12 +129,12 @@ p{margin:0}.hint,.lede{color:var(--muted)}.hint{font-size:12px}.fine{margin-top:
 .addr input{flex:1 0 6em;min-width:6em;height:32px;border:0;background:none;outline:none;padding:0;font:inherit;font-weight:600;color:var(--fg)}
 .addr input::placeholder{color:var(--line-strong);font-weight:400}
 .addr input[readonly]{color:var(--muted);font-weight:500;cursor:default}.srow .st{flex:none;display:flex;align-items:center;gap:6px}.srow .st:empty{display:none}.srow.aside{opacity:.55}
-/* a site already given: its ID, read only, and Linked / Reading (12-01) */
+
 button.srow.bound{width:100%;margin:0;border:0;border-radius:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .srow.bound .addr{cursor:pointer;background:none}.srow.bound .bid{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--fg)}
 .srow .st{font-size:12px;color:var(--muted);white-space:nowrap}.srow.bound .st.ok{color:var(--good)}.srow .st .i{width:14px;height:14px}
 .srow .st.bad{color:var(--bad);white-space:normal;max-width:45%;text-align:right}.srow.bound .st.stale{white-space:normal;max-width:45%;text-align:right}
-/* a site's sources as one row, opened to each (12-01) */
+
 .docrow.grp>button.doc{display:flex;align-items:center;gap:10px;width:100%;margin:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .docrow.grp .chev{flex:none;display:grid;place-items:center;margin-left:auto;color:var(--faint)}.docrow.grp .chev .i{width:14px;height:14px;transform:rotate(-90deg);transition:transform .15s}
 .docrow.grp.open .chev .i{transform:rotate(90deg)}
@@ -192,13 +192,13 @@ button.srow.bound{width:100%;margin:0;border:0;border-radius:0;background:none;f
 .notice > span:not(.spin){flex:1;min-width:0}
 .notice.warning{border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:var(--warn-bg);color:var(--warn)}
 .notice.error{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));background:var(--bad-bg);color:var(--bad)}
-/* saving, saved and errors float over the page instead of pushing it down and back up (11-04, the user: a field left
-   made the whole page shift) */
+
+
 .notice.feedback{position:fixed;z-index:6;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);width:calc(100% - 32px);max-width:var(--col);box-shadow:var(--shadow)}
 
 /* the dock: the step's buttons, centred at the bottom over a soft fade, out of the content's way */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:28px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 42%);pointer-events:none}
-/* the terms of use above the last step's confirm (11-04) */
+
 .wrap:has(.dock .terms){padding-bottom:calc(146px + env(safe-area-inset-bottom))}
 .dock .terms{display:flex;align-items:center;justify-content:center;gap:4px;max-width:var(--col);margin:0 auto 10px;font-size:12.5px;line-height:1.4;color:var(--muted);pointer-events:auto}
 .dock .terms label{display:inline-flex;align-items:center;gap:7px;cursor:pointer}
@@ -222,23 +222,23 @@ button.srow.bound{width:100%;margin:0;border:0;border-radius:0;background:none;f
 
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{opacity:.25}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
 @media(max-width:560px){.wrap{padding-inline:14px}.wordmark{height:15px}.step-title{font-size:22px}.opt{grid-template-columns:1fr;gap:6px;padding:12px}.opt-ic{grid-row:auto}.md-state{display:none}.md textarea{font-size:13px;padding:12px}}
-/* phones (11-01): every field at 16px, so iOS does not zoom in when one is tapped; tap targets a finger can hit. One rule for
-   every text field rather than a list (12-01: a list misses the next field, and a zoom under the page that follows the visible
-   viewport turns into a flicker loop); !important since a field's own rule is often more specific */
+
+
+
 @media(pointer:coarse){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],[type=color]),textarea,select){font-size:16px!important}
   .chip{height:34px}.chip .remove{width:28px;height:28px}.drop{width:36px;height:36px}}
 @media(max-width:350px){.wordmark{display:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* a passing note (11-06): leaving Context with links still being read */
+
 .toast{position:fixed;z-index:7;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:999px;background:rgba(28,28,28,.92);color:#fff;border:1px solid rgba(255,255,255,.14);font-size:13px;line-height:1.4;white-space:nowrap;box-shadow:var(--shadow);pointer-events:none;animation:toast 2.4s ease both}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,6px)}6%,88%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 
-/* edit.md when its texts did not load (11-06) */
+
 .md-fail{color:var(--muted)}
 .md-fail .row{display:flex;gap:8px;margin-top:12px}
 
-/* ---- added for www.neu.rip (11-19, the user: "你看一下 aie.and.bot里那个设置页面啊，完全就用那个，只是intrest taste 那部分变成
-   了badge"): on the Knock step the chips are the product's badges, one row a kind, each kind its own tile shape and colour */
+
+
 .unoff{font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;line-height:20px}
 .logo.nr{background:#68448B url(/icons/a-network.svg) center/cover}
 .avatar.nr{background:#68448B url(/icons/a-network.svg) center/cover}
@@ -286,7 +286,7 @@ a.doc{color:inherit;text-decoration:none}
 .opt-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:420px){.fc .tags{grid-template-columns:repeat(2,minmax(0,1fr))}.tag.wide{grid-column:1/-1}}
 
-/* the handle, its address suffixes, the site boxes, another link or a file (11-20, as on aie.and.bot's review page) */
+
 .handle-box{display:flex;align-items:center;height:44px;border:1px solid var(--line-strong);border-radius:10px;background:var(--card);padding:0 12px}
 .handle-box .at{font-family:var(--mono);font-size:15px;color:var(--faint)}.handle-fixed{font-family:var(--mono);font-size:15px;font-weight:650;color:var(--fg)}
 .sfxs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -303,8 +303,8 @@ a.doc{color:inherit;text-decoration:none}
 .docs .dl{white-space:normal}.dt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.35}
 .handle-box .handle-fixed{align-self:center;background:none;border:0;padding:0;margin-left:2px;min-height:0;cursor:default}
 
-/* one frame with the chat page (11-20): on a desktop the same bordered window, 1200 wide, 24 from the edges; the column as
-   wide as Mutual's (820); the top a bar across the window with a hairline under it, as the chat page's */
+
+
 :root{--col:820px}
 .top{display:grid;grid-template-columns:1fr auto 1fr;max-width:none;margin:-12px -16px 0;width:auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 12px;border-bottom:1px solid var(--line)}
 .backto{display:inline-flex;align-items:center;gap:4px;justify-self:start;color:var(--muted);font-size:14px;text-decoration:none}.backto:hover{color:var(--fg)}
@@ -329,7 +329,7 @@ a.doc{color:inherit;text-decoration:none}
 .avwrap .avedit{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--bg,#fff);box-shadow:0 0 0 1px var(--line)}
 .avwrap .avedit svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
 .avwrap:hover .avatar,.avwrap:focus-within .avatar{filter:brightness(.85)}
-/* Mode: the people at their institution, the switch, what to connect (11-20) */
+
 .pref+.pref{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
 .pref-sub{margin:-2px 0 10px;font-size:12.5px;color:var(--muted)}
 .peers{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;transition:opacity .15s}
@@ -351,7 +351,7 @@ a.doc{color:inherit;text-decoration:none}
 .conn[aria-pressed=true] .ck{background:var(--fg);border-color:var(--fg);box-shadow:inset 0 0 0 4px var(--card)}
 .dock .upload{display:grid;place-items:center;cursor:pointer}
 
-/* a source taken out again, and the Edit MD sheet (11-20) */
+
 .docrow{display:flex;align-items:center;gap:6px}
 .docrow .doc{flex:1;min-width:0}
 .doc-x{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer}
@@ -371,7 +371,7 @@ html.mdopen,html.mdopen body{overflow:hidden}
 #md-ta:focus{border-color:var(--line-strong)}
 @media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){.mdsheet{inset:24px;left:max(24px,calc(50% - 600px));right:max(24px,calc(50% - 600px));border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.md-in{padding-top:14px}}
 
-/* inside the chat page's panel (11-20): no window of its own, the page fills the panel */
+
 html.embedded,html.embedded body{overflow:auto}
 @media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
   html.embedded,html.embedded body{overflow:hidden}
@@ -379,9 +379,9 @@ html.embedded,html.embedded body{overflow:auto}
   html.embedded .dock{left:0;right:0;bottom:0;max-width:none;border-radius:0}
 }
 
-/* MCP: three, then the rest behind more (11-25) */
+
 .connmore{display:block;margin:10px auto 0;font-size:13px}
-/* links: a sheet in the middle, several at once (11-25) */
+
 .lsheet{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(20,20,20,.38);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:lfade .15s ease-out}
 .lbox{width:min(520px,100%);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.22)}
 .lbox textarea{display:block;width:100%;box-sizing:border-box;min-height:150px;resize:vertical;border:1px solid var(--line-strong);border-radius:10px;padding:11px 12px;background:var(--card);color:var(--fg);font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;outline:none}
@@ -393,7 +393,7 @@ html.embedded,html.embedded body{overflow:auto}
 .field .name-input{width:100%;box-sizing:border-box}
 .name-input[data-st=fail],.name-input[aria-invalid=true]{border-color:var(--red)}
 
-/* the dock as the chat box (11-27) */
+
 .dock .sbox{flex:1;min-width:0;display:flex;align-items:center;gap:4px;min-height:50px;padding:4px 6px 4px 12px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);box-shadow:0 6px 20px #14141414}
 .dock .sbox:focus-within{border-color:var(--ink)}
 .dock .sbox textarea{flex:1;min-width:0;border:0;background:none;resize:none;padding:8px 0;font:inherit;font-size:16px;line-height:1.4;color:var(--fg);outline:none;max-height:96px}
@@ -402,7 +402,7 @@ html.embedded,html.embedded body{overflow:auto}
 .dock .sb-ic .i{width:18px;height:18px}.dock .sb-mic.on{color:#fff;background:#d93025}
 .dock .go{flex:none;min-width:84px;padding:0 16px}.dock .go.send{min-width:50px;padding:0}.dock .go .i{width:18px;height:18px}
 
-/* Context's MCP button and sheet (11-27) */
+
 .dock .mcpb{width:auto;padding:0 14px;font-weight:650;font-size:13px;letter-spacing:.04em;display:inline-flex;align-items:center;gap:6px}.dock .mcpn{font-style:normal;min-width:18px;height:18px;border-radius:9px;background:var(--fg);color:var(--bg);font-size:11px;line-height:18px;text-align:center}
 .msheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.32)}
 .msheet-in{position:relative;width:100%;max-width:var(--col);max-height:82vh;overflow:auto;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;background:var(--bg)}
@@ -410,12 +410,12 @@ html.embedded,html.embedded body{overflow:auto}
 .mrow2{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mrow2 img{width:28px;height:28px;flex:none}.mrow2 span{flex:1;min-width:0;display:flex;flex-direction:column}.mrow2 b{font-size:14.5px}.mrow2 small{font-size:12px;color:var(--muted)}
 .mrow2 .mgo{flex:none;padding:7px 14px;border:0;border-radius:999px;background:var(--fg);color:var(--bg);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.mrow2 .mgo.ghost{background:none;border:1px solid var(--line-strong);color:var(--fg)}.mrow2 .mgo.ghost[aria-pressed=true]{border-color:var(--fg)}
 .mrow2 .mst{flex:none;font-style:normal;font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:4px}.mrow2 .mst.ok{color:var(--good)}.mrow2 .mst .i{width:14px;height:14px}
-/* the step bar names the step; no big title under it (11-27, the user: "上面有 mode 下面是不是就不要大字了？") — kept for screen readers */
+
 .step-title,.step-title[class]{position:absolute!important;width:1px;height:1px;margin:0!important;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Mode: one layer of boxes, not boxes in a card (11-27) */
+
 .prefs.flat{border:0;background:none;padding:0;box-shadow:none}
 .opts.four{grid-template-columns:1fr 1fr}
-/* settings v2 (11-27): MCP chips, a Public / Ask me switch on every source and contact, links behind +, Knock chips */
+
 .sub{margin:2px 0 8px;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .mchips{display:flex;flex-wrap:wrap;gap:6px}
 .mc{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;color:var(--faint)}
@@ -443,7 +443,7 @@ html.embedded,html.embedded body{overflow:auto}
 .kc.aside{opacity:.45}.kc.aside .lb{text-decoration:line-through}
 .kn + .say{margin-top:12px}
 
-/* handle: picked addresses inside the box, the rest under it (11-27) */
+
 .handle-box .sfxon{display:flex;gap:6px;margin-left:8px;min-width:0;overflow-x:auto;scrollbar-width:none}.handle-box .sfxon::-webkit-scrollbar{display:none}
 .handle-box .sfxb.on{flex:none;display:inline-flex;align-items:center;gap:6px;border-color:var(--fg);color:var(--fg);background:var(--well)}
 .handle-box .sfxb.on i{font-style:normal;color:var(--muted)}
@@ -452,7 +452,7 @@ html.embedded,html.embedded body{overflow:auto}
 .sfxs.venues .sfxb{font-family:inherit;font-size:13px;font-weight:500;padding:6px 12px}
 .field > .sfxs .sfxb[aria-disabled=true]{opacity:.35}
 
-/* one list (11-27): sources and contacts share the columns: icon · text · switch · × */
+
 .docs.one .docrow{min-height:50px}.docs.one .docrow + .docrow{border-top:1px solid var(--line)}
 .docs.one .doc{min-height:0;padding:6px 0}.docs.one .doc + .doc{border-top:0}
 .docs.one .dic{flex:none;width:28px;display:grid;place-items:center}.docs.one .dic img.site,.docs.one .dic img{width:22px;height:22px;border-radius:6px}
@@ -462,7 +462,7 @@ html.embedded,html.embedded body{overflow:auto}
 .addl .addt{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3;text-align:left}.addl .addt small{font-size:12px;color:var(--muted)}
 .docs.one .docrow{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;align-items:center;gap:8px}.docs.one .docrow .doc{min-width:0}
 .fc.empty .fnone{color:var(--faint);font-size:14px;padding:6px 0}
-/* Knock: × on each, Add opens a sheet with suggestions and the chat box (11-27) */
+
 .tag{display:flex;align-items:center;gap:2px}.tag .tb{flex:1}
 .tag .tx{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--faint);font-size:16px;line-height:1;cursor:pointer;padding:0}.tag .tx:hover{color:var(--fg);background:var(--well)}
 .dock .kaddb{width:auto;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}.dock .kaddb .i{width:16px;height:16px}
@@ -472,22 +472,22 @@ html.embedded,html.embedded body{overflow:auto}
 .kbox textarea{flex:1;min-width:0;border:0;background:none;resize:none;padding:8px 0;font:inherit;font-size:16px;line-height:1.4;color:var(--fg);outline:none}
 .kbox .sb-ic{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:10px;background:none;color:var(--muted);cursor:pointer}.kbox .sb-ic .i{width:18px;height:18px}
 .kbox .ksend{background:var(--well);color:var(--faint)}.kbox .ksend.ready{background:var(--fg);color:var(--bg)}.kbox .sb-mic.on{color:#fff;background:#d93025}
-/* the step's button takes the rest of the bar (11-27, the user on a lone Confirm at the left: "位置怪异"); beside Add they share it */
+
 .dock .dock-in .go{flex:1 1 auto;min-width:96px}.dock .dock-in:has(.kaddb) .go{flex:0 0 auto}
 
-/* MCP: four switches, the same as the home page's Connectors (11-27) */
+
 .mtog{width:100%;border:0;border-bottom:1px solid var(--line);background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer}
 .msw{flex:none;width:40px;height:24px;border-radius:12px;background:var(--line-strong);position:relative;transition:background .15s}.msw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
 .mtog[aria-pressed=true] .msw{background:var(--good, #2e9e5b)}.mtog[aria-pressed=true] .msw::after{transform:translateX(16px)}.mtog[data-busy]{cursor:progress}.mtog[data-busy] .msw{background:var(--line-strong)}.mtog[data-busy] .msw::after{transform:translateX(8px);animation:pulse 1s ease-in-out infinite}.mtog[data-busy] small{color:var(--muted)}
 .mnote{margin:10px 2px 0;font-size:12.5px;color:var(--muted);line-height:1.5}
-/* the chat page's own surface, ink, hairlines and type (index.html :root), so opening the settings from the card does not
-   look like leaving for another product (11-27). Only the tokens: the rules above stay a copy of the original */
+
+
 :root{--bg:#ffffff;--card:#fff;--fg:#111111;--ink:#111111;--muted:#6b6b6b;--line:#e6e6e6;--line-strong:#d2d2d2;--well:#f6f6f6;--on:#f1f1f1;
   --shadow:0 1px 2px #19243b05,0 3px 8px #19243b04;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#161616;--card:#1f1f1f;--fg:#f0f0f0;--ink:#e6e6e6;--muted:#a3a3a3;--line:#2e2e2e;--line-strong:#454545;--well:#1a1a1a;--on:#2c2c2c;
   --shadow:0 1px 2px #0003,0 3px 8px #0002}}
 
-/* Context: Links and MCP as blocks that open and scroll; a link being read (11-27) */
+
 .blk{padding:0!important;overflow:hidden}.blk>summary{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 16px;cursor:pointer;list-style:none;font-weight:600}.blk>summary::-webkit-details-marker{display:none}
 .blk>summary .addt{flex:1;min-width:0;font-size:14px}.blk>summary .sic{display:flex;gap:4px}.blk>summary .sic img{width:18px;height:18px}.blk>summary .i{width:16px;height:16px}
 .blk .mcpt{font-size:12.5px;letter-spacing:.04em;font-weight:700}.blk[open]>summary{border-bottom:1px solid var(--line)}
@@ -496,17 +496,17 @@ html.embedded,html.embedded body{overflow:auto}
 .pendt.bad{color:var(--bad)!important}
 .lempty p{margin:0 0 12px;font-size:14px;line-height:1.55;color:var(--muted)}.lbtns{display:flex;gap:8px}.lbtns .btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.lbtns .i{width:16px;height:16px}
 
-/* picked addresses: a preview eye; the note under the choices (11-27) */
+
 .sfxpv{display:inline-grid;place-items:center;width:26px;height:26px;margin:0 4px 0 -2px;border-radius:50%;color:var(--muted)}.sfxpv:hover{color:var(--fg);background:var(--well)}.sfxpv .i{width:16px;height:16px}
 .sfxnote{margin:6px 2px 0;text-align:right;font-size:11.5px;color:var(--muted)}
 
-/* ? beside Edit MD: How it works (11-27) */
+
 .top .topr{justify-self:end;display:flex;align-items:center;gap:8px}.top .topr .mdbtn{justify-self:auto}
 .qbtn{width:30px;height:30px;border:1px solid var(--line);border-radius:50%;background:var(--card);color:var(--fg);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}.qbtn:hover{background:var(--well)}
 .msheet .hws{margin:4px 0 6px;padding-left:20px;font-size:14px;line-height:1.6}.msheet .hws li+li{margin-top:6px}
 
-/* who decides: one icon per thing, octopus = their agent, person = them (11-29) */
-/* the choice in words on every item (11-30, the user: "是agent decides 还是 i approve 这个说了多少次啊") */
+
+
 .shreqs{display:grid;gap:6px;padding:0 0 10px 40px}
 .shreq{display:flex;align-items:center;gap:8px;font-size:12.5px;min-width:0}
 .shreq .who{font-weight:600;flex:none}
@@ -514,7 +514,7 @@ html.embedded,html.embedded body{overflow:auto}
 .shreq button{flex:none;border:1px solid var(--line-strong);background:none;color:var(--fg);font:inherit;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;cursor:pointer}
 .shreq button.ok{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 
-/* 11-29 walk: LoRA tags whole (the user: "在这个页面不允许展示不完") */
+
 .tag .lb,.kc .lb{display:block;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
 .tag .tb{align-items:flex-start}.tag .tb .ico{margin-top:1px}
 /* the address with its eye, the free months beside them */
@@ -540,23 +540,23 @@ button.avwrap{border:0;padding:0;background:none;cursor:pointer}
 .kad[data-st=fail]{background:color-mix(in srgb,#d33 14%,transparent);color:#c33}.kad .kre{border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer;text-align:left;width:auto;height:auto;border-radius:0}
 .avwrap[data-st=fail] .avatar{box-shadow:0 0 0 2px #d33}.avwrap[data-st=busy] .avatar{opacity:.7}
 .tags .kadded{grid-column:1/-1;margin-top:2px}
-/* 11-29 recheck 4.14: a tag's × right after its words, in every column, wrapped or not (it sat at the cell's edge) */
+
 .tag .tb{flex:0 1 auto;width:auto}.tag .lb{flex:0 1 auto}
 /* 4.16: the top bar reaches the page's edges exactly (the page pads 14px under 560px; the bar took 16 and the page grew 2px) */
 @media(max-width:560px){.top{margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px}}
 
-/* what connecting does, above the connectors (11-29) */
+
 .cintro{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45;color:var(--muted,#888)}.cintro li{display:flex;gap:8px;align-items:flex-start}.cintro .cic{flex:none;width:16px;height:16px;margin-top:2px;display:inline-flex}.cintro .cic svg{width:16px;height:16px}
 
-/* the digest's conditions sit under Digest itself (11-29) */
+
 .ncol{display:flex;flex-direction:column;gap:0;min-width:0}.ncol .conds{margin-top:8px}
 .opts:has(.ncol){align-items:start}
 @media (prefers-color-scheme:dark){.sic img[src$="github.svg"],.srow img[src$="github.svg"]{filter:invert(1)}}
 
-/* the frame on a phone (11-30, the user: "点击输入框后，弹出的键盘会让页面上移，需要保持不变"): the column is fixed to the
-   visible viewport (context.html sets --vvt and --vvh from visualViewport) and scrolls inside, the document never does; the
-   sheets follow the visible viewport, so a field in one sits above the keyboard; while a field has the keyboard the dock
-   steps aside. A desktop keeps its window (the rule above) */
+
+
+
+
 @media not all and (min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
   html,body,html.embedded,html.embedded body{height:100%;overflow:hidden;overscroll-behavior:none}
   .wrap{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -581,20 +581,20 @@ button.avwrap{border:0;padding:0;background:none;cursor:pointer}
 .pdoms a{font-size:13px;color:var(--fg);text-decoration:underline;text-underline-offset:3px;opacity:.8}
 .pdoms a:hover{opacity:1}
 
-/* who decides: a two-sided selector, Agent | Me, the chosen side lit (12-01) */
+
 .shwho{flex:none;display:inline-flex;align-items:stretch;padding:2px;border-radius:10px;background:var(--well);gap:2px}
 .shwho .seg{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border:0;border-radius:8px;background:none;color:var(--faint);cursor:pointer;font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
 .shwho .seg svg{width:14px;height:14px}
 .shwho .seg.on{color:var(--fg);background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .shwho .seg.on[data-v="agent"]{color:#8C6BB8;background:color-mix(in srgb,#B69AD6 22%,var(--card))}
-/* what a connector does, as short tags in its row; a chosen one says its link comes in the chat (12-01) */
+
 .mrow2 .mtags{display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:4px;margin-top:4px}
 .mrow2 .mtags i{display:inline-block!important;flex:none!important;width:auto!important;font-style:normal;font-size:11.5px;line-height:1;padding:4px 7px;border-radius:999px;background:var(--well);color:var(--muted)}
 .mwant{color:var(--fg)!important}
 .shwho .seg svg{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .shwho .seg .d{fill:currentColor;stroke:none}
 
-/* who decides, icons only under one "Auth" column label (12-01) */
+
 .shwho .seg{width:30px;padding:0;justify-content:center}
 .shwho .seg svg{width:16px;height:16px}
 .shlab{width:66px;text-align:center;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}

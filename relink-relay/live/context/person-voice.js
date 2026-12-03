@@ -16,7 +16,7 @@ export async function digestOf(agent, deps, force = false) {
   const hc = await agent.contactHeld(null).catch(() => new Set());
   const cached = await agent.ctx.storage.get("digest:v2");
   const p = await agent.profile();
-  // their event, from the nodes they are in (11-04, the user: "neurips的数据不能混淆进来"): every AIE Shanghai bot was built
+
   // with no event, so its summary said "NeurIPS 2026: …" and its own prompt read it; one kept that way says their own
   const ev = p.event || "";
   if (cached && !force) {

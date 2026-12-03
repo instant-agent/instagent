@@ -128,7 +128,7 @@ async function pagePics(page, max, skip = 0) {
   return images;
 }
 
-// pictures made to fit what the relay takes (11-05, the user: "好多人的介绍画面其实都没有头像"; a profile photo over 200 KB,
+
 // or a homepage's PNG, was left out of the bot): one browser for the lot, each drawn on a blank page's canvas
 // (read-page.js FIT_JPEG). jobs: [{b64, mime, side, bytes}] -> [{jpg, w, h} | null], in the same order; all null when
 // there is no browser or it does not start, and the caller says why in its log
@@ -277,7 +277,7 @@ async function feishuPage(page, url) {
 async function docPics(env, page, draft, title, until) {
   const none = { section: "", note: "", note_en: "" };
   if (Date.now() > until) return none;
-  // slots taken atomically first, the unused ones given back (PR #5 by QiShaoXuan: parallel reads passed the limit)
+
   const left = await draft.picTake(PER_DOC).catch(() => 0);
   if (left <= 0) return none;
   let imgs = [];
@@ -409,7 +409,7 @@ async function runLine(env, q, line, { t0, runMs, idleMs, lanes, log, openBrowse
     // not read: once more in a later run (on the other road), then it comes back as not read
     if (r.challenge || r.error || !String(r.text || "").trim()) {
       // a wall rests the site and puts this page back too: read again when the site is back, twice at most
-      // (11-06, the user: "其他网站老的方案可以的就继续跑，有错误的话接过来"): tried twice, it is handed to the Mac's
+
       // Tabbit (defer: local), which comes back with the text or with giveUp; LOCAL_WAIT without it, it comes back here
       if ((job.tries || 1) >= READ_TRIES) {
         const localReader = String(env.READER_LOCAL_SITES || "").split(",").some(site => site.trim() === job.site);

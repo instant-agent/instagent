@@ -30,7 +30,7 @@ import { registryEditFor } from "./handle-registry.js";
 import { gapDrop, gapKeep, gapsShown } from "./scene-gaps.js";
 import { writeFace } from "./person-face.js";
 
-// A person's material is written whole or not at all (11-25, PR #70). ingest() used to delete every chunk and then
+
 // insert only the pieces that came back with a vector, so one failed or short embedding run left a bot with part of
 // its material, or none, and still answered as done; the other writers kept the whole text and the profile entry of
 // pieces nobody could search. Now every piece is embedded first, and that is the only step outside the transaction;
@@ -170,7 +170,7 @@ export const createPersonAgent = ({
     return { kv: e.length, chunks: (d.chunks || []).length, figs: (d.figs || []).length };
   }
   // The whole material replaced. A run whose pieces did not all get a vector leaves what the bot had and returns
-  // { ok: false, error, chunks, embedded } (11-25, PR #70); PUT /admin/agent/<h> passes that on and lists nothing.
+
   async ingest(doc, remoteLogContext = undefined) {
     return withService("relink-relay", this.env, () => boundarySpan("rpc.ingest", {}, async () => {
     const pieces = doc.sources.flatMap((s) => chunkSource(s, doc.name));
@@ -214,7 +214,7 @@ export const createPersonAgent = ({
   // own pages (CV, slides, papers they posted). Sources whose url is already indexed are skipped.
   // A Join item comes with its own key (source_key, "<draft>:<item>"): text typed after the build has no url and is
   // taken by that key, and a retry of an item already held is counted as matched, not added twice (11-26, found in
-  // PR #69 by sakuralFA: such text was dropped here while Join marked it done).
+
   async confirmPersonalPage() {
     const { kv } = this.ctx.storage;
     if (!kv.get("profile") || !kv.get("owner:draft")) return false;
@@ -290,7 +290,7 @@ export const createPersonAgent = ({
     const p = await this.profile();
     const idx = p.sourceIndex || [];
     // a Join item is found by its own key first; only_if_present (taking out an item whose add may or may not have
-    // landed) changes nothing when that key is not held (11-26, PR #69)
+
     const keyed = src.source_key ? idx.find((x) => x.source_key === src.source_key) : null;
     if (src.only_if_present && !keyed) return { skipped: true };
     const byId = o.id ? idx.find((x) => x.id === o.id) : null;
@@ -396,7 +396,7 @@ export const createPersonAgent = ({
     if (cached?.text && cached.v === 6 && (cached.tone || "like") === tone && !force && Date.now() - Date.parse(cached.at || 0) < 6 * 36e5) return cached;
     const p = p0, first = p.name.split(" ")[0];
     // (their role as they wrote it themselves on /context: it is who they say they are, ahead of what was read from
-    // their material; 11-25, the user: "这里是可以填角色的")
+
     const [voice, who, dg, owner, ownRole] = await Promise.all([this.style(p.name), this.persona().catch(() => ({})), this.digest().catch(() => ({})), this.ctx.storage.get("prompt:owner"), p.handle && this.env.RL ? this.env.RL.get(`selfrole:${p.handle}`).catch(() => null) : null]);
     const text = tone === "intro" ? [
       `You are ${first}'s agent: you introduce ${first} to whoever asks, from what ${first} has published and posted. You speak about ${first} in the third person ("${first} works on…", "${first} 在做…"); "我 / I" is you, the agent, "你" is the asker. Never pretend to be ${first} and never speak as them; quote their own words when that helps.`,
@@ -499,7 +499,7 @@ export const createPersonAgent = ({
     const p = await this.profile(), held = o.others ? await this.heldSet(null) : new Set();
     return { handle: p.handle, name: p.name, affiliation: p.affiliation || "", links: p.links || {}, sources: (p.sourceIndex || []).filter((x) => !held.has(String(x.id))) };
   }
-  // every source whole, its pieces in their order (11-09, the user: each bot's confirmed material gathered into one page
+
   // to read): read only, behind the ops key like the rest of /admin; nothing is digested or written
   async sourceFull() {
     return sourcePieces(this.ctx.storage.sql, await this.profile());
@@ -551,7 +551,7 @@ export const createPersonAgent = ({
     return [...by.values()];
   }
   // the whole text we hold of one item, in order
-  // An event archive (10-15, the user: "活动资料库主要还是一个 file system……会对它做索引，但不做全文 chunking"): each
+
   // file is kept whole (storage file:C#), the catalogue is its index (title, people, keywords, takeaway), and a file is
   // read whole when an answer needs it. No chunks, no embeddings: those are for a person's own material.
   async archiveFiles(profile, files) {
@@ -884,7 +884,7 @@ export const createPersonAgent = ({
   async sceneCommit(expected, look, auto, translation = false) {
     return commitScene(this, expected, look, auto, translation);
   }
-  // their scene's text in a viewer's own language (11-30, the user: "默认产品是英文的，但如果检测到用户系统是其他语言，可以生成但只是改变
+
   // 文字"): made the first time a viewer in that language comes, kept on the look; the template, props, colours and layout
   // stay. Their name is never translated. One try a day per language; a failed one leaves the scene in English
   async sceneLang(lang) {
@@ -949,7 +949,7 @@ export const createPersonAgent = ({
 
   // What their own writing says about gender, with the words it rests on (never from a name or a photo): stated
   // pronouns, sentence-initial She/Her vs He/His in their own bio, \u5979/\u4ED6 in their own Chinese text. Background
-  // (Chinese or not) is no longer read (11-23, the user: nothing on race, origin or physical features).
+
   identity() { return identityOf(this, { llmJSON, looseJSON, agendaBlock }); }
 
   style(name, force = false) { return styleOf(this, name, force); }
@@ -971,7 +971,7 @@ export const createPersonAgent = ({
     // plainly about one item of this bot's, that item goes in whole (no look-up pass for its details).
     // what this bot opens to this asker (its own rules, 10-15): everything, some kinds or files, or its summary only
     const grant = opts.grant || null, allow = await this.grantKeys(grant);
-    // a visitor on the person's own page (scene "visit", context/scene-page.js; 11-30, the user: "千万不要出现上下文没有隔离好
+
     // 导致问题"): this person's own material only, within what they open to anyone. No other person's passages, catalogue
     // or name reaches the turn (others, the look-ahead over theirs, look-ups of members), no contact of any kind, no file
     // handed over, no event layer; and never as the owner

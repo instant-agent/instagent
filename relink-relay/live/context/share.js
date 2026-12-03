@@ -1,4 +1,4 @@
-// Who decides whether each thing a person's agent holds is given to someone (11-29, the user: "拿到过的东西需要选…一个是章鱼，
+
 // 一个是人，由谁来决定", and "octopus = everything 不对，这个只代表 agent 自行判断"):
 //   "agent" (the default): their agent weighs each request (who asks, what for, the owner's own notes) and may hold it
 //   "ask": given to someone only after the owner says yes to that person
@@ -34,9 +34,9 @@ export function heldFor(index, modes, oks, asker) {
   return held;
 }
 
-// Contacts found in someone's own material (11-28, the user: "这个选择不是解析后，有选项，看是agent自己决定还是要问主人么"): each
+
 // email, phone or messenger id is an item of its own, keyed contact:<kind>:<value>, with its own setting like any item.
-// Its default is "ask" (the user, 11-29: "个人联系方式都默认 问我，分开", replacing 11-28's "agent"): given to someone only
+
 // after its owner says yes to that person, unless they set it to "agent" themselves. Contact formats only.
 const C_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 // a phone: a "+" number, digits in groups split by spaces, dashes or brackets, or a mainland mobile; 9 to 15 digits. Dates,
@@ -64,7 +64,7 @@ export function findContacts(text) {
   return eachContact(text).found.filter((x) => !seen.has(x.key) && seen.add(x.key));
 }
 // a text with every contact taken out, whatever its setting: what a visitor on the person's own page reads (scene "visit",
-// 11-30, context/scene-page.js; the user: "千万不要出现上下文没有隔离好导致问题")
+
 export function noContacts(text) {
   return text ? eachContact(text, () => "(withheld)").text : text;
 }
@@ -74,7 +74,7 @@ export function withheldContacts(text, keys) {
   return eachContact(text, (m, it) => keys.has(it.key) ? "(withheld)" : m).text;
 }
 // a contact's mode before its owner chose one: "ask" for every one, found in their material or given from outside it
-// (the user, 11-29: "个人联系方式都默认 问我"); a setting they made stays as they made it
+
 export function contactDefault() {
   return "ask";
 }

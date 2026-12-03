@@ -7,7 +7,7 @@ import { imUrls, outsideImUrls, stripImMarkup, linkPreview, zhPunct, imSpeaker }
 
 export const LOOP_SEND = "https://a.loopmessage.com/api/v1/message/send/";
 
-// iMessage (11-03, the user: "纯文字排版，和网页现在效果差异太大了，排版是不是至少像whatsapp那样有一些段落感"): an answer goes
+
 // out as one message, its paragraphs apart by blank lines and its markdown as iMessage's rich text, not a message per
 // paragraph; when the first words are alone for 1.5 s they go at once so nobody waits on a slow answer. A programme
 // picture goes with the words; the opening's posters with the welcome. Sent without `channel`: Loop drops rich text,
@@ -41,7 +41,7 @@ export function loopOutbox(env, im, onSent = null, format) {
       const o = format.turnText([p.text], "");
       if (!o) return;
       md.push(partWords(o, format));
-      // each paragraph goes out once it is written (11-04, the user: "先成段落的就可以先下发，减少等待"): what has come
+
       // within a moment goes together as one message, and the next waits for it to land, since messages sent within a
       // second can arrive out of order; pictures wait for flush, with what is left
       // The 1.2 s gap is kept before the NEXT message, never after the last one (11-30, the user on a timing report: one

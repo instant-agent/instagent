@@ -1,5 +1,5 @@
 
-// A card set as a phone web page: aie.and.bot/d/<id> (11-03, the user: the links should all be aie.and.bot; it serves
+
 // production's cards and, when production has none by that id, the test environment's) (CSP: no script but ours, nothing loaded from elsewhere).
 function cleanCard(h) {
   return String(h).replace(/<\s*(script|style|iframe|object|embed|svg:script|noscript|template|form|textarea|select|button|a|video|audio)\b[\s\S]*?<\s*\/\s*\1\s*>/gi, "").replace(/<\s*\/?\s*(script|style|iframe|object|embed|link|meta|img|image|video|audio|form|input|base|a|use|foreignObject)\b[^>]*>/gi, "").replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "").replace(/(javascript|data)\s*:/gi, "blocked:").replace(/url\s*\(/gi, "blocked(").replace(/@import/gi, "");
@@ -11,10 +11,10 @@ function deckPaper(accent) {
   const n = parseInt(m[1], 16), a = [n >> 16 & 255, n >> 8 & 255, n & 255], base = [251, 250, 246];
   return "#" + a.map((v, i) => Math.round(base[i] * 0.88 + v * 0.12).toString(16).padStart(2, "0")).join("");
 }
-// a card's colour (11-05, the user: every card came out the same off-white, only people whose bot page names a colour
+
 // had one): that own colour first; else one of the base colours, the same one for a person every time (by handle);
 // the page then lets the person's photo or avatar replace a base colour with its own (deckPage's script).
-// Base colours are low-saturation papers, never white (the user: "别搞白色…几种低饱和度的，随机就行"), each with a
+
 // darker dot of its own hue; dark text reads on all of them
 const DECK_BASE = [["#e2e8db", "#6b8a5e"], ["#dee5ed", "#5b7a99"], ["#ede5d4", "#a07f4c"], ["#e6e0ed", "#7d6b9c"], ["#efdfd7", "#ad6a55"], ["#dbe8e5", "#4f8a85"], ["#eedfe4", "#a35d72"], ["#e5e3dc", "#7c776b"]];
 export function deckAccent(c, d) {
@@ -27,10 +27,10 @@ export function deckAccent(c, d) {
   const [paper, hex] = DECK_BASE[h % DECK_BASE.length];
   return { hex, paper, own: false };
 }
-// A sheet of a deck for WeChat customer service (11-05, the user: "横版的好，但左侧不用放那么大一张图，把它改成头像…负空间
+
 // 可以更大一些"): four cards from `from`, each a wide card: the avatar (their photo when no avatar, their initial when
 // neither), the name, where they are and @handle, the card's line and its first three points, all on one left edge; no
-// number on the picture (the user: "用户也不会用数字来表达…文字输出的那一条里面放数字"), the text carries the numbers
+
 export function deckSheetPage(d, id, from, pics, foot = "", toHant, localOrigin = "") {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const lines = (h) => String(h || "").replace(/\[\[FIG:[^\]]*\]\]/g, "").replace(/<(br|\/p|\/li|\/div|\/h\d)[^>]*>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').split("\n").map((x) => x.replace(/\s+/g, " ").trim()).filter((x) => x.length > 1);

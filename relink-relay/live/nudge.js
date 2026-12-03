@@ -1,4 +1,4 @@
-// The nudge after setup went quiet (11-05, AIE Shanghai running, the user: "针对 Bot 建了但没有 confirm 的这种情况，我们可以在
+
 // 等 5 分钟之后给他发一条总结，包含他前面已经输入内容的简要总结，并给他生成一个 handle 让他确认。确认了就可以建"). Many people
 // add material in the chat and stop without confirming. NUDGE_MS after their last setup activity (setup_add, setup_finish,
 // setup_relate, the "done reading" notice) or their last message, whichever is later, the network sends them ONE message

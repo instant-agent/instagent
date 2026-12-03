@@ -52,7 +52,7 @@ async function dingtalkMessage(env, b, { imSend, imEnqueue }, app) {
     im.quote = { said, mine: !!mine, pic: rq.msgType === "picture" };
     text += said ? `\n（这句是回复${mine ? "我之前说的" : "这条"}：「${said}」）` : `\n（这句是回复${mine ? "我之前发的" : "之前的"}一条${rq.msgType === "picture" ? "图片" : "消息"}）`;
   }
-  // anything but plain text, and a text with a DingTalk doc link (11-03, the user: "钉钉文档转入能不能解析"): its shape is kept
+
   // two days without who sent it, to learn what a shared doc arrives as; pictures and PDFs are read, as WeChat's are
   if (b.msgtype !== "text" || /alidocs|\.dingtalk\.com\/(?:i|doc)/i.test(text)) await dingtalkKeep(env, b).catch(() => {});
   const ct = typeof b.content === "string" ? (() => { try { return JSON.parse(b.content); } catch { return {}; } })() : b.content || {};
@@ -133,7 +133,7 @@ async function dingtalkKeep(env, b) {
   log.unshift(one.length > 4e3 ? { at: new Date().toISOString(), cut: one.slice(0, 4e3) } : JSON.parse(one));
   await env.RL.put("dingtalk:other", JSON.stringify(log.slice(0, 20)), { expirationTtl: 2 * 864e2 });
 }
-// the language to greet a member in before they have said anything (11-30, the user: "按用户系统语言软件语言推"): DingTalk
+
 // gives a robot no app or system language (Feishu's LarkLocale has no counterpart), so the country code of their number
 // (topapi/v2/user/get state_code) stands in, as on the other channels: 86, 852, 853, 886 Chinese, any other English; null
 // when it cannot be read (both languages then). Their own words decide from their first message on.

@@ -75,9 +75,9 @@ export async function feishuMsg(env, im, type, content) {
 
   }, false);
 }
-// and.bot's own pages in a Feishu message (11-03, the user: review and the site should look better in Feishu): a link
+
 // to aie.and.bot leaves the text and becomes a button under it, in a card; anything else stays plain text. lab.and.bot
-// is not offered to people for now (11-04, the user: "lab.and.bot 这个不支持mcp接入了暂时，这个网址不对外"), so its links stay text.
+
 // Link preview (url.preview.get) reaches only people in the app's availability scope, so attendees outside the
 // organisation get this instead.
 const ANDBOT_LINK = /https:\/\/aie\.and\.bot(?:\/[^\s<>"'，。；）)]*)?/g;

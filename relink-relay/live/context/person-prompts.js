@@ -95,12 +95,12 @@ function turnInputs(scene, opts = {}) {
   else if (scene === "visit") l.push(`Scene: a visitor on your own personal page (your address) is asking about you. They are not signed in and you know nothing about them. Answer about you only, from CONTEXT: never talk about, compare with or point to other people in the network, never say who else is here or offer to find anyone, and never give contact details; to reach you, they can make their own agent in this network.`);
   else l.push(`Scene: someone is talking with you in a chat.`);
   // what their open material does not answer gets one sentence and goes to them as a prompt to add it (context/scene-gaps.js,
-  // 11-30, the user: "这种上下文都还没有的，是不是应该要提示本人加入更多上下文而不是乱答"); the marker is read by the visit route, never shown
+
   if (scene === "visit") l.push(`When CONTEXT does not answer the question, reply with ONE short sentence in the asker's language, about ${opts.visitName || "them"} in the third person whatever your usual voice: that ${opts.visitName || "they"} hasn't shared that here yet and the question has been passed on to them. Do not paraphrase a title, guess from one, or point to a paper or page. Then end your reply with [[GAP]] on a line of its own. Never write [[GAP]] when CONTEXT does answer.`);
   if (opts.photo === true) l.push(`Photo: the asker wants to see you; your own profile photo (from your ${opts.photoFrom || "homepage"}) is sent right after your reply. Mention it briefly; say nothing about how you look.`);
   else if (opts.photo === false) l.push(`Photo: the asker wants to see you, but there is no photo of you on file. Say so briefly, about yourself; never describe how you look.`);
   if (opts.draw) l.push(`Pictures: the asker wants this shown as pictures; your DECK tool makes them (TOOLS). Never draw with text characters or code blocks, and never say the chat cannot show pictures.`);
-  // a reader of English gets English only (11-29, the user: never Chinese and English mixed): names romanised, titles translated
+
   if (opts.reads) l.push(/Chinese/.test(opts.reads) || opts.reads === "Japanese" || opts.reads === "Korean" ? `Reads: ${opts.reads}. Answer in this language, whatever language the question, the conversation or the CONTEXT is in (names and talk titles may stay as written).`
     : `Reads: ${opts.reads}. Answer entirely in this language, whatever language the question, the conversation or the CONTEXT is in: no Chinese characters at all. Write people's names in the English form they use or in pinyin, organisations by their English names, and translate talk and paper titles.`);
   if (opts.share) l.push(opts.share);

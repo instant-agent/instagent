@@ -59,7 +59,7 @@ export async function agendaTool(env, tool, a, C) {
   const handle = () => String(a.handle || "").replace(/^@/, "");
   switch (tool) {
     case "connect": {
-      // a chat app is not a service to sign in to (11-23, the user: "需要，重新连接feishu" got the calendar link): Feishu,
+
       // DingTalk, WeChat, WhatsApp, iMessage are joined from the page's Connectors, under IM; anything else unknown is not
       // turned into the calendar either
       const w = String(a.what || "calendar").toLowerCase().replace(/[\s_-]/g, "");

@@ -1,5 +1,5 @@
 import { personalAccess, readPersonalPolicies } from "./personal-access.js";
-// A person's own page (11-30, the user: "owner决定，默认公开，但也可以不启用"): <handle>.neu.rip shows a visitor the person's
+
 // scene, name and role, and at the bottom a dialog that asks about this one person only. This module holds the relay's
 // side of it, behind SCENE_PAGES ("on" in staging, off in production):
 //   - the scene spec ("look") kept on the person's profile, written by ops (PUT /a/:handle/look), checked against the
@@ -7,7 +7,7 @@ import { personalAccess, readPersonalPolicies } from "./personal-access.js";
 //     gets a default drawn from their handle alone (no words);
 //   - the owner's switch (profile.scene_page, default on; /self {scene_page}), off = visitors get the door as before;
 //   - POST /a/:handle/visit: a visitor's question to that person's own agent (PersonAgent.ask, scene "visit").
-// Isolation (11-30, the user: "千万不要出现上下文没有隔离好导致问题"): the visit asks the PersonAgent of this handle and
+
 // nothing else: no ContactThread, no router, no people search, no other person's material or name (PersonAgent.askLogged
 // gates scene "visit": no others, no look-ups of members, no contacts, no files, no event layers); the grant is what the
 // person opens to anyone (grantFor with no events, no follows, no self), else their public summary; the visitor's words
@@ -52,7 +52,7 @@ const list = (x) => Array.isArray(x) ? x : [];
 // A spec as the model writes it (manifest v4 shape), kept only in the shape the page draws: unknown fields dropped, ids
 // checked, every word backed by the sentence it was taken from. The name is never the spec's: it is the profile's.
 // Returns { look } or { error, field }.
-// a scene's text in other languages (11-30, the user: "默认产品是英文的，但如果检测到用户系统是其他语言，可以生成但只是改变文字"):
+
 // { zh: "…", ja: "…" }, at most 8 languages by their primary subtag; the scene shows English unless the viewer's own language
 // is here. f cleans each value (a string, or {label, q} for a question, {institution, role} for the affiliation)
 export const SCENE_LANG = /^[a-z]{2,3}$/;
@@ -92,7 +92,7 @@ export function cleanLook(spec, handle) {
     const tt = tMap(t?.t, (v) => str(v, 40));
     tags.push({ dim: t.dim, text, quote, url: url(t?.url), ...tt ? { t: tt } : {} });
   }
-  // questions a visitor can tap, as i.and.bot's prompt capsules (11-30, the user: "根据它上下文里内容质量高密集的部分给3个prompt
+
   // button…不然用户也不知道为啥", then pointing at i.and.bot): a pool of up to 12, each a short label on the capsule and the full
   // question it sends, resting on a sentence of the person's own open material; the page shows a few and can shuffle
   const asks = [];
@@ -104,7 +104,7 @@ export function cleanLook(spec, handle) {
   }
   const look = { handle, template: spec.template, palette: palette.map((c) => String(c).toLowerCase()), seed: Number.isSafeInteger(spec.seed) ? spec.seed : hashOf(handle), words, props };
   if (spec.bg != null) { if (!HEX.test(String(spec.bg))) return { error: "bad_value", field: "bg" }; look.bg = String(spec.bg).toLowerCase(); }
-  // the name their page shows, for that page only (11-30, the user: "统一 yusen"); cards, Mutual and @lines keep the profile's
+
   if (typeof spec.name === "string" && spec.name.trim()) look.name = spec.name.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 80);
   // what they build, in the print (fiesta: a stream, the point on the route; its mascot one of the props)
   if (spec.brand != null) {
@@ -226,7 +226,7 @@ export async function sceneVisit({ request, params: { handle: h }, dependencies:
   const policies = await readPersonalPolicies(env, h).catch(() => null);
   if (!policies) return json({ error: "unavailable" }, 503);
   const grant = visitorGrant(policies, h), history = cleanHistory(b.history);
-  // their own connected bot answers when they have one (11-30, the user: "接入 i.and.bot"), as it does on every channel: the
+
   // network's askPerson, the same visitor scope (nobody else, no thread, the page's few turns), the hosted agent if it fails
   const own = d.endpointOf ? await d.endpointOf(env, h).catch(() => null) : null;
   const ask = (onPara) => own && d.askPerson

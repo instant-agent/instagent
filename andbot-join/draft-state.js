@@ -128,7 +128,7 @@ export class ReliableDraft extends DurableObject {
   async builtHandle() { const meta = await this.ctx.storage.get("meta"); return meta?.build && !meta.deleted ? meta.build.handle || "" : ""; }
   // this draft built the bot, or builds onto it (contact-owner.js draftOfBot): where that bot's owner's words belong
   async ofBot(handle) { return draftOfBot(await this.ctx.storage.get("meta"), handle); }
-  // BYO agents (11-03, the user: "要限制一台可识别设备和软件的构建接入数量，不然可能创建很多假人"): one bot per chat account in
+
   // an event, and at most DEVICE_BOTS bots from one agent on one device. The chat account is the hard limit (a number or
   // an account is not free to make); the device bucket only makes faking slower, as an agent can always make a new id.
   async botLimits(meta, options) {
@@ -623,7 +623,7 @@ export class ReliableDraft extends DurableObject {
       if (!data.items.some(x => x.status === "done" && !x.removed) && !data.aims) return failure("nothing_read");
       if (options.confirmationCode && (data.meta.confirm?.code !== options.confirmationCode || Date.parse(data.meta.confirm.until) <= Date.now())) return failure("no_such_code");
       if (options.by === "code" && options.channel === "web" && data.meta.contact && data.meta.contact !== options.contact) return failure("forbidden");
-      // "figs" (11-05, the user: "好多人的介绍画面其实都没有头像"): the pictures read from their pages into the bot, the profile
+
       // photo as its avatar; worker.js STEPS has had it since 11-03, but it was never put here, so no build ever ran it
       const steps = Object.fromEntries(["ingest", "member", "catalog", "style", "figs", "cards", "avatar", "owner", "endpoint", "domain"].map(step => [step, "pending"]));
       data.meta.handle = handle; data.meta.status = "building";
@@ -804,7 +804,7 @@ export class ReliableDraft extends DurableObject {
       return { ok: true, status: current.status };
     });
     if (saved.stale || saved.error) { if (textKey) await this.queueCleanup(textKey); for (const k of picKeys) await this.queueCleanup(k.key); }
-    // the misses log (11-02, the user: what is not read now is said to be handled later, logged, and done by hand
+
     // if need be): every page or file that ended without text, and the skips worth a look (worker.js skipCode)
     else if (saved.ok && typeof this.noteMiss === "function") {
       const note = String(result.skip || result.error || "").slice(0, 200) || (result.challenge ? "网站需要人工验证" : "没有读到文字");

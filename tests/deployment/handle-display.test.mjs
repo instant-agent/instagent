@@ -10,7 +10,7 @@ const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return src.slice(a, b); };
 
 // ---- in-memory fakes: KV that records every write, bots that exist, the identity store's holds ----
-function world({ dir = [], bots = ['tester', 'yipeng', 'alice'], owners = { 'web-owner1': 'tester', 'web-owner2': 'yipeng' }, kv = {}, held = {} } = {}) {
+function world({ dir = [], bots = ['tester', 'orchid', 'alice'], owners = { 'web-owner1': 'tester', 'web-owner2': 'orchid' }, kv = {}, held = {} } = {}) {
   const store = new Map(Object.entries({ dir: JSON.stringify(dir), ...kv })), writes = [], idCalls = [];
   const env = { RL: {
     get: async (k, t) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; },
@@ -83,7 +83,7 @@ test('only the contact that owns the bot (or the operator); taken and not valid 
   w.store.set('ownerc:tester', 'web-other');
   assert.equal((await H.renameShown(w.env, { id: 'tester', to: 'mingke9', contact: 'web-other' }, w.d)).error, 'not_owner');
   w.writes.length = 0;
-  for (const [to, why] of [['alice', 'bot'], ['yipeng', 'bot'], ['gone', 'retired'], ['bound', 'bound']]) {
+  for (const [to, why] of [['alice', 'bot'], ['orchid', 'bot'], ['gone', 'retired'], ['bound', 'bound']]) {
     const r = await H.renameShown(w.env, { id: 'tester', to, contact: 'web-owner1' }, w.d);
     assert.equal(r.error, 'handle_taken', to);
     assert.equal(r.why, why, to);
@@ -108,7 +108,7 @@ test('the same rename again changes nothing; back to an earlier name or the id i
   await H.renameShown(w.env, { id: 'mingke', to: 'mkl', ...own }, w.d);
   assert.deepEqual(JSON.parse(w.store.get('handles')).byShown, { mingke: 'tester', mkl: 'tester' });
   // someone else cannot take a name tester went by
-  const other = await H.renameShown(w.env, { id: 'yipeng', to: 'mingke', contact: 'web-owner2' }, w.d);
+  const other = await H.renameShown(w.env, { id: 'orchid', to: 'mingke', contact: 'web-owner2' }, w.d);
   assert.equal(other.error, 'handle_taken');
   assert.equal(other.why, 'shown');
   // back to the earlier name: its own, allowed
@@ -139,12 +139,12 @@ test('ways in: an @mention, the address, /a/ and /a2a/, the admin path, tool cal
     assert.equal(H.resolveUrl('https://relay.and.bot/a2a/mingke'), 'https://relay.and.bot/a2a/tester');
     assert.equal(H.resolveUrl('https://relay.and.bot/admin/profile/mkl'), 'https://relay.and.bot/admin/profile/tester');
     assert.equal(H.resolveUrl('https://relay.and.bot/a/tester/card'), null);
-    assert.equal(H.resolveUrl('https://relay.and.bot/a/yipeng/card'), null);
+    assert.equal(H.resolveUrl('https://relay.and.bot/a/orchid/card'), null);
     assert.equal(H.resolveUrl('https://admin.and.bot/', H.handlesNow(), (h) => h === 'admin'), null);
-    assert.deepEqual(H.resolveDeep({ handle: 'mkl', handles: ['@mingke', 'yipeng'], question: '问问 @mkl 做什么', n: 2 }), { handle: 'tester', handles: ['@tester', 'yipeng'], question: '问问 @tester 做什么', n: 2 });
+    assert.deepEqual(H.resolveDeep({ handle: 'mkl', handles: ['@mingke', 'orchid'], question: '问问 @mkl 做什么', n: 2 }), { handle: 'tester', handles: ['@tester', 'orchid'], question: '问问 @tester 做什么', n: 2 });
     assert.equal(H.resolveHandle('@MKL'), 'tester');
     assert.equal(H.resolveHandle('mkl.and.bot'), 'tester');
-    assert.equal(H.resolveHandle('yipeng'), 'yipeng');
+    assert.equal(H.resolveHandle('orchid'), 'orchid');
   } finally { reset(); }
 });
 
@@ -152,7 +152,7 @@ test('ways out: lists, cards, prompts, addresses and the agent card show the nam
   H.handlesSet({ shown: { tester: 'mingke' }, byShown: { mingke: 'tester' } });
   try {
     // a people list, a roster line for the model, a card footer, an address, a JSON handle field
-    assert.equal(H.showText('1. @tester Mingke Luo（Lab）\n@yipeng Yipeng'), '1. @mingke Mingke Luo（Lab）\n@yipeng Yipeng');
+    assert.equal(H.showText('1. @tester Mingke Luo（Lab）\n@orchid Orchid'), '1. @mingke Mingke Luo（Lab）\n@orchid Orchid');
     assert.equal(H.showText('<span>@tester</span><meta content="@tester">'), '<span>@mingke</span><meta content="@mingke">');
     assert.equal(H.showText('https://tester.and.bot · relay.and.bot/a/tester/card · /a2a/tester'), 'https://mingke.and.bot · relay.and.bot/a/mingke/card · /a2a/mingke');
     // not a handle: an email, a longer handle, a word
@@ -169,7 +169,7 @@ test('ways out: lists, cards, prompts, addresses and the agent card show the nam
     // a Feishu card, a web chat line, a people result with handle fields
     assert.deepEqual(H.showDeep({ elements: [{ tag: 'div', text: { content: '@tester 在找人' } }] }), { elements: [{ tag: 'div', text: { content: '@mingke 在找人' } }] });
     assert.deepEqual(H.showDeep({ type: 'part', text: '1. @tester' }), { type: 'part', text: '1. @mingke' });
-    assert.deepEqual(H.showDeep({ people: [{ handle: 'tester', name: 'M' }, { handle: 'yipeng' }], handles: ['tester'] }), { people: [{ handle: 'mingke', name: 'M' }, { handle: 'yipeng' }], handles: ['mingke'] });
+    assert.deepEqual(H.showDeep({ people: [{ handle: 'tester', name: 'M' }, { handle: 'orchid' }], handles: ['tester'] }), { people: [{ handle: 'mingke', name: 'M' }, { handle: 'orchid' }], handles: ['mingke'] });
     // what the model reads (wellFormed) shows the name; its words come back as the id (resolveText)
     assert.equal(wellFormed([{ role: 'user', content: 'PEOPLE IN REACH:\n@tester Mingke' }])[0].content, 'PEOPLE IN REACH:\n@mingke Mingke');
     const model = { chat: async ({ messages }) => {
@@ -214,7 +214,7 @@ test('the worker\'s door: answers to people and agents show names, the relay\'s 
 
 test('renames seconds apart while KV still has an old copy: each is done on the registry\'s own copy, the answer is what it stored', async () => {
   reset();
-  const w = world({ bots: ['simtess', 'yipeng'], owners: { 'web-sim1': 'simtess' } });
+  const w = world({ bots: ['simtess', 'orchid'], owners: { 'web-sim1': 'simtess' } });
   // KV lags: every read of "handles" gives what it held before the first rename (nothing)
   const get = w.env.RL.get;
   w.env.RL.get = async (k, t) => k === 'handles' ? null : get(k, t);
@@ -248,12 +248,12 @@ test('renames seconds apart while KV still has an old copy: each is done on the 
 
 test('two renames at once go through the registry one at a time: neither is lost', async () => {
   reset();
-  const w = world({ bots: ['simtess', 'yipeng'], owners: { 'web-sim1': 'simtess', 'web-y': 'yipeng' } });
+  const w = world({ bots: ['simtess', 'orchid'], owners: { 'web-sim1': 'simtess', 'web-y': 'orchid' } });
   // the registry's queue: one edit after another (registryEdit's this.edits chain)
   let q = Promise.resolve();
   const edit = w.d.edit;
   w.d.edit = (id, to) => (q = q.then(() => edit(id, to)));
-  await Promise.all([H.renameShown(w.env, { id: 'simtess', to: 'tessa', contact: 'web-sim1' }, w.d), H.renameShown(w.env, { id: 'yipeng', to: 'yip', contact: 'web-y' }, w.d)]);
-  assert.deepEqual((await H.shownStored(w.reg, w.env.RL)).shown, { simtess: 'tessa', yipeng: 'yip' });
+  await Promise.all([H.renameShown(w.env, { id: 'simtess', to: 'tessa', contact: 'web-sim1' }, w.d), H.renameShown(w.env, { id: 'orchid', to: 'yip', contact: 'web-y' }, w.d)]);
+  assert.deepEqual((await H.shownStored(w.reg, w.env.RL)).shown, { simtess: 'tessa', orchid: 'yip' });
   reset();
 });

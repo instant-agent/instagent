@@ -26,8 +26,8 @@ test('before the build: the handle they name is set and said back', async () => 
 });
 
 test('taken and not valid are said plainly, so they pick another', async () => {
-  const taken = await run({ handle: 'yipeng' }, { answer: { error: 'handle_taken', handle: 'yipeng' } });
-  assert.equal(taken.r.show, '@yipeng 已经有人用了，换一个吧。');
+  const taken = await run({ handle: 'orchid' }, { answer: { error: 'handle_taken', handle: 'orchid' } });
+  assert.equal(taken.r.show, '@orchid 已经有人用了，换一个吧。');
   const bad = await run({ handle: 'x' }, { answer: { error: 'bad_handle', handle: 'x' } });
   assert.match(bad.r.show, /3 到 24 个字符/);
   assert.match(bad.r.info, /^not valid/);
@@ -46,8 +46,8 @@ test('a live bot is renamed: andbot-join is asked with its id, the reply says th
 });
 
 test('a live bot: taken, not theirs, not done, being built, a prepared speaker\'s are said plainly', async () => {
-  const taken = await run({ handle: 'yipeng' }, { me: 'tester', answer: { error: 'handle_taken', handle: 'yipeng' } });
-  assert.equal(taken.r.show, '@yipeng 已经有人用了，换一个吧。');
+  const taken = await run({ handle: 'orchid' }, { me: 'tester', answer: { error: 'handle_taken', handle: 'orchid' } });
+  assert.equal(taken.r.show, '@orchid 已经有人用了，换一个吧。');
   const not = await run({ handle: 'mingke' }, { me: 'tester', answer: { error: 'not_owner' } });
   assert.match(not.r.info, /not the one that owns @tester/);
   const failed = await run({ handle: 'mingke' }, { me: 'tester', answer: { error: 'rename_failed', handle: 'tester' } });

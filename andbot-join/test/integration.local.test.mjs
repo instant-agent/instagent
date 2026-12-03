@@ -32,7 +32,7 @@ async function call(path, { draft, method = 'GET', body, operationId, revision, 
   return { status: response.status, data };
 }
 if (direct) localTest('workers.dev exposes only authenticated reader status routes, while the site binding can serve review', async () => {
-  const publicOrigin = 'https://andbot-join-staging.luckily-app.workers.dev';
+  const publicOrigin = 'https://andbot-join-staging.orchid-app.workers.dev';
   const headers = { 'x-reader-key': 'local-fixture-only', 'x-relay-key': 'local-fixture-only' };
   for (const path of ['/', '/join/review', '/join/review.mjs', '/join/api/draft', '/join/api/reader/next', '/join/api/reader/status/extra', '/join/api/crawl/run', '/join/api/crawl/merge', '/join/api/crawl/status']) {
     assert.equal((await request(new URL(path, publicOrigin), { headers })).status, 404, path);

@@ -24,7 +24,7 @@ export function filterFiles(list, pictureCount = 0) {
 
 export function createJoinApp({ document: doc, window: win, navigator: nav, storage = win.localStorage, fetchImpl = win.fetch.bind(win) }) {
   const $ = id => doc.getElementById(id);
-  // English when the system says nothing (11-27, the user: English first)
+
   const language = nav.languages?.[0] || nav.language || 'en', zh = /^zh/i.test(language);
   const t = (cn, en) => zh ? cn : en;
   const personal = doc.documentElement?.dataset?.personal === 'true';

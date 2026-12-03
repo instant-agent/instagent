@@ -1,6 +1,6 @@
 // a read's pictures into R2 ({jpg: base64 JPEG, avatar, alt, w, h} -> {key, avatar, alt, w, h, bytes}), 8 at most
-// (11-03, the user: "至少放个头像。否则你叫人的时候，这些人连个图都没有")
-// 11-05 (the user: "好多人的介绍画面其实都没有头像…我们拿到的东西是不是非常稳，就是真的拿到这些要件了吧？"): a homepage's
+
+
 // PNG, WebP or GIF ({data, mime}) is kept too, under its own type, and turned into a JPEG when it is given to the bot
 export const PICS_MAX = 8;
 const SNIFF = { "image/jpeg": (b) => b[0] === 0xff && b[1] === 0xd8, "image/png": (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,

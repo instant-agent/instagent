@@ -13,13 +13,13 @@ const word = (s, max = 40) => new RegExp(`^[\\w.-]{2,${max}}$`).test(s || "");
 // then it comes back as not read, with why
 export const SITE_GAP_MS = 20000, READ_TRIES = 2;
 // how many pages a site's logged-in account opens in one hour and in one day (11-02, for the event's first hour: 500
-// people in about an hour). LinkedIn about one every 20 seconds (the user, after the load test: at one a minute the
+
 // first hour's LinkedIn pages took 2-3 hours after it, at 20 seconds about one), with a random 0-10 seconds more so
 // the pace is not a clock, at most 180 an hour and 1000 a day. What automation vendors publish is far lower (30 to
 // about 100 profile views a day for one account), so it is read with a reader account, never someone's own, and the
 // first check pauses it (PAUSE_MS); past these numbers a LinkedIn page waits (and one not read goes into the misses
 // log). The others are bounded by the 20 seconds.
-// LinkedIn (11-04, the user, after line b's account was paused after 5 reads): one page every 75-90 seconds, 30 an hour,
+
 // 150 a day, per line (each line is its own account)
 // "x-api" (11-30): X through the official API (x-api.js) is billed per read, not tied to an account's browser: one
 // person a second, 600 an hour and 2,000 a day by default, each READER_PACE-adjustable like the sites

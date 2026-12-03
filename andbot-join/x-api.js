@@ -1,4 +1,4 @@
-// X through the official API (11-30, the user: "X 用官方账号", pay-per-use with the app's bearer token), in place of
+
 // the logged-in browser lines. On when X_SOURCE = "api" and X_BEARER_TOKEN is set. The same records as the browser read
 // : the profile, then up to 20 of the person's own posts from the last 90 days (self-thread replies
 // and the person's words on a quote kept, reposts and replies to others left out). When the API itself cannot be used

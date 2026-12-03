@@ -5,7 +5,7 @@ const TOKEN = /^([a-f0-9]{16})\.([a-f0-9]{32})$/;
 const HANDLE = /^[a-z][a-z0-9-]{2,23}$/;
 const validDraft = value => value && /^[a-f0-9]{16}$/.test(value.id || '') && /^[a-f0-9]{32}$/.test(value.token || '');
 const clone = value => JSON.parse(JSON.stringify(value));
-// where a draft's review lives (11-03, the user: "lab.and 后面就放 neurips 那套，aie 的都在新的这个专门域名"): a draft of
+
 // another event (neurips-2026) on lab.and.bot/join/review; an AIE draft, or one without an event (built into AIE
 // Shanghai), on aie.and.bot/review; each site keeps its own links (bind is on both) and its own mark
 export const reviewHome = node => !node || /^aie-/.test(node) ? 'https://aie.and.bot/review' : 'https://lab.and.bot/join/review';
@@ -30,7 +30,7 @@ export function reviewMove(loc, node) {
 }
 // the tag kinds (11-01): what they want this time, what they are into, and what they like to eat, drink and play
 export const KINDS = ['intent', 'interest', 'taste'];
-// what they said in the chat, and the chat contact itself, are not documents (11-03, the user: "context 里面不应该有 your
+
 // chat context，这个肯定绝对不会拿去公开……最多是 agent to agent 可以呼唤"): the Context card and edit.md leave them out, and
 // their agent keeps using what they said when another agent asks
 export const chatSaid = x => !!x && (x.chat === true || (x.kind === 'text' && /^(聊天里说的|From the chat|自我介绍（)/.test(String(x.label || ''))));
@@ -41,7 +41,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     currentRole: '', message: '', messageN: 0, messageName: '', fresh: [], tagReads: [], refreshing: false, dirty: false, settingsDirty: false, uncertain: false, say: '', source: '', done: null, docTexts: null };
   const controllers = new Set();
   // tasteAsked: the documents (read ones) the taste pass last looked at, so a document read later is looked at too
-  // tagReads: files uploaded on Knock, followed until read, so the page can say what came of them (11-30, the user: the
+
   // upload there spun and then nothing happened)
   let credential, generation = 0, introGeneration = 0, destroyed = false, loadingTask, poll, tasteAsked = null, tagReads = [];
   const emit = () => { if (!destroyed) onChange(clone(state)); };
@@ -115,7 +115,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     const quiet = state.phase === 'ready';
     const wasBuilding = quiet && state.data?.build?.state === 'running';
     if (!quiet) { state.phase = 'loading'; }
-    // a refresh they asked for shows on its button while it runs, and says what it found (11-30, the user: "点击同步最新
+
     // 状态后无反应")
     state.refreshing = quiet && say;
     state.error = ''; state.errorRequestId = ''; state.errorStatus = 0; state.message = ''; emit();
@@ -140,7 +140,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
         const reads = settleTagReads();
         emit(); void loadIntro(); void afterRead(reads);
         // documents still being read: look again in a few seconds
-        // (11-04, the user: a GitHub link stayed on 读取中 for good) a look that lands while something is being saved
+
         // waits two seconds and looks then, instead of never looking again; a live bot's late reads count too
         // a bot being built is looked at too, so the notice saying so goes once it is built (11-30, the user)
         if (building || data.items_pending || (data.docs || []).some(x => x.status === 'reading')) { const look = () => { if (destroyed) return; if (state.busy) { poll = setTimeout(look, 2000); poll?.unref?.(); return; } void load({ say: false }); }; poll = setTimeout(look, building ? 5000 : 4000); poll?.unref?.(); }
@@ -237,7 +237,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
       if (destroyed || current !== generation) return false;
       state.error = error.code || 'network'; state.errorRequestId = error.requestId || ''; state.errorStatus = error.status || 0; state.errorHandle = error.handle || '';
       clearUnauthorized(error);
-      // the model not answering changed nothing on the server: the page stays editable (11-03, the user: nothing could be tapped)
+
       state.uncertain = !state.error.startsWith('model_') && (['timeout', 'network', 'invalid_response'].includes(state.error) || error.status >= 500);
       return false;
     } finally {
@@ -272,7 +272,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     if (state.dirty && !(await saveAims())) return false;
     if (!editable()) return false;
     const text = state.say, had = new Set(state.aims.map(aim => aim.id));
-    // what came of it is said (11-30, the user: "输入后点击+号按钮会有 loading，但是loading 结束后没有任何反应"): the tags it
+
     // added (and they light up), an edit, a setting; when nothing came of it their words stay in the field, to say again
     const result = await perform('say', () => api('/say', 'POST', { text }, data => Array.isArray(data?.aims)), data => {
       const fresh = data.aims.filter(aim => !had.has(aim.id)).map(aim => aim.id);
@@ -382,7 +382,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
   }
   // edit.md: every document's parsed text, to read and correct
   // (11-06, @maggie on WeChat: "为什么我点击这个edit.md显示不出来") a failed load is tried again by itself, a little later
-  // each time, while the page keeps its loading line; it never tells them it failed (11-06, the user: "不要谈任何这种处理
+
   // 不了的东西")
   let docsTry = 0, docsTimer;
   async function loadDocs(again = false) {
@@ -707,7 +707,7 @@ const SHARE = ['贴分享链接', 'paste the share link'], NUM = ['数字 ID', '
 export const PROFILES = [
   { k: 'xiaohongshu', n: ['小红书', 'Xiaohongshu'], pre: 'xiaohongshu.com/user/profile/', ph: SHARE, cn: 1, main: 1 },
   { k: 'jike', n: ['即刻', 'Jike'], pre: 'web.okjike.com/u/', cn: 1, main: 1 },
-  // (11-04, the user: Bonjour, 小红书海外版 and 公众号 were missing) Bonjour's card, RedNote (the same accounts as
+
   // Xiaohongshu, so the reader takes it as one) and a 公众号 by its name (found through Sogou's WeChat search)
   { k: 'bonjour', n: ['Bonjour', 'Bonjour'], pre: 'bonjour.bio/', cn: 1, main: 1 },
   { k: 'weixin', n: ['公众号', 'WeChat Official Account'], pre: '', q: 'weixin.sogou.com/weixin?type=2&query=', ph: ['公众号名称', 'WeChat Official Account name'], cn: 1, main: 1 },
@@ -729,7 +729,7 @@ export const PROFILES = [
   { k: 'instagram', n: ['Instagram', 'Instagram'], pre: 'instagram.com/' },
   { k: 'tiktok', n: ['TikTok', 'TikTok'], pre: 'tiktok.com/@' },
 ];
-// (11-04, the user: "如果系统语言是英文，应该把英文的、链接去的那些站点排在更前面，什么极客啊什么的就应该往后面排了"):
+
 // in English every site outside China comes before any in China; in Chinese the main ones of each first
 // at NeurIPS (11-30, iPhone test O7: Scholar, GitHub and X sat under a screen of Chinese sites) the academic and
 // international ones come first, in either language; AIE Shanghai's order is as above
@@ -752,7 +752,7 @@ export function profileLink(profile, typed) {
 export function pageLanguage(win = globalThis.window, storage) {
   try { const saved = storage?.getItem('aie-lang'); if (saved === 'zh' || saved === 'en') return saved; } catch { /* no storage */ }
   const langs = [...(win?.navigator?.languages || []), win?.navigator?.language || ''].filter(Boolean);
-  // English when the system says nothing (11-27, the user: English first)
+
   return langs.length && /^zh\b/i.test(langs[0]) ? 'zh' : 'en';
 }
 // four steps (11-03, the user): handle, knock, context, mode. Each step's button confirms that step; the last one
@@ -777,7 +777,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   try { storage = win.localStorage; } catch { storage = null; }
   // the terms of use (11-04, the user): a box to tick before the first confirm, kept in this browser once ticked
   let agreed = false;
-  // ticked from the start (11-05, the user: "默认选中用户的那个使用协议"); unticking it is kept in this browser
+
   agreed = true;
   try { agreed = storage?.getItem('aie-terms') !== '0'; } catch { /* not kept */ }
   const t = (zh, en) => view?.lang === 'en' ? en : zh;
@@ -789,13 +789,13 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     return `<div class="opts" role="group">${values.map(([value, mark, title, description]) => `<button type="button" class="opt" data-set="${attr(key + ':' + value)}" aria-pressed="${view.prefs[key] === value}"${disabled}><span class="opt-ic">${icon(mark)}</span><b>${esc(title)}</b><small>${esc(description)}</small></button>`).join('')}</div>`;
   }
   // the top: the mark and the wordmark; edit.md; the language as a globe and a short menu, as on the aie.and.bot chat
-  // (11-03, the user: "这个语言选择也换成那个国际化球 icon 吧")
+
   function header() {
     const pick = (lang, word, label) => `<button type="button" role="menuitemradio" data-lang="${lang}" aria-label="${label}" aria-checked="${(view.lang === 'en') === (lang === 'en')}">${word}</button>`;
     const lang = `<div class="langwrap"><button type="button" class="lang" data-langmenu aria-haspopup="true" aria-expanded="${langOpen}" aria-label="${t('语言', 'Language')}" title="${t('语言', 'Language')}">${icon('globe')}</button><div class="langmenu" role="menu"${langOpen ? '' : ' hidden'}>${pick('en', 'EN', 'English')}${pick('zh', '简', '简体中文')}</div></div>`;
     return `<header class="top"><a class="brand" href="${attr(links.home)}" title="${t('返回聊天', 'Back to chat')}">${aie ? `<img class="logo" src="/join/icons/a-network-black.svg" alt=""><span class="wordtext net">a network@aie.sh</span>` : brand.key === 'neurips' ? `<img class="logo" src="${attr(brand.icon)}" alt=""><span class="wordtext">${esc(brand.word)}</span>` : `<span class="logo tile" aria-hidden="true">${octoLines('octo')}</span><span class="wordtext">and.bot</span>`}</a><nav>${view.phase === 'ready' && page === 'main' ? `<button class="btn small mdbtn" type="button" data-md title="${t('编辑个人资料', 'Edit your material')}">edit.md</button>` : ''}${lang}</nav></header>`;
   }
-  // a passing note: what a sentence, an upload or a refresh came to (11-30, the user: each of them "没有任何反应")
+
   function note(message) {
     const n = view.messageN, name = view.messageName || t('文件', 'the file');
     return ({
@@ -858,11 +858,11 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const docs = (Array.isArray(d.docs) ? d.docs : d.tiles.filter(tile => tile.kind !== 'contact').map(tile => ({ ...tile, status: 'done' }))).filter(x => !chatSaid(x));
     const drop = id => view.lanes[id] === 'off' ? `<button type="button" class="drop back" data-restore="${attr(id)}" title="${t('加回来', 'Bring it back')}" aria-label="${t('加回来', 'Bring it back')}"${disabled}>${icon('undo')}</button>` : `<button type="button" class="drop" data-lane="${attr(id)}:off" title="${t('先不用', 'Set aside')}" aria-label="${t('先不用', 'Set aside')}"${disabled}>${icon('close')}</button>`;
     // what they entered is got at once: reading and read are both Get, only a page that could not be read says so
-    // (11-06, the user: "把 read 标签和 reading 标签都改成 get。只要用户输入了，你能取到数据，就直接 get")
+
     // added by their own agent (MCP add_context, 11-26): read, but held until this page is saved
     const state = x => x.status === 'missed' ? `<span class="pill bad" title="${attr(readerNote(x, view.lang) || tw(WHY[x.why] || WHY.unreadable))}">${t('没读到', 'Missed')}</span>` : x.held ? `<span class="pill wait held">${t('待确认', 'To confirm')}</span>` : GOT;
     // a site's link stays on that site's row with its state beside it, so nothing moves while they go down the list
-    // filling in IDs (11-04, the user: "点到一个东西之后，肯定希望输入是非常稳定的…一个个往下输"); other links and files
+
     // are listed above
     const siteDocs = {};
     for (const x of docs) { const k = siteOf(x); if (k && PROFILES.some(p => p.k === k) && !siteDocs[k]) siteDocs[k] = x; }
@@ -877,12 +877,12 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const reading = GOT;
     const row = p => { const x = siteDocs[p.k], pend = !x && pendingSites[p.k], value = x ? idOf(x, p) : pend || '';
       return `<div class="srow${x && view.lanes[x.id] === 'off' ? ' aside' : ''}"><span class="dic" title="${attr(tw(p.n) + (x?.by === 'organizers' ? ' · ' + t('活动方准备的', 'prepared by the organizers') : ''))}">${siteMark(p.k)}</span><label class="addr" for="site-${p.k}"><span class="pf">${esc(p.pre)}</span><input id="site-${p.k}" data-site="${p.k}" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${attr(p.ph ? tw(p.ph) : p.pre ? t('你的 ID', 'your ID') : t('整条链接', 'the whole link'))}" aria-label="${attr(tw(p.n))}"${x || pend ? ` value="${attr(value)}" readonly` : ''}${disabled}></label><span class="st" data-st="${p.k}">${x ? state(x) + drop(x.id) : pend ? reading : ''}</span></div>`; };
-    // every site the reader handles, the common ones first, all in one list to scroll (11-03, the user: no "more")
+
     // the order is set when the step is first drawn (the sites they already have first) and then kept: a site filled in
     // now stays where it is
     if (!siteOrder || siteLang !== view.lang) { const all = profileOrder(view.lang, brand.key === 'neurips' || !!d.node && !/^aie-/.test(d.node)); siteOrder = [...all.filter(p => siteDocs[p.k]), ...all.filter(p => !siteDocs[p.k])].map(p => p.k); siteLang = view.lang; }
     const left = siteOrder.map(k => PROFILES.find(p => p.k === k)).filter(Boolean);
-    // other link and upload sit by the title, in sight on a phone however far the list scrolls (11-03, the user: 更多 / 上传)
+
     const acts = `<div class="title-acts"><button type="button" class="btn small ghost" data-add-link${disabled}>${icon('link')}${t('更多', 'More')}</button><label class="btn small ghost upload${disabled ? ' off' : ''}">${icon('upload')}${t('上传', 'Upload')}<input type="file" id="review-file" multiple hidden${disabled}></label></div>`;
     const add = linkOpen ? `<div class="add"><label class="sr" for="review-link">${t('链接', 'Link')}</label><input id="review-link" placeholder="${t('粘贴链接，回车添加', 'Paste a link, press Enter')}" inputmode="url" autocomplete="off" enterkeyhint="go"${disabled}><button type="button" class="icon-btn" data-add-close aria-label="${t('收起', 'Close')}">${icon('close')}</button></div>` : '';
     return `<div class="title-row"><h1 class="step-title">${t('上下文', 'Context')}</h1>${acts}</div>${add}${got ? `<section class="card docs drop-zone" data-zone="context"><h2>${t('已经读到的', 'Already read')}</h2>${got}</section>` : ''}<section class="card sites drop-zone" data-zone="context">${left.map(row).join('')}</section>`;
@@ -925,7 +925,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const status = statusText ? `<div class="notice feedback${view.error ? ' error' : ''}" role="${view.error ? 'alert' : 'status'}">${view.busy || view.refreshing ? '<span class="spin" aria-hidden="true"></span>' : icon(view.error || quietNote ? 'alert' : 'check')}<span>${esc(statusText)}</span>${!view.busy && !view.refreshing && (view.uncertain || building || view.error === 'candidate_conflict') ? `<button class="btn small" type="button" data-refresh>${icon('refresh')}${t('同步最新状态', 'Refresh status')}</button>` : ''}</div>` : '';
     const identity = needsIdentity ? `<div class="notice warning">${icon('alert')}<span>${t('这份草稿还需要完成身份确认，完成后才能提交创建。', 'This draft needs identity confirmation before it can create a bot.')} <a href="${attr(links.join)}">${t('返回录入页继续', 'Continue onboarding')}</a></span></div>` : '';
     if (page === 'md') { app.innerHTML = top + status + mdPage(disabled); restore(focus, start, end, scroll); return; }
-    // the step on screen rises in only when it was just entered (11-04, the user: the page swayed while typing)
+
     const enter = entered !== `main:${step}`; entered = `main:${step}`;
     const body = [handleStep(d, disabled, built), knockStep(disabled), contextStep(d, disabled), modeStep(disabled)].map((html, i) => `<div class="screen${i === step && enter ? ' enter' : ''}" data-screen="${STEPS[i]}"${i === step ? '' : ' hidden'}>${html}</div>`).join('');
     // the dock: back, and the step's confirm; the handle step needs a handle, the last builds
@@ -936,7 +936,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const terms = needAgree ? `<div class="terms"><label><input type="checkbox" id="review-terms"${agreed ? ' checked' : ''}><span>${t('我已阅读并同意', 'I have read and agree to the')}</span></label><a href="${attr(links.terms)}${links.terms === '/join/terms' && view.lang === 'en' ? '?lang=en' : ''}" target="_blank" rel="noopener">${t('《使用声明》', 'Terms of Use')}</a></div>` : '';
     const dock = `<div class="dock">${terms}<div class="dock-in">${step ? `<button class="btn back-btn" type="button" data-prev aria-label="${t('上一步', 'Back')}">${icon('back')}</button>` : ''}${primary}</div></div>`;
     // a keystroke in a field changes nothing the person sees but the dock (whether the confirm can be pressed): only the
-    // dock is redrawn, the field and everything around it stay as they are (11-04, the user: "输入东西的时候晃晃悠悠的…
+
     // 稍微切一个焦点整体就有点变形")
     const oldDock = typing && typeof app.querySelector === 'function' && app.querySelector('.dock');
     if (oldDock) { oldDock.outerHTML = dock; return; }
@@ -990,7 +990,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     // put back without scrolling: a redraw (a look every few seconds) never moves the page under the keyboard (11-30)
     if (node && !node.disabled) { node.focus({ preventScroll: true }); if (typeof start === 'number' && node.setSelectionRange) node.setSelectionRange(start, end); if (typeof scroll === 'number') node.scrollTop = scroll; }
   }
-  // the frame (11-30, the user: "点击输入框后，弹出的键盘会让页面上移，需要保持不变"): the page is fixed to the visible viewport
+
   // (visualViewport; iOS keeps the layout viewport when the keyboard opens and slides everything up instead), the
   // document itself never scrolls, and only the column scrolls inside it, as on neu.rip's chat (11-21). While a field
   // has the keyboard the dock steps aside (html.kb), so the room above the keyboard is the page's; the field in use is
@@ -1032,7 +1032,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     }
     if (step === 1 && s.dirty) await controller.saveAims();
     // leaving Context while something is still being read: a toast that goes away by itself, never a question (11-06,
-    // the user: "点击下一步 confirm 的时候，你出一个非固定弹窗（Toast 提示）…这些会陆续去读取")
+
     if (STEPS[step] === 'context' && (Object.keys(pendingSites).length || (s.data?.docs || []).some(x => x.status === 'reading'))) toast(t('这些会陆续去读取', 'These will be read in the background'));
     goTo(step + 1);
   }
@@ -1048,7 +1048,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   controller = createReviewController({ fetchImpl: win.fetch.bind(win), storage, location: win.location, history: win.history, language: pageLanguage(win, storage), onChange: render });
   const again = () => render(controller.getState());
   // typing re-renders the page, which would break a word still being composed (pinyin on a Chinese keyboard): the field
-  // is read once the word is done (11-03, the user: the handle field jumped while typing)
+
   app.addEventListener('input', event => { if (!event.isComposing) typed(event.target); });
   app.addEventListener('compositionend', event => typed(event.target));
   function typed(target) {
