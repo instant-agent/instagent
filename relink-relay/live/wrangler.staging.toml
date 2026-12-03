@@ -63,7 +63,6 @@ WA_OUTBOX = "on"
 # in that one chat's inbox. Test accounts only until the user's 上; production keeps it on the chat, as before
 WEB_MISSED_PERSON = "on"
 # people cards are shot from this worker's own /d/ pages and kept in its own KV (card-render, renderCards)
-SELF_ORIGIN = "https://relink-relay-staging.luckily-app.workers.dev"
 # every chat through the harness (11-04, the user: "为什么还有那么多OB 话术硬配置？…昨天不是就改到harness里模型判断了么"):
 # one model per turn reads the state and the record and calls the tools (HON in ContactThread); without it the old
 # router and the fixed setup lines answered everyone but the contacts switched on one by one (/admin/harness)
@@ -162,7 +161,7 @@ new_sqlite_classes = ["RateCount"]
 
 [[kv_namespaces]]
 binding = "RL"
-id = "2004ad60dda14d178585a86c950ffcd9"
+id = "00000000000000000000000000000002"
 
 [observability]
 enabled = true

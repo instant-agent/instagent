@@ -8,10 +8,8 @@ compatibility_date = "2026-09-01"
 workers_dev = false
 keep_vars = true
 
-routes = [{ pattern = "connect-test.instagent.network", custom_domain = true }]
 
 [vars]
-ORIGIN = "https://connect-test.instagent.network"
 
 [[durable_objects.bindings]]
 name = "VAULT"
@@ -24,7 +22,7 @@ new_sqlite_classes = ["Vault"]
 # the NeurIPS side events andbot-join reads every hour (events/ev/<slug>.json): hosts, featured guests, questions
 [[r2_buckets]]
 binding = "JOIN_FILES"
-bucket_name = "andbot-join"
+bucket_name = "personal-materials-test"
 
 [observability]
 enabled = true

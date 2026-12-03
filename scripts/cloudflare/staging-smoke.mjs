@@ -1,10 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 
-const RELAY = 'https://relink-relay-staging.luckily-app.workers.dev';
-const GATEWAY = 'https://aie-origin.and.bot';
-// The gateway canonicalizes its origin hostname before forwarding to Join.
-const BROWSER_ORIGIN = 'https://aie.and.bot';
+const RELAY = 'https://relay.staging.example.invalid';
+const GATEWAY = 'https://gateway.staging.example.invalid';
+const BROWSER_ORIGIN = 'https://browser.staging.example.invalid';
 const STAGING_COOKIE = 'aie_env=test';
 
 function expect(ok, check) {

@@ -10,7 +10,7 @@ binding = "BROWSER"
 
 [[kv_namespaces]]
 binding = "RL"
-id = "17ecd0d6f90d44919d0036ce2a53e9c6"
+id = "00000000000000000000000000000001"
 
 # Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]

@@ -18,7 +18,7 @@ binding = "AI"
 
 [[r2_buckets]]
 binding = "FILES"
-bucket_name = "andbot-join-staging"
+bucket_name = "personal-materials-staging"
 
 [[durable_objects.bindings]]
 name = "DRAFT"
@@ -43,7 +43,7 @@ crons = ["*/5 * * * *"]
 # building the bot: the relay's KV (confirmation codes, the directory, owner bindings) and its admin steps
 [[kv_namespaces]]
 binding = "RL"
-id = "2004ad60dda14d178585a86c950ffcd9"
+id = "00000000000000000000000000000002"
 
 [[services]]
 binding = "RELAY"

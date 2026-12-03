@@ -4,9 +4,6 @@ main = "src/index.ts"
 compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 
-routes = [
-  { pattern = "api.and.bot/*", zone_name = "and.bot" }
-]
 
 # spend alerts every 10 minutes (spendCheck in src/index.ts): $200 an hour, $1000 a day by default
 [triggers]
@@ -15,11 +12,11 @@ crons = ["*/10 * * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "bio-logs"
-database_id = "8c9a4589-dde1-4181-9502-87889921e0bf"
+database_id = "00000000-0000-0000-0000-000000000001"
 
 [[vectorize]]
 binding = "VECTORIZE"
-index_name = "bio-chunks-qwen"  # qwen3-embedding-0.6b, 1024d; old 768d "bio-chunks" kept for rollback
+index_name = "personal-bio-chunks"
 
 [ai]
 binding = "AI"

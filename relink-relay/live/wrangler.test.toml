@@ -27,7 +27,6 @@ binding = "AI"
 [vars]
 RELAY_ENV = "staging"
 # people cards are shot from this worker's own /d/ pages and kept in its own KV (card-render, renderCards)
-SELF_ORIGIN = "https://relink-relay-test.luckily-app.workers.dev"
 # every chat through the harness (11-04, the user: "为什么还有那么多OB 话术硬配置？…昨天不是就改到harness里模型判断了么"):
 # one model per turn reads the state and the record and calls the tools (HON in ContactThread); without it the old
 # router and the fixed setup lines answered everyone but the contacts switched on one by one (/admin/harness)
@@ -81,7 +80,7 @@ new_sqlite_classes = ["IdentityRegistry"]
 
 [[kv_namespaces]]
 binding = "RL"
-id = "0bdb6128874541beb775e1bbca883d19"
+id = "00000000000000000000000000000003"
 
 [observability]
 enabled = true

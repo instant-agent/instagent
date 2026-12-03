@@ -1,17 +1,9 @@
-# lab.and.bot/join: put yourself into and.bot (text, a folder, links). Reached only through the andbot-lab worker
-# (service binding), so it has no address of its own.
 name = "andbot-join"
 keep_vars = true
 compatibility_date = "2026-09-01"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = false
 main = "worker.js"
-
-# api.and.bot/join/api/* (11-16, the user: and.bot's APIs under api.and.bot): the same /join/api/* as aie.and.bot and
-# lab.and.bot reach through their service bindings; more specific than bio-proxy's api.and.bot/*.
-[[routes]]
-pattern = "api.and.bot/join/api/*"
-zone_name = "and.bot"
 
 [assets]
 directory = "./site"
@@ -25,7 +17,7 @@ binding = "AI"
 
 [[r2_buckets]]
 binding = "FILES"
-bucket_name = "andbot-join"
+bucket_name = "personal-materials"
 
 [[durable_objects.bindings]]
 name = "DRAFT"
@@ -71,7 +63,7 @@ crons = ["*/5 * * * *"]
 # building the bot: the relay's KV (confirmation codes, the directory, owner bindings) and its admin steps
 [[kv_namespaces]]
 binding = "RL"
-id = "17ecd0d6f90d44919d0036ce2a53e9c6"
+id = "00000000000000000000000000000001"
 
 [[services]]
 binding = "RELAY"
