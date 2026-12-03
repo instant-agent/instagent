@@ -6,7 +6,7 @@
     "test:deployment": "node --test tests/deployment/*.test.mjs bio/worker/scripts/*.test.mjs instagent-connect/test/*.test.mjs",
     "test:identity": "node --test tests/identity/*.test.mjs",
     "test:security": "node --test tests/standalone/*.test.mjs instagent-connect/test/*.test.mjs bio/worker/scripts/personal-model.test.mjs",
-    "typecheck:bio": "node bio/worker/node_modules/typescript/bin/tsc --project bio/worker/tsconfig.json",
+    "typecheck:bio": "node bio/worker/scripts/file-texts.mjs generate && node bio/worker/node_modules/typescript/bin/tsc --project bio/worker/tsconfig.json",
     "cloudflare:check": "node scripts/cloudflare/release.mjs check",
     "cloudflare:publish": "node scripts/cloudflare/release.mjs publish",
     "cloudflare:targets": "node scripts/cloudflare/release.mjs list",
