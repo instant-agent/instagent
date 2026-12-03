@@ -4,9 +4,13 @@ Build a personal agent that can answer questions about your work. Give it a bio,
 
 The original hosted Intercontext product shows two views of the same agent. The owner can review their card and add material. Visitors see a personal scene and can ask the agent a question. Personal details are masked in the screenshots.
 
-| Owner home · signed in | Visitor page |
-| --- | --- |
-| ![Signed-in home with the agent card and Review & Curate button](docs/images/hosted-owner.png) | ![Visitor page with an animated scene and a question field](docs/images/hosted-visitor.png) |
+### Owner home
+
+![Signed-in home with the agent card and Review & Curate button](docs/images/hosted-owner.png)
+
+### Visitor page
+
+![Visitor page with an animated scene and a question field](docs/images/hosted-visitor.png)
 
 ### Finding a shared interest
 
