@@ -161,15 +161,12 @@ async function siteFetch(req, env, ctx, local) {
       if (tag && req.method === "GET" && req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers: { ...keep, ...NOINDEX } });
       // a person's own address is named by its own domain (was "<handle>.instagent" until 11-30 later), never "neu.rip" (11-30, the user: "这几个域名下的页面一律不出现
 
-      let html = (await page.text()).replace("</head>", head + "</head>").replace("<html", '<html data-program="' + (env.PC ? 'on' : 'off') + '"');
+      let html = (await page.text()).replace("</head>", head + "</head>");
       const dom = attr(u.hostname.toLowerCase());
       if (ph) html = html.replace("<title>neu.rip · unofficial</title>", `<title>${dom}</title>`).replace('<span class="nm">neu.rip</span>', `<span class="nm">${dom}</span>`);
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", ...keep, ...NOINDEX } });
     }
-    if (u.pathname.startsWith("/pc/")) {
-      if (!env.PC) return json({ error: "local_program_not_configured" }, {}, 503);
-      return pc(req, env, ctx, u);
-    }
+    if (u.pathname.startsWith("/pc/")) return new Response("not found", { status: 404, headers: NOINDEX });
     // an answer's pictures never change once made: kept at the edge near the phone, so the second and later views (and the
     // viewer after the thumbnails) do not cross to the relay again (11-23, the user: "图片的渲染速度有点慢到非常夸张")
     const pic = typeof caches !== "undefined" && req.method === "GET" && /^\/api\/(?:d\/[a-f0-9]{10,24}\/[a-z0-9-]{1,24}|p\/[a-f0-9]{16,32})\.(?:jpg|png|gif)$/.test(u.pathname);
@@ -204,107 +201,6 @@ async function siteFetch(req, env, ctx, local) {
     }
     if (u.pathname.startsWith("/d/")) return env.RELAY.fetch(req);
     return env.ASSETS.fetch(req);
-}
-
-async function pc(req, env, ctx, u) {
-  if (req.method !== "GET") return new Response("method not allowed", { status: 405 });
-  const cache = caches.default, key = new Request(u.toString(), { method: "GET" });
-  const hit = await cache.match(key);
-  if (hit) return hit;
-  let res;
-  try {
-    if (u.pathname === "/pc/sessions") {
-      const [s, src] = await Promise.all([
-        env.PC.prepare("select s.id, s.venue, s.kind, s.title, s.start_utc, s.end_utc, s.when_raw, s.room, s.people, s.url, s.abstract is not null as ab, (select count(*) from session_item i where i.session_id = s.id) as n from session s order by s.start_utc, s.title").all(),
-        env.PC.prepare("select id, fetched_at from source where id = 'sched'").first().catch(() => null),
-      ]);
-      res = json({ fetched_at: src?.fetched_at || null, sessions: s.results || [] }, { "cache-control": "public, max-age=300" });
-    } else if (u.pathname === "/pc/topics") res = json(await topics(env), { "cache-control": "public, max-age=300" });
-    else if (u.pathname === "/pc/papers") res = json(await papers(env, u.searchParams), { "cache-control": "public, max-age=300" });
-    else if (u.pathname.startsWith("/pc/paper/")) {
-      const id = u.pathname.slice(10);
-      if (!/^\d{1,9}$/.test(id)) return new Response("not found", { status: 404 });
-      res = json(await paper(env, id), { "cache-control": "public, max-age=300" });
-    } else {
-      let path = u.pathname; try { path = decodeURIComponent(path); } catch {}
-      const m = path.match(/^\/pc\/session\/([a-z]+:[0-9a-z-]{1,40})$/i);
-      if (!m) return new Response("not found", { status: 404 });
-      const s = await env.PC.prepare("select * from session where id = ?").bind(m[1]).first();
-      if (!s) return json({ error: "not_found" });
-      const items = (await env.PC.prepare("select pos, time_raw, start_utc, name, type, people, abstract, link, url from session_item where session_id = ? order by pos").bind(s.id).all()).results || [];
-      for (const k of ["links", "bios"]) { try { s[k] = JSON.parse(s[k] || "[]"); } catch { s[k] = []; } }
-      res = json({ session: s, items }, { "cache-control": "public, max-age=300" });
-    }
-  } catch (e) {
-    projectLog.error("pc", 228, e);
-    return json({ error: "library_unavailable" });
-  }
-  ctx.waitUntil(cache.put(key, res.clone()));
-  return res;
-}
-
-/* ---------- papers (11-18, the user: "这个 paper poster 出来的面板太弱了，应该也是一个可以分大类查看和跟踪的面板") ----------
-   the programme's own topics (area -> subtopic), a full-text index over title, abstract, topic and authors (paper_fts),
-   one paper with its authors and links, one author with their papers */
-const PAPER_COLS = "p.id, p.title, p.eventtype, p.venue, p.session, p.room, p.poster_position, p.start_utc, p.end_utc, p.topic_area, p.topic, p.abstract is not null as ab";
-
-async function topics(env) {
-  const [t, n, src] = await Promise.all([
-    env.PC.prepare("select coalesce(topic_area, '') area, coalesce(topic, '') topic, venue, count(*) n from paper group by 1, 2, 3").all(),
-    env.PC.prepare("select count(*) n, sum(abstract is not null) ab, sum(eventtype = 'Oral') oral from paper").first(),
-    env.PC.prepare("select fetched_at from source where id = 'np26'").first().catch(() => null),
-  ]);
-  return { total: n?.n || 0, with_abstract: n?.ab || 0, orals: n?.oral || 0, fetched_at: src?.fetched_at || null, topics: t.results || [] };
-}
-
-// the words of a search as an FTS5 query: each word quoted (no operators reach FTS), a prefix match, all words required
-const ftsQuery = (q) => (String(q || "").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).slice(0, 8).map((w) => `"${w}"*`).join(" ");
-
-// one list: filters, plus a "following" list (topics and searches joined with OR, starred ids); 30 at a time
-async function papers(env, sp) {
-  const where = [], bind = [];
-  const add = (sql, ...b) => { where.push(sql); bind.push(...b); };
-  if (sp.get("venue")) add("p.venue = ?", sp.get("venue"));
-  if (sp.get("area")) add("p.topic_area = ?", sp.get("area"));
-  if (sp.get("topic")) add("p.topic = ?", sp.get("topic"));
-  if (sp.get("kind") === "oral") add("p.eventtype = 'Oral'");
-  else if (sp.get("kind") === "poster") add("p.eventtype = 'Poster'");
-  const day = sp.get("day");
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day || "")) add("date(datetime(p.start_utc, case p.venue when 'Sydney' then '+11 hours' when 'Atlanta' then '-5 hours' when 'Paris' then '+1 hours' else '+0 hours' end)) = ?", day);
-  // following: any of the followed topics, searches or starred papers
-  let follow = null;
-  try { follow = JSON.parse(sp.get("follow") || "null"); } catch {}
-  if (follow) {
-    const any = [], fb = [];
-    for (const t of (follow.topics || []).slice(0, 20)) { if (t.topic) { any.push("p.topic = ?"); fb.push(t.topic); } else if (t.area) { any.push("p.topic_area = ?"); fb.push(t.area); } }
-    for (const q of (follow.qs || []).slice(0, 10)) { const m = ftsQuery(q); if (m) { any.push("p.id in (select paper_id from paper_fts where paper_fts match ?)"); fb.push(m); } }
-    const ids = (follow.ids || []).filter((x) => /^\d{1,9}$/.test(String(x))).slice(0, 200);
-    if (ids.length) { any.push(`p.id in (${ids.map(() => "?").join(",")})`); fb.push(...ids.map(String)); }
-    if (!any.length) return { total: 0, papers: [] };
-    where.push(`(${any.join(" or ")})`); bind.push(...fb);
-  }
-  const m = ftsQuery(sp.get("q"));
-  const off = Math.max(0, Math.min(20000, Math.floor(+sp.get("offset") || 0)));   // the whole list can be paged (9,275 papers)
-  let from = "paper p", order = "p.start_utc is null, p.start_utc, p.title";   // papers the programme has not timed go last
-  if (m) { from = "paper_fts f join paper p on p.id = f.paper_id"; where.unshift("paper_fts match ?"); bind.unshift(m); order = "bm25(paper_fts, 0, 8, 2, 3, 4)"; }
-  const w = where.length ? `where ${where.join(" and ")}` : "";
-  const [rows, cnt] = await Promise.all([
-    env.PC.prepare(`select ${PAPER_COLS} from ${from} ${w} order by ${order} limit 30 offset ${off}`).bind(...bind).all(),
-    env.PC.prepare(`select count(*) n from ${from} ${w}`).bind(...bind).first(),
-  ]);
-  const list = rows.results || [];
-  if (list.length) {
-    const au = (await env.PC.prepare(`select au.paper_id, au.pos, pe.id, pe.name from authorship au join person pe on pe.id = au.person_id where au.paper_id in (${list.map(() => "?").join(",")}) order by au.paper_id, au.pos`).bind(...list.map((p) => p.id)).all()).results || [];
-    for (const p of list) { const a = au.filter((x) => x.paper_id === p.id); p.authors = a.slice(0, 4).map((x) => ({ id: x.id, name: x.name })); p.n_authors = a.length; }
-  }
-  return { total: cnt?.n || 0, offset: off, papers: list };
-}
-
-async function paper(env, id) {
-  const p = await env.PC.prepare("select * from paper where id = ?").bind(id).first();
-  if (!p) return { error: "not_found" };
-  const au = (await env.PC.prepare("select au.pos, pe.id, pe.name, coalesce(au.institution, pe.institution) institution, pe.n_papers from authorship au join person pe on pe.id = au.person_id where au.paper_id = ? order by au.pos").bind(id).all()).results || [];
-  return { paper: p, authors: au };
 }
 
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };

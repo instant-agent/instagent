@@ -23,9 +23,6 @@ window.NR_BOOT = {
 if (window.matchMedia && matchMedia('(max-width:639px), (hover:none) and (pointer:coarse)').matches) document.documentElement.classList.add('hr');
 </script>
 <style>
-/* www.neu.rip (11-18): the NeurIPS 2026 chat window, in aie.and.bot's look (same tokens, bubbles, bar, framed panel on a
-   desktop), in the neurips-2026 node. The schedule card reads the NeurIPS public context library (/pc/*), the same
-   sessions the agent's programme tool answers from. Not affiliated with the NeurIPS Foundation. */
 :root{
   --bg:#ffffff;--card:#fff;--inset:#f6f6f6;--ink:#111111;--muted:#6b6b6b;
   --hair:#e6e6e6;--line-strong:#d2d2d2;--accent:#111111;--accent-hover:#000000;--accent-bg:#f1f1f1;--live:#4f46e5;
@@ -523,403 +520,6 @@ a.copy{display:inline-block;text-decoration:none}
     node.insertAdjacentHTML('afterbegin', html);
   }
 
-  /* ---------- the schedule, from the public context library ---------- */
-  var TZ = { Sydney: [11, 'AEDT', '悉尼'], Atlanta: [-5, 'EST', '亚特兰大'], Paris: [1, 'CET', '巴黎'] };
-  var VENUES = ['Sydney', 'Atlanta', 'Paris'];
-  var CAL = { Sydney: 'https://neurips.cc/virtual/2026/loc/sydney/calendar', Atlanta: 'https://neurips.cc/virtual/2026/loc/atlanta/calendar', Paris: 'https://neurips.cc/virtual/2026/loc/paris/calendar' };
-  // the library's kinds, grouped the way someone picks what to go to
-  var KINDS = [
-    { k: 'workshop', zh: '研讨会', en: 'Workshops', m: /^Workshop$/ },
-    { k: 'tutorial', zh: '教程', en: 'Tutorials', m: /^Tutorial$/ },
-    { k: 'talk', zh: '主题演讲', en: 'Keynotes', m: /Invited Talk|^Talk$|Test Of Time|^Award$|^Remarks$|Town Hall/ },
-    { k: 'oral', zh: '口头报告', en: 'Orals', m: /^Oral Session$/ },
-    { k: 'poster', zh: '海报', en: 'Posters', m: /Poster Session|^Session$/ },
-    { k: 'expo', zh: '企业展', en: 'Expo', m: /^Expo/ },
-    { k: 'social', zh: '社交', en: 'Socials', m: /^Social$|^Reception$|^Affinity Event$/ },
-    { k: 'comp', zh: '竞赛', en: 'Competitions', m: /^Competition$/ },
-    { k: 'other', zh: '其他', en: 'Other', m: /./ }
-  ];
-  var kindOf = function(s){ for (var i = 0; i < KINDS.length; i++) if (KINDS[i].m.test(s.kind || '')) return KINDS[i].k; return 'other'; };
-  var loc = function(iso, v){ if (!iso) return null; var d = new Date(Date.parse(iso) + TZ[v][0] * 36e5); return { day: d.toISOString().slice(0, 10), hm: d.toISOString().slice(11, 16), wd: d.getUTCDay() }; };
-  var WD = { zh: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
-  var dayName = function(day){ var d = new Date(day + 'T00:00:00Z'); return (+day.slice(5, 7)) + '/' + (+day.slice(8, 10)) + ' ' + WD[lang][d.getUTCDay()]; };
-  // a count beside its name, small and short: 1803 → 1.8k (the user, 11-29, on "Atlanta1803": "是不是太乱了点")
-  var kfmt = function(n){ n = +n || 0; return n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : String(n); };
-  var agoShort = function(iso){ var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 6e4)); if (!isFinite(m)) return ''; return m < 60 ? L(m + ' 分钟前', m + 'm ago') : m < 2880 ? L(Math.round(m / 60) + ' 小时前', Math.round(m / 60) + 'h ago') : L(Math.round(m / 1440) + ' 天前', Math.round(m / 1440) + 'd ago'); };
-  var PC = null, pcWait = null;
-  function pcLoad(){
-    if (pcWait) return pcWait;
-    pcWait = fetch('/pc/sessions').then(function(r){ return r.json(); }).then(function(o){
-      if (!o || !o.sessions) throw new Error('pc');
-      o.sessions.forEach(function(s){ s.g = kindOf(s); var a = loc(s.start_utc, s.venue); s.day = a ? a.day : ''; s.hm = a ? a.hm : ''; var b = loc(s.end_utc, s.venue); s.hm2 = b ? b.hm : ''; s.low = (s.title + ' ' + (s.people || '') + ' ' + (s.room || '') + ' ' + s.kind).toLowerCase(); });
-      PC = o; return o;
-    });
-    pcWait.catch(function(){ pcWait = null; });
-    return pcWait;
-  }
-  var ag = { venue: '', day: '', kind: '', q: '', limit: 40 };
-  function pickVenue(){
-    // the venue on now or next, else Sydney (it opens first)
-    var now = Date.now(), up = PC.sessions.filter(function(s){ return Date.parse(s.end_utc) > now; })[0];
-    return up ? up.venue : 'Sydney';
-  }
-  function agendaHtml(){
-    var ss = PC.sessions, v = ag.venue, now = Date.now();
-    var inV = ss.filter(function(s){ return s.venue === v; });
-    var days = inV.map(function(s){ return s.day; }).filter(function(d, i, a){ return d && a.indexOf(d) === i; }).sort();
-    if (ag.day && days.indexOf(ag.day) < 0) ag.day = '';
-    var words = ag.q.toLowerCase().split(/\s+/).filter(Boolean);
-    var fits = function(s){ return (!ag.kind || s.g === ag.kind) && words.every(function(w){ return s.low.indexOf(w) >= 0; }); };
-    var list = inV.filter(function(s){ return (!ag.day || s.day === ag.day) && fits(s); });
-    var nowV = loc(new Date(now).toISOString(), v), first = inV[0], last = inV[inV.length - 1];
-    // when the official schedule was last read, short, in the top row (the user, 11-29: "最近更新时间可以有，但就在顶上那一行
-    // 就好了：多少前更新"); the zone goes with the times
-    var upd = PC.fetched_at ? agoShort(PC.fetched_at) : '';
-    var cntDay = function(d){ return inV.filter(function(s){ return s.day === d && fits(s); }).length; };
-    var cntKind = function(k){ return inV.filter(function(s){ return (!ag.day || s.day === ag.day) && s.g === k && words.every(function(w){ return s.low.indexOf(w) >= 0; }); }).length; };
-    var rows = list.slice(0, ag.limit).map(function(s){
-      var live = Date.parse(s.start_utc) <= now && Date.parse(s.end_utc) > now, past = Date.parse(s.end_utc) <= now;
-      var ppl = String(s.people || '').split(/\s*⋅\s*|,\s*/).filter(Boolean);
-      var who = ppl.length > 2 ? ppl.slice(0, 2).join(', ') + L(' 等 ' + ppl.length + ' 位', ' +' + (ppl.length - 2)) : ppl.join(', ');
-      var meta = [s.room, who].filter(Boolean).join(' · ');
-      return '<button type="button" class="slot' + (live ? ' now' : '') + (past ? ' past' : '') + '" data-slot="' + esc(s.id) + '"><span class="tm">' + esc(s.hm || '–') + (s.hm2 ? '<small>' + esc(s.hm2) + '</small>' : '') + '<small class="tz">' + esc(TZ[v][1]) + '</small></span><span class="bd"><span class="ti">' + esc(s.title) + (live ? '<span class="flag">' + esc(L('进行中', 'Now')) + '</span>' : '') + '</span>'
-        + '<span class="mt"><span class="k">' + esc(s.kind) + '</span>' + (!ag.day ? esc(dayName(s.day)) + ' · ' : '') + esc(meta) + '</span></span></button>';
-    }).join('') || '<div class="slot empty">' + esc(L('没有符合的场次，换个日期、类型或关键词。', 'Nothing matches; try another day, type or word.')) + '</div>';
-    return '<div class="ah"><a class="ext" href="' + esc(CAL[v]) + '" target="_blank" rel="noopener" title="neurips.cc" aria-label="' + esc(L('官方日程', 'Official agenda')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>' + '<button type="button" class="xfull" data-unfull aria-label="' + esc(L('关闭', 'Close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + '<b>' + esc(L('日程', 'Agenda')) + (upd ? '<span class="ago" title="' + esc(L('官方日程更新于', 'Official agenda updated')) + ' ' + esc(PC.fetched_at.slice(0, 16).replace('T', ' ')) + ' UTC">' + esc(upd) + '</span>' : '') + '</b></div>'
-      + '<div class="tabs">' + VENUES.map(function(x){ return '<button type="button" data-venue="' + x + '" aria-pressed="' + (x === v) + '">' + esc(L(TZ[x][2], x)) + '<span class="n">' + kfmt(ss.filter(function(s){ return s.venue === x; }).length) + '</span></button>'; }).join('') + '</div>'
-      + '<div class="tabs">' + [''].concat(days).map(function(d){ var n = d ? cntDay(d) : -1; return '<button type="button" data-day="' + d + '" aria-pressed="' + (d === ag.day) + '"' + (n === 0 ? ' class="nil"' : '') + '>' + esc(d ? dayName(d) : L('全部日期', 'All days')) + (n > 0 ? '<span class="n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="tabs">' + [{ k: '' }].concat(KINDS).map(function(k){ var n = k.k ? cntKind(k.k) : -1; if (k.k && !inV.some(function(s){ return s.g === k.k; })) return ''; return '<button type="button" data-kind="' + k.k + '" aria-pressed="' + (k.k === ag.kind) + '"' + (n === 0 ? ' class="nil"' : '') + '>' + esc(k.k ? L(k.zh, k.en) : L('全部类型', 'All types')) + (n > 0 ? '<span class="n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="find"><input type="search" id="agq" value="' + esc(ag.q) + '" placeholder="' + esc(L('搜标题、讲者、组织者、房间', 'Search titles, speakers, organisers, rooms')) + '" enterkeyhint="search"></div>'
-      + '<div class="slots">' + rows + (list.length > ag.limit ? '<button type="button" class="more" data-more="1">' + esc(L('再看 ' + Math.min(40, list.length - ag.limit) + ' 场（共 ' + list.length + '）', 'Show ' + Math.min(40, list.length - ag.limit) + ' more (' + list.length + ' in all)')) + '</button>' : '') + '</div>'
-      ;
-  }
-  // a repaint swaps everything around the search box but never the box itself while it is being typed in, so the
-  // keyboard, the caret and an IME composition stay where they are
-  // the ask box at the foot of a page is kept across repaints, so what is being typed there stays
-  function swapCard(card, html, id){
-    var active = document.activeElement, hadFocus = card.contains(active);
-    var control = hadFocus && active.getAttributeNames().find(function(name){ return name.startsWith('data-') || name === 'href'; });
-    var selector = control && active.localName + '[' + control + '="' + CSS.escape(active.getAttribute(control)) + '"]';
-    var keep = hadFocus && active.id === id ? active.closest('.find') : null;
-    var rendered = document.createElement('div'); rendered.innerHTML = html;
-    Array.from(card.children).forEach(function(child){
-      if (child === keep || child.matches('.lth,.aq')) return;
-      stopDetailLoads(child); child.remove();
-    });
-    var before = card.querySelector(':scope > .lth, :scope > .aq');
-    Array.from(rendered.children).reverse().forEach(function(child){
-      if (keep && child.classList.contains('find')) before = keep;
-      else { card.insertBefore(child, before); before = child; }
-    });
-    if (hadFocus && card.classList.contains('full') && !card.contains(document.activeElement)) {
-      var replacement = active.isConnected ? active : selector && card.querySelector(selector);
-      if (!replacement || replacement.disabled || !visibleControl(replacement)) replacement = card.querySelector('[data-unfull]');
-      replacement?.focus({ preventScroll: true });
-    }
-  }
-  function paintAgenda(card, keepScroll){
-    var sl = card.querySelector('.slots'), y = keepScroll && sl ? sl.scrollTop : 0;
-    swapCard(card, agendaHtml(), 'agq');
-    var ns = card.querySelector('.slots'); if (ns) ns.scrollTop = y;
-  }
-  function showAgenda(trigger){
-    trigger = trigger || document.activeElement;
-    var request = ++fullRequest;
-    var d = add('<i></i><i></i><i></i>', 'msg in typing');
-    pcLoad().then(function(){
-      if (request !== fullRequest || !d.isConnected) { d.remove(); return; }
-      if (!ag.venue) ag.venue = pickVenue();
-      d.className = 'msg in agenda'; paintAgenda(d); asPage(d, 'agenda', trigger);
-      var live = d.querySelector('.slot.now'); if (live) d.querySelector('.slots').scrollTop = Math.max(0, live.offsetTop - 44);
-    }, function(){ d.remove(); if (request === fullRequest) flash(L('日程暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the agenda. Try again shortly, or just ask me'), 'bad'); });
-  }
-  var sessCache = {};
-  function openSlot(b){
-    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { stopDetailLoads(nx); nx.remove(); return; }
-    var s = PC && PC.sessions.filter(function(x){ return x.id === b.dataset.slot; })[0]; if (!s) return;
-
-    var box = document.createElement('div'); box.className = 'open'; b.after(box);
-    var stop = flashWait(L('正在读取这一场…', 'Loading the session…'), box);
-    (sessCache[s.id] || (sessCache[s.id] = fetch('/pc/session/' + encodeURIComponent(s.id)).then(function(r){ return r.json(); }))).then(function(o){
-      stop();
-      if (!box.isConnected) return;
-      var x = o && o.session; if (!x) throw new Error('none');
-      var ab = String(x.abstract || ''), short = ab.length > 700 ? ab.slice(0, 700).replace(/\s+\S*$/, '') + '…' : ab;
-      var items = (o.items || []).map(function(it){ var t = it.start_utc ? loc(it.start_utc, s.venue).hm : ''; var u = it.link || it.url;
-        return '<li>' + (t ? '<span class="t">' + esc(t) + '</span> ' : '') + (it.type ? '<i>' + esc(it.type) + ' · </i>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.name) + '</b></a>' : '<b>' + esc(it.name) + '</b>') + (it.people ? '<i> — ' + esc(String(it.people).slice(0, 140)) + '</i>' : '') + '</li>'; });
-      // the facts first (the user, 11-29: "应该是有这个 keynote speaker，还有一些特定的东西的吧"): what it is, who speaks (a tap
-      // asks the agent about them), when and where in the venue's zone; then the description, what runs inside, the links
-      var sp = String(x.people || '').split(/\s*⋅\s*|,\s*/).filter(Boolean), tz = TZ[s.venue] ? TZ[s.venue][1] : '';
-      var when = [dayName(s.day), (s.hm || '') + (s.hm2 ? '–' + s.hm2 : '') + (tz ? ' ' + tz : '')].filter(Boolean).join(' ');
-      var facts = '<p class="sf"><span class="k">' + esc(x.kind || s.kind || '') + '</span>' + esc([when, x.room || s.room].filter(Boolean).join(' · ')) + '</p>'
-        + (sp.length ? '<div class="aus spk">' + sp.slice(0, 16).map(function(n){
-          return '<span>' + esc(n) + '</span>';
-        }).join('') + '</div>' : '');
-      box.innerHTML = facts
-        + (ab ? '<div class="ab">' + short.split(/\n{2,}/).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '<p class="ab">' + esc(L('官方还没发布介绍。', 'No description published yet.')) + '</p>')
-        + (items.length ? '<ul class="its">' + items.slice(0, 60).join('') + (items.length > 60 ? '<li><i>' + esc(L('另有 ' + (items.length - 60) + ' 项，见官方页面', (items.length - 60) + ' more on the official page')) + '</i></li>' : '') + '</ul>' : '')
-        + '<div class="acts">' + (x.url ? '<a class="copy" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(L('官方页', 'Official page')) + ' ↗</a>' : '') + '<button type="button" class="copy" data-askslot="' + esc(s.id) + '">' + esc(L('问问这场', 'Ask about this')) + '</button></div>';
-    }).catch(function(){ stop(); delete sessCache[s.id]; if (!box.isConnected) return; box.remove(); flash(L('这一场没读到，稍后再点一次', 'Couldn\u2019t load this session. Tap again shortly'), 'bad'); });
-  }
-
-  /* ---------- papers and posters: topics, search, following ---------- */
-  var AREA_ZH = { 'Applications': '应用', 'Computer Vision': '计算机视觉', 'Deep Learning': '深度学习', 'Social Aspects': '社会影响', 'General Machine Learning': '通用机器学习', 'Reinforcement Learning': '强化学习', 'Theory': '理论', 'Optimization': '优化', 'Data-centric AI': '以数据为中心的 AI', 'Probabilistic Methods': '概率方法' };
-  var areaName = function(a){ return L(AREA_ZH[a] || a, a); };
-  var TOP = null, topWait = null;
-  function topLoad(){
-    if (topWait) return topWait;
-    topWait = fetch('/pc/topics').then(function(r){ return r.json(); }).then(function(o){ if (!o || !o.topics) throw new Error('pc'); TOP = o; return o; });
-    topWait.catch(function(){ topWait = null; });
-    return topWait;
-  }
-  // what this browser follows: topics, searches and starred papers (kept here; pushed once a chat is bound — not yet)
-  var FKEY = 'nr-follow', fol = { topics: [], qs: [], ids: [] };
-  try { var f0 = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (f0 && Array.isArray(f0.topics)) fol = { topics: f0.topics, qs: f0.qs || [], ids: f0.ids || [] }; } catch (e) { /* none */ }
-  var folSave = function(){ try { localStorage.setItem(FKEY, JSON.stringify(fol)); } catch (e) { /* this visit only */ } };
-  var folN = function(){ return fol.topics.length + fol.qs.length + fol.ids.length; };
-  var pp = { view: 'all', venue: '', area: '', topic: '', kind: '', q: '', list: [], total: 0, seq: 0, status: '' };
-  var ppCache = {};
-  function ppQuery(offset){
-    var u = new URLSearchParams();
-    if (pp.venue) u.set('venue', pp.venue);
-    if (pp.kind) u.set('kind', pp.kind);
-    if (pp.view === 'follow') u.set('follow', JSON.stringify(fol));
-    else { if (pp.area) u.set('area', pp.area); if (pp.topic) u.set('topic', pp.topic); if (pp.q.trim()) u.set('q', pp.q.trim()); }
-    if (offset) u.set('offset', offset);
-    return '/pc/papers?' + u.toString();
-  }
-  function ppFetch(card, more, delay){
-    clearTimeout(ppT);
-    var seq = ++pp.seq;
-    if (!more) { pp.list = []; pp.total = 0; }
-    if (pp.view === 'follow' && !folN()) { pp.status = ''; paintPapers(card); return; }
-    pp.status = more ? 'more' : 'loading';
-    var url = ppQuery(more ? pp.list.length : 0);
-    paintPapers(card, more);
-    function load(){
-      return fetch(url).then(function(r){
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.json();
-      }).then(function(o){
-        if (seq !== pp.seq || !card.isConnected) return;
-        if (!Array.isArray(o?.papers)) throw new Error('pc');
-        pp.status = '';
-        pp.list = more ? pp.list.concat(o.papers) : o.papers; pp.total = o.total;
-        paintPapers(card, more);
-      }).catch(function(){
-        if (seq !== pp.seq || !card.isConnected) return;
-        pp.status = more ? '' : 'error';
-        paintPapers(card, more);
-        if (more) flash(L('论文没读到，稍后再试', 'Couldn\u2019t load the papers. Try again shortly'), 'bad');
-      });
-    }
-    if (delay) { ppT = setTimeout(load, delay); return; }
-    return load();
-  }
-  var curFollow = function(){ // what the follow button would follow right now
-    if (pp.view !== 'all') return null;
-    if (pp.q.trim()) return { k: 'q', v: pp.q.trim(), label: '“' + pp.q.trim() + '”' };
-    if (pp.topic) return { k: 't', v: { area: pp.area, topic: pp.topic }, label: pp.topic };
-    if (pp.area) return { k: 't', v: { area: pp.area, topic: '' }, label: areaName(pp.area) };
-    return null;
-  };
-  // one mark for whatever is followed (a topic, a search, a paper): the bookmark and the word, the network's colour when
-  // on (11-28 design E, the user: "选中可以有透明度主题色"; 11-29: "我们昨天版本不都统一过这个 icon 吗？不是 Following 吗？")
-  var BMP = 'M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z';
-  function folMark(on){ return '<svg class="bm" viewBox="0 0 24 24" aria-hidden="true"><path d="' + BMP + '"/></svg><span>' + esc(on ? L('已关注', 'Following') : L('关注', 'Follow')) + '</span>'; }
-  var isFollowed = function(c){ return c.k === 'q' ? fol.qs.indexOf(c.v) >= 0 : fol.topics.some(function(t){ return t.area === c.v.area && (t.topic || '') === (c.v.topic || ''); }); };
-  // one paper or poster row (the sheet's list, and a programme answer's papers in a sheet's own thread)
-  function paperRow(p){
-        var a = loc(p.start_utc, p.venue), au = (p.authors || []).map(function(x){ return x.name; }), more = p.n_authors > au.length ? L(' 等 ' + p.n_authors + ' 位', ' +' + (p.n_authors - au.length)) : '';
-        var meta = [p.topic, p.poster_position ? L('展位 ', 'board ') + String(p.poster_position).replace(/^#*/, '#') : p.room, au.slice(0, 3).join(', ') + more].filter(Boolean).join(' · ');
-        return '<button type="button" class="slot" data-paper="' + esc(p.id) + '" data-pk="' + (p.poster_position ? 'poster' : 'paper') + '"><span class="tm">' + (a ? esc((+a.day.slice(5, 7)) + '/' + (+a.day.slice(8, 10))) + '<small>' + esc(a.hm) + '</small>' : '–') + '</span><span class="bd"><span class="ti">' + esc(p.title) + (fol.ids.indexOf(String(p.id)) >= 0 ? ' <svg class="bm on" viewBox="0 0 24 24" aria-label="' + esc(L('已关注', 'Following')) + '"><path d="' + BMP + '"/></svg>' : '') + '</span><span class="mt"><span class="k">' + esc(p.eventtype === 'Oral' ? L('口头', 'Oral') : L('海报', 'Poster')) + (pp.venue || !TZ[p.venue] ? '' : ' · ' + esc(L(TZ[p.venue][2], p.venue))) + '</span>' + esc(meta) + '</span></span></button>';
-  }
-  // a session in a programme answer (part.papers, session: true): its row opens the agenda's own session view
-  function partSession(x){
-    var a = loc(x.start_utc, x.venue);
-    return '<button type="button" class="slot" data-slot="' + esc(x.id) + '"><span class="tm">' + (a ? esc((+a.day.slice(5, 7)) + '/' + (+a.day.slice(8, 10))) + '<small>' + esc(a.hm) + '</small>' : '–') + '</span><span class="bd"><span class="ti">' + esc(x.title || '') + '</span><span class="mt"><span class="k">' + esc(String(x.kind || L('场次', 'Session'))) + (TZ[x.venue] ? ' · ' + esc(L(TZ[x.venue][2], x.venue)) : '') + '</span></span></span></button>';
-  }
-  function papersHtml(){
-    var T = TOP.topics, inV = function(t){ return !pp.venue || t.venue === pp.venue; };
-    var sum = function(f){ return T.filter(function(t){ return inV(t) && f(t); }).reduce(function(a, t){ return a + t.n; }, 0); };
-    var areas = {}; T.forEach(function(t){ if (t.area && inV(t)) areas[t.area] = (areas[t.area] || 0) + t.n; });
-    var areaList = Object.keys(areas).sort(function(a, b){ return areas[b] - areas[a]; });
-    var subs = {}; if (pp.area) T.forEach(function(t){ if (t.area === pp.area && inV(t)) subs[t.topic] = (subs[t.topic] || 0) + t.n; });
-    var subList = Object.keys(subs).sort(function(a, b){ return subs[b] - subs[a]; });
-    var head = '<div class="ah"><a class="ext" href="https://neurips.cc/virtual/2026/papers.html" target="_blank" rel="noopener" title="neurips.cc" aria-label="neurips.cc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>' + '<button type="button" class="xfull" data-unfull aria-label="' + esc(L('关闭', 'Close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + '<b>' + esc(L('论文和海报', 'Papers & posters')) + '</b></div>';
-    var views = '<div class="tabs"><button type="button" data-pv="all" aria-pressed="' + (pp.view === 'all') + '">' + esc(L('按方向浏览', 'Browse')) + '</button><button type="button" data-pv="follow" aria-pressed="' + (pp.view === 'follow') + '">' + esc(L('我关注的', 'Following')) + (folN() ? '<span class="n">' + folN() + '</span>' : '') + '</button></div>';
-    var venues = '<div class="tabs">' + [''].concat(VENUES).map(function(x){ var n = x ? T.filter(function(t){ return t.venue === x; }).reduce(function(a, t){ return a + t.n; }, 0) : TOP.total; return '<button type="button" data-pvenue="' + x + '" aria-pressed="' + (x === pp.venue) + '">' + esc(x ? L(TZ[x][2], x) : L('全部会场', 'All venues')) + '<span class="n">' + kfmt(n) + '</span></button>'; }).join('') + '</div>';
-    var kinds = '<div class="tabs">' + [['', L('口头和海报', 'Orals & posters')], ['oral', L('口头报告', 'Orals')], ['poster', L('海报', 'Posters')]].map(function(k){ return '<button type="button" data-pkind="' + k[0] + '" aria-pressed="' + (k[0] === pp.kind) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>';
-    var body = '';
-    if (pp.view === 'all') {
-      body += '<div class="tabs">' + [''].concat(areaList).map(function(a){ return '<button type="button" data-parea="' + esc(a) + '" aria-pressed="' + (a === pp.area) + '">' + esc(a ? areaName(a) : L('全部方向', 'All topics')) + '<span class="n">' + kfmt(a ? areas[a] : sum(function(){ return true; })) + '</span></button>'; }).join('') + '</div>';
-      if (pp.area && subList.length > 1) body += '<div class="tabs">' + [''].concat(subList).map(function(t){ return '<button type="button" data-ptopic="' + esc(t) + '" aria-pressed="' + (t === pp.topic) + '">' + esc(t || L('全部', 'All')) + (t ? '<span class="n">' + subs[t] + '</span>' : '') + '</button>'; }).join('') + '</div>';
-      body += '<div class="find"><input type="search" id="ppq" value="' + esc(pp.q) + '" placeholder="' + esc(L('搜题目、摘要、方向或作者', 'Search titles, abstracts, topics or authors')) + '" enterkeyhint="search"></div>';
-      var c = curFollow();
-      if (c) body += '<div class="bar2"><button type="button" class="fol" data-follow="1" aria-pressed="' + isFollowed(c) + '">' + folMark(isFollowed(c)) + '<span class="fl">' + esc(c.label) + '</span></button></div>';
-    } else {
-      var chips = fol.topics.map(function(t, i){ return '<span class="chip">' + esc(t.topic || areaName(t.area)) + '<button type="button" data-unf="t' + i + '" aria-label="remove">×</button></span>'; })
-        .concat(fol.qs.map(function(q, i){ return '<span class="chip">“' + esc(q) + '”<button type="button" data-unf="q' + i + '" aria-label="remove">×</button></span>'; }))
-        .concat(fol.ids.length ? ['<span class="chip">' + esc(L('关注 ' + fol.ids.length + ' 篇', fol.ids.length + ' papers')) + '<button type="button" data-unf="ids" aria-label="remove">×</button></span>'] : []);
-      body += chips.length ? '<div class="bar2">' + chips.join('') + '</div><p class="sub">' + esc(L('关注存在这个浏览器里。绑定 iMessage 或 WhatsApp 后，新的相关海报会在开场前提醒你（即将上线）。', 'Kept in this browser. Once you link iMessage or WhatsApp, new matching posters will be sent before they start (coming soon).')) + '</p>'
-        : '<p class="sub">' + esc(L('还没关注什么。', 'Nothing followed yet.')) + '</p>';
-    }
-    var rows = pp.list.map(paperRow).join('');
-    if (pp.status === 'loading') rows = '<div class="slot empty" role="status">' + esc(L('正在读取论文…', 'Loading papers…')) + '</div>';
-    else if (pp.status === 'error') rows = '<div class="slot empty" role="status">' + esc(L('论文没读到。', 'Couldn\u2019t load the papers.')) + '</div><button type="button" class="more" data-pretry>' + esc(L('重试', 'Try again')) + '</button>';
-    else if (!rows && (pp.view !== 'follow' || folN())) rows = '<div class="slot empty">' + esc(L('没有符合的论文，换个方向或关键词。', 'No papers match; try another topic or word.')) + '</div>';
-    var moreBtn = '';
-    if (pp.status === 'more') moreBtn = '<div class="slot empty" role="status">' + esc(L('正在读取更多论文…', 'Loading more papers…')) + '</div>';
-    else if (pp.total > pp.list.length) moreBtn = '<button type="button" class="more" data-pmore="1">' + esc(L('再看 ' + Math.min(30, pp.total - pp.list.length) + ' 篇（共 ' + pp.total + '）', 'Show ' + Math.min(30, pp.total - pp.list.length) + ' more (' + pp.total + ' in all)')) + '</button>';
-    return head + views + venues + kinds + body + '<div class="slots">' + rows + moreBtn + '</div>'
-      ;
-  }
-  function paintPapers(card, keepScroll){
-    var sl = card.querySelector('.slots'), y = keepScroll && sl ? sl.scrollTop : 0;
-    swapCard(card, papersHtml(), 'ppq');
-    var ns = card.querySelector('.slots'); if (ns) ns.scrollTop = y;
-  }
-  // the card as a full-screen sheet on a phone (see .agenda.full)
-  var PHONE = function(){ return document.documentElement.classList.contains('hr'); };
-  var fullSheet = null, fullRequest = 0;
-  function isolateModal(layer){
-    var inert = [];
-    for (var node = layer; node !== document.body; node = node.parentElement) {
-      Array.from(node.parentElement.children).forEach(function(sibling){
-        if (sibling !== node && !sibling.inert && !sibling.classList.contains('flash')) { sibling.inert = true; inert.push(sibling); }
-      });
-    }
-    return inert;
-  }
-  function wrapModalTab(e, layer){
-    var controls = Array.from(layer.querySelectorAll('button,a[href],input,select,textarea,[tabindex],summary')).filter(function(el){
-      return el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && visibleControl(el);
-    });
-    var active = document.activeElement, first = controls[0], last = controls[controls.length - 1];
-    if (!controls.includes(active) || (e.shiftKey ? active === first : active === last)) {
-      e.preventDefault();
-      (e.shiftKey ? last : first)?.focus();
-    }
-  }
-  function toFull(card, page, trigger){
-    if (!card || card.classList.contains('full') || (!PHONE() && !page)) return;
-    if (fullSheet) unFull(fullSheet.card, false);
-    card.classList.add('full');
-    document.documentElement.classList.add('sheet');
-    card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-modal', 'true');
-    card.setAttribute('aria-label', card.classList.contains('papers') ? L('论文和海报', 'Papers & posters') : L('日程', 'Agenda'));
-    fullSheet = { card: card, trigger: trigger || document.activeElement, inert: isolateModal(card) };
-    if (page) card.querySelector('[data-unfull]').focus({ preventScroll: true });
-  }
-  function unFull(card, restore){
-    if (!fullSheet || fullSheet.card !== card) return;
-    var sheet = fullSheet; fullSheet = null;
-    if (card.classList.contains('papers')) { clearTimeout(ppT); pp.seq++; }
-    stopDetailLoads(card);
-    card.classList.remove('full', 'fold');
-    card.removeAttribute('role');
-    card.removeAttribute('aria-modal');
-    card.removeAttribute('aria-label');
-    document.documentElement.classList.remove('sheet');
-    if (card.classList.contains('page')) { card.remove(); }
-    else feed.scrollTop = Math.max(0, card.offsetTop - 12);
-    sheet.inert.forEach(function(el){ el.inert = false; });
-    if (restore !== false) {
-      var target = visibleControl(sheet.trigger) && sheet.trigger.tabIndex >= 0 ? sheet.trigger : document.getElementById('kit');
-      if (visibleControl(target)) target.focus({ preventScroll: true });
-    }
-  }
-  function unFullAll(){ if (fullSheet) unFull(fullSheet.card); }
-  // before the focus, so the field is already where it will stay when the keyboard comes up
-  document.addEventListener('pointerdown', function(e){ var i = e.target.closest && e.target.closest('#agq,#ppq'); if (i) toFull(i.closest('.agenda')); }, true);
-  document.addEventListener('focusin', function(e){ if (e.target.id === 'agq' || e.target.id === 'ppq') toFull(e.target.closest('.agenda')); });
-  document.addEventListener('keydown', function(e){
-    if (!fullSheet || e.isComposing) return;
-    if (e.key === 'Tab') { wrapModalTab(e, fullSheet.card); return; }
-    if (e.key !== 'Escape') return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    window.nrUi?.(fullSheet.card.classList.contains('papers') ? 'papers.close' : 'agenda.close', { via: 'esc' });
-    unFullAll();
-  }, true);
-  // a page: the card covers the window, with the ask box at its foot; what is asked there goes to the chat, the page closes
-  function asPage(card, kind, trigger){
-    // a phone's box is one line: the long hint was cut mid-example (11-30, O16: 'Ask the schedule, e.g. "agent …'), so a
-    // narrow screen gets the example alone, short enough to show whole
-    var nar = matchMedia('(max-width:639px)').matches;
-    var ph = kind === 'agenda' ? (nar ? L('比如「今天的 agent workshop」', 'e.g. "agent workshops today"') : L('问日程，比如「明天下午有哪些 agent 的 workshop」', 'Ask the agenda, e.g. "agent workshops tomorrow afternoon"'))
-      : kind === 'poster' ? (nar ? L('比如「memory 的海报在哪」', 'e.g. "memory posters"') : L('问海报，比如「memory 相关的海报在哪」', 'Ask about posters, e.g. "where are the memory posters"'))
-      : (nar ? L('比如「谁在做长上下文评测」', 'e.g. "long-context evals"') : L('问论文，比如「谁在做长上下文评测」', 'Ask about papers, e.g. "who works on long-context evals"'));
-    // the same box as Message's (the user, 11-29: "下面这个输入框和外面的框差异太大了…它应该是一个组件"): its frame, the octopus,
-    // the textarea with Enter to send and the IME kept, its send button; only the placeholder differs
-    var f = document.createElement('form'); f.className = 'aq'; f.setAttribute('autocomplete', 'off');
-    var oct = document.querySelector('#kit > svg');
-    f.innerHTML = '<div class="field">' + (oct ? '<span class="kit" aria-hidden="true">' + oct.outerHTML + '</span>' : '') + '<textarea name="q" rows="1" enterkeyhint="send" placeholder="' + esc(ph) + '" aria-label="' + esc(L('问 agent', 'Ask the agent')) + '"></textarea><button type="submit" disabled aria-label="' + esc(L('发送', 'Send')) + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M3.5 7.5 8 3l4.5 4.5"/></svg></button></div>';
-    card.appendChild(f); card.classList.add('page'); toFull(card, true, trigger);
-  }
-  document.addEventListener('input', function(e){ if (!e.target.matches || !e.target.matches('.aq textarea')) return; var ta = e.target; ta.closest('.aq').querySelector('button[type=submit]').disabled = !ta.value.trim(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
-  document.addEventListener('keydown', function(e){ var t = e.target; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && t.matches && t.matches('.aq textarea')) { e.preventDefault(); var f = t.closest('.aq'); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } });
-  document.addEventListener('submit', function(e){
-    var f = e.target.closest && e.target.closest('.aq'); if (!f) return; e.preventDefault();
-    var ta = f.querySelector('textarea'), t = ta.value.trim(); if (!t || busy) return;
-    var card = f.closest('.agenda'), th = card.querySelector(':scope > .lth');
-    if (!th) { th = document.createElement('div'); th.className = 'lth'; card.insertBefore(th, f); }
-    ta.value = ''; ta.style.height = 'auto'; f.querySelector('button[type=submit]').disabled = true;
-    ask(t, false, null, { thread: th });
-  });
-  // 6.3: down folds, up or a pause unfolds; only on a page's own list
-  var foldY = new WeakMap(), foldT = null;
-  document.addEventListener('scroll', function(e){
-    var sl = e.target; if (!sl.classList || !sl.classList.contains('slots')) return;
-    var card = sl.closest('.agenda.full'); if (!card) return;
-    var y = sl.scrollTop, y0 = foldY.get(sl) || 0; foldY.set(sl, y);
-    if (y > y0 + 6 && y > 40) card.classList.add('fold'); else if (y < y0 - 6 || y <= 40) card.classList.remove('fold');
-    clearTimeout(foldT); foldT = setTimeout(function(){ card.classList.remove('fold'); }, 1400);
-  }, true);
-  function showPapers(trigger){
-    trigger = trigger || document.activeElement;
-    var request = ++fullRequest;
-    var d = add('<i></i><i></i><i></i>', 'msg in typing');
-    topLoad().then(function(){
-      if (request !== fullRequest || !d.isConnected) { d.remove(); return; }
-      if (fullSheet) unFull(fullSheet.card, false);
-      d.className = 'msg in agenda papers'; ppFetch(d); asPage(d, pp.kind === 'poster' ? 'poster' : 'papers', trigger);
-    }, function(){ d.remove(); if (request === fullRequest) flash(L('论文库暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the paper library. Try again shortly, or just ask me'), 'bad'); });
-  }
-  var paperCache = {}, personCache = {};
-  // an answer that is not ok is not kept either: a 500's {} stayed in the cache and every later tap failed at once (12-01)
-  var getJ = function(cache, url){ return cache[url] || (cache[url] = fetch(url).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch(function(e){ delete cache[url]; throw e; })); };
-  /* an item opened (a paper, poster or session) goes into the person's own context once per open, as /viewed and /shown do;
-     the router reads it with everything else (11-30, the user: "这还是我们在整个上下文记忆里面去，应该是去路由"). Only kind
-     and id: what goes into context from it is the relay's */
-  // (and the sheet the person is in: {kind: "sheet", id: papers|posters|agenda}, "" when it closes, so a question asked in it
-  // is read as being about papers, posters or the agenda)
-  function openPaper(b){
-    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { stopDetailLoads(nx); nx.remove(); b.removeAttribute('aria-expanded'); return; }
-    b.setAttribute('aria-expanded', 'true');
-
-    var id = b.dataset.paper, box = document.createElement('div'); box.className = 'open'; b.after(box);
-    var stop = flashWait(L('正在读取这篇…', 'Loading the paper…'), box);
-    getJ(paperCache, '/pc/paper/' + id).then(function(o){
-      stop();
-      if (!box.isConnected) return;
-      var p = o && o.paper; if (!p) throw new Error('none');
-      var a = loc(p.start_utc, p.venue), ab = String(p.abstract || ''), short = ab.length > 900 ? ab.slice(0, 900).replace(/\s+\S*$/, '') + '…' : ab;
-      var where = [a ? dayName(a.day) + ' ' + a.hm + ' ' + (TZ[p.venue] ? TZ[p.venue][1] : '') : '', p.venue ? L(TZ[p.venue] ? TZ[p.venue][2] : p.venue, p.venue) : '', p.room, p.poster_position ? L('展位 ', 'board ') + String(p.poster_position).replace(/^#*/, '#') : '', p.session].filter(Boolean).join(' · ');
-      var links = [[p.fulltext_url, L('全文 PDF', 'Full text PDF')], [p.code_url, L('代码', 'Code')], [p.openreview_url, 'OpenReview'], [p.neurips_url, 'neurips.cc']].filter(function(x){ return x[0]; });
-      var starred = fol.ids.indexOf(String(p.id)) >= 0;
-      box.innerHTML = '<p class="tp">' + esc(where) + '</p>' + (p.topic ? '<p class="tp">' + esc(areaName(p.topic_area) + (p.topic !== p.topic_area ? ' › ' + p.topic : '')) + '</p>' : '')
-        + '<div class="aus">' + (o.authors || []).map(function(x){
-          var credit = esc(x.name) + (x.institution ? ' <small>' + esc(x.institution) + '</small>' : '');
-          return '<span>' + credit + '</span>';
-        }).join('') + '</div>'
-        + (ab ? '<div class="ab"><p>' + esc(short) + '</p></div>' + (p.abstract_src ? '<p class="tp">' + esc(L('摘要来源：', 'Abstract via ') + ({ neurips: 'neurips.cc', openalex: 'OpenAlex', arxiv: 'arXiv' }[p.abstract_src] || p.abstract_src)) + '</p>' : '') : '<p class="ab">' + esc(L('摘要还没收录，见全文或 OpenReview。', 'Abstract not in the library yet; see the full text or OpenReview.')) + '</p>')
-        + '<div class="acts"><button type="button" class="copy" data-askpaper="' + esc(p.id) + '">' + esc(L('问问这篇', 'Ask about this')) + '</button>'
-        + '<button type="button" class="copy fol" data-star="' + esc(p.id) + '" aria-pressed="' + starred + '">' + folMark(starred) + '</button>'
-        + links.map(function(x){ return '<a class="copy" href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(x[1]) + ' ↗</a>'; }).join('') + '</div>';
-      box.dataset.title = p.title;
-    }).catch(function(){ stop(); if (!box.isConnected) return; box.remove(); b.removeAttribute('aria-expanded'); flash(L('这篇没读到，稍后再点一次', 'Couldn\u2019t load this paper. Tap again shortly'), 'bad'); });
-  }
   /* ---------- this visit: a signed-in web session where the relay takes this origin, else a bridge id of this browser ---------- */
   var sessWait = null, WEB = '';
   try { WEB = localStorage.getItem('nr-web') || ''; } catch (e) { /* none */ }
@@ -1150,12 +750,7 @@ a.copy{display:inline-block;text-decoration:none}
   // the whole profile page is Set instagent (11-19 "my instagent"; 11-20, the user: "my instagent 改为 set instagent")
   function kitHtml(){
     var CTX = '<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>';
-    // named as on the home card, Schedule (11-30, O17: the card said Schedule and this menu Agenda)
-    var it = [
-      ['data-quick="program"', '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', L('日程', 'Agenda')],
-      ['data-quick="papers"', '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>', L('论文和海报', 'Papers & posters')]
-    ];
-    var h = it.map(function(x){ return '<button type="button" role="menuitem" ' + x[0] + '>' + SVG(x[1]) + esc(x[2]) + '</button>'; }).join('');
+    var h = '';
       var handle = ME.person?.handle;
       if (!ME.visitor && /^[a-z][a-z0-9-]{1,39}$/.test(handle || '')) {
         var preview = new URL('/?view=visitor', location.origin);
@@ -1185,16 +780,7 @@ a.copy{display:inline-block;text-decoration:none}
   }
   window.addEventListener('message', function(e){ if (e.origin === location.origin && e.data && e.data.nr === 'close') closeSet(); });
   function kit(open){ var m = document.getElementById('kitmenu'), k = document.getElementById('kit'); if (open) m.innerHTML = kitHtml(); m.hidden = !open; k.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  function quickAnswer(k, label, trigger){
-    if (ME.personal && /^(program|papers|posters)$/.test(k) && document.documentElement.dataset.program !== 'on') {
-      return flash(L('本机尚未配置公开议程和论文库', 'The local programme and paper library is not configured'), 'bad');
-    }
-    if (k === 'program') return showAgenda(trigger);
-    if (k === 'papers') { pp.kind = ''; return showPapers(trigger); }
-    if (k === 'posters') { pp.kind = 'poster'; return showPapers(trigger); }
-  }
   function welcome(){
-    if (fullSheet) unFull(fullSheet.card, false);
     feed.innerHTML = '';
       if (ME.visitor) {
         document.getElementById('form').hidden = true;
@@ -1438,7 +1024,6 @@ a.copy{display:inline-block;text-decoration:none}
           // each part shows the moment it comes, and the dots stay under it until the answer is done (11-22, the user: "等了很久，
           // 我都以为不会出来了才出来…正常的应该你渲染好一个，这一个就可以出现在上面")
           if (m.type === 'part' && m.text && m.text.trim()) { wait.remove(); var pn = bot(m.text.replace(/^NeurIPS 2026\n/, ''), pid); if (!first && pn) first = pn; shown++; paras(m.text, seen);  wait.className = 'msg in typing'; wait.innerHTML = '<i></i><i></i><i></i>'; feed.appendChild(wait); down(); }
-          else if (m.type === 'part' && Array.isArray(m.papers) && m.papers.length) { wait.remove(); if (m.papers.some(function(x){ return x && x.session; }) && typeof pcLoad === 'function') pcLoad(); add('<div class="slots">' + m.papers.slice(0, 12).map(function(x){ return x && x.session ? partSession(x) : paperRow(x); }).join('') + '</div>', 'msg in agenda papers prows'); feed.appendChild(wait); down(); }
           else if (m.type === 'status') { var st = String(m.text || '').replace(/^NeurIPS 2026\n/, '').trim(); if (st || !shown) { wait.className = 'msg in typing said'; wait.textContent = st || L('在找…', 'Looking…'); feed.appendChild(wait); down(); } }
           else if (m.type === 'reply') { reply = m.reply || ''; if (m.about && typeof m.about === 'object') about = m.about; complete = true; if (!ME.person) refreshOwner(); }
           else if (m.type === 'error') throw new Error(m.error || 'server');
@@ -1474,13 +1059,6 @@ a.copy{display:inline-block;text-decoration:none}
   if (q.value) fit(); // The form can already contain input when this script arrives.
   q.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(q.value); } });
   document.getElementById('form').addEventListener('submit', function(e){ e.preventDefault(); ask(q.value); });
-  var agT = null, ppT = null;
-  document.addEventListener('input', function(e){
-    if (e.target.id === 'ppq') { pp.q = e.target.value; ppFetch(e.target.closest('.papers'), false, 250); return; }
-    if (e.target.id !== 'agq') return;
-    var card = e.target.closest('.agenda'); ag.q = e.target.value; ag.limit = 40;
-    clearTimeout(agT); agT = setTimeout(function(){ paintAgenda(card); }, 160);
-  });
   document.addEventListener('click', function(e){
     var km = document.getElementById('kitmenu');
     if (e.target.closest('#kit')) return kit(km.hidden);
@@ -1502,53 +1080,11 @@ a.copy{display:inline-block;text-decoration:none}
     var b = e.target.closest('button'); if (!b) return;
     if (b.dataset.to && /^p:[A-Za-z0-9][\w.-]{0,40}$/.test(b.dataset.to)) { q.value = '@' + b.dataset.to.slice(2) + ' '; fit(); q.focus(); return; }
     if (b.dataset.lang) { lang = b.dataset.lang; menu(false); try { localStorage.setItem('nr-lang', lang); } catch (x) { /* not kept */ } return paint(); }
-    if (b.dataset.quick) return quickAnswer(b.dataset.quick, (b.querySelector('b') || b).textContent, b.closest('#kitmenu') || !b.isConnected ? document.getElementById('kit') : b);
     // the row's title alone: its tag (Desktop, iPhone) sits in the same <b> and ran into it (11-30, B10: "BYO AgentsDesktop")
     // BYO Agents: the tap copies the connector address with the line that says what to do with it, and the row says so; nothing
     // is put in the chat (11-30, the user: "这个点击直接显示已复制那个 MCP 地址和 instruction 就好了，不要再在里面弹消息了")
     if (b.dataset.go === 'agent') return byoCopy();
     if (b.dataset.go) return choose(b.dataset.go, b.querySelector('b').firstChild.textContent);
-    if (b.dataset.slot) return openSlot(b);
-    if (b.hasAttribute('data-unfull')) return unFull(b.closest('.agenda'));
-    if (b.dataset.askslot || b.dataset.askpaper) unFullAll();
-    if (b.dataset.askslot) { var s = PC && PC.sessions.filter(function(x){ return x.id === b.dataset.askslot; })[0]; if (s) ask(L('介绍一下「' + s.title + '」（' + s.kind + '，' + L(TZ[s.venue][2], s.venue) + '）：讲什么、谁在讲、里面有哪些安排？', 'Tell me about "' + s.title + '" (' + s.kind + ', ' + s.venue + '): what it covers, who runs it, and what is on inside it.')); return; }
-    if (b.dataset.more) { ag.limit += 40; return paintAgenda(b.closest('.agenda'), true); }
-    if (b.dataset.paper) return openPaper(b);
-    var pcard = b.closest('.papers');
-    if (pcard && (b.hasAttribute('data-pv') || b.hasAttribute('data-pvenue') || b.hasAttribute('data-pkind') || b.hasAttribute('data-parea') || b.hasAttribute('data-ptopic'))) {
-      if (b.hasAttribute('data-pv')) pp.view = b.dataset.pv;
-      else if (b.hasAttribute('data-pvenue')) pp.venue = b.dataset.pvenue;
-      else if (b.hasAttribute('data-pkind')) pp.kind = b.dataset.pkind;
-      else if (b.hasAttribute('data-parea')) { pp.area = b.dataset.parea; pp.topic = ''; }
-      else pp.topic = b.dataset.ptopic;
-      return ppFetch(pcard);
-    }
-    if (b.dataset.pmore) return ppFetch(pcard, true);
-    if (b.hasAttribute('data-pretry')) return ppFetch(pcard);
-    if (b.dataset.follow) {
-      var c = curFollow(); if (!c) return;
-      if (isFollowed(c)) { if (c.k === 'q') fol.qs = fol.qs.filter(function(x){ return x !== c.v; }); else fol.topics = fol.topics.filter(function(t){ return !(t.area === c.v.area && (t.topic || '') === (c.v.topic || '')); }); }
-      else if (c.k === 'q') fol.qs.push(c.v); else fol.topics.push(c.v);
-      folSave(); return paintPapers(pcard, true);
-    }
-    if (b.dataset.unf) {
-      var u = b.dataset.unf;
-      if (u === 'ids') fol.ids = []; else if (u[0] === 't') fol.topics.splice(+u.slice(1), 1); else fol.qs.splice(+u.slice(1), 1);
-      folSave(); return ppFetch(pcard);
-    }
-    if (b.dataset.star) {
-      var sid = String(b.dataset.star), at = fol.ids.indexOf(sid);
-      if (at >= 0) fol.ids.splice(at, 1); else fol.ids.push(sid);
-      folSave();
-      if (pcard?.classList.contains('page') && pp.view === 'follow') return ppFetch(pcard);
-      b.setAttribute('aria-pressed', String(at < 0)); b.innerHTML = folMark(at < 0); return;
-    }
-    if (b.dataset.askpaper) { var t1 = b.closest('.open').dataset.title || ''; return ask(L('介绍一下这篇论文「' + t1 + '」：讲什么、什么时候在哪里、作者是谁？', 'Tell me about the paper "' + t1 + '": what it does, when and where it is presented, and who the authors are.')); }
-    if (b.hasAttribute('data-venue') || b.hasAttribute('data-day') || b.hasAttribute('data-kind')) {
-      if (b.hasAttribute('data-venue')) { ag.venue = b.dataset.venue; ag.day = ''; }
-      else if (b.hasAttribute('data-day')) ag.day = b.dataset.day; else ag.kind = b.dataset.kind;
-      ag.limit = 40; return paintAgenda(b.closest('.agenda'));
-    }
     if (b.hasAttribute('data-mcp')) {
       // a miss puts the button back as it was and says so at the top; "no url" is caught too (it was thrown past the handler
       // of the same then, and the button stayed on Getting it…) (12-01)

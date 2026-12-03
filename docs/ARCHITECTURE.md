@@ -14,7 +14,7 @@
 - `relink-relay/live/index.js` 接收网页和各消息渠道的请求。ContactThread 保存单个联系人的会话。IdentityRegistry 负责账号绑定及身份状态。
 - `relink-relay/live/instant/` 包含个人聊天工具和渠道适配。直接询问已知 Agent 时，先检查目标是否存在及对当前读者的授权。
 - `relink-onepager/neurips-site/` 提供主页、访客页和个人设置。`chat-site/` 与 Join 提供建号和材料编辑流程。
-- `instagent-connect/` 管理日历授权及订阅。`scripts/standalone/program.mjs` 导入部署者提供的公开会议日程。`card-render/` 将个人卡片渲染为图片。
+- `instagent-connect/` 管理个人日历授权及订阅。`card-render/` 将个人卡片渲染为图片。
 
 ## 按改动选择测试
 

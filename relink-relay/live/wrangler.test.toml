@@ -78,17 +78,6 @@ new_sqlite_classes = ["PersonAgent", "ContactThread"]
 tag = "v2-identity"
 new_sqlite_classes = ["IdentityRegistry"]
 
-# the NeurIPS public context library (11-18): the official programme, sessions, inner schedules, papers; read only
-# (public-context.js, harness tool programme); built by relink-relay/pool/pubctx_build.py
-[[d1_databases]]
-binding = "PC_NEURIPS"
-database_name = "instagent-neurips-public-context"
-database_id = "3315e528-3951-4052-a373-88887fc31a34"
-
-# the NeurIPS papers by meaning (one vector per paper, Workers AI bge-m3; pool/pubctx_embed.py), read by programme
-[[vectorize]]
-binding = "PC_NEURIPS_VEC"
-index_name = "neurips-2026-papers"
 
 [[kv_namespaces]]
 binding = "RL"

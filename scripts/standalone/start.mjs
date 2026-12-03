@@ -56,7 +56,6 @@ const service = (binding, target, entrypoint) => ({ binding, service: "personal-
 const relay = service("RELAY", "relay"), joinSvc = service("JOIN", "join"), llm = service("BIO_LLM", "bio", "LLM");
 const rl = [{ binding: "RL", id: "00000000000000000000000000000001" }];
 const files = binding => [{ binding, bucket_name: "personal-materials" }];
-const program = binding => [{ binding, database_name: "personal-program", database_id: "00000000-0000-0000-0000-000000000002" }];
 function durable(bindings) {
   return { durable_objects: { bindings: Object.entries(bindings).map(([name, class_name]) => ({ name, class_name })) },
     migrations: [{ tag: "v1", new_sqlite_classes: Object.values(bindings) }] };
@@ -82,7 +81,6 @@ function worker(name, main, config, vars = {}, secrets = {}) {
   configs.push("-c", path);
 }
 worker("site", "relink-onepager/neurips-site/worker.js", {
-  d1_databases: program("PC"),
   assets: assets("relink-onepager/neurips-site/site"),
   services: [relay, joinSvc, service("LOCAL_CHAT_SITE","lab"), service("CONNECT_HTTP","connect")]
 }, {}, {});
@@ -90,7 +88,6 @@ worker("lab", "relink-onepager/chat-site/worker.js", {
   assets: assets("relink-onepager/chat-site/site"), services: [relay, joinSvc]
 });
 worker("relay", "relink-relay/live/index.js", {
-  d1_databases: program("PC_NEURIPS"),
   ...durable({ CONTACT: "ContactThread", PERSON: "PersonAgent", IDENTITY: "IdentityRegistry", RATE: "RateCount" }),
   kv_namespaces: rl, services: [joinSvc, llm, service("CONNECT","connect","Connect"), service("RENDER","cards","Render")]
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
@@ -114,8 +111,6 @@ worker("cards", "card-render/index.js", { kv_namespaces: rl, browser: { binding:
 
 const generated = spawnSync(process.execPath, ["bio/worker/scripts/file-texts.mjs", "generate"], { cwd: root, stdio: "inherit" });
 if (generated.status !== 0) process.exit(1);
-const initialized = spawnSync(process.execPath, ["scripts/standalone/program.mjs", "init"], { cwd: root, stdio: "inherit" });
-if (initialized.status !== 0) process.exit(1);
 const children = [];
 const documents = localDocuments(documentPython, key("documents"));
 await new Promise((resolve, reject) => documents.once("error", reject).listen(documentPort, "127.0.0.1", resolve));

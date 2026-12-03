@@ -59,7 +59,7 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 ## 公共议程与论文
 
-本机公共资料库初始为空。第一次启动后，若已有自己的公开会议 SQLite 资料库，停下服务，运行 `node scripts/standalone/program.mjs import /绝对路径/public-program.sqlite`，再启动。导入器使用原公开表结构和作者署名，禁止覆盖已有目录。个人账号、聊天和资料授权独立存储。
+个人版不提供公共会议资料库。个人账号、聊天和资料授权仍在本机独立存储。
 
 ## 复跑本地验收
 

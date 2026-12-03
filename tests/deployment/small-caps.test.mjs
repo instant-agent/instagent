@@ -23,7 +23,7 @@ test('the harness "same call twice" signature does not depend on key order', () 
 });
 
 test('the WeCom kf bridge keeps its in-memory seen set as small as its saved list', () => {
-  const fn = line(read('../../aie-shanghai/wecom-kf-bridge/server.js'), 'function markSeen(id)');
+  const fn = line(read('../../wecom-kf-bridge/server.js'), 'function markSeen(id)');
   const make = new Function('state', 'seen', `${fn}\nreturn markSeen;`);
   const state = { seen: [] }, seen = new Set();
   const markSeen = make(state, seen);

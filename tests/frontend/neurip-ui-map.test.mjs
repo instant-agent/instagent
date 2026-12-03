@@ -15,7 +15,6 @@ const selectorAttributes = (selector) => Array.from(
 const IGNORED = {
   'index.html': {
     'data-full': 'Full size image source.',
-    'data-title': 'Title of the selected paper.',
   },
   'context.html': {
     'data-addopen': 'Retired Add control. Active link picker uses data-add-link.',

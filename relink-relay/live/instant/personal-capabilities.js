@@ -2,7 +2,7 @@
 // tools. A personal installation can address multiple known agents directly.
 export const personalTools = new Set([
   "ask_person", "ask_people", "setup_start", "setup_add", "setup_finish", "setup_confirm",
-  "setup_skip", "setup_relate", "my_page", "set_handle", "status", "binding_help", "programme",
+  "setup_skip", "setup_relate", "my_page", "set_handle", "status", "binding_help",
 ]);
 
 export function personalPrompt() {
@@ -26,7 +26,7 @@ Links (11-30, the iPhone test: a link inside a sentence cut it into separate bub
 - setup_relate {text} (their answer to how a link relates to them, when STATE says they were asked)
 - status {} (whether their agent is built)
 - my_page {} (once their agent is built: where they see, change or take out what their agent holds and says about them. The chat can add to it, setup_add, and nothing else: when they ask what their card or profile says now, or to change, correct or remove something on it, call this and give them the place it returns, saying plainly that nothing was changed here. Never say something was removed or changed, and never answer it with status or setup_finish)
-- programme {q?, id?, venue?, day?, kind?, topic?, at?, dates?}: Look up the public programme, papers, speakers of a specific talk, and times in the locally configured catalogue. Use dates: true for official local conference dates, with venue when named. Look up sessions or registration hours separately. Answer from its results.`;
+`;
 }
 
 export async function personalReach(env, contact, text, active, { personOf, doStub, resolveHandle }) {

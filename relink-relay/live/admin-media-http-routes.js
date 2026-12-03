@@ -91,16 +91,5 @@ export const routes = [
       try { return json(await env.RENDER.ping()); } catch (e) { return json({ error: String(e?.message || e).slice(0, 500) }, 500); }
     }
   },
-  {
-    id: 'admin.agenda.get', path: '/admin/agenda/:node', methods: ["GET"], auth: 'admin',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const agm = p.match(/^\/admin\/agenda\/([a-z0-9-]{3,40})$/);
-      return (agm) ? { agm } : null;
-    },
-    handle: async ({ request: req, url, params: { agm }, dependencies: { env, agendaBlock }, authorization }) => {
-
-      return new Response(await agendaBlock(env, agm[1], url.searchParams.get("q") || "", null) || "(no agenda)", { headers: { "content-type": "text/plain; charset=utf-8" } });
-    }
-  },
 ];
 export function matchAdminMediaHttpRoute(request, url, env) { return resolveRoute(routes, request, url, { env }); }
