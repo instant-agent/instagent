@@ -50,18 +50,14 @@ test('a chat of another app is sent to with its own token and robotCode; the def
 
 const msg = (robotCode) => ({ msgId: `m-${Math.random()}`, robotCode, conversationId: 'cid9', conversationType: '1', senderStaffId: 'staff9', senderId: 'staff9', msgtype: 'text', text: { content: '你好' }, chatbotCorpId: 'corpX' });
 
-test('production hands an app on staging to the test environment as it came, marked with its app', async () => {
+test('an old staging app setting does not forward messages or bypass app validation', async () => {
   const { RL } = kv();
-  const forwarded = [];
+  const queued = [];
   const env = { ...base(), DINGTALK_APP_ENV_INSTAGENT: 'staging', RL, STAGING: {} };
-  const staging = { forward: async (e, path, body) => { forwarded.push({ path, body: JSON.parse(body) }); return new Response('ok'); } };
-  await dingtalkIn(env, msg('ding_inst'), { staging }, 'instagent');
-  assert.equal(forwarded.length, 1);
-  assert.equal(forwarded[0].path, '/testenv/dingtalk');
-  assert.equal(forwarded[0].body.__app, 'instagent');
-  // another app's robotCode on this app's connection is not taken
-  await dingtalkIn(env, msg('ding_aie'), { staging }, 'instagent');
-  assert.equal(forwarded.length, 1);
+  const deps = { imEnqueue: async (_env, _kind, _who, _text, im) => queued.push(im.app), staging: { forward: async () => assert.fail('forwarded') } };
+  await dingtalkIn(env, msg('ding_inst'), deps, 'instagent');
+  await dingtalkIn(env, msg('ding_aie'), deps, 'instagent');
+  assert.deepEqual(queued, ['instagent']);
 });
 
 test('on staging, an app\'s message becomes its own contact with im.app, its scope and where-to-send record', async () => {
@@ -91,17 +87,6 @@ test('each app holds its own Stream connection, and the thread keeps and uses th
   assert.doesNotMatch(readFileSync(new URL('../../relink-relay/live/wrangler.toml', import.meta.url), 'utf8'), /DINGTALK_APP_ENV_INSTAGENT/);
   const keys = readFileSync(new URL('../../relink-relay/live/instant/test-env-keys.js', import.meta.url), 'utf8');
   assert.match(keys, /'DINGTALK_APP_KEY_INSTAGENT', 'DINGTALK_APP_SECRET_INSTAGENT'/);
-});
-
-test('a test contact of another app goes on to staging by its mark, carrying the app', async () => {
-  const { RL } = kv();
-  const forwarded = [];
-  const env = { ...base(), RL, STAGING: {} };
-  const staging = { select: async () => ({ on: true }), forward: async (e, path, body) => { forwarded.push({ path, body: JSON.parse(body) }); return new Response('ok'); } };
-  await dingtalkIn(env, msg('ding_inst'), { staging, imEnqueue: async () => assert.fail('a marked contact belongs in staging') }, 'instagent');
-  assert.equal(forwarded.length, 1);
-  assert.equal(forwarded[0].path, '/testenv/dingtalk');
-  assert.equal(forwarded[0].body.__app, 'instagent');
 });
 
 test('the robot\'s own id is kept per app from its messages, for a link that opens its chat', async () => {

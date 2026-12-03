@@ -54,6 +54,8 @@ const publicFetch = await startPublicFetch(publicFetchKey);
 const localVars = { INTERCONTEXT_NETWORK: "off", LOG_ENV: "local" };
 const network = bindNetworkOrigin(join(state, "network-origins"), key("network-origin"),
   process.env.INTERCONTEXT_NETWORK_ORIGIN, process.env.INTERCONTEXT_NETWORK_ACCESS_TOKEN);
+delete process.env.INTERCONTEXT_NETWORK_ORIGIN;
+delete process.env.INTERCONTEXT_NETWORK_ACCESS_TOKEN;
 const assets = dir => ({ directory: join(root, dir), binding: "ASSETS", run_worker_first: true });
 const service = (binding, target, entrypoint) => ({ binding, service: "personal-" + target, entrypoint });
 const relay = service("RELAY", "relay"), joinSvc = service("JOIN", "join"), llm = service("BIO_LLM", "bio", "LLM");
@@ -86,7 +88,7 @@ function worker(name, main, config, vars = {}, secrets = {}) {
 worker("site", "relink-onepager/neurips-site/worker.js", {
   assets: assets("relink-onepager/neurips-site/site"),
   services: [relay, joinSvc, service("LOCAL_CHAT_SITE","lab"), service("CONNECT_HTTP","connect")]
-}, {}, {});
+}, { RELAY_PUBLIC_URL: origin, PERSONAL_SITE_DOMAIN: "neu.rip", PERSONAL_HANDLE_DOMAIN: "and.bot" }, {});
 worker("lab", "relink-onepager/chat-site/worker.js", {
   assets: assets("relink-onepager/chat-site/site"), services: [relay, joinSvc]
 });
@@ -146,7 +148,6 @@ function run(cmd, args) {
   if (cmd === process.execPath) env.NODE_OPTIONS = [env.NODE_OPTIONS, "--require", JSON.stringify(join(root,"scripts/standalone/local-assets.cjs"))].filter(Boolean).join(" ");
   delete env.DEEPSEEK_API_KEY;
   delete env.MODEL_API_KEY;
-  delete env.INTERCONTEXT_NETWORK_ACCESS_TOKEN;
   const child = spawn(cmd, args, { cwd: root, env, stdio: "inherit" });
   children.push(child);
   child.on("error", err => { console.error(err.message); stop(1); });

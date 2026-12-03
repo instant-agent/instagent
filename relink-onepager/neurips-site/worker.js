@@ -1,8 +1,7 @@
 import { loopOptin } from "../loop-optin.js";
 import { observeWorker, createLogger, logEvent } from "../../relink-relay/live/observability.js";
 const projectLog = createLogger("instagent-neurips-agent", "relink-onepager/neurips-site/worker.js");
-const RELAY_HOST = "relink-relay.luckily-app.workers.dev";
-const STAGING_HOST = "relink-relay-staging.luckily-app.workers.dev";
+const RELAY_HOST = "relay.and.bot";
 const NOINDEX = { "x-robots-tag": "noindex, nofollow" };
 // Paper titles carry the programme's LaTeX ("$\alpha$Depth", "$\mathbf{D^{3}S^{2}}$"): shown as plain text everywhere this
 // site sends a title (11-29 walk 6.9). Greek and common symbols become their characters, ^/_ digits super/subscripts,
@@ -28,7 +27,8 @@ const plainTitles = (v, d = 0) => {
   return v;
 };
 const json = (d, extra = {}, status = 200) => new Response(JSON.stringify(plainTitles(d)), { status, headers: { "content-type": "application/json; charset=utf-8", ...NOINDEX, ...extra } });
-import { profileHost, HANDLE_DOMAINS, SITE_HOSTS } from "./profiles.js";
+import { profileHost, siteDomains, HANDLE_DOMAINS, SITE_HOSTS } from "./profiles.js";
+import { configuredWebHost } from "../../relink-relay/live/personal-domains.js";
 
 export default observeWorker("instagent-neurips-agent", {
   async fetch(req, env, ctx) {
@@ -47,8 +47,10 @@ export default observeWorker("instagent-neurips-agent", {
 // to the virtual site origin that the relay already verifies.
 async function localSite(req, env, ctx) {
   const local = new URL(req.url);
-  const personal = local.hostname.match(/^([a-z][a-z0-9-]{1,39})\.localhost$/);
-  if (!personal && !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) return new Response("Unknown local site", { status: 404 });
+  const deployment = configuredWebHost(local, env);
+  const handle = deployment ? deployment.handle : local.hostname.match(/^([a-z][a-z0-9-]{1,39})\.localhost$/)?.[1];
+  if (!deployment && !handle && !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) return new Response("Unknown local site", { status: 404 });
+  if (deployment && handle && SITE_HOSTS.has(handle)) return new Response("Unknown personal site", { status: 404 });
   const origin = req.headers.get("origin");
   if (req.method === "POST" && local.pathname === "/api/identity/session" && origin !== local.origin) {
     logEvent("web.session_origin.rejected", {
@@ -69,7 +71,7 @@ async function localSite(req, env, ctx) {
     if (!env.LOCAL_CHAT_SITE) return new Response("Local bind page unavailable", { status: 503 });
     return env.LOCAL_CHAT_SITE.fetch(req);
   }
-  if (!personal && /^\/api\/admin\/(?:deck|render\/[a-f0-9]{12})$/.test(path)) {
+  if (!deployment && !handle && /^\/api\/admin\/(?:deck|render\/[a-f0-9]{12})$/.test(path)) {
     const target = new URL(local);
     target.pathname = path.slice(4);
     return env.RELAY.fetch(new Request(target, req));
@@ -84,28 +86,29 @@ async function localSite(req, env, ctx) {
     if (origin) h.set("origin", url.origin);
     return env.LOCAL_CHAT_SITE.fetch(new Request(new Request(url, req), { headers: h }));
   }
-  if (personal && path === "/.well-known/agent-card.json") {
-    return env.RELAY.fetch(new Request(new URL("/a/" + personal[1] + path, local), req));
+  if (handle && path === "/.well-known/agent-card.json") {
+    return env.RELAY.fetch(new Request(new URL("/a/" + handle + path, local), req));
   }
   if (path === "/agent.md") {
     return env.ASSETS.fetch(new Request(new URL("/personal-agent.md", local), req));
   }
   const u = new URL(req.url);
   u.protocol = "https:";
-  u.host = (personal ? personal[1] : "www") + ".neu.rip";
+  u.host = (handle || "www") + ".neu.rip";
   u.port = "";
   const headers = new Headers(req.headers);
   if (origin) headers.set("origin", u.origin);
   const adapted = new Request(new Request(u, req), { headers });
-  const result = await siteFetch(adapted, env, ctx, local);
+  const result = await siteFetch(adapted, env, ctx, local, deployment);
   const out = new Headers(result.headers);
   const location = out.get("location");
   if (location) {
     const target = new URL(location, u);
     const host = target.hostname.match(/^([a-z][a-z0-9-]*)\.neu\.rip$/);
     if (host) {
-      const base = new URL(local.origin);
-      base.hostname = host[1] === "www" ? "localhost" : host[1] + ".localhost";
+      const base = new URL(deployment?.origin || local.origin);
+      if (deployment && host[1] !== "www") base.hostname = `${host[1]}.${siteDomains(env).handle}`;
+      if (!deployment) base.hostname = host[1] === "www" ? "localhost" : host[1] + ".localhost";
       out.set("location", base.origin + target.pathname + target.search + target.hash);
     }
   }
@@ -115,17 +118,19 @@ async function localSite(req, env, ctx) {
   return new Response(result.body, { status: result.status, headers: out });
 }
 
-async function siteFetch(req, env, ctx, local) {
+async function siteFetch(req, env, ctx, local, deployment) {
     const u = new URL(req.url);
-    if (u.hostname === "neu.rip") { u.hostname = "www.neu.rip"; return Response.redirect(u.toString(), 301); }
-    // the wildcard route (*.neu.rip/*) also meets the zone's other names (img.neu.rip, R2's pictures): anything but www and a
-    // handle goes on to its own origin untouched
+    const display = siteDomains(env);
     const lab = u.hostname.toLowerCase().match(/^([a-z0-9-]+)\.([a-z0-9.-]+)$/);
     if (lab && lab[1] !== "www" && SITE_HOSTS.has(lab[1]) && HANDLE_DOMAINS.includes(lab[2])) return new Response("Unknown local site", { status: 404 });
 
     const ph = profileHost(u.hostname);
     if (ph && !u.pathname.startsWith("/api/") && !await profileOf(env, ph)) {
-      return new Response(null, { status: 302, headers: { location: "https://www.neu.rip" + u.pathname + u.search, "cache-control": "no-store", ...NOINDEX } });
+      const destination = new URL(deployment?.origin || local.origin);
+      if (!deployment) destination.hostname = "localhost";
+      destination.pathname = local.pathname;
+      destination.search = local.search;
+      return new Response(null, { status: 302, headers: { location: destination.href, "cache-control": "no-store", ...NOINDEX } });
     }
     if (u.pathname === "/api/ui") return new Response(null, { status: 204, headers: { "x-ui": "off" } });
     if (u.pathname === "/clog") return new Response(null, { status: 204 });
@@ -139,11 +144,9 @@ async function siteFetch(req, env, ctx, local) {
       let introHead = "";
       if (ph && (req.method === "GET" || req.method === "HEAD")) {
         const sc = await sceneOf(env, ph);
-        // (11-30, from the release session: shaoxuan.neu.rip drew qsx's scene under the name @shaoxuan) one address per person
         if (sc?.moved) return new Response(null, { status: 301, headers: { location: `https://${sc.moved}.${u.hostname.slice(ph.length + 1)}${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
         if (sc) {
           const own = await ownerHere(req, env, u, ph);
-          // the owner's own preview of what visitors see (Review & Curate's eye, ?view=visitor; 11-30, the user: "里面预览页是现在做的个人页")
           if (sc.on && (!own || u.searchParams.get("view") === "visitor")) return scenePage(req, env, u, sc, local);
           if (own) introHead = sceneIntro(sc);
         }
@@ -156,14 +159,12 @@ async function siteFetch(req, env, ctx, local) {
       // checked on every visit (no-cache), so a release shows at once; an invite link's own response is never kept
       const head = await og(env, u, local) + introHead;
       const base = page.ok ? String(page.headers.get("etag") || "").replace(/^W\//, "").replace(/[^A-Za-z0-9_-]/g, "") : "";
-      const tag = base ? `W/"${base}.personal.${fnv(head)}.${u.host.replace(/[^A-Za-z0-9.:-]/g, "")}"` : "";
+      const tag = base ? `W/"${base}.personal.${fnv(head + display.site + display.handle)}.${u.host.replace(/[^A-Za-z0-9.:-]/g, "")}"` : "";
       const keep = tag ? { "cache-control": "private, no-cache", etag: tag, vary: "cookie" } : { "cache-control": "no-store" };
       if (tag && req.method === "GET" && req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers: { ...keep, ...NOINDEX } });
-      // a person's own address is named by its own domain (was "<handle>.instagent" until 11-30 later), never "neu.rip" (11-30, the user: "这几个域名下的页面一律不出现
-
       let html = (await page.text()).replace("</head>", head + "</head>");
-      const dom = attr(u.hostname.toLowerCase());
-      if (ph) html = html.replace("<title>neu.rip · unofficial</title>", `<title>${dom}</title>`).replace('<span class="nm">neu.rip</span>', `<span class="nm">${dom}</span>`);
+      const dom = attr(ph ? `${ph}.${display.handle}` : display.site);
+      html = html.replace("<title>neu.rip · unofficial</title>", `<title>${dom}</title>`).replace('<span class="nm">neu.rip</span>', `<span class="nm">${dom}</span>`);
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", ...keep, ...NOINDEX } });
     }
     if (u.pathname.startsWith("/pc/")) return new Response("not found", { status: 404, headers: NOINDEX });
@@ -205,7 +206,7 @@ async function siteFetch(req, env, ctx, local) {
 
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 const attr = (s) => String(s || "").replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
-const profileHostOf = (env, url) => profileHost(url.hostname, true);
+const profileHostOf = (env, url) => profileHost(url.hostname);
 const og = async (env, u, local) => {
   const h = profileHostOf(env, u), pr = h ? await profileOf(env, h) : null;
   const title = pr ? local.hostname.toLowerCase() : "Personal Agent";
@@ -230,18 +231,18 @@ export async function profileOf(env, h) {
   if (!h) return null;
   const get = path => fetchRelayProfile(env.RELAY, new Request("https://" + RELAY_HOST + path, { headers: { accept: "application/json" } }));
   const d = await get(`/a/${h}/profile`);
-  if (d?.name) return shapeProfile(h, d);
+  if (d?.name) return shapeProfile(h, d, env.RELAY_PUBLIC_URL);
   const c = await get(`/a/${h}/card`);
   const name = String(c?.name || "").replace(/\s*\(agent\)\s*$/, "").trim();
   return name ? shapeProfile(h, { name }) : null;
 }
 // the relay's profile in profiles.js's shape (what me(), the visitor card and the settings read)
-export function shapeProfile(h, d) {
+export function shapeProfile(h, d, relayPublicUrl) {
   const F = (a) => (Array.isArray(a) ? a : []).slice(0, 24).map((t) => typeof t === "string" ? { en: t.slice(0, 120), zh: "" } : { en: String(t?.en || t?.name || "").slice(0, 120), zh: String(t?.zh || "").slice(0, 120), ...t?.name ? { name: String(t.name).slice(0, 60) } : {}, ...t?.g ? { g: String(t.g).slice(0, 20) } : {} }).filter((t) => t.en || t.zh);
-  // the relay gives its picture as a URL of its own (#212: /avatar/<handle>.jpg on its host): the page reaches the relay
-  // through /api, so a picture on either relay host becomes that path
-  const f = d?.facets || {}, ph0 = String(d?.photo || ""), pu = /^https:\/\//.test(ph0) ? (() => { try { return new URL(ph0); } catch { return null; } })() : null;
-  const photo = pu ? ([RELAY_HOST, STAGING_HOST, "relay.and.bot"].includes(pu.hostname) ? `/api${pu.pathname}` : "") : ph0;
+  const f = d?.facets || {}, ph0 = String(d?.photo || ""), pu = URL.parse(ph0);
+  const relayOrigin = URL.parse(relayPublicUrl || `https://${RELAY_HOST}`)?.origin;
+  const legacyAvatar = pu?.pathname === `/avatar/${h}.jpg`;
+  const photo = pu ? (pu.origin === relayOrigin || legacyAvatar ? `/api${pu.pathname}` : "") : ph0;
   return {
     name: String(d?.name || h).slice(0, 80), call: "", institution: String(d?.affiliation || "").slice(0, 120),
     photo: /^\/[\w./-]+\.(?:jpe?g|png|webp)$/.test(photo) ? photo : "",

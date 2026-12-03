@@ -81,7 +81,7 @@ SCENE_PAGES = "on"
 # Preserve the live snapshot and upload the identity modules beside it.
 [[rules]]
 type = "ESModule"
-globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "testenv-http-routes.js", "*-http-routes.js", "mcp-http-routes.js", "roles.js", "program.js", "node-config.js", "transcripts.js", "llm-json.js", "broadcast.js", "pulse.js", "nudge.js", "service-info.js", "agenda.js", "network-client.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "connector-approval.js", "instant/*.js", "context/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
+globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "*-http-routes.js", "mcp-http-routes.js", "roles.js", "personal-domains.js", "node-config.js", "transcripts.js", "llm-json.js", "broadcast.js", "pulse.js", "nudge.js", "service-info.js", "agenda.js", "network-client.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "connector-approval.js", "instant/*.js", "context/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
 fallthrough = true
 
 # and.bot 上的入口：*.workers.dev 在中国大陆网络不可达，网页聊天走这个域名
@@ -131,11 +131,6 @@ service = "andbot-join"
 binding = "CONNECT"
 service = "instagent-connect"
 entrypoint = "Connect"
-
-# the test environment (11-01): contacts who sent test:<TESTENV_CODE> are handed to relink-relay-staging as they came
-[[services]]
-binding = "STAGING"
-service = "relink-relay-staging"
 
 [[durable_objects.bindings]]
 name = "CONTACT"

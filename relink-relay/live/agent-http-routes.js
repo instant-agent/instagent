@@ -2,10 +2,11 @@ import { personalAccess, readPersonalPolicies } from "./context/personal-access.
 import { resolveRoute } from './http-routing.js';
 import { readRpcBody, tooLargeRpc } from './rpc-limits.js';
 import { namedProfile, profileOrNull, PROFILE_UNAVAILABLE } from './context/profile-read.js';
+import { domainName, personalSubdomain } from './personal-domains.js';
 
 function agentMatch(pattern, aliases, lower = false) {
-  return (url, request, { reserved }) => {
-    const sub = url.hostname.match(/^([\w-]+)\.and\.bot$/)?.[1]?.toLowerCase();
+  return (url, request, { reserved, domain }) => {
+    const sub = personalSubdomain(url.hostname, domain);
     const own = sub && !reserved.has(sub) ? sub : null;
     if (own && aliases.includes(url.pathname)) return { handle: own };
     const match = url.pathname.match(pattern);
@@ -69,11 +70,12 @@ export const adminAgentRoutes = [
     } },
 ];
 
-export function matchAgentRoute(request, url, reserved, admin) {
+export function matchAgentRoute(request, url, reserved, admin, env) {
   // Public credentials retain the public protocol where it exists. Otherwise
   // identify an admin interface before its guard denies access (still 401).
-  return (!admin && resolveRoute(publicAgentRoutes, request, url, { reserved })) ||
-    resolveRoute(adminAgentRoutes, request, url, { reserved });
+  const options = { reserved, domain: domainName(env?.PERSONAL_HANDLE_DOMAIN, 'and.bot') };
+  return (!admin && resolveRoute(publicAgentRoutes, request, url, options)) ||
+    resolveRoute(adminAgentRoutes, request, url, options);
 }
 
 export function publicProfile({ params, dependencies: d }) {

@@ -30,7 +30,7 @@ export async function dingtalkIn(env, b, deps, key = "") {
   if (!app || b.robotCode && b.robotCode !== app.id) return;
   return withDingtalkApp(app.key, () => receiveOnce(env, b.msgId && `dingtalk:msg:${b.msgId}`, 86400, () => dingtalkMessage(env, b, deps, app)));
 }
-async function dingtalkMessage(env, b, { imSend, imEnqueue, staging }, app) {
+async function dingtalkMessage(env, b, { imSend, imEnqueue }, app) {
   const who = String(b.senderStaffId || b.senderId || ""), p2p = String(b.conversationType) === "1";
   const im = { kind: "dingtalk", chat: String(b.conversationId || ""), msg: String(b.msgId || ""), p2p, staff: String(b.senderStaffId || ""),
     hook: /^https:\/\/[a-z0-9.-]+\.dingtalk\.com\//.test(b.sessionWebhook || "") ? b.sessionWebhook : "", hookUntil: Number(b.sessionWebhookExpiredTime) || 0,
@@ -39,26 +39,10 @@ async function dingtalkMessage(env, b, { imSend, imEnqueue, staging }, app) {
   // the robot's own DingTalk id (chatbotUserId), kept per app, for a link that opens its chat
   // (dingtalk://dingtalkclient/action/jumprobot?dingtalkid=…, 11-30: neu.rip's button); shown by /dingtalk/status
   if (b.chatbotUserId) { const bk = app.key ? `dingtalk:robotid:${app.key}` : "dingtalk:robotid"; if (await env.RL.get(bk) !== b.chatbotUserId) await env.RL.put(bk, String(b.chatbotUserId)).catch(() => {}); }
-  // an app whose chats all live in the test environment (DINGTALK_APP_ENV_<KEY> = "staging"; 11-30, instagent's "a network":
-  // the NeurIPS people are all on staging, as Feishu's FEISHU_APP_ENV_<KEY>): production hands every message on as it came
-  if (env.STAGING && app.key && app.env === "staging") return staging.forward(env, "/testenv/dingtalk", JSON.stringify({ ...b, __app: app.key }), { "content-type": "application/json" });
   if (app.key) im.app = app.key;
   await env.RL.put(dtToKey(im.chat, app.key), JSON.stringify({ p2p, staff: im.staff, ...app.key ? { app: app.key } : {} }), { expirationTtl: 180 * 86400 });
   if (p2p && im.staff) im.bindingContext = { provider: "dingtalk", scope: `${app.id}:${b.chatbotCorpId || b.senderCorpId || ""}`, subject: im.staff };
   let text = (b.msgtype === "text" ? String(b.text?.content || "") : b.msgtype === "richText" ? (b.content?.richText || []).map((x) => x.text || "").join("") : "").trim().slice(0, 500);
-  // the test environment (11-03, the AIE testers: DingTalk was the one chat app where test:<code> did nothing): production
-  // hands a marked contact's frames to it as they came (POST /testenv/dingtalk) and it answers with the borrowed robot;
-  // entering starts them over as someone new there, as on the other channels
-  if (env.STAGING) {
-    const t = await staging.select(env, "dingtalk", who, text);
-    if (t.bad) return imSend(env, im, staging.invalidCodeLine(await staging.language(env, who, "")));
-    if (t.on) {
-      const fb = { ...t.entered ? { ...b, msgtype: "text", text: { content: t.rest || "新用户" } } : b, ...app.key ? { __app: app.key } : {} };
-      const r = await staging.forward(env, "/testenv/dingtalk", JSON.stringify(fb), { "content-type": "application/json" });
-      if (!r.ok || !t.entered) return r;
-    }
-    if (t.entered || t.left) return imSend(env, im, staging.statusLine(t.left, await staging.language(env, who, text)));
-  }
   // a quoted reply (引用, 11-03): DingTalk sends the quoted message under text.repliedMsg; its words go along, as Feishu's do
   // (a reaction sends nothing at all: DingTalk has no such event for a robot)
   const rq = b.text?.isReplyMsg && b.text.repliedMsg;

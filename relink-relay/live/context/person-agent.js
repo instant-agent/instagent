@@ -66,7 +66,6 @@ function written(r) {
 // The Worker supplies its shared test-environment setup, JSON model client and event context.
 // The returned class keeps the deployed PersonAgent name and the same Durable Object RPC methods.
 export const createPersonAgent = ({
-  testEnvKeys,
   llmJSON, looseJSON,
   agendaBlock,
   // the answer's model call, replaced only in tests (llmStream's arguments)
@@ -75,7 +74,6 @@ export const createPersonAgent = ({
   constructor(ctx, env) {
     super(ctx, observeEnv(env));
     ctx.blockConcurrencyWhile(async () => {
-      await testEnvKeys(env);
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS chunks (
           id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -52,6 +52,7 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 | 微信客服 | `.env.relay` | `WXKF_CORPID`、`WXKF_SECRET`、`WXKF_TOKEN`、`WXKF_AESKEY`，以及所用客服账号。 |
 | 入站电子邮件 | 邮件服务商 | 配置属于自己的邮件域名与 Cloudflare Email Routing，将入站邮件交给 Relay 的 `email` 入口。 |
 | 站点内的渠道入口 | `.env.site` | 自己的 `PERSONAL_FEISHU_URL`、`PERSONAL_DINGTALK_URL`、`PERSONAL_WECHAT_URL`。 |
+| 站点与个人页的显示域名 | `.env.site` | 可设 `PERSONAL_SITE_DOMAIN` 和 `PERSONAL_HANDLE_DOMAIN`。默认分别为 `neu.rip` 和 `and.bot`；这两个值只改变显示，不改变本机地址或服务之间的请求。 |
 
 第三方消息回调需要供应商可到达的 HTTPS 地址。本机入口仅监听回环地址，适合本地验收。授权给外部应用的 MCP 地址可从已登录网页的 **BYO Agents** 获取。地址含个人凭据，交给在本机运行的客户端使用。
 
@@ -78,5 +79,7 @@ Optional Network questions: redeem an invitation on the hosted service while sig
 ## Publishing and source export
 
 Local checks do not publish. GitHub Actions deploys only when an operator manually runs the deployment workflow on `main`. In your own repository, commit a Wrangler config under `deploy/` for infrastructure you own. In the `standalone-deployment` environment, set `STANDALONE_WRANGLER_CONFIG` to that file and set `CLOUDFLARE_ACCOUNT_ID` and the `CLOUDFLARE_API_TOKEN` secret. Repeat for each Worker configuration you intend to deploy. Do not use a team configuration or credentials from another installation.
+
+For a deployed site, set `PERSONAL_WEB_ORIGIN` to its exact HTTPS origin, for example `https://people.example.org`. If you route personal subdomains to the site, set `PERSONAL_HANDLE_DOMAIN` to the zone you control. Use the same handle domain on Relay and set Relay `SELF_ORIGIN` to the public HTTPS origin that serves its MCP and A2A paths. The local launcher does not enable remote host routing; use the `localhost` address it prints.
 
 After reviewing the entire tracked tree on clean `main`, run `node scripts/standalone/export-public.mjs FULL_MAIN_SHA NEW_OUTPUT_DIRECTORY`. Use a new path outside the checkout whose parent already exists. The output includes `source.tar`, a `source/` repository with one root commit and no remote, and `manifest.json` with hashes. The tool does not publish. It refuses unsupported entries rather than omitting any tracked content. It does not certify that the source is safe to publish; review that separately.

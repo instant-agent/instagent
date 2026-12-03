@@ -88,38 +88,34 @@ test('the relay keeps the app of a Feishu chat and sends from it; another app jo
   assert.match(keys, /'FEISHU_VERIFY_TOKEN_INSTAGENT'/);
 });
 
-test('an app whose chats live in the test environment hands every event on there, as it came, after its own checks', async () => {
+test('an old staging app setting does not forward events or bypass app validation', async () => {
   const env = { ...base(), FEISHU_APP_ENV_INSTAGENT: 'staging', STAGING: {} };
   const fwd = [];
   const deps = { json, staging: { forward: async (e, path, raw) => (fwd.push({ path, raw }), json({ ok: true })) } };
   const body = JSON.stringify({ schema: '2.0', header: { token: 'inst-verify', app_id: 'cli_inst', event_type: 'im.message.receive_v1' }, event: {} });
   const r = await feishuWebhook(new Request('https://relay/feishu/instagent', { method: 'POST', body }), env, {}, deps, 'instagent');
   assert.equal(r.status, 200);
-  assert.deepEqual(fwd, [{ path: '/feishu/instagent', raw: body }]);
+  assert.deepEqual(fwd, []);
   // its URL check is still answered here, and a wrong token never goes on
   const v = await feishuWebhook(new Request('https://relay/feishu/instagent', { method: 'POST', body: JSON.stringify({ type: 'url_verification', token: 'inst-verify', challenge: 'c2' }) }), env, {}, deps, 'instagent');
   assert.equal((await v.json()).challenge, 'c2');
   const bad = await feishuWebhook(new Request('https://relay/feishu/instagent', { method: 'POST', body: body.replace('inst-verify', 'nope') }), env, {}, deps, 'instagent');
   assert.equal(bad.status, 401);
-  assert.equal(fwd.length, 1);
+  assert.equal(fwd.length, 0);
 });
 
-test('since www.neu.rip runs on production, a network\'s Feishu chats run there too; a test contact\'s still go to the test environment', async () => {
-  const toml = readFileSync(new URL('../../relink-relay/live/wrangler.toml', import.meta.url), 'utf8');
-  const appEnv = toml.match(/^FEISHU_APP_ENV_INSTAGENT = "([^"]+)"$/m)?.[1];
-  assert.equal(appEnv, 'production', 'the deploy must overwrite any retained app-wide staging setting');
+test('an old per-contact staging mark does not forward Feishu reactions', async () => {
   const values = new Map([['testenv:feishu:ou_test', '1']]);
-  const env = { ...base(), FEISHU_APP_ENV_INSTAGENT: appEnv, STAGING: {}, RL: { get: async (k) => values.get(k) ?? null, put: async () => {}, delete: async () => {} } };
+  const env = { ...base(), STAGING: {}, RL: { get: async (k) => values.get(k) ?? null, put: async () => {}, delete: async () => {} } };
   const fwd = [];
   const deps = { json, staging: { forward: async (e, path, raw) => (fwd.push({ path, raw }), json({ ok: true })) } };
   const reaction = (who) => JSON.stringify({ schema: '2.0', header: { token: 'inst-verify', app_id: 'cli_inst', event_type: 'im.message.reaction.created_v1' }, event: { message_id: 'm1', reaction_type: { emoji_type: 'OK' }, operator_type: 'user', user_id: { open_id: who } } });
   // someone on production: handled here, nothing handed on
   assert.equal((await feishuWebhook(new Request('https://relay/feishu/instagent', { method: 'POST', body: reaction('ou_real') }), env, {}, deps, 'instagent')).status, 200);
   assert.equal(fwd.length, 0);
-  // a test contact: handed on as it came, at the same app's own path
   const raw = reaction('ou_test');
-  await feishuWebhook(new Request('https://relay/feishu/instagent', { method: 'POST', body: raw }), env, {}, deps, 'instagent');
-  assert.deepEqual(fwd, [{ path: '/feishu/instagent', raw }]);
+  assert.equal((await feishuWebhook(new Request('https://relay/feishu/instagent', { method: 'POST', body: raw }), env, {}, deps, 'instagent')).status, 200);
+  assert.deepEqual(fwd, []);
 });
 
 test('Feishu resolves names with the token for the originating app', () => {
