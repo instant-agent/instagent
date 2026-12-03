@@ -13,8 +13,17 @@ const TEXT = 'I am a PhD student at MIT working on optimal transport and diffusi
 
 test('the manifest the writer reads is the site\'s', () => {
   const site = JSON.parse(fs.readFileSync(new URL('../../relink-onepager/neurips-site/site/scenes/manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(M.TEMPLATES.map((t) => t.id), site.templates.map((t) => t.id));
-  assert.deepEqual(M.PROPS.map((p) => p.id), site.props.map((p) => p.id));
+  assert.equal(M.MANIFEST_VERSION, site.version);
+  assert.deepEqual(Object.keys(site.modes).sort(), ['card', 'mark', 'node', 'page']);
+  assert.equal(M.TEMPLATES.length, site.templates.length);
+  for (const [i, template] of M.TEMPLATES.entries()) {
+    for (const [key, value] of Object.entries(template)) assert.deepEqual(value, site.templates[i][key]);
+  }
+  assert.deepEqual(M.PROPS, site.props);
+  // The writer works in the base language. Translations are filled separately.
+  const fields = Object.fromEntries(Object.keys(M.SHAPE).map((key) => [key, site.spec.shape[key]]));
+  const baseShape = JSON.parse(JSON.stringify(fields, (key, value) => key === 't' ? undefined : value));
+  assert.deepEqual(M.SHAPE, baseShape);
 });
 
 test('material: only their public pages, never an upload, a note, or an item kept for their yes', () => {

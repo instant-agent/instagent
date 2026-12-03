@@ -4,11 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title></title>
-<!-- A person's own page for visitors (11-30, the user: "owner决定，默认公开，但也可以不启用"): their scene, name and role, and at
-     the bottom the dialog that asks about this one person only. Built from the scene design page (see README.md beside it)
-     without its card, rec and preview modes. The Worker writes the person into #scene-data (worker.js
-     scenePage); opened any other way, the page asks /api/scene. The dialog goes to /api/visit, which neu.rip sends to this
-     person's own agent on the relay it talks to (context/scene-page.js): never the network's search, never anyone else. -->
+<!-- The Worker writes the person's scene into #scene-data. When opened directly, this page reads /api/scene.
+     The dialog sends visitor questions to the person's own agent through /api/visit. -->
 <style>
   * { box-sizing:border-box; margin:0; padding:0 }
   html,body { height:100%; overflow:hidden }
