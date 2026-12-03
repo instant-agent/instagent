@@ -53,7 +53,6 @@ export const adminAgentRoutes = [
     } },
   { id: 'agent.ask', path: '/a/:handle/ask', methods: ['POST'], auth: 'admin',
     match: agentMatch(/^\/a\/([\w-]+)\/ask$/, ['/ask']), handle: adminAsk },
-  // a person's scene spec, written by ops (scripts/scenes/load-specs.mjs), checked against the manifest
   { id: 'agent.look.admin', path: '/a/:handle/look', methods: ['PUT'], auth: 'admin',
     match: agentMatch(/^\/a\/([\w-]+)\/look$/, [], true), handle: (input) => input.dependencies.sceneLookPut(input) },
   { id: 'agent.ping', path: '/a/:handle/ping', methods: ['POST'], auth: 'admin',
