@@ -17,7 +17,7 @@ keep_vars = true
 
 [[rules]]
 type = "ESModule"
-globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "testenv-http-routes.js", "*-http-routes.js", "mcp-http-routes.js", "roles.js", "program.js", "node-config.js", "transcripts.js", "llm-json.js", "broadcast.js", "pulse.js", "nudge.js", "service-info.js", "agenda.js", "public-context.js", "luma-neurips.js", "venue-neurips.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "connector-approval.js", "instant/*.js", "context/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
+globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "testenv-http-routes.js", "*-http-routes.js", "mcp-http-routes.js", "roles.js", "program.js", "node-config.js", "transcripts.js", "llm-json.js", "broadcast.js", "pulse.js", "nudge.js", "service-info.js", "agenda.js", "network-client.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "connector-approval.js", "instant/*.js", "context/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
 fallthrough = true
 
 [ai]

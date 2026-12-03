@@ -17,7 +17,7 @@ const proofId = 'a'.repeat(16);
 const proofToken = 'b'.repeat(32);
 const wxkfKey = Buffer.alloc(32, 7);
 
-async function fixture(t, { bindings = {}, modelAnswer, joinClaim } = {}) {
+async function fixture(t, { bindings = {}, modelAnswer, joinClaim, networkReply } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'andbot-identity-runtime-'));
   let runtime;
   const outgoing = [];
@@ -66,6 +66,7 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim } = {}) {
         const url = new URL(request.url);
         const body = await request.text();
         outgoing.push({ url: url.href, body });
+        if (networkReply && url.origin === 'https://network.fixture.example') return networkReply(url.pathname, JSON.parse(body), request.headers);
         if (modelAnswer && url.hostname === 'openrouter.ai') {
           return Response.json({ choices: [{ message: { content: modelAnswer(JSON.parse(body).messages) } }] });
         }
@@ -1524,4 +1525,50 @@ test('signed-in browser chat greets, follows up on its own material and reads on
   assert.match(await chat('Ask @browser-peer what their note says.'), /Copper Observatory/);
   assert.ok(answers.some(system => system.includes('Copper Observatory') && !system.includes('Cerulean Notebook')));
   for (const { system } of harness) assert.doesNotMatch(system, /find_people|knock|people search|matchmaking|introduce two people/i);
+});
+
+for (const mode of ['missing', 'revoked', 'active']) test(`Network web chat gates ${mode} credentials to the verified owner`, async t => {
+  const prompts = [], requests = [];
+  const handle = 'fictional-writer';
+  const token = `nja_${handle}.1.${'a'.repeat(64)}`;
+  const f = await fixture(t, {
+    bindings: { INTERCONTEXT_NETWORK: 'off', INTERCONTEXT_NETWORK_ORIGIN: 'https://network.fixture.example',
+      ...(mode !== 'missing' && { INTERCONTEXT_NETWORK_ACCESS_TOKEN: token }),
+      OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture', PERSON_MODEL: 'fixture', PREFETCH: 'off', JEV_TOPIC: 'off' },
+    modelAnswer(messages) {
+      prompts.push(messages[0].content);
+      if (messages.length > 2) return JSON.stringify({ calls: [], say: 'The reply was received.', lang: 'en' });
+      return JSON.stringify({ calls: [{ tool: 'ask_network', args: { ownerHandle: handle, target: 'wrong-target' } }], say: 'Hello.', lang: 'en' });
+    },
+    networkReply(path, body, headers) {
+      assert.equal(headers.get('authorization'), `Bearer ${token}`);
+      requests.push({ path, body });
+      if (mode !== 'active') return Response.json({ ok: false, error: 'invalid_token' }, { status: 401 });
+      if (path === '/network/session') return Response.json({ ok: true, version: 1, handle, generation: 1, status: 'active', expires_at: Date.now() + 60_000, scopes: ['a2a:ask'] });
+      return Response.json({ jsonrpc: '2.0', id: body.id, result: { kind: 'message', role: 'agent', messageId: 'fictional-message', parts: [{ kind: 'text', text: 'A fictional answer.' }] } });
+    },
+  });
+  async function chat(ownerHandle) {
+    const account = await f.http('/identity/session', { method: 'POST', body: {} });
+    const cookie = account.headers.get('set-cookie').split(';', 1)[0];
+    const { principal } = await account.json();
+    if (ownerHandle) {
+      assert.ok((await f.rpc('importOwner', { identity: principal, handle: ownerHandle })).ok);
+      await f.person(ownerHandle, 'loadAll', { kv: { profile: { handle: ownerHandle, name: 'Fictional profile' } }, chunks: [] });
+    }
+    prompts.length = 0;
+    const response = await f.http('/__test/relay/chat', { method: 'POST', cookie,
+      headers: { 'x-test-real-contact': '1', 'x-test-real-person': '1' }, body: { text: '/network @fictional-peer What is shared?' } });
+    assert.equal(response.status, 200);
+    await response.json();
+    return prompts.some(prompt => prompt.includes('- ask_network {}'));
+  }
+  assert.equal(await chat(), false);
+  assert.equal(await chat('different-writer'), false);
+  assert.deepEqual(requests, []);
+  assert.equal(await chat(handle), mode === 'active');
+  if (mode === 'active') {
+    assert.deepEqual(requests.map(({ path }) => path), ['/network/session', '/network/session', '/network/a2a/fictional-peer']);
+    assert.deepEqual(requests.at(-1).body.params.message.parts, [{ kind: 'text', text: 'What is shared?' }]);
+  } else assert.deepEqual(requests.map(({ path }) => path), mode === 'missing' ? [] : ['/network/session']);
 });

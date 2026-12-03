@@ -6,7 +6,7 @@ export const rpcBindingArities = {
     "enqueue": 7,
     "alarm": 0,
     "recover": 2,
-    "inbound": 7
+    "inbound": 8
   },
   "HOOK": {
     "where": 1,
