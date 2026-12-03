@@ -1,5 +1,4 @@
-// 11-30, testing's walk of #361 on the web sims: a self-withdraw asked "which person", a bare "@simconna" in Chinese got
-// English, and the reply quoted the node code "CONNATEST" from the record
+// Keep replies in the conversation language and omit private codes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

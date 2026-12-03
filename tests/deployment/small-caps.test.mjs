@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 11-26 small caps and keys, found in PR #70 by tomqiaozc.
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const line = (src, start) => {
   const a = src.indexOf(start);

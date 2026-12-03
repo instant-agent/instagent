@@ -1,5 +1,4 @@
-// A streamed answer comes back with renamed bots as their ids, as a plain call does (11-27: the people pick streamed
-// "mahimasachan", the code keyed by "mahimasachan-td2485852" dropped her, and the answer described someone with no card)
+// Resolve renamed handles in streamed and nonstreamed answers.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handlesSet } from "../../relink-relay/live/handles.js";

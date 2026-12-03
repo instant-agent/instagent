@@ -1,5 +1,4 @@
-// Prompt caching (11-25, the user: "提示词当然缓存啊"): the relay asks for it under PROMPT_CACHE, and bio-proxy marks the
-// system prompt as a Bedrock cache breakpoint and prices cached tokens as such.
+// The relay requests prompt caching through PROMPT_CACHE.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import { embedDocs } from '../../relink-relay/live/embedding.js';
 import { chunkSource } from '../../relink-relay/live/context/sources.js';
 
-// 11-25, networking on staging: 19 bots could never be indexed whole; every rewrite came back short by the same pieces.
-// Each such piece held half of a character pair (a lone surrogate): a long paragraph is cut every 1,050 characters, and
-// a cut through an emoji or a maths letter leaves one half at the end of a piece or the start of the next. That is not
-// valid text, and the embedding call failed for the piece every time.
+// Normalize text before embedding without losing material.
 const lone = (t) => (t.match(/[\uD800-\uDFFF]/gu) || []).length;
 
 test('a piece cut through a character pair is embedded: the lone half never reaches the model', async () => {

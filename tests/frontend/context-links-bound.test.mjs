@@ -1,7 +1,4 @@
-// 12-01 (neu.rip /context, the user: "添加后还是会在来源列表中显示，但是需要在模块中也同步，表示已经绑定过了"; then "一起都修了"): a
-// site whose own page was given stays in Add links as bound (its ID, Linked / Reading / no result), a tap takes it to its rows
-// above; only a profile link binds; a link not read keeps its ID with why and Enter tries again; several sources on one site
-// are one row in the list with one Agent | Me for all; other links are counted. Fictional person; the relay is a stand-in.
+// A saved profile link appears both in its site section and in the source list.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

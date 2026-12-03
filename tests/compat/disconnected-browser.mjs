@@ -1,8 +1,7 @@
 import relay, { PersonAgent as RelayPersonAgent } from '../../relink-relay/live/index.js';
 export { ContactThread, IdentityRegistry } from '../../relink-relay/live/index.js';
 
-// Material is written only when every piece has its vector (11-25, PR #70), and no phase has an AI binding: the
-// pieces a person's bot stores get a fixed one, in the old Worker and the new alike.
+// Use deterministic embedding vectors in both the old and new Worker.
 export class PersonAgent extends RelayPersonAgent {
   constructor(ctx, env) {
     super(ctx, { ...env, AI: { run: async (_model, input) => {
@@ -33,7 +32,7 @@ export default {
           keepPersonalWebReply: (...args) => thread.keepPersonalWebReply(...args),
           connTakeOver: (...args) => thread.connTakeOver(...args),
           pulseAdd: (...args) => thread.pulseAdd(...args),
-          // the still-answering note (11-28); an older relay never asks for these
+          // Older Relay versions do not request pending-turn notes.
           webTurnBegin: (...args) => thread.webTurnBegin(...args),
           webTurnEnd: (...args) => thread.webTurnEnd(...args),
         };

@@ -1,5 +1,4 @@
-// More than one WeChat customer-service app (12-01, the "a network" 客服 under its own self-built app): each app's
-// callbacks come to its own path and are checked with its own token and key; calls for its 客服 account use its token.
+// Keep WeChat customer-service apps isolated.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

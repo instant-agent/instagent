@@ -5,9 +5,7 @@ import * as share from '../../relink-relay/live/context/share.js';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 import { setLogSink } from '../../relink-relay/live/observability.js';
 
-// Who decides on each item (11-29, context/share.js): an item its owner set to "ask" stays out of everything another
-// person can be given until the owner says yes to that person; contact details in passages never go to anyone else.
-// The real class runs over SQLite (support/person-agent-harness.mjs); the catalogue model is a stub.
+// The owner controls access to each item.
 const llmJSON = async (env, messages) => ({ items: [...messages[1].content.matchAll(/^(C\d+) \|/gm)].map((m) => ({ id: m[1], title: m[1], kind: 'page', keywords: [], takeaway: '' })) });
 const agent = async (t) => { const { a, kv } = await harnessAgent(t, { deps: { llmJSON } }); return { a, kv }; };
 
@@ -115,8 +113,7 @@ test('lists and whole sources for others leave held items out; a contact is an i
   await a.setShare({ 'https://example.org/cv': 'ask' });
   assert.deepEqual((await a.sourceList({ others: true })).sources.map((x) => x.id), ['S1']);
   assert.deepEqual((await a.sourceList()).sources.map((x) => x.id), ['S1', 'S2']);
-  // 11-29, the user: "个人联系方式都默认 问我" — every found contact is its own item and waits for its owner's yes until
-  // they set it otherwise
+  // Discovered contacts require individual owner approval by default.
   const list = await a.shareList(), cs = list.items.filter((x) => x.kind === 'contact');
   assert.deepEqual(cs.map((x) => [x.contact, x.mode]).sort(), [['email', 'ask'], ['phone', 'ask'], ['wechat', 'ask']]);
   const w0 = (await a.sourcesWhole({ others: true }))[0].text;
@@ -151,11 +148,11 @@ test('lists and whole sources for others leave held items out; a contact is an i
 });
 
 test('contacts are found by format: emails, phones and messenger ids; papers, years and ids are not contacts', () => {
-  const t = 'Email: a.b@uni.edu; Tel: +86 138 0013 8000; WeChat: abc_123. See doi 10.1145/3292500.3330701, arXiv 2401.12345, 2023-2024, 1,200 GPUs.';
+  const t = 'Email: a.b@uni.example; Tel: +86 000 0013 8000; WeChat: abc_123. See doi 10.1145/3292500.3330701, arXiv 2401.12345, 2023-2024, 1,200 GPUs.';
   const f = share.findContacts(t);
-  assert.deepEqual(f.map((x) => x.key).sort(), ['contact:email:a.b@uni.edu', 'contact:phone:+8613800138000', 'contact:wechat:abc_123']);
-  const w = share.withheldContacts(t, new Set(['contact:phone:+8613800138000']));
-  assert.doesNotMatch(w, /138 0013 8000/); assert.match(w, /a\.b@uni\.edu/); assert.match(w, /abc_123/);
+  assert.deepEqual(f.map((x) => x.key).sort(), ['contact:email:a.b@uni.example', 'contact:phone:+8600000138000', 'contact:wechat:abc_123']);
+  const w = share.withheldContacts(t, new Set(['contact:phone:+8600000138000']));
+  assert.doesNotMatch(w, /000 0013 8000/); assert.match(w, /a\.b@uni\.example/); assert.match(w, /abc_123/);
   for (const k of ['10.1145/3292500.3330701', '2401.12345', '2023-2024', '1,200 GPUs']) assert.ok(w.includes(k), k);
   assert.equal(share.withheldContacts(t, new Set()), t);
 });

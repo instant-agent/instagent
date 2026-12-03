@@ -4,10 +4,7 @@ import assert from 'node:assert/strict';
 import { sourceRoutes } from '../../relink-relay/live/context/source-routes.js';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 
-// 11-26, found in PR #69 by sakuralFA: addSources dropped every source without a url, so text typed in Join after the
-// build never reached the bot. A Join item now carries its own key (source_key "<draft>:<item>"): taken without a url,
-// matched (not added again) on a retry, and a removal with only_if_present touches nothing the bot does not hold.
-// The real class runs over SQLite (support/person-agent-harness.mjs), as in material-ingest.test.mjs.
+// Additional inline sources need stable keys even without URLs.
 const agent = async (t) => {
   const { a, kv } = await harnessAgent(t, {});
   await a.ingest({ name: 'Person', handle: 'person', event: 'Event', sources: [{ id: 'S1', label: 'home', url: 'https://example.org/home', text: 'Own page.' }] });

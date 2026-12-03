@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NUDGE_MS, nudgeArmed, nudgeFire, nudgeState, nudgeText } from '../../relink-relay/live/nudge.js';
 
-// the nudge after setup went quiet (11-05, the user: "针对 Bot 建了但没有 confirm 的这种情况，我们可以在等 5 分钟之后给他发一条
-// 总结，包含他前面已经输入内容的简要总结，并给他生成一个 handle 让他确认。确认了就可以建")
+// Nudge a user whose setup has not been confirmed.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const join = readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
 const ob = { started: 1, mat: 1 };

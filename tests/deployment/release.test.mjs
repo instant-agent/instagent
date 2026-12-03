@@ -67,12 +67,11 @@ async function fixture(t, overrides = {}) {
 
 test('targets are a fixed ordered allowlist and never the legacy relay config', () => {
   assert.equal(SETTINGS.targets.length, 9);
-  // the test environment goes out first from the same commit, and production only if it deployed (11-23, the user: staging and
-  // production updated together; production just has fewer simulated attendees)
+  // Production deploys the same commit only after staging succeeds.
   const order = SETTINGS.targets.map(({ name }) => name);
   assert.deepEqual(order.slice(0, 2), ['andbot-join-staging', 'relink-relay-staging']);
   assert.ok(SETTINGS.targets.every(({ name }, i) => i < 2 || !name.endsWith('-staging')));
-  // a worker the relay binds to goes out before the relay (11-17: instagent-connect, entrypoint Connect)
+  // Deploy dependencies before the Relay.
   const names = SETTINGS.targets.map(({ name }) => name);
   assert.ok(names.indexOf('instagent-connect') < names.indexOf('relink-relay'));
   assert.ok(!names.includes('instagent-neurips-contacts'));
@@ -389,7 +388,7 @@ test('deployment requires a config and account supplied by the operator', async 
   assert.doesNotMatch(yaml, /targets\.json|cloudflare:publish|\b[0-9a-f]{32}\b/);
 });
 
-// 11-06: a version just uploaded read as 404 for a few seconds and failed three releases
+// Retry a version read that briefly returns 404 after upload.
 test('a version read as 404 right after upload is tried again', async () => {
   const { createDependencies } = await import('../../scripts/cloudflare/release.mjs');
   let n = 0;
@@ -411,19 +410,18 @@ test('a 5xx from the Cloudflare API is tried again', async () => {
   assert.equal(n, 2);
 });
 
-test("relay harness: the agenda tools pass the harness's tool filter (11-17: they were dropped, a link never made)", async () => {
+test("relay harness: the agenda tools pass the harness's tool filter", async () => {
   const src = await readFile(new URL("../../relink-relay/live/index.js", import.meta.url), "utf8");
   assert.match(src, /personalTools\.has\(c\.tool\) \|\| env\.CONNECT && AGENDA_TOOLS\.has\(c\.tool\)/);
 });
 
-test("relay harness: a turn that called an agenda tool is written after its result (11-17: an invented link went out)", async () => {
+test("relay harness: write a turn that calls an agenda tool after its result", async () => {
   const src = await readFile(new URL("../../relink-relay/live/index.js", import.meta.url), "utf8");
   assert.match(src, /const read = calls\.some\(\(c\) => AGENDA_TOOLS\.has\(/);
   assert.match(src, /step === 0 && !bad && !read/);
 });
 
-// 11-19: two releases stopped at "No new active deployment recorded" for Workers that had in fact deployed; the
-// deployments list lagged. It is read again (a few times, growing waits) before the release fails
+// Retry a deployment list that has not caught up.
 test('a deployments list that lags the deploy is read again before failing', async (t) => {
   const f = await fixture(t);
   const api = f.dependencies.api, stale = new Map();

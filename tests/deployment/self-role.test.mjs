@@ -7,7 +7,7 @@ import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 import { writeFace } from '../../relink-relay/live/context/person-face.js';
 import { live } from './support/live-modules.mjs';
 const { selfMaterialAsked } = await live('context/self-material.js');
-// the owner's switch for their page (context/scene-page.js, 11-30)
+// The owner controls visitor page visibility.
 const { sceneSelfAsked, sceneSelfBad, sceneSelfShown, sceneGapBad, sceneGapsShown } = await live('context/scene-page.js');
 const { gapKeep, gapsShown, gapDrop } = await live('context/scene-gaps.js');
 
@@ -111,8 +111,7 @@ test('4.1: a line of what they look for, added or taken out at once; on the draf
   assert.equal((await c.call({ intent_add: 'x' }))[0], 502, 'not saved is said, never shown as kept');
 });
 
-// 11-30: links, a source taken out or brought back are context/self-material.js's (self-material.test.mjs), answered
-// before any other field is read or written
+// Source changes are delegated to the material handler.
 test('material fields go to self-material, nothing else is written', async () => {
   const { kv, joins, call } = mk('ann');
   assert.deepEqual(await call({ links_add: ['https://ann.example/cv'], role: 'ignored' }), [200, { material: true }]);
@@ -122,8 +121,7 @@ test('material fields go to self-material, nothing else is written', async () =>
   assert.equal((await call({ links_add: ['https://ann.example/cv'] }, 'not-a-web-contact'))[0], 401, 'the session is checked first');
 });
 
-// 11-30, the user: "owner决定，默认公开，但也可以不启用": their page for visitors, on unless they turn it off; shown and written
-// while SCENE_PAGES is on (context/scene-page.js)
+// Visitor pages default to public and accept a boolean owner override.
 test('scene_page: a boolean on their profile, read back while the flag is on; anything else refused, nothing written', async () => {
   const { call, profile, env } = mk('ann');
   assert.equal('scene_page' in (await call({}))[1], false, 'nothing while the flag is off');
@@ -136,8 +134,7 @@ test('scene_page: a boolean on their profile, read back while the flag is on; an
   assert.equal((await call({ scene_page: true }))[1].scene_page, true);
 });
 
-// 11-30, the user: "这种上下文都还没有的，是不是应该要提示本人加入更多上下文而不是乱答": what visitors asked that their material did not
-// answer comes to them here, on their own /self only, and they can take one away
+// The owner can review and dismiss questions their material did not answer.
 test('visit_gaps: the owner reads what visitors asked and drops one; only while the flag is on; a bad id refused', async () => {
   const { call, profile, env } = mk('ann');
   profile.__gaps = gapKeep(gapKeep([], 'What is your favourite dataset?'), 'what is your favourite dataset');

@@ -12,7 +12,7 @@ async function fixture(overrides = {}) {
   const meta = {
     id: DRAFT_ID, handle: 'alice', status: 'built',
     build: {
-      handle: 'alice', state: 'done', contact: '+8613812345678', by: 'code',
+      handle: 'alice', state: 'done', contact: '+8600012345678', by: 'code',
       started: CREATED_AT, done: CREATED_AT + 30_000,
       steps: { ingest: 'done', member: 'done', catalog: 'done', style: 'done', cards: 'done', avatar: 'done', owner: 'done' },
     },
@@ -58,9 +58,9 @@ test('secret verification works for equal, different and missing secrets', async
 });
 
 test('exact contact keys preserve all phone digits and normalize only formatting', () => {
-  assert.equal(exactOwnerKey(' +86 (138) 1234-5678 '), 'owner-exact:+8613812345678');
-  assert.equal(exactOwnerKey('8613812345678'), 'owner-exact:+8613812345678');
-  assert.equal(exactOwnerKey('+113812345678'), 'owner-exact:+113812345678');
+  assert.equal(exactOwnerKey(' +86 (000) 1234-5678 '), 'owner-exact:+8600012345678');
+  assert.equal(exactOwnerKey('8600012345678'), 'owner-exact:+8600012345678');
+  assert.equal(exactOwnerKey('+100012345678'), 'owner-exact:+100012345678');
   assert.equal(exactOwnerKey(' Alice@Example.COM '), 'owner-exact:alice@example.com');
   assert.equal(exactOwnerKey('web-f1234567890'), 'owner-exact:web-f1234567890');
   assert.equal(exactOwnerKey('123'), null);
@@ -94,14 +94,14 @@ test('Web Chat enrollment requires the fresh marker, exact contact, and original
 
 test('owner build step persists exact contact and the original compatibility key', async () => {
   for (const [contact, kind, exactKey, legacyKey] of [
-    ['+86 (138) 1234-5678', 'phone', 'owner-exact:+8613812345678', 'owner:13812345678'],
+    ['+86 (000) 1234-5678', 'phone', 'owner-exact:+8600012345678', 'owner:00012345678'],
     ['Alice@Example.COM', 'email', 'owner-exact:alice@example.com', 'owner:alice@example.com'],
     ['web-f1234567890', 'web', 'owner-exact:web-f1234567890', 'owner:web-f1234567890'],
   ]) {
     const values = new Map();
     const kv = { async get(key) { return values.get(key) || null; }, async put(key, value) { values.set(key, value); } };
     assert.equal(await persistOwnerBinding(kv, contact, 'alice'), kind);
-    // a chat build is also where its owner is reached from the build on (ownerc, 11-11); a phone or email is not a chat
+    // A chat build uses the chat identity, not a phone or email inferred from profile material.
     assert.deepEqual(values, new Map([[exactKey, 'alice'], [legacyKey, 'alice'], ...kind === 'web' ? [['ownerc:alice', contact]] : []]));
   }
 });
@@ -109,31 +109,31 @@ test('owner build step persists exact contact and the original compatibility key
 test('phone tail collisions retain two independent exact owner records', async () => {
   const values = new Map();
   const kv = { async get(key) { return values.get(key) || null; }, async put(key, value) { values.set(key, value); } };
-  await persistOwnerBinding(kv, '+8613812345678', 'alice');
-  await persistOwnerBinding(kv, '+113812345678', 'bob');
-  assert.equal(values.get('owner:13812345678'), 'bob');
-  assert.equal(values.get('owner-exact:+8613812345678'), 'alice');
-  assert.equal(values.get('owner-exact:+113812345678'), 'bob');
+  await persistOwnerBinding(kv, '+8600012345678', 'alice');
+  await persistOwnerBinding(kv, '+100012345678', 'bob');
+  assert.equal(values.get('owner:00012345678'), 'bob');
+  assert.equal(values.get('owner-exact:+8600012345678'), 'alice');
+  assert.equal(values.get('owner-exact:+100012345678'), 'bob');
 });
 
 test('conflicting exact ownership cannot be overwritten by another build', async () => {
-  const values = new Map([['owner-exact:+8613812345678', 'bob']]);
+  const values = new Map([['owner-exact:+8600012345678', 'bob']]);
   const kv = { async get(key) { return values.get(key) || null; }, async put(key, value) { values.set(key, value); } };
-  await assert.rejects(persistOwnerBinding(kv, '+8613812345678', 'alice'), /owner_conflict/);
-  assert.deepEqual(values, new Map([['owner-exact:+8613812345678', 'bob']]));
+  await assert.rejects(persistOwnerBinding(kv, '+8600012345678', 'alice'), /owner_conflict/);
+  assert.deepEqual(values, new Map([['owner-exact:+8600012345678', 'bob']]));
   assert.equal(await persistOwnerBinding(kv, '', 'alice'), null);
 });
 
 test('completed draft checks exact owner and the actual bot before producing proof', async () => {
   const f = await fixture();
   const proof = await draftIdentityProof(f.storage, f.env, await tokenDigest(TOKEN));
-  assert.deepEqual(proof, { ok: true, handle: 'alice', contact: '+8613812345678', proofId: DRAFT_ID });
+  assert.deepEqual(proof, { ok: true, handle: 'alice', contact: '+8600012345678', proofId: DRAFT_ID });
   assert.deepEqual(f.calls, [
-    ['owner', 'owner-exact:+8613812345678'],
-    ['owner', 'owner:13812345678'],
+    ['owner', 'owner-exact:+8600012345678'],
+    ['owner', 'owner:00012345678'],
     ['bot', 'https://relay/admin/agent/alice/build-provenance', 'test-only-ops-key'],
-    ['owner', 'owner-exact:+8613812345678'],
-    ['put', 'owner-exact:+8613812345678', 'alice'],
+    ['owner', 'owner-exact:+8600012345678'],
+    ['put', 'owner-exact:+8600012345678', 'alice'],
   ]);
 });
 
@@ -210,7 +210,7 @@ test('missing or different current owner rejects otherwise completed draft', asy
 });
 
 test('exact ownership remains valid when a different full number overwrote the legacy tail index', async () => {
-  const values = new Map([['owner-exact:+8613812345678', 'alice'], ['owner:13812345678', 'bob']]);
+  const values = new Map([['owner-exact:+8600012345678', 'alice'], ['owner:00012345678', 'bob']]);
   const f = await fixture({ RL: {
     async get(key) { return values.get(key) || null; },
     async put() { assert.fail('existing exact owner must not be rewritten'); },
@@ -219,7 +219,7 @@ test('exact ownership remains valid when a different full number overwrote the l
 });
 
 test('matching legacy tail alone cannot override a conflicting full contact owner', async () => {
-  const values = new Map([['owner-exact:+8613812345678', 'bob'], ['owner:13812345678', 'alice']]);
+  const values = new Map([['owner-exact:+8600012345678', 'bob'], ['owner:00012345678', 'alice']]);
   const f = await fixture({ RL: {
     async get(key) { return values.get(key) || null; },
     async put() { assert.fail('conflicting exact ownership must not be rewritten'); },
@@ -294,7 +294,7 @@ test('internal HTTP endpoint returns only the validated proof with no caching', 
   const response = await handleIdentityProof(request(), f.env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await response.json(), { ok: true, handle: 'alice', contact: '+8613812345678', proofId: DRAFT_ID });
+  assert.deepEqual(await response.json(), { ok: true, handle: 'alice', contact: '+8600012345678', proofId: DRAFT_ID });
 });
 
 test('internal HTTP endpoint requires configured secret and matching authentication', async () => {
@@ -339,7 +339,7 @@ test('chunked body size is bounded even when content-length is absent', async ()
 
 test('malformed proof and internal failures do not leak credentials or raw errors', async () => {
   const f = await fixture();
-  f.env.DRAFT.get = () => ({ async identityProof() { return { ok: true, handle: 'alice', proofId: 'other', contact: '+8613812345678' }; } });
+  f.env.DRAFT.get = () => ({ async identityProof() { return { ok: true, handle: 'alice', proofId: 'other', contact: '+8600012345678' }; } });
   assert.equal((await handleIdentityProof(request(), f.env)).status, 503);
   f.env.DRAFT.get = () => ({ async identityProof() { throw new Error(`secret ${CLAIM_KEY} ${TOKEN}`); } });
   const response = await handleIdentityProof(request(), f.env);

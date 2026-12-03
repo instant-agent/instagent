@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import { chunkSource } from '../../relink-relay/live/context/sources.js';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 
-// 11-25, PR #70: a person's material is written whole or not at all. ingest() used to delete every chunk and then
-// insert only the pieces that got a vector, so a failed or short embedding run wiped material and still looked done.
+// Material import is atomic: a failed or incomplete embedding run leaves the previous index intact.
 // The real class runs here over a real SQLite database (support/person-agent-harness.mjs maps cloudflare:workers),
 // with the embedding model replaced by env.embed.
 const agent = async (t) => { const { a, db, kv } = await harnessAgent(t, {}); return { a, db, kv }; };
@@ -79,7 +78,7 @@ test('a short or failed embedding run leaves chunks, whole texts, profile, cache
   assert.equal((await a.sourcesWhole())[0].text, next.text);
 });
 
-// 11-25, networking: which bots did a write before all-or-nothing leave partly indexed? Read-only.
+// Check partial indexes without issuing writes.
 test('indexCheck counts held pieces against what the kept text cuts into, and writes nothing', async (t) => {
   const { a, db } = await agent(t);
   assert.deepEqual(await a.indexCheck(), { found: false });

@@ -3,10 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 
-// 11-26, found in PR #70 by tomqiaozc and PR #69 by sakuralFA: replaceSource and addSources wrote the source index without a source's
-// "check" (a question for its owner, e.g. "is this LinkedIn yours?"). After a social refresh the next catalogue had no
-// check on it, so material the person never confirmed was open to every "all" grant. The class runs from its own
-// source over SQLite, as in material-ingest.test.mjs; the catalogue model is a stub.
+// Validate a source before replacing or adding its index entry.
 const llmJSON = async (env, messages) => ({ items: [...messages[1].content.matchAll(/^(C\d+) \|/gm)].map((m) => ({ id: m[1], title: m[1], kind: 'page', keywords: [], takeaway: '' })) });
 const agent = async (t) => { const { a, kv } = await harnessAgent(t, { deps: { llmJSON } }); return { a, kv }; };
 const ASK = 'Is this LinkedIn yours?';

@@ -5,11 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { MESSAGE_MAX, CONTEXT_TEXT_MAX, sendable, MESSAGE_TOOL, CONTEXT_TOOL, mcpUpload, notesInEnglish, addContext, callLang } from '../../relink-relay/live/mcp-context.js';
 
-// 11-26, the user: the MCP connector says its limits up front and never cuts. A message is at most 4,000 characters;
-// a longer one is refused whole with its length, and nothing is sent. A person's own material goes through
-// and_bot_add_context into their draft on andbot-join (JOIN, held until they confirm on their page); files go through a
-// one-time upload URL the tool gives, for an agent with a shell (curl -F file=@path). Only a connector made from the
-// person's own page (key record with a handle) may add.
+// The MCP connector declares its limits and rejects oversized input without truncating.
 const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', import.meta.url))('miniflare');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const OWN = 'mk_' + 'b'.repeat(24), OTHER = 'mk_' + 'c'.repeat(24);
@@ -175,9 +171,7 @@ test('MCP replies are English: a reader note in another script is put into Engli
   assert.equal(called, false);
 });
 
-// 11-27, the user (Chinese or English by the person's system language and what they typed, English first): andbot-join
-// keeps each reader note in both languages and answers in the one the relay asks for (?lang=): English, unless the call's
-// own text or label is Chinese. The model's translation stays only for a note that still comes back in another script
+// Request reader notes in the call’s language, defaulting to English. Translate only when the stored note differs.
 test('add_context asks andbot-join for the notes in the call\'s language: English unless its own words are Chinese', async () => {
   assert.equal(callLang({ text: 'My CV: ten years of agent evals' }), 'en');
   assert.equal(callLang({ links: ['https://example.com'] }), 'en');
@@ -194,7 +188,7 @@ test('add_context asks andbot-join for the notes in the call\'s language: Englis
   const zh = await addContext(env('LinkedIn 要登录才看得到。'), { handle: 'own-person' }, OWN, { text: '这是我的领英主页', links: ['https://www.linkedin.com/in/x'] });
   assert.equal(asked.at(-1), 'zh');
   assert.match(zh.content[0].text, /LinkedIn 要登录才看得到/, 'a Chinese call keeps the Chinese note');
-  // an English call that still gets a Chinese note (an item read before 11-27) falls back to the model
+  // An English call with a legacy Chinese-only note falls back to translation.
   let translated = 0;
   const old = await addContext({ ...env('这个网站不让程序读取'), BIO_LLM: { chat: async () => { translated++; return { ok: true, text: '["This site does not let programs read it"]' }; } } }, { handle: 'own-person' }, OWN, { links: ['https://example.org'] });
   assert.equal(translated, 1);

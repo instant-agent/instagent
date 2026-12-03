@@ -1,5 +1,4 @@
-// More than one Feishu app (11-30: instagent's "a network" beside AIE Shanghai's): each app's events come to its own
-// path with its own verify token, its chats carry im.app, and what is sent to them goes with that app's token.
+// Route each Feishu app independently and keep the default fallback.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

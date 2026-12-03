@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 11-05 23:02, @maggie on WeChat: the answer was "<invoke_placeholder/> <invoke_placeholder/>", and the next turn told her she had sent it
+// Model-only placeholders are neither user-visible answers nor user messages.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const body = src.slice(src.indexOf('function hParse(raw) {'), src.indexOf('__name(hParse, "hParse");'));
 const hParse = new Function('looseJSON', `${body}\nreturn hParse;`)((t) => JSON.parse(t));

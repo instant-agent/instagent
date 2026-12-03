@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 11-14, quanquan on WeChat: "Founder" as her answer turned the chat to English, and her 公众号 got no word back
+// A short role name should not switch the conversation language.
 const relay = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 
 test('a word or term answering a question is not a language switch', () => {
@@ -15,7 +15,7 @@ test('a word or term answering a question is not a language switch', () => {
   assert.equal(langOfText('Founder'), null);
   assert.equal(langOfText('RAG'), null);
   assert.equal(langOfText('I am a founder looking for investors'), 'en');
-  assert.equal(langOfText('圈圈，ai初创storyteller'), 'zh');
+  assert.equal(langOfText('测试用户，ai初创storyteller'), 'zh');
 });
 
 test('after setup_add the model must say something of its own', () => {

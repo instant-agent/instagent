@@ -1,5 +1,4 @@
-// context/ask-person.js (11-30, moved out of index.js): who answers when someone is asked, and what their bot is given
-// about the others in the thread. Run against the real module with fake bindings; the channel part comes in as askEndpoint.
+// Choose the responding agent and scope the context it receives.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { live } from './support/live-modules.mjs';

@@ -1,8 +1,4 @@
-// neu.rip's iMessage and WhatsApp buttons (11-28, the user on shaoxuan.neu.rip/t/<token>: tapped iMessage, sent
-// "I'm in!" with Loop's opt-in code, and got "还没收到你的资料" as someone new): the page's chat runs on the test
-// environment, Loop's webhook lands in production, and production sends a contact on only for a hand code the test
-// environment made. The opt-in text carries the visit's hand code, as Feishu, DingTalk and WeChat already do.
-// The page's own viaOptin and handoff, run with stand-ins for the relay and the phone.
+// Channel links hand off to iMessage and WhatsApp.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -88,7 +84,7 @@ test('an unavailable number leaves a retry on the page and preserves the origina
   assert.equal(calls.filter(c => c.url.startsWith('/im/optin?')).length, 2);
 });
 
-test('a Mac opens Messages at once, with the hand code in the message (11-30, the user: 点击就跳转)', async () => {
+test('a Mac opens Messages at once with the hand code in the message', async () => {
   const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   Object.defineProperty(globalThis, 'navigator', { value: { platform: 'MacIntel', userAgent: 'Mozilla/5.0 (Macintosh)' }, configurable: true });
   try {

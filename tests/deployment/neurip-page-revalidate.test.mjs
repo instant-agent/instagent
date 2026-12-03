@@ -1,7 +1,4 @@
-// neu.rip: a return visit asks whether the page changed and gets a 304 in place of the whole page (11-27; the page was
-// no-store, about 400 KB, 120 KB compressed, on every visit). The tag is the asset's own, whether the page is drawn as
-// invited, the head the Worker writes for the address, and the address; it is checked on every visit, so a release shows
-// at once. An invite link's own response is never kept.
+// An unchanged page returns 304 to a conditional request.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import site from '../../relink-onepager/neurips-site/worker.js';

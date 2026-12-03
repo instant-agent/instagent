@@ -1,6 +1,5 @@
 import './log-test-context.mjs';
-// 1.3 (11-29): a chosen handle is an address on every offered zone, so names already in use there are never handles;
-// pages under neurips.bio and instagt.me sign in like neu.rip's; a browser at <handle>.and.bot goes to their page
+// Reserve existing names across every offered handle domain.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

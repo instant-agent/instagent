@@ -123,7 +123,7 @@ test('without the key nothing is tried', async (t) => {
   assert.equal(requests.length, 0);
 });
 
-// ---------- a person's photo (IM_PHOTO) and WhatsApp's own sender (WA_OUTBOX), 11-27 ----------
+// Person photos and the separate WhatsApp sender.
 const photoUrl = (token) => `https://photos.fixture.test/p/${token}.jpg`;
 
 test('iMessage: with the photo address a photo goes as a picture with the words; without it, as before, nothing', async (t) => {
@@ -179,7 +179,7 @@ test('WhatsApp: a photo without its address is left out, as before; nothing said
   assert.equal(requests.length, 0);
 });
 
-test('both are on for everyone, staging and production (11-30)', async () => {
+test('both are on for everyone in staging and production', async () => {
   const { readFileSync } = await import('node:fs');
   const conf = (f) => readFileSync(new URL(`../../relink-relay/live/${f}`, import.meta.url), 'utf8');
   for (const name of ['IM_PHOTO', 'WA_OUTBOX']) {
@@ -211,8 +211,7 @@ test('Loop plain fallback strips paired link markup and retains literal final UR
   assert.equal(requests.at(-1).text, String.raw`See \*https://fixture.example/literal* and _raw_`);
 });
 
-// 11-30, the user on a timing report: a single paragraph accepted at 0.73 s held the person's queue 1.9 s more, and
-// three 503s answered by 4.6 s were reported only at 9.1 s. The gap belongs before the next message, never after the last.
+// End a one-paragraph turn as soon as the sender accepts it.
 test('a lone paragraph ends the turn once it is accepted: no gap after the last message', async (t) => {
   const { env, requests, format } = fixture(t);
   const box = loopOutbox(env, im, null, format);

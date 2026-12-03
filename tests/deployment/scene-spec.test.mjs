@@ -5,8 +5,7 @@ import fs from 'node:fs';
 import { live } from './support/live-modules.mjs';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 
-// A person's scene written by the model from their own public pages (11-30, the pipeline the user approved), checked as the
-// first 500 were (first500/validate.py): every quote theirs and whole-worded, the template's limits, then cleanLook.
+// Scene content must quote the person’s public material faithfully and fit the chosen template.
 const S = await live('context/scene-spec.js');
 const M = await live('context/scene-manifest.js');
 const TEXT = 'I am a PhD student at MIT working on optimal transport and diffusion models. Our method beats baselines by 12%.';
@@ -151,4 +150,4 @@ test('a question\'s capsule is at most 24 characters', () => {
   assert.match(S.specCheck({ ...base, asks: [{ label: 'Why optimal transport for diffusion models?', q: 'Why?', quote: q }] }, 'ana', c).errs.join(' '), /at most 24/);
 });
 
-// 12-01, one pipeline: the scene from their people-index items (pick by Sonnet over every template, write by Opus)
+// Choose a template before writing scene content from the indexed material.

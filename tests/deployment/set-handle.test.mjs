@@ -3,10 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// the handle in the chat (relink-relay/live/index.js, 11-05, the user, after a speaker who went live as a handle he
-// never picked wrote "我想改handle": it can be done in the conversation): the harness's set_handle asks andbot-join
-// (im/handle) and says back what happened; a live bot's handle is not changed, and they are told so plainly; a confirm
-// said in the chat with no handle chosen asks for one, the one made from their name shown to take or change.
+// Set the draft handle through Join. Do not rename a live bot; ask for a handle before confirming an unnamed draft.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const at = src.indexOf('      case "set_handle": {');
 const block = src.slice(src.indexOf('{', at), src.indexOf('\n      }', at) + 8);

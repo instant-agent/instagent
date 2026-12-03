@@ -1,6 +1,4 @@
-// neu.rip: an answer the page did not see to the end (11-28, the user: refreshed before the agent answered, the page said
-// "没连上，请重发" while the agent was still on it, and the answer came with the next minute's /held or a second refresh).
-// The page's own held / catchUp code runs here against a stand-in /held.
+// Recover an unfinished answer when the page reconnects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

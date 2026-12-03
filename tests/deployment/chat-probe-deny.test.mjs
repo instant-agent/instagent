@@ -1,6 +1,5 @@
 import './log-test-context.mjs';
-// 11-09, the user: "keep silence and block these sabatage messages"; redone 11-27 narrow (main): one probe silences that
-// message only; a second from the session, or probes from two sessions of one address, lock; members never read; logged
+// A probe silences only the affected contact.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

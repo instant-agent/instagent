@@ -7,9 +7,7 @@ import { generateAnswer } from '../../relink-relay/live/context/answer.js';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 import { live } from './support/live-modules.mjs';
 
-// A file someone uploaded is handed whole to a person their agent gives it to (11-30, the user: "如果用户上传了pdf paper啥的，
-// agent要能知道把文件发送给想看的人"; who: "取决于owner本身的设置啊。哪些上下文是直接给的，哪些要问他本人"): it follows its item's own
-// setting, goes as a private link sealed for that one person, and the link checks the setting again when opened.
+// A permitted reader can download the complete uploaded file.
 const ENV = { OPS_KEY: 'test-ops-key' };
 const KEY = 'a1b2c3d4e5f60718:x9k2';
 const ALL = { level: 'all' };

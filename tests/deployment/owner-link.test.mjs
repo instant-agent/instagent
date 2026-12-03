@@ -1,4 +1,4 @@
-// 11-30: the one-time owner link is made only in the owner's own private chat (main's review of #353)
+// Issue one-time owner links only inside the owner’s private chat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ownerLinkFor } from '../../relink-relay/live/context/owner-link.js';

@@ -5,8 +5,7 @@ import { linkPreview, zhPunct, imSpeaker, speakerLine } from '../../relink-relay
 import { sayBesideReceipts } from '../../relink-relay/live/instant/receipts.js';
 import { turnSystem } from '../../relink-relay/live/context/person-prompts.js';
 
-// 11-30, the iPhone test of iMessage on staging (neurips-mobile-test-1130.md O1/O11/O2/O15/O12/O13/B5): what LoopMessage
-// receives for a reply, from the sender's own module. Fictional contact and people; LoopMessage is a local stand-in.
+// Check the exact message text and formatting sent to LoopMessage.
 const im = { kind: 'loop', chat: '+15550100002' };
 function fixture(t, extra = {}) {
   const requests = [];

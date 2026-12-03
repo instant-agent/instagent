@@ -6,8 +6,7 @@ import { fileURLToPath } from 'node:url';
 const requireWorkers = createRequire(new URL('../../bio/worker/package.json', import.meta.url));
 const { Miniflare } = requireWorkers('miniflare');
 
-// 11-25, PR #70: the same all-or-nothing import in real Worker storage (workerd, a SQLite Durable Object), where
-// transactionSync and the synchronous kv are the runtime's own and not the test's stand-ins.
+// Verify atomic import against native Worker transactions and storage, not stand-ins.
 test('an incomplete replacement leaves the previous profile and searchable rows together in Worker storage', async (t) => {
   const runtime = new Miniflare({
     modules: true, modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }],

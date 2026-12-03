@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs';
 import { handlesLoad } from '../../relink-relay/live/handles.js';
 import { feishuStream } from '../../relink-relay/live/instant/feishu-cards.js';
 
-// 11-26 (found in PR #69 by sakuralFA): a Feishu streaming card never left streaming mode after a failed turn: the
-// turn threw before card.close(), and close() itself skipped the settings update once any card update was refused.
+// A failed turn closes the Feishu streaming card.
 async function channel(t, reject = () => false) {
   const values = new Map([['feishu:tat', 'fixture-token'], ['handles', { shown: {} }]]);
   const env = { FEISHU_BASE: 'https://fixture.test', RL: { get: async (key) => values.get(key) } };

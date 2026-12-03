@@ -12,7 +12,7 @@ test('who is quiet: the test environment list or prefix only, to anyone outside 
   assert.equal(quietTo(env, 'yusen', 'simmira'), false);
   assert.equal(quietTo({}, 'simmira', 'yusen'), false);                  // production: no list, nobody quiet
   assert.equal(quietTo(env, undefined, 'yusen'), false);
-  // 11-26 (testing, sims at scale): any handle with the prefix, however many
+  // Match the allowed prefix without enumerating every sender.
   const pre = { ...env, QUIET_PREFIX: 'qa-sim-' };
   assert.equal(quietTo(pre, 'qa-sim-0137', 'yusen'), true);
   assert.equal(quietTo(pre, 'qa-sim-0137', 'qa-sim-0002'), false);

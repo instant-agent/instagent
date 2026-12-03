@@ -1,5 +1,5 @@
 // neu.rip serves site/ with the comments and spaces taken out of the pages' scripts and styles (build.mjs, wrangler.toml
-// [build], 11-28, the user: "两个都做"): smaller pages, the same code. site/ stays the source the local stacks serve.
+// The production build reduces page size without changing source served locally.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';

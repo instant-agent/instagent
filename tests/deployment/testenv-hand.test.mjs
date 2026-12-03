@@ -4,9 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TEST_CODES_OBJECT, individualTestCodeAllowed } from '../../relink-relay/live/instant/test-codes.js';
 
-// 11-23: neu.rip's chat runs on the test environment, so its way out into Feishu, DingTalk, WeChat or iMessage hands a
-// code the test environment made; production asks there and, when it is that environment's, sends the contact on
-// (the relay bundle's own code, run with stand-ins)
+// Check handoff-code behavior in the isolated forwarding helpers.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, `${from} .. ${to}`); return src.slice(a, b); };
 const kv = () => { const m = new Map(); return { m, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { m.set(k, String(v)); }, delete: async (k) => { m.delete(k); } }; };
@@ -39,7 +37,7 @@ test("a hand code the test environment made sends the contact there, marked as f
   assert.equal(w.RL.m.get('testenv:wxkf:wm_1'), '1');
 });
 
-test("neu.rip's iMessage opt-in, the hand code after Loop's own code, sends the number there (11-28)", async () => {
+test("neu.rip's iMessage opt-in forwards the number after the Loop and hand codes", async () => {
   const e = env(['HABCDEF2']);
   assert.deepEqual(await M.testEnv(e, 'loop', '+15550100', 'I\'m in!\n\n"#jFFm-!gwSa" From the web HABCDEF2'), { on: true });
   assert.equal(e.RL.m.get('testenv:loop:+15550100'), '1');

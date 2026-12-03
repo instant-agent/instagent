@@ -1,5 +1,5 @@
 import './log-test-context.mjs';
-// 4.1 (11-29): /context's Add keeps a line at once; the relay's /self writes it on the draft through andbot-join im/aims
+// Save a context entry locally, then persist it to the Join draft.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,12 +1,4 @@
-// Baseline for how the Context Container's local work grows with size (11-27, q/instant-context-scale).
-// Nothing here calls a model, a channel or Cloudflare: people and material are generated, Workers AI is a stand-in.
-// It times the real module functions on that data:
-//   1. context/retrieval.js  materialEvidence / retrieveMaterial  over one person's chunks (SQLite rows, vec as JSON)
-// Run from the repository root:
-//   node --expose-gc --max-old-space-size=6144 tests/bench/context-scale.mjs            (table)
-//   node --expose-gc --max-old-space-size=6144 tests/bench/context-scale.mjs --json     (numbers only)
-// Local Node on a laptop is faster than a Worker isolate; read the numbers as growth with size and against the two hard
-// limits printed beside them (KV value 25 MiB, Worker memory 128 MB), not as production latency.
+// Measure how the local context container scales with data size.
 import { DatabaseSync } from "node:sqlite";
 import { performance } from "node:perf_hooks";
 import { materialEvidence, retrieveMaterial } from "../../relink-relay/live/context/retrieval.js";
@@ -71,8 +63,7 @@ async function benchRetrieval() {
 }
 
 // the directory as dirPublish writes it: packed vectors, half of the people with a life line and its vector. Shaped on
-// staging's own key (11-27: 5,208 people, 13.3 MB, 2,680 bytes a person, 2,695 with a life vector, ~590 bytes beside
-// the vectors), read for its size and counts only
+// Approximate the directory size for a synthetic benchmark fixture.
 const table = (rows) => { const keys = Object.keys(rows[0]); return [`| ${keys.join(" | ")} |`, `|${keys.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${keys.map((k) => r[k]).join(" | ")} |`)].join("\n"); };
 const result = { node: process.version, platform: `${process.platform}-${process.arch}`, retrieval: await benchRetrieval() };
 if (asJson) console.log(JSON.stringify(result, null, 2));

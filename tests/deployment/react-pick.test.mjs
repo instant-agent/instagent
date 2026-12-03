@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { reactPick, reactFallback, reactPut, reactTake, REACT_KINDS } from '../../relink-relay/live/instant/react-pick.js';
 
-// The reaction on a message as it arrives follows what it means (11-30, the user: "im里回复的表情根据语义做一些多样性变化。不要都是一个眼睛").
+// Reactions reflect the meaning of the inbound message.
 const kv = () => { const m = new Map(); return { m, get: async (k, t) => m.has(k) ? (t === 'json' ? JSON.parse(m.get(k)) : m.get(k)) : null, put: async (k, v) => { m.set(k, v); }, delete: async (k) => { m.delete(k); } }; };
 
 test('the model names a kind; its face is one of that kind, warm kinds stay, working ones come off', async () => {

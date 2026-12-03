@@ -1,6 +1,4 @@
-// More than one DingTalk app (11-30: instagent's "a network" robot beside AIE Shanghai's): each app has its own id and
-// secret, its messages carry im.app, what is sent to its chats goes with its own token and robotCode, and production
-// hands every message of an app whose chats live on staging to the test environment as it came.
+// Each DingTalk app uses its own configuration.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -89,7 +87,7 @@ test('each app holds its own Stream connection, and the thread keeps and uses th
   assert.match(src, /\(ch === "feishu" \|\| ch === "dingtalk"\) && im\.app \? \{ app: im\.app \}/);
   assert.doesNotMatch(src, /dingtalk:to:\$\{me\.chat\}/);
   assert.match(src, /m\.im\.kind === "dingtalk" \? withDingtalkApp\(m\.im\.app/);
-  // production keeps the app's chats (11-30, neu.rip on production): no DINGTALK_APP_ENV_INSTAGENT there
+  // Without a staging override, keep the app’s chats in production.
   assert.doesNotMatch(readFileSync(new URL('../../relink-relay/live/wrangler.toml', import.meta.url), 'utf8'), /DINGTALK_APP_ENV_INSTAGENT/);
   const keys = readFileSync(new URL('../../relink-relay/live/instant/test-env-keys.js', import.meta.url), 'utf8');
   assert.match(keys, /'DINGTALK_APP_KEY_INSTAGENT', 'DINGTALK_APP_SECRET_INSTAGENT'/);

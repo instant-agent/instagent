@@ -1,8 +1,4 @@
-// 11-29: a /context tab left open with "Add connectors" (the mcp block) expanded asked /api/connect {"op":"status"} every
-// ~2 s for over half an hour. Opening the block asks for the status and repaints; the repaint draws the block open again,
-// and a browser fires `toggle` for a <details open> put into the page, so the handler asked again, round after round.
-// The page's own scripts, run as in context-go-home.test.mjs; the stand-in app fires `toggle` the way a browser does
-// when what is drawn puts the mcp block in open.
+// Status polling must not overwrite an in-flight connector toggle.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

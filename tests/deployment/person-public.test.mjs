@@ -1,5 +1,5 @@
 import './log-test-context.mjs';
-// 1.3 (11-28): every chosen handle is <handle>.neu.rip at once; the site builds the page from GET /a/:handle/profile
+// A handle serves the personal page from its public profile.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

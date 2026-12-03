@@ -1,5 +1,4 @@
-// 11-27: a second WeChat customer-service account in the same corp (neu.rip beside AIE shanghai). An account with its
-// own KV imcfg:wxkf:<open_kfid> gets its own event, welcome and contacts; every other account keeps imcfg:wxkf.
+// Route a WeChat customer-service account by its configured account ID.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

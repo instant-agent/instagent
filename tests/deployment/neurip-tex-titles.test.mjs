@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { texPlain } from '../../relink-onepager/neurips-site/worker.js';
 
-// 11-29 walk 6.9: paper titles showed raw LaTeX ("$\alpha$Depth", "$\mathbf{D^{3}S^{2}}$")
 test('paper titles lose their LaTeX, plain text stays as it is', () => {
   assert.equal(texPlain('$\\alpha$Depth: Learning'), 'αDepth: Learning');
   assert.equal(texPlain('$\\mathbf{D^{3}S^{2}}$: Diffusion-Guided'), 'D³S²: Diffusion-Guided');

@@ -1,6 +1,4 @@
-// 11-30 (neu.rip /context, the user: 修复直接开): with their bot live, a link typed in Context goes to it at once
-// (POST /api/self links_add) and the row says what came of it; without a bot it waits for the chat as before. Fictional
-// person; the relay is a stand-in.
+// Send owner links to their live bot and poll pending reads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -212,8 +210,7 @@ test('undo of a removed web source requires a successful read, not a successful 
   assert.doesNotMatch(p.app.innerHTML, /Removed: Example profile/);
 });
 
-// a row being given to the agent learns what came of it (11-30): Join retries for about an hour, then says done, or gives
-// up with why; the page asks the relay (POST /self items_status) a minute later while open, and again on each visit
+// Poll the outcome of a queued source and preserve its state.
 test('a row still being given to the agent turns into what came of it, asked again a minute later', async () => {
   const answers = [[{ id: 'labc1234ff', status: 'waiting', note: 'Read; retrying the update to your bot.' }], [{ id: 'labc1234ff', status: 'done' }]];
   const p = await page({ bot: true, result: { id: 'labc1234ff', status: 'waiting' }, status: () => answers.shift() });

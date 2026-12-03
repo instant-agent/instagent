@@ -1,7 +1,4 @@
-// 11-30, the user: "移动端中点击后会打开新的标签页…体验不友好"; "谷歌连接成功后，当前无法返回页面"; "connector 连接成功后，对应开关一直
-// 处在闪烁状态…是 loading 还是打开". The /context page's own scripts, run as in context-mcp-toggle.test.mjs: a phone goes to the
-// sign-in in this tab with the way back to /context?conn=<row>; a computer keeps the small window, also told the way back;
-// a row being connected is not drawn as on; coming back reads the status and the row ends connected or off, not busy.
+// Return from connector authorization and update the connected state.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -109,7 +106,7 @@ test('Luma on from a pasted link alone: switching it off asks to disconnect Luma
   assert.match(p.row('luma'), /aria-pressed="false"/);
 });
 
-test('a switch on this page signs in nowhere: the row says its setup link comes in the chat (12-01)', async () => {
+test('the connector switch points to the setup link in chat rather than signing in', async () => {
   for (const ua of [IPHONE, MAC]) {
     const p = await page({ ua, hash: '#context' });
     await p.tap('google');

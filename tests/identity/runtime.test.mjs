@@ -120,7 +120,7 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim, networkReply 
           if (body.draftId !== proofId || body.token !== proofToken) {
             return Response.json({ ok: false, error: 'invalid_proof' }, { status: 403 });
           }
-          return Response.json({ ok: true, handle: 'web-owner', contact: '+8613800000001', proofId });
+          return Response.json({ ok: true, handle: 'web-owner', contact: '+8600000000001', proofId });
         },
       },
     });
@@ -605,7 +605,7 @@ test('PersonAgent source writes and copies retain whole texts and keep mail loca
   assert.deepEqual(await f.person('copied-fixture', 'mailbox'), []);
 });
 
-// 11-30 (neu.rip /context, the user: 修复直接开): the owner takes a source out on their settings page, a prepared one too
+// Removing a source from settings excludes it from search.
 test('PersonAgent sourceDrop: the source keeps its place, its text becomes the removal note, nothing of it is searched', async t => {
   const f = await fixture(t);
   const handle = 'drop-fixture';
@@ -1050,7 +1050,7 @@ test('production Feishu private binding replies with a code before ordinary queu
 test('production Loop binding requires webhook authentication and bypasses ordinary queue/model routing', async (t) => {
   const f = await fixture(t);
   const event = {
-    event: 'message_inbound', contact: '+8613800000002',
+    event: 'message_inbound', contact: '+8600000000002',
     channel: 'whatsapp', text: '绑定已有 bot', webhook_id: crypto.randomUUID(),
   };
   const unauthorized = await f.http('/__test/relay/loop', { method: 'POST', body: event });
@@ -1232,7 +1232,7 @@ test('ordinary Loop messages retain attachments, reply thread, sender and incomi
   const response = await f.http('/__test/relay/loop', {
     method: 'POST', headers: { 'x-bridge-secret': 'runtime-loop-verification' },
     body: {
-      event: 'message_inbound', contact: '+8613800000002', channel: 'whatsapp',
+      event: 'message_inbound', contact: '+8600000000002', channel: 'whatsapp',
       text: 'please read the attached material', webhook_id: crypto.randomUUID(),
       sender: 'runtime-owned-sender', thread: { initial_message_id: 'runtime-original-thread' },
       attachments: ['https://example.invalid/a.pdf', { url: 'https://example.invalid/b.txt' }, { url: 'javascript:bad' }],
@@ -1252,7 +1252,7 @@ test('ordinary Loop messages retain attachments, reply thread, sender and incomi
 
 test('Loop recognizes compact Chinese binding commands and excludes any full code from queues and diagnostics', async (t) => {
   const f = await fixture(t);
-  const contact = '+8613800000002';
+  const contact = '+8600000000002';
   await f.putKV(`owner-exact:${contact}`, 'alice');
   const browserTarget = await browser(f, 'compact-target');
   const challenge = await f.rpc('begin', { identity: browserTarget.principal, rateKey: 'compact-command' });
@@ -1464,15 +1464,15 @@ test('PersonAgent gives a seeded contact to someone else only once it is confirm
     profile: { handle, name: 'Fixture', sourceIndex: [{ id: 'S1', label: 'Public note' }] },
     'prompt:self': { text: 'Fixture voice', at: new Date().toISOString(), v: 6 }, 'persona:v2': {}, 'style:v5': 'Fixture voice', 'catalog:v2': { items },
   }, chunks: [{ source_id: 'S1', project: 'Public note', url: '', idx: 0, role: 'self', vec: '[1]', text: 'Public note body' }] });
-  await call('seedContacts', [{ kind: 'email', value: 'cand@home.example', status: 'candidate' }, { kind: 'phone', value: '+33 6 12 34 56 78', status: 'confirmed' }]);
+  await call('seedContacts', [{ kind: 'email', value: 'cand@home.example', status: 'candidate' }, { kind: 'phone', value: '+33 0 12 34 56 78', status: 'confirmed' }]);
   const ask = async (grant) => { prompts.length = 0; await call('ask', 'How do I reach them?', [], '', null, { grant }); return prompts.join('\n'); };
   const visitor = { level: 'all', asker: 'web-visitor' };
   let seen = await ask(visitor);
   assert.doesNotMatch(seen, /cand@home\.example/, 'never an unconfirmed one');
-  assert.doesNotMatch(seen, /\+33 6 12/, 'a seeded contact waits for its owner by default');
-  await call('setShare', { 'contact:phone:+33612345678': 'agent' });
+  assert.doesNotMatch(seen, /\+33 0 12/, 'a seeded contact waits for its owner by default');
+  await call('setShare', { 'contact:phone:+33012345678': 'agent' });
   seen = await ask(visitor);
-  assert.match(seen, /phone: \+33 6 12 34 56 78/);
+  assert.match(seen, /phone: \+33 0 12 34 56 78/);
   assert.doesNotMatch(seen, /cand@home\.example/);
   const own = await ask({ level: 'all', self: true });
   assert.match(own, /email: cand@home\.example \(candidate\)/);

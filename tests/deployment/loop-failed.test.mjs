@@ -4,8 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { onLoopSent, sendLoopBinding } from '../../relink-relay/live/identity-im.js';
 
-// 11-10, the user: "需要加失败的回调和补发". Loop took a message with four person cards, never fetched its pictures and
-// 18 min later sent message_failed with only the message id; the relay dropped it, nothing was resent.
+// Use delivery failure callbacks to recover undelivered messages.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const fn = (name) => {
   const a = src.indexOf(`async function ${name}(`), b = src.indexOf(`__name(${name},`, a);

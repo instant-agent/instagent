@@ -1,6 +1,5 @@
 import './log-test-context.mjs';
-// 11-28: the personal line refused any line holding the letters "TA", so "大学时改玩DOTA" was read as the pronoun TA
-// three times and nanjiang's card had no line about him. TA counts only as a word of its own.
+// A substring inside a word is not a pronoun.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

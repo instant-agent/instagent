@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// a new session (11-04, the user: "上下文需要支持 new session…太长了之后可以自己去处理"): a command clears the
-// conversation in the relay and, on the web page, the chat kept in the browser; profile, setup and bot stay
+// A new-session command clears conversation history.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 
 test('the command is the whole message, in English or Chinese', () => {

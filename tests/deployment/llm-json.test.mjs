@@ -1,5 +1,4 @@
-// A model's answer that has to be JSON (11-02, after the 100-arrival run: 9 of 91 builds failed on a reply with two
-// objects): the shape goes with the call, the reply is checked, and a wrong one is asked again once with what was wrong.
+// Parse model JSON without losing valid values in surrounding prose.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { askJSON, shape, schemaError, responseFormat } from '../../relink-relay/live/llm-json.js';

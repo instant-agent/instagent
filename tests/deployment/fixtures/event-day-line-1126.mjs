@@ -1,4 +1,4 @@
-// relink-relay/live/index.js eventDayLine before 11-29, verbatim: the reference AIE Shanghai's clock line must still match
+// Reference event-clock implementation used to check date and time behavior.
 var WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 function eventDayLine(talks, node, now = Date.now()) {
   const day = (ms) => new Date(ms + 8 * 36e5).toISOString().slice(0, 10), d = new Date(now + 8 * 36e5);

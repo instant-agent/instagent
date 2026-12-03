@@ -5,8 +5,7 @@ import relay, { ContactThread as RelayContactThread, PersonAgent as RelayPersonA
 import { handleImBinding } from '../../relink-relay/live/identity-im.js';
 import gateway from '../../relink-onepager/chat-site/worker.js';
 
-// Material is written only when every piece has its vector (11-25, PR #70), and there is no AI binding here: the
-// pieces a person's bot stores get a fixed one. Everything else asked of the model fails as it did without a binding.
+// Use deterministic embedding vectors. Other model calls remain unavailable in this fixture.
 class PersonAgent extends RelayPersonAgent {
   failNextProfileRead() { this.failRead = true; }
 

@@ -1,5 +1,4 @@
-// A web turn still being answered, and where its reply waits when the page went away (11-28: a refresh during an answer
-// showed "没连上" and the answer came a minute later, or never on another browser of the same person)
+// Resume a pending web reply after the page disconnects.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webTurnBegin, webTurnEnd, webTurnBusy, webBusy, WEB_TURN_KEY, WEB_TURN_MS } from '../../relink-relay/live/instant/web-turn.js';

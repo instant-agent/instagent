@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// someone who told us about themselves goes live without the review page (11-05, the user: "现在有一些用户可能没有进去点
-// review 页面，但其实只要他介绍过自己（只要不是啥都没说），就把他的 bot 给建好，然后就可以给他匹配、给他推人了")
+// Setup can go live without opening the review page.
 const join = readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
 const relay = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 

@@ -1,7 +1,6 @@
 // The real PersonAgent (relink-relay/live/context/person-agent.js), imported as deployed and run in Node over an
 // in-memory SQLite: the tests call its methods and check what it returns and keeps, instead of evaluating its source
-// with stand-ins pasted in (11-29, tests/AGENTS.md). The embedding model is env.embed(texts), behind the module's own
-// batching and retries (embedding.js); a test that wants a piece to fail returns [] for it.
+// Replace the embedding service with deterministic env.embed output.
 import { DatabaseSync } from 'node:sqlite';
 import { live } from './live-modules.mjs';
 

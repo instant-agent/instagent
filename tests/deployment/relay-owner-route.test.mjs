@@ -4,8 +4,7 @@ import { runRoute } from '../../relink-relay/live/http-routing.js';
 import { matchAdminHttpRoute } from '../../relink-relay/live/admin-http-routes.js';
 import { contactOwner, buildOwnerCheck } from '../../andbot-join/contact-owner.js';
 
-// 11-30 (NeurIPS phone test, B1): andbot-join asks the relay which bot a chat contact owns before it builds one or opens
-// "my page" (GET /admin/owner, the relay's ownerOf). Contacts and handles are made up.
+// Resolve a chat contact’s owner before starting a new build or opening settings.
 const json = (value, status = 200) => Response.json(value, { status });
 
 test('standalone Agent write distinguishes a rejected handle from unavailable identity', async () => {

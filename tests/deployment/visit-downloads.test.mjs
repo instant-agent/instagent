@@ -5,9 +5,7 @@ import fs from 'node:fs';
 import { paperPdf, downloadsOf, VISIT_ASKER } from '../../relink-relay/live/context/visit-downloads.js';
 import { agent as harnessAgent } from './support/person-agent-harness.mjs';
 
-// The octopus on someone's own page opens what they let visitors take away whole (11-30, the user: "有完整简历、完整论文这类明确
-// 字段的东西，可以点击那个章鱼，然后出那个标准弹框来下载"): their uploaded files and their papers' public PDFs, only what their rule
-// for everyone opens and no item kept for their yes.
+// Visitor downloads expose only files shared for download.
 const KEY = 'a1b2c3d4e5f60718:cv01';
 
 test('a paper is its public PDF on arXiv or OpenReview, nothing else; files by their key; each once', () => {

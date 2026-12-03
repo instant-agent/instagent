@@ -38,7 +38,7 @@ test('bare review gives new users entry/binding guidance without minting a sessi
   assert.equal(reviewLinks('?c=%3Cscript%3E').join, '/join/');
 });
 
-test('a NeurIPS review opened on www.neu.rip stays there: its way back to the chat is neu.rip\'s, and it is never moved to aie.and.bot (11-29)', () => {
+test('a NeurIPS review opened on www.neu.rip stays there and returns to chat on the same site', () => {
   const links = reviewLinks('', 'www.neu.rip');
   assert.equal(links.home, '/', 'back to the chat on the same site');
   assert.equal(links.review, '/join/review');
@@ -199,12 +199,12 @@ test('in-flight AI writes lock other mutations and duplicate clicks send exactly
   assert.equal(h.controller.setPreference('mode', 'like'), false);
   waiting.resolve(Response.json({ aims: fresh().aims })); await first;
   assert.equal(h.calls.filter(call => call.url.endsWith('/say')).length, 1);
-  // nothing came of it: their words stay in the field, and the page says so (11-30)
+  // Keep the input when the submission produces no result.
   assert.equal(h.controller.getState().say, 'I enjoy cycling');
   assert.equal(h.controller.getState().message, 'say_none');
 });
 
-// 11-30, the user: "「再说一句」输入后点击+号按钮会有 loading，但是loading 结束后没有任何反应"
+// Show the result after submitting a sentence on the interests page.
 test('a sentence said on the interests page says what came of it: tags added light up, a setting reaches the page, the field clears', async () => {
   const h = setup({ respond: url => url.endsWith('/say') ? Response.json({ aims: [...fresh().aims, { id: 'a2', k: 'interest', t: 'Cycling', q: 'I enjoy cycling' }], changed: [{ op: 'add', id: 'a2' }], settings: { mode: 'like' } }) : undefined });
   await h.controller.load(); await flush(); h.controller.setSay('I enjoy cycling, and I want my agent to speak as me');
@@ -219,7 +219,7 @@ test('a sentence said on the interests page says what came of it: tags added lig
   h.controller.destroy();
 });
 
-// 11-30, the user: an upload on the interests page spun and then nothing
+// Poll an uploaded file and display the result.
 test('a file uploaded on the interests page is followed until read, then its tags (or none) are said', async () => {
   let reading = true, building = true;
   const data = () => ({ ...fresh(), build: { state: building ? 'running' : 'done', handle: 'alice' }, docs: [{ id: 'f1', kind: 'file', label: 'IMG_1.jpeg', status: reading ? 'reading' : 'done', image: true }] });
@@ -329,7 +329,7 @@ test('mount survives restricted storage, escapes profile content and keeps langu
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.match(app.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.doesNotMatch(app.innerHTML, /别人能找到你，你不主动建联/);
-  // the Notification setting is honoured by the relay (11-03, digest.js): no "not connected yet" line any more
+  // Honor the notification setting.
   assert.doesNotMatch(app.innerHTML, /通知节奏还在接入中|not connected yet/);
   assert.doesNotMatch(app.innerHTML, /value="<img/);
   controller.setLanguage('en'); await controller.loadIntro();
@@ -352,7 +352,7 @@ test('a completed Web review provides a same-origin browser binding entry', asyn
   controller.destroy();
 });
 
-// 11-02, the user: the handle is needed, the name is not (they are called by their handle without one)
+// Confirmation needs a handle, not a name.
 test('a missing name does not hold the confirmation; a missing handle does, until one is typed', async () => {
   const data = fresh(); data.name = ''; data.build = null;
   const h = setup({ data }); const events = new Map();
@@ -360,7 +360,7 @@ test('a missing name does not hold the confirmation; a missing handle does, unti
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
   const win = { location: { hash, search: '', origin: 'https://lab.and.bot' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: {}, addEventListener() {} };
   const controller = mountReview({ document: doc, window: win }); await flush();
-  // the first step's confirm waits for a handle (11-03: four steps, each button confirms its step)
+  // Do not confirm the first step without a handle.
   assert.match(app.innerHTML, /data-next disabled/);
   assert.match(app.innerHTML, /<input id="review-handle" class="handle-input"[^>]* required/);
   assert.match(app.innerHTML, /名字 <span class="opt-tag">可以不填<\/span>/);
@@ -422,7 +422,7 @@ test('review page uses app-native Beautiful UI tokens, local assets and responsi
   assert.match(css, /@media\(max-width:560px\)/); assert.match(css, /:focus-visible/);
 });
 
-test('each event has its own review site (11-03): AIE drafts on aie.and.bot, NeurIPS on lab.and.bot, with their own links and marks', async () => {
+test('each event retains its own review site, links, and marks', async () => {
   assert.deepEqual(reviewLinks('?c=AIESH26', 'aie.and.bot'), { home: '/?c=AIESH26', join: '/join/?c=AIESH26', bind: '/bind/?c=AIESH26', review: '/review?c=AIESH26', terms: '/join/terms', domain: 'and.bot' });
   for (const node of ['aie-shanghai-2026', '', undefined]) assert.equal(reviewHome(node), 'https://aie.and.bot/review', 'no event is built into AIE Shanghai');
   assert.equal(reviewHome('neurips-2026'), 'https://lab.and.bot/join/review');
@@ -460,7 +460,7 @@ test('edit.md holds everything: tags with conditions, Touch Mode, contacts, ever
   data.aims.push({ id: 'a2', k: 'taste', t: 'Pour-over coffee', q: 'likes pour-over coffee', src: 'docs', note: 'only if asked' });
   data.docs = [{ id: 'i1', kind: 'link', url: 'https://github.com/alice', label: 'GitHub · alice', status: 'done' }, { id: 'i2', kind: 'link', url: 'https://x.com/alice', label: 'x.com/alice', status: 'missed', why: 'unreachable' }, { id: 'i3', kind: 'file', label: 'cv.pdf', status: 'reading' }];
   data.tiles = [{ id: 'i1', kind: 'link', label: 'GitHub · alice', lane: 'ask' }, { id: 'contact', kind: 'contact', lane: 'ask' }];
-  data.contacts = [{ id: 'cabc123', kind: 'email', value: 'alice@x.dev', from: 'GitHub · alice', lane: 'ask' }];
+  data.contacts = [{ id: 'cabc123', kind: 'email', value: 'alice@x.example', from: 'GitHub · alice', lane: 'ask' }];
   data.prefs = { reach: 'quiet', notify: 'digest', when: ['count'], mode: 'intro' };
   data.context = { handle: 'alice', digest: { oneliner: 'Builds eval tools', themes: ['evals'], projects: [], views: [], looking_for: '', life: '' }, index: [{ label: 'GitHub · alice', chunks: 3, chars: 4200 }] };
   const readme = '# alice\n## Projects\n~~~~\nnot a fence of ours\n~~~~\n- evalkit\n- wrong line';
@@ -471,7 +471,7 @@ test('edit.md holds everything: tags with conditions, Touch Mode, contacts, ever
   assert.match(md, /- \[意向\] Meet hardware builders <!-- 原话：I want to meet hardware builders -->/);
   assert.match(md, /- \[口味\] Pour-over coffee ※ only if asked <!-- 资料原文：likes pour-over coffee -->/);
   assert.match(md, /## Touch Mode\n\n- Bot 语气：介绍我/);
-  assert.match(md, /- \[经我同意\] 邮箱 alice@x.dev（来自 GitHub · alice） <!-- #cabc123 -->/);
+  assert.match(md, /- \[经我同意\] 邮箱 alice@x.example（来自 GitHub · alice） <!-- #cabc123 -->/);
   assert.match(md, /### \[经我同意\] GitHub · alice — https:\/\/github.com\/alice <!-- #i1 -->\n\n~~~~~\n# alice/);
   assert.match(md, /### ✗ x.com\/alice[^\n]*没读到：打不开[^\n]*<!-- #i2 -->/); assert.match(md, /### … cv.pdf ?（正在读） <!-- #i3 -->/);
   assert.match(md, /主题：evals/); assert.match(md, /4.2k 字/);
@@ -481,7 +481,7 @@ test('edit.md holds everything: tags with conditions, Touch Mode, contacts, ever
   const parsed = parseReviewMarkdown(edited, state);
   assert.equal(parsed.handle, 'alice-lin'); assert.equal(parsed.name, 'Alice L');
   assert.deepEqual(parsed.aims.map(a => [a.id, a.k, a.t, a.note]), [['a1', 'interest', 'Meet hardware makers', '有交集才说'], ['a2', 'taste', 'Pour-over coffee', 'only if asked']]);
-  // the chat contact is not a document any more, so edit.md has no line for it (11-03)
+  // Do not treat a chat contact as document material.
   assert.deepEqual(parsed.lanes, { cabc123: 'all', i1: 'all' });
   assert.doesNotMatch(md, /你的聊天联系方式/);
   assert.deepEqual(parsed.prefs, { mode: 'like' });
@@ -532,11 +532,11 @@ test('the page speaks the system language unless they picked one here or on the 
   assert.equal(pageLanguage({ navigator: { language: 'fr-FR' } }, store(null)), 'en');
   assert.equal(pageLanguage({ navigator: { languages: ['en-US'] } }, store('zh')), 'zh');
   assert.equal(pageLanguage({ navigator: { languages: ['zh-CN'] } }, { getItem() { throw new Error('blocked'); } }), 'zh');
-  // nothing said by the system: English (11-27, the user: English first)
+  // Default to English without a system language.
   assert.equal(pageLanguage({}, null), 'en');
 });
 
-test('what they said in the chat and their chat contact are not documents (11-03)', async () => {
+test('what they said in the chat and their chat contact are not documents', async () => {
   const data = fresh(); data.build = null; data.reviewed = null; delete data.prefs;
   data.docs = [{ id: 'i1', kind: 'link', url: 'https://github.com/alice', label: 'GitHub · alice', status: 'done' }, { id: 'i2', kind: 'text', label: '聊天里说的', status: 'done', chat: true }, { id: 'i3', kind: 'text', label: 'From the chat', status: 'done' }];
   data.tiles = [{ id: 'i1', kind: 'link', label: 'GitHub · alice', lane: 'all' }, { id: 'i2', kind: 'text', label: '聊天里说的', lane: 'ask', chat: true }, { id: 'contact', kind: 'contact', lane: 'ask' }];
@@ -550,7 +550,7 @@ test('what they said in the chat and their chat contact are not documents (11-03
   assert.deepEqual(parseReviewMarkdown(md, state).removed, []);
 });
 
-// 11-03, the user: the language is a globe with a short menu, as on the aie.and.bot chat, not 中 / EN in the header
+// The globe opens the language menu.
 test('the language is a globe that opens a menu; picking one switches and closes it', async () => {
   const h = setup({ data: fresh() });
   const events = new Map(), app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
@@ -571,7 +571,7 @@ test('the language is a globe that opens a menu; picking one switches and closes
   controller.destroy();
 });
 
-// 11-03, the user: a site's address shown, only the ID typed after it; a whole link pasted keeps what it carries
+// Accept a site ID or a complete URL.
 test('context rows take an ID after the site address, or the whole link, and order the sites by the page language', async () => {
   const { PROFILES, profileLink, profileOrder } = await import('../../andbot-join/site/join/review.mjs');
   const p = k => PROFILES.find(x => x.k === k);
@@ -582,7 +582,7 @@ test('context rows take an ID after the site address, or the whole link, and ord
   assert.equal(profileLink(p('feishu'), 'abc.feishu.cn/docx/XYZ1234567'), 'https://abc.feishu.cn/docx/XYZ1234567');
   assert.equal(profileLink(p('github'), '   '), '');
   assert.equal(profileOrder('zh')[0].k, 'xiaohongshu'); assert.equal(profileOrder('en')[0].k, 'linkedin');
-  // (11-04) Bonjour, RedNote and a 公众号 by name; in English every site outside China comes first
+  // Sort non-China sources first in English.
   assert.equal(profileLink(p('bonjour'), 'alice'), 'https://bonjour.bio/alice');
   assert.equal(profileLink(p('rednote'), '5f0a1b2c3d4e'), 'https://rednote.com/user/profile/5f0a1b2c3d4e');
   assert.equal(profileLink(p('weixin'), '机器之心'), 'https://weixin.sogou.com/weixin?type=2&query=' + encodeURIComponent('机器之心'));
@@ -592,7 +592,7 @@ test('context rows take an ID after the site address, or the whole link, and ord
   assert.ok(zh.indexOf('bonjour') < zh.indexOf('linkedin') && zh.indexOf('weixin') < zh.indexOf('linkedin'));
 });
 
-// 11-03, the user (through the people-search session): 现职 / Current role under the name, optional, carried to the bot
+// Preserve the optional current role when confirming.
 test('current role: shown under the name, optional, kept as typed and sent with the confirm', async () => {
   const data = fresh(); data.current_role = '投资人';
   const h = setup({ data }); await h.controller.load(); await flush();
@@ -621,8 +621,7 @@ test('confirming a personal draft only submits the review', async () => {
   h.controller.destroy();
 });
 
-// 11-04, the user: a box for the terms of use before the first "confirm and create"; the terms on their own page.
-// 11-05, the user: "默认选中用户的那个使用协议": it starts ticked; unticked, the confirm waits, and that is kept in this browser
+// The browser remembers whether terms are accepted; declining blocks confirmation.
 test('the terms of use start ticked; unticked, the first confirm waits, and the choice is kept in this browser', async () => {
   const data = fresh(); data.build = null; data.reviewed = false; data.handle = 'alice';
   const h = setup({ data }); const events = new Map(), kept = new Map();
@@ -650,7 +649,7 @@ test('the terms of use start ticked; unticked, the first confirm waits, and the 
 test('typing redraws only the dock, a chip in focus only its words, and a step rises in only when entered', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
   const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
-  // 11-04, the user: the review page swayed while typing and changed shape when a field was left
+  // Typing and blur preserve the review layout.
   assert.match(src, /if \(oldDock\) \{ oldDock\.outerHTML = dock; return; \}/);
   assert.match(src, /quoteAt = Number\(aim\); showQuote\(\);/);
   assert.match(css, /\.screen\{[^}]*gap:12px\}\.screen\.enter\{animation:rise/);
@@ -660,8 +659,7 @@ test('typing redraws only the dock, a chip in focus only its words, and a step r
 
 test('Context: a site keeps its row and its state there, refreshes leave the field in use alone, and reading is looked at until done', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  // 11-04, the user: on a phone the Context step moved under the finger, wiped what was being typed, and a GitHub link
-  // stayed on 读取中 for good
+  // Keep the mobile context form stable while editing.
   assert.match(src, /const got = docs\.filter\(x => !onRow\.has\(x\.id\)\)/);
   assert.match(src, /<span class="st" data-st="\$\{p\.k\}">/);
   assert.match(src, /patchContext\(contextStep\(d, disabled\)\)/);
@@ -674,7 +672,7 @@ test('Context: a site keeps its row and its state there, refreshes leave the fie
 test('Context: what was entered says Get at once, and leaving Context while reading shows a passing toast, not a question', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
   const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
-  // 11-06, the user: "把 read 标签和 reading 标签都改成 get…点击下一步 confirm 的时候，你出一个非固定弹窗（Toast 提示）"
+  // Show read status labels and a nonblocking confirmation toast.
   assert.doesNotMatch(src, /t\('读取中', 'Reading'\)/);
   assert.doesNotMatch(src, /t\('已读', 'Read'\)/);
   assert.match(src, /const GOT = '<span class="pill ok">Get<\/span>';/);
@@ -684,15 +682,12 @@ test('Context: what was entered says Get at once, and leaving Context while read
 
 test('edit.md whose texts do not load tries again by itself and never says it failed', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  // 11-06, the user, on "The documents did not load; the connection may have been slow.": "不要谈任何这种处理不了的东西"
   assert.doesNotMatch(src, /did not load|资料原文没取到|data-mdretry/);
   assert.match(src, /docsTimer = setTimeout\(\(\) => void loadDocs\(true\), Math\.min\(2000 \* 2 \*\* docsTry\+\+, 15000\)\)/);
   assert.match(src, /clearTimeout\(poll\); clearTimeout\(docsTimer\);/);
 });
 
-// 11-27, the user: "中英文版本根据用户系统语言和输入的语言，英文是主导": the reader's own words for a document it missed
-// come in both languages (note, note_en) and the page shows the one in its own language; a document read before has only
-// a Chinese note, shown on a Chinese page and left to the English reason on an English page
+// Render reader notes in the page language where available.
 test('reader notes: an English page shows English, a Chinese page Chinese, and an old Chinese-only note still renders', async () => {
   const both = { id: 'i2', kind: 'link', url: 'https://alice.example.com/talks', label: 'alice.example.com/talks', status: 'missed', why: 'unreachable',
     note: 'LinkedIn 要登录才看得到。', note_en: 'LinkedIn needs a login to see.' };
@@ -737,7 +732,7 @@ test('reader notes: an English page shows English, a Chinese page Chinese, and a
   }
 });
 
-// 11-30, the user: the notice that the bot is being built did nothing on 同步最新状态, and never went away
+// Poll review status until the build finishes.
 test('a bot being built is looked at until it is done; a refresh they ask for says what it found', async () => {
   let building = true;
   const h = setup({ respond: (url, options) => url.endsWith('/review') && options.method !== 'POST' ? Response.json({ ...fresh(), build: { state: building ? 'running' : 'done', handle: 'alice' } }) : undefined });
@@ -753,7 +748,7 @@ test('a bot being built is looked at until it is done; a refresh they ask for sa
   h.controller.destroy();
 });
 
-// 11-30, the user: "上下文节点，「已经读到的」模块中如果获取到的是图片，需要在后面加个预览"
+// Show a protected preview for an image source.
 test('a picture in what was read has a preview after its name, fetched with the review token', async () => {
   const data = { ...fresh(), docs: [{ id: 'f1', kind: 'file', label: 'IMG_1.jpeg', status: 'done', image: true }, { id: 'f2', kind: 'file', label: 'cv.pdf', status: 'done' }] };
   const h = setup({ data, respond: url => url.endsWith('/doc/f1/picture') ? new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } }) : undefined });

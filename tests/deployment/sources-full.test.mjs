@@ -5,8 +5,7 @@ import { readFileSync } from 'node:fs';
 import { sourcePieces } from '../../relink-relay/live/context/sources.js';
 import { sourceRoutes } from '../../relink-relay/live/context/source-routes.js';
 
-// 11-09, the user: each bot's confirmed material gathered into one page to read. GET /admin/sources/<h>?full=1 returns
-// every source whole (its pieces in order) behind the ops key; without ?full=1 the route answers as before.
+// The full sources view returns confirmed material for the selected bot.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const grab = (from, to) => { const a = src.indexOf(from); assert.ok(a > 0, from); const b = src.indexOf(to, a); assert.ok(b > a, to); return src.slice(a, b); };
 

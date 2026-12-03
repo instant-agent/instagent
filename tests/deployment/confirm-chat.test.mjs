@@ -3,13 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// the review page's confirm said in the chat (relink-relay/live/index.js, 11-03, the user: "可以是本人在里面点了 confirm，
-// 也可以是在对话框里表述了，反正就会有一个状态的激活"): after the review link, Jev reads a go-ahead, and andbot-join's
-// im/confirm confirms the page as it stands, which writes review:<contact> and opens the gate.
+// Confirm the review in chat; the harness can supply the prompt.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const body = src.slice(src.indexOf('  async chatConfirm(zh, call, ask = null, live = false) {'), src.indexOf('  // setup of their own agent: the same steps as onboard'));
 // the method's body, run with a stand-in for andbot-join's answer
-// (ask: the harness's, 11-05; the page-less onboard passes none)
+// The harness can provide a prompt; page-less onboarding does not.
 const run = (zh, r, ask = null) => new Function('zh', 'call', 'ask', 'live', `return (async () => {${body.slice(body.indexOf('{', body.indexOf(')')) + 1, body.lastIndexOf('}'))}})();`)(zh, async () => r, ask);
 
 test('what the chat says back after the confirm', async () => {
@@ -27,8 +25,7 @@ test('the harness has the same step as a tool', () => {
   assert.match(src, /if \(tool === "setup_confirm"\) \{\n      const ask = \{\};\n      const m = await this\.chatConfirm\(zh, call, ask\);/);
 });
 
-// 11-05, the user: "它不需要用户真的非得点进去确认。你甚至可以在链接上面确定一下名字 handle 准不准确，其实就可以直接确认创建了。
-// review 只是一个他想要确认得更清楚的步骤。而且你可以跟他说，可以加入自己的一些社交主页和文档作品"
+// A chat reply can confirm without opening the review page.
 test('the review link shows the name and handle, a reply confirms, and the page is for adding pages and works', () => {
   const fn = src.slice(src.indexOf('  review: (zh, n, url, pending, who = {}) =>'));
   const review = new Function(`return (${fn.slice(fn.indexOf('(zh, n, url, pending, who = {})'), fn.indexOf('\n'))

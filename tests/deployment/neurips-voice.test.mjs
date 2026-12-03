@@ -3,9 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { live } from './support/live-modules.mjs';
 
-// 11-30, iPhone test at NeurIPS over iMessage (relink-relay-staging): B13 a screenshot with no caption was not read
-// and answered in English; B14 "新会话" then "hi" was greeted in English with no word of NeurIPS; B6 a member's bot
-// asked at NeurIPS spoke of AI Engineer Shanghai as "this time".
+// Cover image-only turns, language after conversation reset, and event context.
 const { attachmentParts, attachmentType, sniffType, imageUnreadLine, MODEL_MAX_BYTES } = await live('instant/image-input.js');
 const { eastAsianReaderLanguage, keptTurnLang, personalToolDisplay } = await live('instant/turn-lang.js');
 const { turnSystem } = await live('context/person-prompts.js');

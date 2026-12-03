@@ -1,4 +1,4 @@
-// 11-23 (the user via the context session: "归因要清楚"): each web turn in the test environment ends with a trace line
+// Each web turn in the test environment ends with a trace line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

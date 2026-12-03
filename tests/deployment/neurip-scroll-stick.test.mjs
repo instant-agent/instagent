@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
 
-// 11-25: a long conversation jittered and would not scroll up: every picture's onload pulled the feed to the bottom
+// Do not scroll the feed to the bottom after the reader scrolls away.
 test('the feed follows new things only while it sits at the bottom', () => {
   const src = html.match(/  var FEEDB = true;\n[^\n]+\n[^\n]+/)[0];
   const listeners = {};

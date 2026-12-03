@@ -1,5 +1,4 @@
-// The rename map at directory size (11-27): ~4,600 directory bots shown by their short form. The out and in rewrites
-// stay exact and fast with that many names (the old one-alternation pattern took 88 s to build).
+// Keep bidirectional handle lookup efficient at directory scale.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handlesSet, showText, resolveText, resolveHandle, showDeep } from "../../relink-relay/live/handles.js";

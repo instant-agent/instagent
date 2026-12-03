@@ -1,7 +1,4 @@
-// A test A2A agent (10-31) for checking and.bot's "connect your own agent" flow and the relay's A2A calls.
-// It serves an Agent Card and answers message/send: it says back any one-time code it is given (AB-XXXXXXXX),
-// and otherwise echoes the question with the and.bot envelope it received, so a test can see what was sent.
-// Not part of CI's release targets; deploy by hand: npx wrangler deploy (in this directory).
+// Local A2A fixture for connector setup and Relay request handling.
 const seen = [];
 export default {
   async fetch(req) {

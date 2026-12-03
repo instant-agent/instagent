@@ -4,8 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, matchesGlob } from 'node:path';
 
-// the relay is uploaded unbundled (no_bundle): every module a relay file imports must be in each wrangler config's
-// globs, or the deploy fails (11-05: nudge.js was imported but listed in none of them)
+// Unbundled Relay deployments require every imported module to match the deployment globs.
 const dir = new URL('../../relink-relay/live/', import.meta.url);
 const requireWorkers = createRequire(new URL('../../bio/worker/package.json', import.meta.url));
 const ts = requireWorkers('typescript');

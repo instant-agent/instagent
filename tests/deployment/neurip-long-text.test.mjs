@@ -5,8 +5,7 @@ import { readFileSync } from 'node:fs';
 
 const page = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
 
-// /chat refuses an over-long message with 413 (members 20,000 characters, everyone else 500; 11-24): the page puts it back
-// in the box unsent, with its length against the limit in red and send off until it fits
+// Restore an overlong draft after /chat rejects it with 413.
 test('a 413 puts the message back in the box and drops its bubble', () => {
   const b = page.match(/      if \(r\.status === 413 && !intro\) \{[^\n]*\n/);
   assert.ok(b, '413 branch in ask()');

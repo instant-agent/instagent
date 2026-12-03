@@ -6,8 +6,7 @@ import { TESTENV_KEYS } from '../../relink-relay/live/instant/test-env-keys.js';
 import { TEST_CODES_OBJECT, TestCodes, individualTestCodeAllowed } from '../../relink-relay/live/instant/test-codes.js';
 import { dingtalkIn } from '../../relink-relay/live/instant/dingtalk-webhook.js';
 
-// 11-03: tester codes (KV testcodes) enter the test environment from every chat app, DingTalk included; a code that is
-// no one's gets a plain answer instead of a model turn (the relay bundle's own code, run with stand-ins)
+// Check code handling and forwarding in the isolated test helpers.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a + 1); assert.ok(a >= 0 && b > a, `${from} .. ${to}`); return src.slice(a, b); };
 const kv = () => { const m = new Map(); return { m, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { m.set(k, String(v)); }, delete: async (k) => { m.delete(k); } }; };

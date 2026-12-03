@@ -199,7 +199,7 @@ test("wrong-code attempts and challenge/session creation are bounded", async () 
   assert.equal((await f.store.call("preview", { identity: a, code: "invalid" })).error, "code_invalid");
   for (let attempt = 0; attempt < 6; attempt += 1) assert.equal((await f.store.call("begin", { identity: b.principal })).ok, true);
   assert.equal((await f.store.call("begin", { identity: b.principal })).error, "rate_limited");
-  // one address for a whole venue (11-02): 1000 new sessions an hour
+  // Allow expected traffic from users sharing a venue address.
   for (let attempt = 0; attempt < 1000; attempt += 1) assert.equal((await f.store.call("createSession", { rateKey: "one-ip" })).ok, true);
   assert.equal((await f.store.call("createSession", { rateKey: "one-ip" })).error, "rate_limited");
   for (let attempt = 0; attempt < 10; attempt += 1) assert.equal((await f.store.call("rate", { rateKey: "restore-ip", action: "restore" })).ok, true);
@@ -432,8 +432,7 @@ test("bindingsOf lists the chat accounts bound to a handle, and forgetting one d
   assert.deepEqual(await store.call("bindingsOf", { handle: "Bad Handle" }), { ok: false, error: "invalid_handle" });
 });
 
-// 11-23 (testing, for the user: tom's test bot cleared so he sets it up and claims it again): keep drops the bindings
-// but leaves the handle free for its owner, not retired
+// Reset revokes bindings without retiring the handle.
 test("a reset keeps the handle: bindings revoked, not retired, the owner can take it again", async () => {
   const { store } = fixture();
   const alice = await owner(store, "alice");
@@ -443,7 +442,7 @@ test("a reset keeps the handle: bindings revoked, not retired, the owner can tak
   assert.equal((await store.call("importOwner", { identity: im("alice-again"), handle: alice.handle })).ok, true);
 });
 
-// 11-30: a one-time owner link from the person's own chat
+// A one-time owner link originates in the owner’s private chat.
 test('an owner link binds a fresh browser to an existing owner once and leaves the onboarding draft alone', async () => {
   const f = fixture(), first = await owner(f.store, 'peng', 'peng'), browser = await web(f.store), other = await web(f.store);
   const id = 'd'.repeat(24);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { flagOn, quietSet } from '../../relink-relay/live/instant/flags.js';
 
-// 11-26, AGENTS.md §改动分三类: experiments run "sims" (QUIET_SENDERS only) until the user's "上"
+// The sims variant only enables the feature for configured quiet senders.
 const env = (v) => ({ X: v, QUIET_SENDERS: 'simmira, SimKai ,simconna' });
 
 test('"on" is everyone, unset or anything else is off', async () => {

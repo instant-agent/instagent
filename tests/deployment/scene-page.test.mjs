@@ -1,7 +1,5 @@
 import './log-test-context.mjs';
-// A person's own page (11-30, relay context/scene-page.js; the user: "owner决定，默认公开，但也可以不启用"): the profile's
-// scene and the owner's switch behind SCENE_PAGES, the visitor route's scope, length, rate and switch, and the ops write
-// of a scene checked against the manifest the site serves
+// The profile owner controls whether the visitor page is public.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -85,7 +83,7 @@ test('the profile carries the switch, the scene and whether the agent answers on
   assert.equal(arch.ask, false);
 });
 
-test('flags: on in staging and production (11-30, the user: "都加上啊")', () => {
+test('flags are on in staging and production', () => {
   assert.match(toml('wrangler.staging.toml'), /^SCENE_PAGES = "on"$/m);
   assert.match(toml('wrangler.toml'), /^SCENE_PAGES = "on"$/m);
 });
@@ -221,8 +219,7 @@ test('the owner\'s switch on /self: a boolean only, shown while the flag is on',
   assert.ok(src.indexOf('const sceneBad = sceneSelfBad(b);') < src.indexOf('if (sceneSelfAsked(b)) await doStub(env.PERSON, h).patchProfile({ scene_page: b.scene_page });'), 'checked before written');
 });
 
-// 11-30, the user: "这种上下文都还没有的，是不是应该要提示本人加入更多上下文而不是乱答": the model says so in one sentence and marks it
-// [[GAP]]; the route takes the mark out and passes the question (its text only) to that person's own list
+// Report unsupported visitor questions as gaps instead of inventing answers.
 const G = await live('context/scene-gaps.js');
 test('a gap: one sentence out, the mark never shown, the question kept for that person only', async () => {
   const ans = 'Ann hasn\u2019t shared that here yet; your question has been passed on to her.\n[[GAP]]';
@@ -259,7 +256,7 @@ test('the gap list: text only (contacts out), the same question once, at most 50
   assert.equal(G.gapKeep([], '   ', now).length, 0);
 });
 
-test('fiesta (11-30): five colours, seven props and the brand are kept; other templates keep three colours; a stored look of six props still passes', () => {
+test('fiesta keeps five colours, seven props and the brand; other templates keep three colours; a stored look of six props still passes', () => {
   const base = { template: 'fiesta', palette: ['#111111', '#222222', '#333333', '#444444', '#555555'], props: ['figure', 'dog', 'cat', 'cup', 'sheets', 'torii', 'agave'], brand: { colour: '#615CED', mascot: 'qwenocto' }, words: [] };
   const r = S.cleanLook(base, 'yusen');
   assert.ok(r.look, JSON.stringify(r));

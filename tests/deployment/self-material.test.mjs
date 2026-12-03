@@ -1,5 +1,4 @@
-// context/self-material.js (11-30, neu.rip /context, the user: 修复直接开): the owner's links, files and removals from
-// their settings page reach their bot. Join and the person's agent are stand-ins; fictional handles only.
+// Owner settings manage links, files, and removed sources.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { live } from './support/live-modules.mjs';
@@ -170,7 +169,7 @@ test('a file goes to Join with its name, type and bytes, under the size limit', 
   assert.equal(calls.length, 1, 'nothing over the limit or unnamed went on');
 });
 
-// 11-30: a link Join answered "waiting" (read, still being handed to the bot) is asked about later by its id
+// Keep the source ID so a pending link read can be checked later.
 test('each link keeps Join\'s item id, so the page can ask what came of it', async () => {
   const { env } = envOf({ join: (_p, b) => ({ added: [{ id: 'labc1234ff', status: 'waiting' }, { id: 'not an id', url: b.links[1], status: 'done' }] }) });
   const r = await selfMaterial(env, 'ada-example', { links_add: ['https://ada.example/a', 'https://ada.example/b'] });

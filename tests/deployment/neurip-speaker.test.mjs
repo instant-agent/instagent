@@ -9,7 +9,7 @@ const sp = page.match(/    var sp = s\.match\(([^\n]*?)\);\n/)[1];
 const env = () => new Function('esc', 'L', 'API', 'window', 'PICB', `${fn}; return { speaker, NOAV };`)(
   (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]), (z, e) => e, '/api', {}, '');
 
-// a reply about or from one person opens with their avatar and name; a tap sends the next message to them (11-24)
+// Select the reply’s speaker from its first line.
 test('the "@handle" first line of a reply is read as its speaker', () => {
   const m = (t) => new Function('s', `return s.match(${sp});`)(t);
   assert.deepEqual([...m('@neurips-agenda\nTomorrow…')].slice(1, 4), ['neurips-agenda', undefined, 'Tomorrow…']);

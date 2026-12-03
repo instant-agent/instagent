@@ -1,6 +1,4 @@
-// 11-28: www.neu.rip/context opened on its own (not as the chat page's panel) sends what was typed back to the chat at /.
-// goHome() called itself there (87f77721 replaced every `location.href = '/'` with goHome(), its own body too), so
-// Confirm with typed IDs, a link or a file ran into "Maximum call stack size exceeded" and the page stayed where it was.
+// Standalone context pages send messages back to the home chat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

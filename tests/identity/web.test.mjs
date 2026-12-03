@@ -338,7 +338,7 @@ test('review entry rejects wrong bot, malformed credentials, failures and rate l
   assert.equal(limited.proofs.length, 0);
 });
 
-// 11-30, the user: "想设置下我" gave a bare peng.neu.rip/context that opened as a visitor
+// An owner link opens settings as the signed-in owner.
 test('a one-time owner link from the chat binds this browser once, then is spent', async () => {
   const kv = new Map([['ownlink:' + 'c'.repeat(24), JSON.stringify({ h: 'alice', contact: '+15550001' })]]);
   const { calls, env } = fixture({ attachOwnerLink: (i) => (assert.equal(i.handle, 'alice'), { ok: true, principal: PRINCIPAL }) });

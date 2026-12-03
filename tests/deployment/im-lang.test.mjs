@@ -1,4 +1,4 @@
-// 11-30, the user: "无论feishu dingding 都要看系统语言和用户输入决定回复语言"
+// Feishu and DingTalk choose reply language from system language and message text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

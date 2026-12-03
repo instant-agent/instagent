@@ -1,5 +1,4 @@
-// neu.rip: the reply after parts shows what the parts did not (11-27, the Yusen walk rerun: a line held for them went out
-// first as a part, and the reply to what they said, "已转达…", was dropped by count as if it were that part)
+// Do not discard an unsent reply because a separate streamed part was delivered.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

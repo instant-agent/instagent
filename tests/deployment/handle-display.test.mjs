@@ -5,9 +5,7 @@ import { readFileSync } from 'node:fs';
 import * as H from '../../relink-relay/live/handles.js';
 import { llm, wellFormed } from '../../relink-relay/live/model-client.js';
 
-// A live bot renamed (11-05, the user: "handle 应该也只是它的一个字段吧？它本身应该是这个 bot 有一个单独的 ID 的呀"): the handle
-// it was built with is its id for good, and the name it goes by is one KV map ("handles"). A rename writes that map and
-// nothing else; every way in reads a name as the id, every way out shows the id as the name; nobody renamed: as before.
+// Renaming a handle preserves the stable bot ID.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const cut = (from, to) => { const a = src.indexOf(from), b = src.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return src.slice(a, b); };
 
@@ -134,7 +132,7 @@ test('ways in: an @mention, the address, /a/ and /a2a/, the admin path, tool cal
   H.handlesSet({ shown: { tester: 'mkl' }, byShown: { mingke: 'tester', mkl: 'tester' } });
   try {
     assert.equal(H.resolveText('想认识 @mingke 和 @MKL，还有 @tester'), '想认识 @tester 和 @tester，还有 @tester');
-    assert.equal(H.resolveText('mail a@mingke.com, see @mingkeluo'), 'mail a@mingke.com, see @mingkeluo');
+    assert.equal(H.resolveText('mail a@mingke.example, see @mingkeluo'), 'mail a@mingke.example, see @mingkeluo');
     assert.equal(H.resolveUrl('https://mingke.and.bot/.well-known/agent-card.json'), 'https://tester.and.bot/.well-known/agent-card.json');
     assert.equal(H.resolveUrl('https://mkl.and.bot/'), 'https://tester.and.bot/');
     assert.equal(H.resolveUrl('https://relay.and.bot/a/mkl/ask'), 'https://relay.and.bot/a/tester/ask');
@@ -158,7 +156,7 @@ test('ways out: lists, cards, prompts, addresses and the agent card show the nam
     assert.equal(H.showText('<span>@tester</span><meta content="@tester">'), '<span>@mingke</span><meta content="@mingke">');
     assert.equal(H.showText('https://tester.and.bot · relay.and.bot/a/tester/card · /a2a/tester'), 'https://mingke.and.bot · relay.and.bot/a/mingke/card · /a2a/mingke');
     // not a handle: an email, a longer handle, a word
-    assert.equal(H.showText('a@tester.com @testers the tester'), 'a@tester.com @testers the tester');
+    assert.equal(H.showText('a@tester.example @testers the tester'), 'a@tester.example @testers the tester');
     // the agent card (index.js card()) as it is served
     const card = new Function('__name', `${cut('function card(p, url, env) {', '__name(card, "card")')}\nreturn card;`)(() => {});
     const out = JSON.parse(H.showBody(JSON.stringify(card({ handle: 'tester', name: 'Mingke Luo' }, new URL('https://relay.and.bot/a/tester/card'), { SELF_ORIGIN: 'https://relay.and.bot' })), true));
@@ -192,7 +190,7 @@ test('the relay is wired: every model call, every app\'s send, the worker\'s doo
     assert.match(src, re);
   assert.match(src, /const moved = resolveUrl\(req\.url, hm, \(h\) => RESERVED\.has\(h\)\);/);
   assert.match(src, /current: \(\) => doStub\(env\.PERSON, "_registry"\)\.registryEdit\("handles", \{\}\),/);
-  // every relay config bundles the module (11-05 staging: No such module "handles.js")
+  // Every Relay config bundles the handle module.
   for (const f of ['wrangler.toml', 'wrangler.staging.toml', 'wrangler.harness.toml']) assert.match(readFileSync(new URL(`../../relink-relay/live/${f}`, import.meta.url), 'utf8'), /globs = \[[^\]]*"handles\.js"/, f);
 });
 

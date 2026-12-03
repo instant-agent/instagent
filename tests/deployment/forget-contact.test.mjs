@@ -3,8 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// a tester's own contact made someone new in either environment (relink-relay/live/index.js, 11-04): forgetContact, used by
-// the test environment's 新用户 and by /admin/forget behind the ops key
+// Clear the selected contact without removing unrelated bindings.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const fn = src.slice(src.indexOf('async function forgetContact('), src.indexOf('__name(forgetContact, "forgetContact");'));
 const run = async (contact, who) => {
@@ -29,9 +28,7 @@ test('a Feishu id: no number bindings, nothing preset is named', async () => {
   assert.ok(!deleted.some((k) => /^owner:\d|presets|pchar|talk/.test(k)));
 });
 
-// 11-23 (the user, for tom on tom.neu.rip: "发新用户…你至少是一串专门他用的码吧"): a reset code made for one person,
-// sent in the web chat or a chat app of the test environment, makes that chat someone new, once; the page's vouch
-// (agentof:<contact>) goes with the rest
+// A contact-bound reset code is single-use and clears the chat association as well.
 test('a reset code of their own, issued in staging, used once', async () => {
   const { deleted } = await run('web-s67370b9bcd55', '');
   assert.ok(deleted.includes('agentof:web-s67370b9bcd55'));

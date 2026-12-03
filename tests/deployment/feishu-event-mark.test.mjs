@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { feishuWebhook } from '../../relink-relay/live/instant/feishu-webhook.js';
 
-// A Feishu message event counts as taken only once the message is in the person's queue (11-25, from PR #70: the mark
-// was written before a background queue write, so a failed write made Feishu's retry look already seen).
+// Acknowledge a Feishu event only after it enters the queue so failed writes remain retryable.
 function setup(enqueue) {
   const kv = new Map(), ttl = new Map(), waits = [], queued = [];
   const env = { RL: { get: async (k) => kv.get(k) ?? null, put: async (k, v, o) => { kv.set(k, v); ttl.set(k, o?.expirationTtl); }, delete: async (k) => { kv.delete(k); } } };

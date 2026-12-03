@@ -3,9 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-// 11-26 (found in PR #70 by tomqiaozc): a failed enqueue on the Loop webhook was answered without a retryable failure
-// after the loopseen mark was spent, so Loop's retry was dropped as already seen and the message was lost. Production
-// (no IDENTITY binding) logged it and answered 200; the IDENTITY path rethrew but kept the loopseen mark.
+// An enqueue failure returns a retryable webhook error.
 const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', import.meta.url))('miniflare');
 
 async function runtimeFor(t, identity) {

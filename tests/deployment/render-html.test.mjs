@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// 11-25, the user ("Yes, build it"): a report given as HTML becomes one PNG, for the project hub's render_report_image.
+// Render an HTML report as a single PNG.
 // The worker imports the browser binding, so the method is run here from its own source over a page that records.
 const src = readFileSync(new URL('../../card-render/index.js', import.meta.url), 'utf8');
 const a = src.indexOf('\n  async html(html, o = {}, remoteLogContext = undefined) {'), b = src.indexOf('\n  }\n', a);

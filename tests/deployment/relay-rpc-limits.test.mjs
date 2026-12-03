@@ -4,9 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { RPC_BATCH_MAX, RPC_BODY_MAX, readRpcBody, batchError } from '../../relink-relay/live/rpc-limits.js';
 
-// Ported from PR #5 by QiShaoXuan (10-31): MCP and A2A calls from outside are bounded. A JSON-RPC batch is at most 8
-// requests (a larger one is one error and none of it runs), and a body at most 64 KB, by Content-Length and by what is
-// actually read. Single initialize / tools/list / tools/call requests and small batches are as before.
+// External MCP and A2A JSON-RPC requests have bounded batch and payload sizes.
 const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', import.meta.url))('miniflare');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const KEY = 'mk_' + 'a'.repeat(24);

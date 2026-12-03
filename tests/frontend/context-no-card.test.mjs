@@ -1,5 +1,4 @@
-// 11-30 (the user on "新用户进不了设置页": 修复直接开): someone we know with no card prepared yet (a bot built here, or an
-// invitee with no draft) opens www.neu.rip/context and gets the page, empty, to add to, instead of being sent back to /.
+// An existing owner can open settings before a profile card is prepared.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -52,7 +51,7 @@ test('no person at all still goes home', async () => {
   assert.deepEqual(navigations, ['/']);
 });
 
-// 11-30: a picture kept in this browser hid the one on their account (saved from another device, or saved again)
+// Prefer the account avatar over a cached browser copy.
 test('the picture on their account shows, not an older copy kept in this browser', async () => {
   const person = { id: 'h:webbuilt', handle: 'webbuilt', name: 'Web Built', institution: '' };
   const { app } = await open({ invited: true, person, sources: {} }, {
