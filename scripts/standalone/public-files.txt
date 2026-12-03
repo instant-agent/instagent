@@ -125,6 +125,10 @@ bio/worker/tsconfig.json
 card-render/index.js
 card-render/package-lock.json
 card-render/package.json
+docs/images/hosted-owner.png
+docs/images/hosted-visitor-chat.png
+docs/images/hosted-visitor.png
+docs/images/local-setup.png
 instagent-connect/access.js
 instagent-connect/action-approval.js
 instagent-connect/agenda.js
