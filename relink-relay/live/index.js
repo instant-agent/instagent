@@ -3331,7 +3331,7 @@ async function mcpKey(req, env, url) {
   const { contact: keyContact, handle: whose } = owner;
   await env.RL.put(`mcpkey:${key}`, JSON.stringify({ contact: keyContact, node, ...whose ? { handle: whose } : {}, ...({}), at: (/* @__PURE__ */ new Date()).toISOString() }));
   if (node) await doStub(env.CONTACT, contact + "|enam").joinNode(node, "chatgpt", null, "", !!whose);
-  const base = (env.SELF_ORIGIN || url.origin);
+  const base = relayOrigin(env, url.origin);
   return new Response(JSON.stringify({ url: `${base}/mcp/${key}`, node, ...whose ? { handle: whose } : {} }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" } });
 }
 __name(mcpKey, "mcpKey");

@@ -1460,6 +1460,22 @@ test('a hosted standalone domain can check ownership and chat with its own sessi
   assert.equal(JSON.parse((await chat.json()).reply).contact, (await session.json()).principal.contact);
 });
 
+test('the MCP key endpoint behind the gateway returns the public relay URL', async t => {
+  const relay = 'https://relay.agents.example';
+  const f = await fixture(t, { bindings: { RELAY_PUBLIC_URL: relay } });
+  const session = await f.http('/__test/gateway/api/identity/session', { method: 'POST', body: {} });
+  assert.equal(session.status, 200);
+  const cookie = session.headers.get('set-cookie').split(';', 1)[0];
+  await bind(f, await owner(f, 'alice'), (await session.json()).principal);
+  await f.person('alice', 'loadAll', { kv: { profile: { handle: 'alice' } }, chunks: [] });
+
+  const response = await f.http('/__test/gateway/api/mcp-key', { method: 'POST', cookie });
+  assert.equal(response.status, 200);
+  const connector = new URL((await response.json()).url);
+  assert.equal(connector.origin, relay);
+  assert.match(connector.pathname, /^\/mcp\/mk_[a-f0-9]{24}$/);
+});
+
 test('admin deletion retires bot ownership and prevents reuse of the deleted handle', async (t) => {
   const f = await fixture(t);
   const source = await owner(f, 'alice');

@@ -23,7 +23,7 @@ const origin = (u) => String(u || "").trim().replace(/\/+$/, "");
 
 export const siteDomain = (env) => bare(env?.SITE_DOMAIN) || DEFAULT_SITE_DOMAIN;
 export const siteOrigin = (env) => origin(env?.SITE_ORIGIN) || origin(env?.SELF_ORIGIN) || `https://www.${siteDomain(env)}`;
-export const relayOrigin = (env) => origin(env?.RELAY_PUBLIC_URL) || origin(env?.SELF_ORIGIN) || DEFAULT_RELAY_ORIGIN;
+export const relayOrigin = (env, fallback = DEFAULT_RELAY_ORIGIN) => origin(env?.RELAY_PUBLIC_URL) || origin(env?.SELF_ORIGIN) || fallback;
 export const joinOrigin = (env) => origin(env?.JOIN_ORIGIN) || origin(env?.SELF_ORIGIN) || DEFAULT_JOIN_ORIGIN;
 // a person's own page: <handle>.<SITE_DOMAIN>, or the local site's /a/<handle> page
 export const handleOrigin = (env, handle) => env?.SELF_ORIGIN ? `${origin(env.SELF_ORIGIN)}/a/${handle}` : `https://${handle}.${siteDomain(env)}`;
