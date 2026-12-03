@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { parseCandidates, runQueue } from '../../scripts/cloudflare/release-queue.mjs';
 
-const repo = { full_name: 'instant-agent/Intercontext' };
+const { repository, branch } = JSON.parse(await readFile(new URL('../../scripts/cloudflare/targets.json', import.meta.url)));
+const repo = { full_name: repository };
 const main = 'a'.repeat(40);
 const first = 'b'.repeat(40);
 const second = 'c'.repeat(40);
@@ -18,7 +20,7 @@ function fixture() {
     head: async () => state.main,
     compare: async base => ({ merge_base_commit: { sha: base }, behind_by: 0 }),
     pr: async number => ({
-      base: { repo, ref: 'main' }, head: { repo, ref: `q/${number}`, sha: number === '10' ? first : second },
+      base: { repo, ref: branch }, head: { repo, ref: `q/${number}`, sha: number === '10' ? first : second },
       state: 'open', mergeable_state: 'clean', mergeable: true,
     }),
     runs: async (sha, ref, event) => event === 'workflow_dispatch' ? [] : [{
