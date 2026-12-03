@@ -91,6 +91,12 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
   };
 }
 
+test('the domain opens the personal home and the eye opens its visitor preview', async () => {
+  const view = await page(server());
+  assert.match(view.markup(), /href="http:\/\/casey\.localhost\/">casey\.localhost<\/a>/);
+  assert.match(view.markup(), /href="http:\/\/casey\.localhost\/\?view=visitor" aria-label="Visitor preview"/);
+});
+
 test('a blank preferred name blocks Confirm and clicking a later step until corrected', async () => {
   const api = server();
   const view = await page(api, { storage: new Map([['nr-terms', '1']]) });
