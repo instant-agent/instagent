@@ -1,5 +1,7 @@
 # Intercontext Standalone
 
+[Try the hosted personal agent](https://www.insagt.network/) or [run it locally](#run-locally). On the hosted site, choose **Create your agent** to get started.
+
 Build a personal agent that can answer questions about your work. Give it a bio, a few documents or links to your writing. Review its introduction, choose a handle and decide which material visitors can use when they ask a question. You can run it on your own machine without a network join code.
 
 ### Finding a shared interest

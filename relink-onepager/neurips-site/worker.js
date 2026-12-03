@@ -9,7 +9,7 @@
 //   PERSONAL_ORIGIN   the relay's own public origin, for avatar URLs it returns
 //   PERSONAL_FEISHU_URL / PERSONAL_DINGTALK_URL / PERSONAL_WECHAT_URL   the owner's channel entry links
 //   UI + UI_EVENTS    a D1 database and "on" to collect anonymous UI events (ui-events.js)
-import { loopOptin } from "../loop-optin.js";
+import { loopOptin, loopPhone } from "../loop-optin.js";
 import { observeWorker } from "../../relink-relay/live/observability.js";
 import { profileHost, siteDomain } from "./profiles.js";
 import { limitUiRows, parseBatch, readReport, readUiBody, rollupAndPrune, writeRows } from "./ui-events.js";
@@ -120,7 +120,7 @@ async function siteFetch(req, env, ctx) {
   if (hh && !u.pathname.startsWith("/api/") && !await profileOf(env, hh)) {
     return new Response(null, { status: 302, headers: { location: `https://${www}${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
   }
-  if (u.pathname === "/im/optin") return loopOptin(req, u, env.RELAY, RELAY_HOST);
+  if (u.pathname === "/im/optin") return loopOptin(req, u, env);
   // A one-time owner link from the owner's own chat: /o/<code> starts a session with the relay, spends the code there
   // (/identity/ownlink binds the session to the agent) and opens the settings.
   const ol = u.pathname.match(/^\/o\/[tp]?([a-f0-9]{24})$/);
@@ -300,6 +300,7 @@ async function me(req, env, u) {
   if (!pr) return json({ gate: false, personal: true }, priv);
   const person = { id: `h:${who.handle}`, handle: who.handle, name: pr.name, call: pr.call || "", theme: pr.theme, institution: pr.institution, photo: pr.photo };
   const channels = {};
+  if (loopPhone(env)) channels.loop = true;
   for (const key of ["feishu", "dingtalk", "wechat"]) {
     const value = env["PERSONAL_" + key.toUpperCase() + "_URL"];
     if (typeof value === "string" && /^https:\/\//.test(value)) channels[key] = value;

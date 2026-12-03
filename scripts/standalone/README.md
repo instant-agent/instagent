@@ -82,6 +82,7 @@ PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locall
 | Your own Cloudflare document conversion | `.env.join` | `DOCUMENT_PROVIDER=cloudflare`, `DOCUMENT_ACCOUNT_ID` and `DOCUMENT_API_TOKEN`. Files to convert are sent to your Workers AI account. [API](https://developers.cloudflare.com/api/resources/ai/subresources/to_markdown/methods/transform/) |
 | Google Calendar, Gmail, Outlook | `.env.connect` | `COMPOSIO_API_KEY` of your Composio project, and `COMPOSIO_GOOGLE_AUTH_CONFIG`, `COMPOSIO_GMAIL_AUTH_CONFIG` or `COMPOSIO_OUTLOOK_AUTH_CONFIG`. The callback must reach your Connect instance. Set `MAIL_DOMAIN` for the inbound mail domain. |
 | iMessage, WhatsApp | `.env.relay` | Your LoopMessage account: `LOOP_API_KEY`, `LOOP_SENDER` and the inbound `WEBHOOK_SECRET`. |
+| iMessage, WhatsApp links on the site | `.env.site` | `PERSONAL_LOOP_PHONE`, the dedicated public recipient number with country code, e.g. `+12025550123`. Set it once the channels can receive messages. |
 | Feishu | `.env.relay` | `FEISHU_APP_ID`, `FEISHU_APP_SECRET`, `FEISHU_VERIFY_TOKEN`, and `FEISHU_ENCRYPT_KEY` when encryption is on. |
 | DingTalk | `.env.relay` | `DINGTALK_APP_KEY` and `DINGTALK_APP_SECRET`. |
 | WeChat customer service | `.env.relay` | `WXKF_CORPID`, `WXKF_SECRET`, `WXKF_TOKEN`, `WXKF_AESKEY`, and the service account. |
@@ -118,6 +119,8 @@ On a new installation, deploy `first/relay` privately to register its RPC entryp
 Before attaching public routes, check existing DNS records, custom domains and Worker routes for the selected zones. The public site config claims the apex, `www` and the personal-page wildcard. For an unused zone, add a proxied wildcard DNS record for personal pages. Deploy the `public` configs for connect, lab and relay, then site. Keep join and cards private. On later releases use the same public configs for those four Workers. Reapplying the private or first-install config to a live Worker can detach routes or service bindings.
 
 Check HTTPS at the apex (redirects to `www`), the home page, and `/join/`. Complete onboarding and a chat with fictional material to verify the model service, storage and routing together.
+
+For the [hosted installation](https://www.insagt.network/), each push to `main` runs Standalone CI. After validation it uploads versions of the six existing Workers, switches traffic to those exact versions, and checks the join page and app icons. GitHub's `standalone-production` environment supplies `CLOUDFLARE_ACCOUNT_ID`, `STANDALONE_KV_ID` and the `CLOUDFLARE_API_TOKEN` secret. The token has Individual Workers Editor access on the six `standalone-insagt-*` Workers. Domain setup and first-install migrations use the installation steps above.
 
 ## Checks
 

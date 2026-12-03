@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
 <title>personal agent</title>
-<link rel="icon" href="/icons/a-network.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="/icons/a-network-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/icons/a-network-48.png">
-<link rel="apple-touch-icon" href="/icons/a-network-180.png">
+<link rel="icon" href="/icons/a-network.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/a-network-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/a-network-48.png?v=2">
+<link rel="apple-touch-icon" href="/icons/a-network-180.png?v=2">
 <script>
 // Who this visit is (/me) and the relay session are asked for here, while the rest of the page still downloads; the page
 // script takes these answers (NR_BOOT) in place of asking again. Neither waits on the other: /me sets no cookie.
@@ -87,7 +87,7 @@ html.hr .log{padding-top:calc(var(--toph,60px) + 12px);scroll-padding-top:calc(v
 .ic{flex:none;width:36px;height:36px;display:grid;place-items:center}
 .ic img{width:36px;height:36px;display:block}
 .ic.here{width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;background:var(--inset);font-size:16px}
-.ic.a2a{width:32px;height:32px;margin:2px;display:grid;place-items:center;border-radius:8px;background:var(--nr) url(/icons/a-network.svg) center/cover;color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:-.02em;text-shadow:0 0 3px #0008,0 0 1px #000a}
+.ic.a2a{width:32px;height:32px;margin:2px;display:grid;place-items:center;border-radius:8px;background:var(--nr) url(/icons/a-network.svg?v=2) center/cover;color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:-.02em;text-shadow:0 0 3px #0008,0 0 1px #000a}
 .these{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .these img{width:22px;height:22px;border-radius:6px;object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--hair)}
 .o span.t{flex:1;min-width:0;line-height:1.45}
@@ -525,13 +525,12 @@ a.copy{display:inline-block;text-decoration:none}
   /* ---------- the welcome ---------- */
   var SVG = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
   // The chat apps an owner can move to: only those this deployment has set up. iMessage and WhatsApp need the relay's
-  // Loop number (asked once; the rows go when there is none), Feishu, DingTalk and WeChat a configured link.
-  var LOOP_OFF = false;
+  // publicly configured Loop number; Feishu, DingTalk and WeChat use configured links.
   function apps(){
     var ch = ME.channels || {};
     return [
-      { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', show: !LOOP_OFF && (ios || !phone) },
-      { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', show: !LOOP_OFF },
+      { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', show: ch.loop && (ios || !phone) },
+      { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', show: ch.loop },
       { k: 'feishu', icon: 'feishu', t: L('飞书', 'Feishu'), show: !!ch.feishu },
       { k: 'dingtalk', icon: 'dingtalk', t: L('钉钉', 'DingTalk'), show: !!ch.dingtalk },
       { k: 'wechat', icon: 'wechat', t: L('微信', 'WeChat'), show: !!ch.wechat },
@@ -542,9 +541,9 @@ a.copy{display:inline-block;text-decoration:none}
   }
   // a row: the title, its icons and at most a short tag
   function row(x){
-    var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/' + x.icon + '.png" alt="" decoding="async"></span>';
+    var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/' + x.icon + '.png?v=2" alt="" decoding="async"></span>';
     var names = { claude: 'Claude', chatgpt: 'ChatGPT', qwenwork: L('千问办公', 'QwenWork'), doubao: L('豆包工作', 'Doubao Work'), workbuddy: 'WorkBuddy', openclaw: 'OpenClaw', opencode: 'OpenCode', hermes: 'Hermes', muse: 'Muse' };
-    var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<img src="/icons/' + n + '.png" alt="' + esc(names[n]) + '" title="' + esc(names[n]) + '" loading="lazy" decoding="async">'; }).join('') + '</span>' : '';
+    var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<img src="/icons/' + n + '.png?v=2" alt="' + esc(names[n]) + '" title="' + esc(names[n]) + '" loading="lazy" decoding="async">'; }).join('') + '</span>' : '';
     return '<button type="button" class="o" data-go="' + x.k + '"' + (x.busy ? ' aria-disabled="true"' : '') + '>' + ic + '<span class="t"><b>' + esc(x.t) + (x.tag ? '<i class="otag">' + esc(x.tag) + '</i>' : '') + '</b>' + these + '</span>' + (x.goHtml || '<span class="go">›</span>') + '</button>';
   }
   function kitHtml(){ return personalLinks(); }
@@ -619,13 +618,9 @@ a.copy{display:inline-block;text-decoration:none}
     return p;
   }
   function primeIm(){
-    if (primeIm.on) return; primeIm.on = true;
+    if (!ME.channels?.loop || primeIm.on) return; primeIm.on = true;
     if (!HAND) handoff();
-    // no Loop number on this deployment: the iMessage and WhatsApp rows go, so nothing on screen leads nowhere
-    optinOf('sms').catch(function(){
-      LOOP_OFF = true;
-      [].forEach.call(document.querySelectorAll('[data-go="imessage"],[data-go="whatsapp"]'), function(b){ b.remove(); });
-    });
+    optinOf('sms').catch(function(){ /* a tap retries a failed preload */ });
   }
   // a Mac opens Messages from an sms: link; another computer has nothing to open it, so the message is shown to send by hand
   function macDesk(){ try { return !phone && /Mac/.test(navigator.platform || navigator.userAgent || ''); } catch (x) { return false; } }

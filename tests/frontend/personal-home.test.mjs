@@ -11,7 +11,7 @@ function section(start, end) {
   return html.slice(from, to);
 }
 const source = [
-  section('  var LOOP_OFF', '  function kitHtml('),
+  section('  function apps()', '  function kitHtml('),
   section('  var FLASH', '  // how to bring one'),
   section("  document.addEventListener('click', function(e){\n    var km", '  function paint(){'),
 ].join('\n');
@@ -102,10 +102,10 @@ function page({ clipboard = {}, respond, channels = {} } = {}) {
 
 test('only the chat apps this deployment configured are offered', () => {
   const none = page();
-  assert.deepEqual([...none.context.apps().map(x => x.k)], ['imessage', 'whatsapp', 'agent', 'here']);
-  const some = page({ channels: { feishu: 'https://feishu.example.invalid/' } });
+  assert.deepEqual([...none.context.apps().map(x => x.k)], ['agent', 'here']);
+  const some = page({ channels: { loop: true, feishu: 'https://feishu.example.invalid/' } });
   assert.deepEqual([...some.context.apps().map(x => x.k)], ['imessage', 'whatsapp', 'feishu', 'agent', 'here']);
-  vm.runInContext('LOOP_OFF = true', some.context);
+  delete some.context.ME.channels.loop;
   assert.deepEqual([...some.context.apps().map(x => x.k)], ['feishu', 'agent', 'here']);
 });
 
