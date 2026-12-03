@@ -24,7 +24,18 @@ curl -fL --retry 2 -o .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf \
 echo '06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439  .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf' | shasum -a 256 -c -
 ```
 
-在仓库根的私有文件 `.env` 设置 `DEEPSEEK_API_KEY`，文件权限设为 `0600`。服务通过 Bio 的原模型入口请求官方 `deepseek-flash`。语料生成、网页、Join、Relay、Bio、Connect 和卡片都由原模块处理。所有存储和 Worker 绑定都在本机。原 lab 站点地址是 [lab.localhost](http://lab.localhost:8884/)。
+在仓库根目录创建私有文件 `.env`（权限 `0600`），选择一种文本模型配置：
+
+- **DeepSeek**：设置 `DEEPSEEK_API_KEY` 即可使用内置配置。
+- **OpenAI 或兼容服务**：按下面的示例填写服务商提供的 HTTPS API 基础地址、模型名和对应的密钥。启动器会在基础地址后追加 `/chat/completions`。例如 OpenAI 使用 `https://api.openai.com/v1`，OpenRouter 使用 `https://openrouter.ai/api/v1`。修改后重启服务。
+
+```dotenv
+MODEL_BASE_URL=https://api.openai.com/v1
+MODEL_NAME=replace-with-your-model-id
+MODEL_API_KEY=replace-with-your-provider-key
+```
+
+填写任一 `MODEL_*` 示例项即启用兼容模式，三项都需要填写。选择支持 Chat Completions 的模型；流式回复、工具调用和结构化输出需要模型支持相应功能。系统会把提问及相关材料发送到你填写的地址。本机网页入口为 [lab.localhost](http://lab.localhost:8884/)。
 
 ## 选配供应商
 
@@ -34,7 +45,7 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 | 功能 | 文件 | 需要的配置 |
 | --- | --- | --- |
-| 图片、扫描件视觉模型 | `.env.bio` | `OPENROUTER_API_KEY` 和支持图片的 `OPENROUTER_VISION_MODEL`。普通文字继续走 DeepSeek。 |
+| 图片、扫描件视觉模型 | `.env.bio` | `OPENROUTER_API_KEY` 和支持图片的 `OPENROUTER_VISION_MODEL`。普通文字使用上面配置的文本模型。 |
 | 使用自己的 Cloudflare 文档转换服务 | `.env.join` | 显式设置 `DOCUMENT_PROVIDER=cloudflare`、`DOCUMENT_ACCOUNT_ID` 和 `DOCUMENT_API_TOKEN`，此时待转换文件发送到自己的 Workers AI 账号。使用原服务返回的 Markdown。[接口文档](https://developers.cloudflare.com/api/resources/ai/subresources/to_markdown/methods/transform/) |
 | Google 日历、Gmail、Outlook | `.env.connect` | 自己 Composio 项目的 `COMPOSIO_API_KEY`，以及所用服务的 `COMPOSIO_GOOGLE_AUTH_CONFIG`、`COMPOSIO_GMAIL_AUTH_CONFIG` 或 `COMPOSIO_OUTLOOK_AUTH_CONFIG`。回调须能返回自己的 Connect 实例。邮件收件域另设 `MAIL_DOMAIN`。 |
 | iMessage、WhatsApp | `.env.relay` | 自己的 LoopMessage 账号、`LOOP_API_KEY`、`LOOP_SENDER` 及入站 `WEBHOOK_SECRET`。号码须支持所选渠道。 |
