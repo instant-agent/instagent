@@ -11,6 +11,18 @@ export function keptTurnLang(text, log, lastZh, langOf) {
   return typeof lastZh === "boolean" ? (lastZh ? "zh" : "en") : null;
 }
 
+export function eastAsianReaderLanguage(text, log, locale, langOf) {
+  for (const message of [text, ...[...log || []].reverse().filter(turn => turn?.from === "user").map(turn => turn.text)]) {
+    const words = String(message || "").replace(/https?:\/\/\S+|[@\uFF20][a-z0-9][a-z0-9_-]{1,39}|\btest:\S+/gi, " ");
+    if (/[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/.test(words)) return "Korean";
+    if (/[\u3041-\u3096\u30a1-\u30fa]/.test(words)) return "Japanese";
+    if (langOf(words)) return null;
+  }
+  if (/^ko(?:-|$)/i.test(locale || "")) return "Korean";
+  if (/^ja(?:-|$)/i.test(locale || "")) return "Japanese";
+  return null;
+}
+
 const otherScripts = [
   /[\uac00-\ud7af\u1100-\u11ff]/g, /[\u3040-\u30ff]/g, /[\u0400-\u04ff]/g,
   /[\u0600-\u06ff]/g, /[\u0590-\u05ff]/g, /[\u0e00-\u0e7f]/g,

@@ -103,7 +103,7 @@ function turnInputs(scene, opts = {}) {
   else if (opts.photo === false) l.push(`Photo: the asker wants to see you, but there is no photo of you on file. Say so briefly, about yourself; never describe how you look.`);
   if (opts.draw) l.push(`Pictures: the asker wants this shown as pictures; your DECK tool makes them (TOOLS). Never draw with text characters or code blocks, and never say the chat cannot show pictures.`);
   // a reader of English gets English only (11-29, the user: never Chinese and English mixed): names romanised, titles translated
-  if (opts.reads) l.push(/Chinese/.test(opts.reads) ? `Reads: ${opts.reads}. Answer in this language, whatever language the question, the conversation or the CONTEXT is in (names and talk titles may stay as written).`
+  if (opts.reads) l.push(/Chinese/.test(opts.reads) || opts.reads === "Japanese" || opts.reads === "Korean" ? `Reads: ${opts.reads}. Answer in this language, whatever language the question, the conversation or the CONTEXT is in (names and talk titles may stay as written).`
     : `Reads: ${opts.reads}. Answer entirely in this language, whatever language the question, the conversation or the CONTEXT is in: no Chinese characters at all. Write people's names in the English form they use or in pinyin, organisations by their English names, and translate talk and paper titles.`);
   if (opts.share) l.push(opts.share);
   // the event this conversation is in (11-30: an AIE Shanghai member's bot, asked at NeurIPS, said "这次来 AI Engineer

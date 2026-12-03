@@ -1,4 +1,4 @@
-import { observeDelivery } from "./observability.js";
+import { failureStep, logEvent, observeDelivery } from "./observability.js";
 import { handlesLoad, showText, imHide } from "./handles.js";
 // Binding commands are handled before queue/history/model routing. Inputs here are
 // produced only by authenticated channel adapters, never by a public request body.
@@ -136,22 +136,34 @@ export function onLoopSent(f) { loopSent = f; }
 // media (11-03): pictures sent with it (Loop attachments, URLs), for a match card's person cards
 export async function sendLoopBinding(env, contact, text, channel, media) {
   return observeDelivery("loop", async () => {
-  if (!env.LOOP_API_KEY) throw new Error("binding delivery unavailable");
-  // a renamed bot is written by the name it goes by now (handles.js)
-  await handlesLoad(env);
-  text = imHide(showText(text));
-  const body = { contact, ...(text ? { text } : {}), ...(media?.length ? { attachments: media.slice(0, 10) } : {}), ...(["imessage", "sms", "rcs", "whatsapp"].includes(channel) ? { channel } : {}), ...(env.LOOP_SENDER ? { sender: env.LOOP_SENDER } : {}) };
-  const response = await fetch("https://a.loopmessage.com/api/v1/message/send/", {
-    method: "POST", headers: { Authorization: env.LOOP_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  // Do not log response bodies: providers may echo the one-time binding code.
-  if (!response.ok) throw new Error(`binding delivery status ${response.status}`);
-  // the message id, so a reply on it can be told apart (index.js connDeliver); the body itself is not logged
-  const j = await response.json().catch(() => null);
-  const id = j && typeof j.message_id === "string" ? j.message_id : null;
-  if (id && media?.length && loopSent) await loopSent(env, id, body);
-  return id;
-
+    if (!env.LOOP_API_KEY) {
+      logEvent('loop.send.failed', { step: 'configuration', reason: 'missing_api_key' }, 'error');
+      throw new Error("binding delivery unavailable");
+    }
+    // a renamed bot is written by the name it goes by now (handles.js)
+    await failureStep("loop.send.failed", "load_handles", () => handlesLoad(env));
+    text = imHide(showText(text));
+    const body = { contact, ...(text ? { text } : {}), ...(media?.length ? { attachments: media.slice(0, 10) } : {}), ...(["imessage", "sms", "rcs", "whatsapp"].includes(channel) ? { channel } : {}), ...(env.LOOP_SENDER ? { sender: env.LOOP_SENDER } : {}) };
+    const response = await failureStep("loop.send.failed", "provider_request", () => fetch("https://a.loopmessage.com/api/v1/message/send/", {
+      method: "POST", headers: { Authorization: env.LOOP_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }));
+    // Do not log response bodies: providers may echo the one-time binding code.
+    if (!response.ok) {
+      logEvent('loop.send.failed', { step: 'provider_response', reason: 'http_error', status: response.status }, 'error');
+      throw new Error(`binding delivery status ${response.status}`);
+    }
+    // the message id, so a reply on it can be told apart (index.js connDeliver); the body itself is not logged
+    let j;
+    try {
+      j = await response.json();
+    } catch {
+      logEvent('loop.send.unconfirmed', { step: 'provider_response', reason: 'unreadable_receipt', status: response.status }, 'warn');
+      return null;
+    }
+    const id = j && typeof j.message_id === "string" ? j.message_id : null;
+    if (!id) logEvent('loop.send.unconfirmed', { step: 'provider_response', reason: 'missing_receipt', status: response.status }, 'warn');
+    if (id && media?.length && loopSent) await failureStep('loop.send.failed', 'save_receipt', () => loopSent(env, id, body));
+    return id;
   });
 }

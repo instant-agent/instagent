@@ -79,6 +79,10 @@ test('legacy fields and receipts redact content and logging failures cannot fail
     assert.equal(records[0].metadata.status, 503);
     assert.equal(records[1].metadata.extraction_failed, true);
     assert.equal(records[2].receipt_id.length, 24);
+    const failure = new TypeError('PRIVATE\n    at PRIVATE.js:1:2');
+    logger.log('request failed', 8824, failure);
+    assert.equal(records[3].metadata.error_type, 'TypeError');
+    assert.match(records[3].metadata.error_site, /^observability\.test\.mjs:\d+:\d+$/);
     assert.ok(!JSON.stringify(records).includes('PRIVATE'));
     console.log = () => { throw new Error('sink unavailable'); };
     assert.equal(await logSpan('operation', {}, async () => 42), 42);

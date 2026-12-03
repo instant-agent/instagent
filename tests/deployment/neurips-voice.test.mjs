@@ -7,7 +7,24 @@ import { live } from './support/live-modules.mjs';
 // and answered in English; B14 "新会话" then "hi" was greeted in English with no word of NeurIPS; B6 a member's bot
 // asked at NeurIPS spoke of AI Engineer Shanghai as "this time".
 const { attachmentParts, attachmentType, sniffType, imageUnreadLine, MODEL_MAX_BYTES } = await live('instant/image-input.js');
-const { keptTurnLang, personalToolDisplay } = await live('instant/turn-lang.js');
+const { eastAsianReaderLanguage, keptTurnLang, personalToolDisplay } = await live('instant/turn-lang.js');
+const { turnSystem } = await live('context/person-prompts.js');
+
+test('personal Agent prompt allows kanji and names in Japanese responses', () => {
+  const prompt = turnSystem('Fixture Agent', '', '', { reads: 'Japanese' }, '', '')(false);
+  assert.match(prompt, /Reads: Japanese\. Answer in this language[^\n]*names and talk titles may stay as written/);
+  assert.doesNotMatch(prompt, /no Chinese characters at all/);
+});
+
+test('personal reader prefers the latest written language before history and browser locale', () => {
+  const langOf = text => /[一-鿿]|Tell me/.test(text) ? 'zh-or-en' : null;
+  const history = [{ from: 'user', text: '予定を確認して' }, { from: 'bot', text: '중요한 일정' }];
+  assert.equal(eastAsianReaderLanguage('중요한 일정', history, 'ja-JP', langOf), 'Korean');
+  assert.equal(eastAsianReaderLanguage('1', history, 'ko-KR', langOf), 'Japanese');
+  assert.equal(eastAsianReaderLanguage('Tell me about the plan', history, 'ja-JP', langOf), null);
+  assert.equal(eastAsianReaderLanguage('告诉我计划', history, 'ja-JP', langOf), null);
+  assert.equal(eastAsianReaderLanguage('https://example.invalid/予定', [], 'ko-KR', langOf), 'Korean');
+});
 
 test('personal handle receipts preserve literals and fall back when translation fails', async () => {
   const receipt = { show: 'Your handle is @fixture.', info: 'The handle was saved.' };
@@ -26,7 +43,6 @@ test('personal handle receipts preserve literals and fall back when translation 
   assert.equal(await personalToolDisplay(pictured, 'set_handle', korean, translate), pictured);
 });
 const { welcomeLineInfo } = await live('instant/entry-welcome.js');
-const { turnSystem } = await live('context/person-prompts.js');
 const { nodeConf } = await live('node-config.js');
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 1, 2, 3]);

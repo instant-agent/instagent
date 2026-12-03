@@ -2,6 +2,7 @@ import './log-test-context.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { onLoopSent, sendLoopBinding } from '../../relink-relay/live/identity-im.js';
 
 // 11-10, the user: "需要加失败的回调和补发". Loop took a message with four person cards, never fetched its pictures and
 // 18 min later sent message_failed with only the message id; the relay dropped it, nothing was resent.
@@ -32,10 +33,30 @@ test('every Loop send is kept by its message id', () => {
   assert.match(src, /messageId = j\.message_id \|\| messageId;\n\s+if \(j\.message_id\) await loopKeep\(this\.env, j\.message_id, body\);/);
   // iMessage's rich-text send keeps its id too: tests/deployment/loop-outbox.test.mjs (instant/loop.js, format.keep)
   assert.match(src, /const loopFormat = \{[^}]*keep: loopKeep \};/);
-  const im = readFileSync(new URL('../../relink-relay/live/identity-im.js', import.meta.url), 'utf8');
-  assert.match(im, /if \(id && media\?\.length && loopSent\) await loopSent\(env, id, body\);/);
   assert.match(src, /onLoopSent\(loopKeep\);/);
   assert.match(src, /if \(ev\?\.event === "message_failed" && ev\.message_id\) ctx\.waitUntil\(loopFailed\(env, String\(ev\.message_id\)\)/);
+});
+
+test('Loop binding retains confirmed media receipts and reports unconfirmed sends', async (t) => {
+  const aliases = { shown: { 'fixture-old': 'fixture-new' }, byShown: { 'fixture-new': 'fixture-old' } };
+  const env = { LOOP_API_KEY: 'fixture', RL: kv({ handles: JSON.stringify(aliases) }) }, receipts = [];
+  const contact = '+15550001111', media = ['https://example.test/fixture.png'];
+  const body = { contact, text: 'Ask @fixture-new', attachments: media };
+  onLoopSent(async (receivedEnv, id, payload) => {
+    assert.equal(receivedEnv, env);
+    receipts.push({ id, payload });
+  });
+  t.after(() => onLoopSent(null));
+  const provider = t.mock.method(globalThis, 'fetch', async (_url, request) => {
+    assert.deepEqual(JSON.parse(request.body), body);
+    return Response.json({ message_id: 'fixture-message' });
+  });
+  assert.equal(await sendLoopBinding(env, contact, 'Ask @fixture-old', null, media), 'fixture-message');
+  provider.mock.mockImplementation(async () => new Response('fixture response'));
+  assert.equal(await sendLoopBinding(env, contact, '', null, media), null);
+  provider.mock.mockImplementation(async () => new Response('', { status: 429 }));
+  await assert.rejects(sendLoopBinding(env, contact, '', null, media), /binding delivery status 429/);
+  assert.deepEqual(receipts, [{ id: 'fixture-message', payload: body }]);
 });
 
 test('a failed message with pictures is sent again once, and the thread is told', async () => {

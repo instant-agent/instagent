@@ -80,6 +80,23 @@ test('a live bot by handle: the draft changes, prefs:<h> follows from it, every 
   assert.equal(JSON.parse(kv.get('prefs:tester')).mode, 'like');
 });
 
+test('existing 30-character Relay handles can save preferences and aims', async () => {
+  const { env, kv } = network();
+  const handle = 'a'.repeat(30);
+  const id = (await hash('adopt:' + handle)).slice(0, 16);
+  const draft = env.DRAFT.get(id);
+  await draft.adopt({ id, handle, node: 'neurips-2026', name: 'Example', lang: 'en', aims: [] });
+  assert.equal((await prefs(env, { handle, mode: 'like' }))[0], 200);
+  assert.equal((await draft.ctx.storage.get('prefs')).mode, 'like');
+  const response = await worker.fetch(new Request('https://join/join/api/im/aims', {
+    method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' },
+    body: JSON.stringify({ handle, add: 'Meet researchers' }),
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal(JSON.parse(kv.get('prefs:' + handle)).aims[0].t, 'Meet researchers');
+  assert.deepEqual(await prefs(env, { handle: handle + 'a', mode: 'like' }), [400, { error: 'bad_handle' }]);
+});
+
 test('an adopted neu.rip draft is found by handle; none is made for a handle without one', async () => {
   const { env, kv, objects } = network();
   const id = (await hash('adopt:prebuilt')).slice(0, 16);

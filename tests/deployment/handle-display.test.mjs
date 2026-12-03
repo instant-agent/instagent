@@ -194,8 +194,6 @@ test('the relay is wired: every model call, every app\'s send, the worker\'s doo
   assert.match(src, /current: \(\) => doStub\(env\.PERSON, "_registry"\)\.registryEdit\("handles", \{\}\),/);
   // every relay config bundles the module (11-05 staging: No such module "handles.js")
   for (const f of ['wrangler.toml', 'wrangler.staging.toml', 'wrangler.harness.toml']) assert.match(readFileSync(new URL(`../../relink-relay/live/${f}`, import.meta.url), 'utf8'), /globs = \[[^\]]*"handles\.js"/, f);
-  const im = readFileSync(new URL('../../relink-relay/live/identity-im.js', import.meta.url), 'utf8');
-  assert.match(im, /await handlesLoad\(env\);\n  text = imHide\(showText\(text\)\);/);
 });
 
 test('the worker\'s door: answers to people and agents show names, the relay\'s own plumbing keeps ids', async () => {

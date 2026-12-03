@@ -1,5 +1,6 @@
 import { resolveRoute, runRoute } from '../http-routing.js';
 import { requireProfile } from './profile-read.js';
+import { failureStep } from '../observability.js';
 
 const handleMatch = (pattern) => (url) => {
   const match = url.pathname.match(pattern);
@@ -34,26 +35,28 @@ export const sourceRouteDefinitions = [
 
 function writeSources(operation) {
   return async ({ request, params, dependencies: { person, publish, json } }) => {
-    const handle = params.handle, agent = person(handle), body = await request.json();
+    const step = (name, action) => failureStep('source.write.failed', name, action);
+    const handle = params.handle, agent = person(handle), body = await step('read_body', () => request.json());
     let result, refresh;
     if (operation === 'add' && body.prebuilt === true) {
-      return json(await agent.addPrebuiltSource(body.sources?.[0], body.confirmed === true));
+      return json(await step('add_prebuilt', () => agent.addPrebuiltSource(body.sources?.[0], body.confirmed === true)));
     }
     if (operation === 'extend') {
-      result = await agent.extendSource(body.source);
+      result = await step('extend', () => agent.extendSource(body.source));
       refresh = result.redigest;
     } else if (operation === 'replace') {
-      result = await agent.replaceSource(body.source);
+      result = await step('replace', () => agent.replaceSource(body.source));
       refresh = !result.skipped;
     } else {
-      result = await agent.addSources(body.sources || []);
+      result = await step('add', () => agent.addSources(body.sources || []));
       // A Join retry may still need to publish after the source was saved.
       refresh = result.added || (result.matched && (body.sources || []).some((source) => source?.source_key));
     }
     if (refresh) {
-      const profile = await agent.profile(), digest = await agent.digest(true);
-      await publish({ handle, name: profile.name, affiliation: profile.affiliation,
-        city: profile.city, ...profile.venue ? { venue: profile.venue } : {}, focus: profile.focus, blurb: digest.blurb }, digest.summary);
+      const profile = await step('profile', () => agent.profile());
+      const digest = await step('digest', () => agent.digest(true));
+      await step('publish', () => publish({ handle, name: profile.name, affiliation: profile.affiliation,
+        city: profile.city, ...profile.venue ? { venue: profile.venue } : {}, focus: profile.focus, blurb: digest.blurb }, digest.summary));
     }
     return json(result);
   };

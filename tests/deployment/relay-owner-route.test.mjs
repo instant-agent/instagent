@@ -7,6 +7,33 @@ import { contactOwner, buildOwnerCheck } from '../../andbot-join/contact-owner.j
 // 11-30 (NeurIPS phone test, B1): andbot-join asks the relay which bot a chat contact owns before it builds one or opens
 // "my page" (GET /admin/owner, the relay's ownerOf). Contacts and handles are made up.
 const json = (value, status = 200) => Response.json(value, { status });
+
+test('standalone Agent write distinguishes a rejected handle from unavailable identity', async () => {
+  const env = { IDENTITY: {}, PERSON: {}, INTERCONTEXT_NETWORK: 'off' };
+  const write = async (identity) => {
+    const req = new Request('https://relay/admin/agent/fixture-bot', {
+      method: 'PUT', body: JSON.stringify({ draft: 'decafbad' }),
+    });
+    const url = new URL(req.url);
+    return runRoute(matchAdminHttpRoute(req, url, env), req, url, {
+      env, json, registry: () => ({ call: async () => identity }),
+      doStub: () => ({
+        async ingest(doc) {
+          assert.equal(doc.standaloneDraft, 'decafbad');
+          return { ok: true };
+        },
+        async digest() {},
+      }),
+    }, { admin: () => null });
+  };
+  const invalid = await write({ ok: false, error: 'invalid_handle' });
+  assert.deepEqual([invalid.status, await invalid.json()], [400, { error: 'invalid_handle' }]);
+  const unavailable = await write({ ok: false, error: 'registry_unavailable' });
+  assert.deepEqual([unavailable.status, await unavailable.json()], [503, { error: 'identity_unavailable' }]);
+  const success = await write({ ok: true });
+  assert.deepEqual([success.status, await success.json()], [200, { ok: true, handle: 'fixture-bot', listed: false }]);
+});
+
 const call = async (path, ownerOf, { admin = true, method = 'GET' } = {}) => {
   const req = new Request('https://relay' + path, { method }), url = new URL(req.url), match = matchAdminHttpRoute(req, url, {});
   if (!match) return null;

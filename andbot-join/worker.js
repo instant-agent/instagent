@@ -822,7 +822,7 @@ export default observeWorker("andbot-join", {
         // {handle} for the draft a live bot was built from or adopted (onboarding:<handle>, adopt:<handle>), never made here
         const b = await req.json().catch(() => ({}));
         const handle = String(b.handle || "").toLowerCase();
-        if (handle && !HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (handle && !EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         const set = prefsPatch(b);
         if (set.field) return json({ error: `bad_${set.field}`, field: set.field }, 400);
         let stub = handle ? (await handleDraft(env, handle))?.stub : null;
@@ -840,7 +840,7 @@ export default observeWorker("andbot-join", {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
         const handle = String(b.handle || "").toLowerCase();
-        if (handle && !HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (handle && !EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         let stub = handle ? (await handleDraft(env, handle))?.stub : null;
         if (!stub) {
           const d = await chatDraft(env, String(b.contact || ""));
@@ -1048,6 +1048,8 @@ async function handleDraft(env, handle) {
 }
 // the settings the review page has (applyReview), as a change of some of them: {patch}, or {field} naming the first value
 // not allowed (nothing is then written); when [] is the page's default, count + breaks
+// Relay can already own a 30-character handle, including prebuilt invitees.
+const EXISTING_RELAY_HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
 const PREF_VALUES = { reach: ["active", "quiet"], mode: ["intro", "like"], notify: ["now", "digest"] };
 function prefsPatch(b) {
   const patch = {};

@@ -25,6 +25,10 @@ event = "reader.save_attempt" AND attempt > 1
 event = "build.step_result" AND outcome = "failed"
 ```
 
+Relay 返回 5xx 时，从 `relay.http.5xx` 获取 `trace_id`，再用同一编号查询整条链。个人 Agent 写入看 `agent.write.failed`，资料写入看 `source.write.failed`。`step` 表示失败的操作，`reason` 表示异常类别，有可靠的下游状态码时记录 `status`。
+
+Loop 发送看 `loop.send.failed`。`provider_request` 表示请求未正常返回，`provider_response` 和 `status` 表示供应商返回了 HTTP 错误。成功响应缺少消息编号时记录 `loop.send.unconfirmed`，投递结果仍需通过渠道回执核实。
+
 Workers Logs 会提取 JSON 字段供筛选，账号级查询可跨服务检索。[Cloudflare 结构化日志](https://developers.cloudflare.com/workers/observability/logs/workers-logs/)
 
 ## 字段与结果含义

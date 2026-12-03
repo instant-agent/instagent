@@ -2,6 +2,7 @@ import { resolveRoute } from './http-routing.js';
 import { foldBot } from './network/fold.js';
 import { profileOrNull, requireProfile } from './context/profile-read.js';
 import { MAX_IDENTITY_CONTACT_LENGTH } from './identity-store.mjs';
+import { failureStep, logEvent } from './observability.js';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
   {
@@ -503,12 +504,17 @@ export const routes = [
     match: (url, req, { env }) => { const p = url.pathname; const m = p.match(/^\/admin\/agent\/([\w-]+)$/); return ((m)) ? { m } : null; },
     handle: async ({ request: req, url, params: { m }, dependencies: { env, ctx, NODE_DEFAULT, doStub, eroomEvent, graphPidSet, json, nodeMembersEdit, projectLog, pulse, registry, upsertDirectory }, authorization }) => {
 
+      const step = (name, operation) => failureStep('agent.write.failed', name, operation);
       if (env.IDENTITY) {
-        const status = await registry(env).call("handleStatus", { handle: m[1].toLowerCase() });
-        if (!status.ok) return json({ error: "identity_unavailable" }, 503);
+        const status = await step('identity_status', () => registry(env).call("handleStatus", { handle: m[1].toLowerCase() }));
+        if (!status.ok && status.error === "invalid_handle") return json({ error: "invalid_handle" }, 400);
+        if (!status.ok) {
+          logEvent('agent.write.failed', { step: 'identity_status', reason: 'unavailable', status: 503 }, 'warn');
+          return json({ error: "identity_unavailable" }, 503);
+        }
         if (status.retired) return json({ error: "bot_retired", message: "This deleted handle is reserved; create the bot with a new handle." }, 409);
       }
-      const doc = await req.json();
+      const doc = await step('read_body', () => req.json());
       doc.handle = m[1].toLowerCase();
       // the draft that built it (andbot-join composeDoc, 11-05): the room's chat copy c_<draft> is this person
       const draftOf = /^[0-9a-f]{8,32}$/.test(String(doc.draft || "")) ? String(doc.draft) : "";
@@ -518,9 +524,13 @@ export const routes = [
       if (env.INTERCONTEXT_NETWORK === "off") {
         if (!draftOf) return json({ error: "draft_required" }, 400);
         const person = doStub(env.PERSON, doc.handle);
-        const result = await person.ingest({ ...doc, standaloneDraft: draftOf, standaloneConfirmed: url.searchParams.get("listed") !== "0" });
-        if (result.ok === false) return json(result, result.error === "handle_taken" ? 409 : result.chunks ? 503 : 422);
-        await person.digest(true);
+        const result = await step('ingest', () => person.ingest({ ...doc, standaloneDraft: draftOf, standaloneConfirmed: url.searchParams.get("listed") !== "0" }));
+        if (result.ok === false) {
+          const status = result.error === "handle_taken" ? 409 : result.chunks ? 503 : 422;
+          if (status === 503) logEvent('agent.write.failed', { step: 'ingest', reason: 'incomplete_embeddings', status }, 'warn');
+          return json(result, status);
+        }
+        await step('digest', () => person.digest(true));
         return json({ ok: true, handle: doc.handle, listed: false, ...result });
       }
       if (node !== NODE_DEFAULT) await nodeMembersEdit(env, NODE_DEFAULT, [], []);
