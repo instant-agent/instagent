@@ -256,7 +256,7 @@ Keep join and cards private. On later releases use the same public configs for t
 
 Check HTTPS at the apex (redirects to `www`), the home page, and `/join/`. Complete onboarding and a chat with fictional material to verify the model service, storage and routing together.
 
-For the [hosted installation](https://www.insagt.network/), each push to `main` runs Standalone CI. After validation it uploads versions of the six existing Workers, switches traffic to those exact versions, and checks the join page and app icons. GitHub's `standalone-production` environment supplies `CLOUDFLARE_ACCOUNT_ID`, `STANDALONE_KV_ID` and the `CLOUDFLARE_API_TOKEN` secret. The token has Individual Workers Editor access on the six `standalone-insagt-*` Workers. Domain setup and first-install migrations use the installation steps above.
+Standalone CI runs the checks below. Operators publish their own installations using the deployment steps above.
 
 ## Checks
 
