@@ -1,6 +1,5 @@
 // The reaction put on a person's message the moment it arrives (Feishu, iMessage, WhatsApp), chosen by what the message
-// means (11-30, the user: "im里回复的表情根据语义做一些多样性变化。不要都是一个眼睛"; 10-28: "多样一点，根据上下文，更温馨
-// 一点"). A small fast model reads the message and names one kind; each kind has a few faces, picked by the message id so
+// means, so reactions vary with the message and feel warm rather than always the same face. A small fast model reads the message and names one kind; each kind has a few faces, picked by the message id so
 // the same kind does not always get the same one. The "working" kinds (looking, on it) come off when the answer is done;
 // the warm ones (a wave, a heart, a laugh) stay, as a person's would. No answer in time: one of the working faces.
 import { llm, withTimeout } from "../model-client.js";

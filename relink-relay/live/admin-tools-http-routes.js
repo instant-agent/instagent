@@ -1,104 +1,31 @@
-import { modelStreamChunks } from "./model-client.js";
+
 import { resolveRoute } from './http-routing.js';
-import { operatorLoopAllowed, operatorNoticeSent, NOT_IN_TEST } from './instant/test-reach.js';
 import { photoUrl } from './instant/photo-url.js';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
   {
-    id: 'admin.rekeep.post', path: '/admin/rekeep', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/rekeep") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, ctx, doStub, json }, authorization }) => {
-
-      const b = await req.json().catch(() => ({}));
-      const contact = String(b.contact || "");
-      if (!/^[\w@.+:-]{3,80}$/.test(contact)) return json({ error: "contact required" }, 400);
-      return json(await doStub(env.CONTACT, contact + "|enam").rekeepOwn(contact));
-
-    }
-  },
-  // silenced web visitors (chatLocked): GET lists the locks and the last 200 silenced messages; POST {contact | ip,
-  // unlock?} locks or unlocks one
-  {
-    id: 'admin.deny', path: '/admin/deny', methods: null, auth: 'admin',
-    match: url => url.pathname === '/admin/deny' ? {} : null,
-    handle: async ({ request: req, dependencies: { env, json } }) => {
-      if (req.method === "POST") {
-        const d = await req.json().catch(() => ({})), ip = String(d.ip || "").trim(), c = String(d.contact || "");
-        const k = ip ? `deny:ip:${ip}` : /^web-[a-z0-9]{6,16}$/.test(c) ? `deny:c:${c}` : null;
-        if (!k) return json({ error: "contact or ip required" }, 400);
-        if (d.unlock) { await env.RL.delete(k); await env.RL.delete(ip ? `probe:ip:${ip}` : `probe:c:${c}`); }
-        else await env.RL.put(k, JSON.stringify({ at: Date.now(), by: "admin" }), { expirationTtl: 30 * 86400 });
-        return json({ ok: true, key: k, locked: !d.unlock });
-      }
-      const l = await env.RL.list({ prefix: "deny:" });
-      return json({ locked: await Promise.all(l.keys.filter((x) => x.name !== "deny:log").map(async (x) => ({ key: x.name, ...JSON.parse(await env.RL.get(x.name) || "{}") }))), silenced: await env.RL.get("deny:log", "json") || [] });
-    },
-  },
-  {
-    id: 'admin.link.post', path: '/admin/link', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/link") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, registry }, authorization }) => {
-
-      const b = await req.json().catch(() => ({})), h = String(b.handle || "").toLowerCase();
-      if (!/^[a-z][a-z0-9-]{2,29}$/.test(h)) return json({ error: "bad_handle" }, 400);
-      if (!env.IDENTITY) return json({ error: "identity_off" }, 409);
-      const r = await registry(env).call("offer", { handle: h });
-      return json(r.ok ? { handle: h, code: r.code, expires: new Date(r.expiresAt).toISOString() } : { error: r.error }, r.ok ? 200 : 409);
-
-    }
-  },
-  {
     id: 'admin.notify.post', path: '/admin/notify', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/notify") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, FINDER, doStub, json, wxkfJoinCall }, authorization }) => {
+    handle: async ({ request: req, params: { }, dependencies: { env, FINDER, doStub, json, wxkfJoinCall } }) => {
 
       const b = await req.json().catch(() => ({}));
       const contact = String(b.contact || "");
       let text = String(b.text || "").trim().slice(0, 1500);
       if (!contact || !text) return json({ error: "contact and text required" }, 400);
       const web = contact.startsWith("web-");
-      if (!web && !await operatorLoopAllowed(env, contact)) return json(NOT_IN_TEST, 409);
-      // review: true puts their review page's link under the text (11-05, the user: "你应该直接把 review 页面给他")
+      // review: true puts the link to their review page under the text
       if (b.review === true) {
         const r = await wxkfJoinCall(env, "im/review", { contact }).catch((e) => ({ error: String(e?.message || e) }));
         if (!r?.url) return json({ error: `no review link: ${r?.error || "none"}` }, 409);
         text = `${text}\n${r.url}`;
       }
-      // the message asks how what they gave relates to them (andbot-join, 11-02): their next words are the answer
+      // the message asks how what they gave relates to them (andbot-join): their next words are the answer
       if (b.relateAsk) await doStub(env.CONTACT, contact + "|enam").obSet({ relateAsk: Date.now() }).catch(() => { });
-      // Production notices still count as setup activity. An operator test on staging must
-      // not schedule a later nudge which would use the ordinary delivery fallback.
-      if (env.RELAY_ENV !== "staging") await doStub(env.CONTACT, contact + "|enam").nudgeArm(contact).catch(() => { });
       if (web) {
         const thread = doStub(env.CONTACT, contact + "|enam");
-        let via;
-        try {
-          via = env.RELAY_ENV === "staging"
-            ? await thread.operatorPrivateNotice(contact, text)
-            : await thread.operatorNotice(contact, text);
-        } catch {
-          return json({ error: "notice unavailable" }, 503);
-        }
-        if (via === "not_in_test") return json(NOT_IN_TEST, 409);
-        if (via !== "queued" && !operatorNoticeSent(via)) return json({ error: "notice not sent" }, 503);
-        return json({ ok: true, via });
+        return json({ ok: true, via: await thread.deliver(contact, text) });
       }
       return json({ ok: true, message_id: await doStub(env.CONTACT, contact).send(contact, text, FINDER) });
-
-    }
-  },
-  {
-    id: 'admin.sendtest.post', path: '/admin/sendtest', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/sendtest") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, FINDER, doStub, json }, authorization }) => {
-
-      const b = await req.json();
-      const contact = String(b.contact || "");
-      if (!contact || contact.startsWith("web-")) return json({ error: "contact required" }, 400);
-      const media = (Array.isArray(b.media) ? b.media : []).filter((u) => /^https:\/\//.test(u)).slice(0, 10);
-      if (!await operatorLoopAllowed(env, contact)) return json(NOT_IN_TEST, 409);
-      const id = await doStub(env.CONTACT, contact).send(contact, String(b.text || "").slice(0, 3800), FINDER, media);
-      return json({ ok: true, message_id: id, media: media.length });
 
     }
   },
@@ -108,7 +35,7 @@ export const routes = [
       const p = url.pathname; const dfp = p.match(/^\/admin\/deckfont\/([a-f0-9]{10,24})\/(300|400|700)$/);
       return (dfp) ? { dfp } : null;
     },
-    handle: async ({ request: req, url, params: { dfp }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ request: req, params: { dfp }, dependencies: { env, json } }) => {
 
       await env.RL.put(`deckfont:${dfp[1]}:${dfp[2]}`, await req.arrayBuffer(), { expirationTtl: 90 * 86400 });
       return json({ ok: true });
@@ -121,7 +48,7 @@ export const routes = [
       const p = url.pathname; const ap = p.match(/^\/admin\/photo\/([\w-]+)$/);
       return (ap) ? { ap } : null;
     },
-    handle: async ({ request: req, url, params: { ap }, dependencies: { env, doStub, json }, authorization }) => {
+    handle: async ({ request: req, params: { ap }, dependencies: { env, doStub, json } }) => {
 
       const h = ap[1];
       if (req.method !== "POST" && req.method !== "DELETE") return json({ handle: h, photo: await env.RL.get(`photo:meta:${h}`, "json") });
@@ -138,24 +65,9 @@ export const routes = [
   {
     id: 'admin.cards.post', path: '/admin/cards', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/cards") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, makeCards }, authorization }) => {
+    handle: async ({ request: req, params: { }, dependencies: { env, json, makeCards } }) => {
 
       return json(await makeCards(env, await req.json()));
-    }
-  },
-  {
-    id: 'admin.points.post', path: '/admin/points/:handle', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const ptm = p.match(/^\/admin\/points\/([\w-]+)$/);
-      return (ptm) ? { ptm } : null;
-    },
-    handle: async ({ request: req, url, params: { ptm }, dependencies: { env, POINTS_SYS, json, textModel, wellFormed }, authorization }) => {
-
-      const b = await req.json(), h = ptm[1].toLowerCase(), ch = await env.RL.get(`pchar:${h}`, "json"), t0 = Date.now();
-      const content = `Request: ${b.query || ""}\n\nCharacter file:\n${ch?.text || ""}`;
-      const r = await env.BIO_LLM.chat({ ...env.SONNET_VIA ? { via: env.SONNET_VIA } : {}, ...env.PROMPT_CACHE === "on" ? { cache: true } : {}, model: textModel(env), max_tokens: 1000, messages: wellFormed([{ role: "system", content: POINTS_SYS(true) }, { role: "user", content }]) }).catch((e) => ({ error: String(e?.message || e) }));
-      return json({ ms: Date.now() - t0, ok: r?.ok, status: r?.status, error: r?.error, text: r?.text, len: (r?.text || "").length });
-
     }
   },
   {
@@ -164,7 +76,7 @@ export const routes = [
       const p = url.pathname; const idm = p.match(/^\/admin\/identity\/([\w-]+)$/);
       return (idm) ? { idm } : null;
     },
-    handle: async ({ request: req, url, params: { idm }, dependencies: { env, doStub, json }, authorization }) => {
+    handle: async ({ params: { idm }, dependencies: { env, doStub, json } }) => {
 
       return json({ handle: idm[1], ...(await doStub(env.PERSON, idm[1].toLowerCase()).identity()) });
     }
@@ -175,11 +87,11 @@ export const routes = [
       const p = url.pathname; const flm = p.match(/^\/admin\/figlib\/([\w-]+)$/);
       return (flm) ? { flm } : null;
     },
-    handle: async ({ request: req, url, params: { flm }, dependencies: { env, FIG_TYPES, doStub, embedDocs, figCheck, figText, figWho, json }, authorization }) => {
+    handle: async ({ request: req, url, params: { flm }, dependencies: { env, FIG_TYPES, doStub, embedDocs, figCheck, figText, figWho, json } }) => {
 
       const h = flm[1].toLowerCase(), stub = doStub(env.PERSON, h);
       if (req.method === "GET") return json(await stub.figList());
-      // DELETE ?ids=a,b removes only those (11-03: a library cleaned of what is not their own work)
+      // DELETE ?ids=a,b removes only those
       if (req.method === "DELETE" && url.searchParams.get("ids")) {
         const ids = await stub.figDelete(url.searchParams.get("ids").split(",").map((x) => x.trim()).filter(Boolean));
         for (const id of ids) { await env.RL.delete(`figimg:${h}:${id}`); await env.RL.delete(`figgif:${h}:${id}`); }
@@ -199,7 +111,7 @@ export const routes = [
         const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", jpg))].slice(0, 6).map((x) => x.toString(16).padStart(2, "0")).join("");
         const crawlHash = /^[a-f0-9]{64}$/.test(b.crawl_sha256 || "") ? b.crawl_sha256 : "";
         if ((await stub.figList()).some((x) => x.id === id || (crawlHash && x.crawl_sha256 === crawlHash))) return json({ id, dup: true });
-        // a record judged before (b.record: restoring what was removed on 11-03) needs no second look
+        // a record judged before (b.record, e.g. restoring a removed figure) needs no second look
         const v = b.record && b.record.type ? { ...b.record, terms: b.record.terms || [], what: b.record.shows || "", keep: FIG_TYPES.includes(b.record.type) } : await figCheck(env, b.thumb || b.jpg, { ...b, who: b.who || await figWho(env, h) });
         if (!v.keep) return json({ id, keep: false, rejected: true, type: v.type, what: v.what || "" });
         const gif = b.gif ? Uint8Array.from(atob(String(b.gif)), (c) => c.charCodeAt(0)) : null;
@@ -219,7 +131,7 @@ export const routes = [
       const p = url.pathname; const fam = p.match(/^\/admin\/figaudit\/([\w-]+)$/);
       return (fam) ? { fam } : null;
     },
-    handle: async ({ request: req, url, params: { fam }, dependencies: { env, FIG_SYS, FIG_TYPES, bioJSON, doStub, embedDocs, figText, figWho, json, shape, textModel }, authorization }) => {
+    handle: async ({ url, params: { fam }, dependencies: { env, FIG_SYS, FIG_TYPES, bioJSON, doStub, embedDocs, figText, figWho, json, shape, textModel } }) => {
 
       const h = fam[1].toLowerCase(), stub = doStub(env.PERSON, h), lib = await stub.figList(), who = await figWho(env, h);
       if (!lib.length) return json({ handle: h, before: 0, verdicts: [] });
@@ -262,7 +174,7 @@ export const routes = [
       const p = url.pathname; const fxm = p.match(/^\/admin\/figindex\/([\w-]+)$/);
       return (fxm) ? { fxm } : null;
     },
-    handle: async ({ request: req, url, params: { fxm }, dependencies: { env, b64, doStub, embedDocs, figCheck, figText, json }, authorization }) => {
+    handle: async ({ url, params: { fxm }, dependencies: { env, b64, doStub, embedDocs, figCheck, figText, json } }) => {
 
       const h = fxm[1].toLowerCase(), stub = doStub(env.PERSON, h), limit = +(url.searchParams.get("limit") || 20), force = url.searchParams.get("force") === "1";
       const todo = (await stub.figList()).filter((x) => force || !x.title || !x.indexed);
@@ -283,25 +195,12 @@ export const routes = [
     }
   },
   {
-    id: 'admin.streamtest.post', path: '/admin/streamtest', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/streamtest") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, textModel }, authorization }) => {
-
-      const b = await req.json().catch(() => ({}));
-      const stream = env.BIO_LLM.chatStream({ ...env.SONNET_VIA ? { via: env.SONNET_VIA } : {}, ...env.PROMPT_CACHE === "on" ? { cache: true } : {}, messages: [{ role: "user", content: String(b.q || "Say hello in five words.") }], max_tokens: +b.max || 60, model: textModel(env), end_marker: true });
-      let raw = "";
-      for await (const chunk of modelStreamChunks(stream)) raw += chunk;
-      return json({ tail: raw.slice(-60).replace(/\u0000/g, "\\0"), length: raw.length });
-
-    }
-  },
-  {
     id: 'admin.grep.any', path: '/admin/grep/:handle', methods: null, auth: 'admin',
     match: (url, req, { env }) => {
       const p = url.pathname; const grm = p.match(/^\/admin\/grep\/([\w-]+)$/);
       return (grm) ? { grm } : null;
     },
-    handle: async ({ request: req, url, params: { grm }, dependencies: { env, doStub, json }, authorization }) => {
+    handle: async ({ url, params: { grm }, dependencies: { env, doStub, json } }) => {
 
       return json(await doStub(env.PERSON, grm[1].toLowerCase()).textSearch(url.searchParams.get("q") || "", +(url.searchParams.get("k") || 20)));
     }
@@ -309,7 +208,7 @@ export const routes = [
   {
     id: 'admin.resume.post', path: '/admin/resume', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/resume") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, resumeText }, authorization }) => {
+    handle: async ({ request: req, params: { }, dependencies: { env, json, resumeText } }) => {
 
       const b = await req.json();
       return json({ text: await resumeText(env, b.messages || [], String(b.sofar || ""), 700, true, b.model) });
@@ -322,7 +221,7 @@ export const routes = [
       const p = url.pathname; const fpm = p.match(/^\/admin\/figpick\/([\w-]+)$/);
       return (fpm) ? { fpm } : null;
     },
-    handle: async ({ request: req, url, params: { fpm }, dependencies: { env, json, pickFigures }, authorization }) => {
+    handle: async ({ request: req, params: { fpm }, dependencies: { env, json, pickFigures } }) => {
 
       const b = await req.json();
       return json(await pickFigures(env, fpm[1].toLowerCase(), String(b.question || ""), String(b.answer || ""), { aid: String(b.aid || "") }));
@@ -335,7 +234,7 @@ export const routes = [
       const p = url.pathname; const fim = p.match(/^\/admin\/figimg\/([\w-]+)\/([a-f0-9]{12})\.(jpg|gif)$/);
       return (fim) ? { fim } : null;
     },
-    handle: async ({ request: req, url, params: { fim }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ params: { fim }, dependencies: { env, json } }) => {
 
       const f = await env.RL.get(`${fim[3] === "gif" ? "figgif" : "figimg"}:${fim[1]}:${fim[2]}`, "arrayBuffer");
       return f ? new Response(f, { headers: { "content-type": fim[3] === "gif" ? "image/gif" : "image/jpeg" } }) : json({ error: "not found" }, 404);
@@ -348,7 +247,7 @@ export const routes = [
       const p = url.pathname; const epm = p.match(/^\/admin\/endpoint\/([\w-]+)$/);
       return (epm) ? { epm } : null;
     },
-    handle: async ({ request: req, url, params: { epm }, dependencies: { env, ENDPOINT_PROTOCOLS, json, withTimeout }, authorization }) => {
+    handle: async ({ request: req, params: { epm }, dependencies: { env, ENDPOINT_PROTOCOLS, json, withTimeout } }) => {
 
       const h = epm[1].toLowerCase();
       if (req.method === "DELETE") { await env.RL.delete(`endpoint:${h}`); return json({ handle: h, endpoint: null }); }
@@ -360,7 +259,7 @@ export const routes = [
         // the bot's own colour for its cards: given, or read from its page (theme-color, else an accent CSS variable)
         let accent = /^#[0-9a-f]{6}$/i.test(b.accent || "") ? b.accent : "";
         if (!accent && ep.site) {
-          const html = await withTimeout(fetch(ep.site, { headers: { "user-agent": "Mozilla/5.0 and.bot" } }), 1e4, "site").then((r) => r.ok ? r.text() : "").catch(() => "");
+          const html = await withTimeout(fetch(ep.site, { headers: { "user-agent": "Mozilla/5.0 (compatible; relay)" } }), 1e4, "site").then((r) => r.ok ? r.text() : "").catch(() => "");
           accent = (html.match(/<meta[^>]+name=["']theme-color["'][^>]+content=["'](#[0-9a-f]{6})/i) || html.match(/--(?:accent|primary|brand|theme)(?:-color)?\s*:\s*(#[0-9a-f]{6})\b/i) || [])[1] || "";
         }
         if (accent) await env.RL.put(`accent:${h}`, accent.toLowerCase());
@@ -376,7 +275,7 @@ export const routes = [
       const p = url.pathname; const pnm = p.match(/^\/admin\/pronoun\/([\w-]+)$/);
       return (pnm) ? { pnm } : null;
     },
-    handle: async ({ request: req, url, params: { pnm }, dependencies: { env, json, pronounOf }, authorization }) => {
+    handle: async ({ request: req, params: { pnm }, dependencies: { env, json, pronounOf } }) => {
 
       const h = pnm[1].toLowerCase();
       if (req.method === "DELETE") { await env.RL.delete(`pronoun:${h}`); return json({ handle: h, pronoun: null }); }
@@ -386,22 +285,12 @@ export const routes = [
     }
   },
   {
-    id: 'admin.llmprobe.post', path: '/admin/llmprobe', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/llmprobe") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, llm }, authorization }) => {
-
-      const b = await req.json(), t0 = Date.now();
-      try { return json({ ms: Date.now() - t0, text: await llm(env, [{ role: "user", content: String(b.q || "Which model are you? Reply with only your model name and version.") }], 200, false, String(b.model || ""), true) }); } catch (e) { return json({ error: String(e?.message || e) }, 500); }
-
-    }
-  },
-  {
     id: 'admin.digest.get', path: '/admin/digest/:handle', methods: ["GET"], auth: 'admin',
     match: (url, req, { env }) => {
       const p = url.pathname; const dgm = p.match(/^\/admin\/digest\/([\w-]+)$/);
       return (dgm) ? { dgm } : null;
     },
-    handle: async ({ request: req, url, params: { dgm }, dependencies: { env, doStub, json }, authorization }) => {
+    handle: async ({ params: { dgm }, dependencies: { env, doStub, json } }) => {
 
       return json(await doStub(env.PERSON, dgm[1].toLowerCase()).digest());
     }
@@ -412,21 +301,9 @@ export const routes = [
       const p = url.pathname; const ctm = p.match(/^\/admin\/catalog\/([\w-]+)$/);
       return (ctm) ? { ctm } : null;
     },
-    handle: async ({ request: req, url, params: { ctm }, dependencies: { env, doStub, json }, authorization }) => {
+    handle: async ({ request: req, url, params: { ctm }, dependencies: { env, doStub, json } }) => {
 
       return json(await doStub(env.PERSON, ctm[1].toLowerCase()).catalog(req.method === "POST", url.searchParams.get("dry") === "1"));
-    }
-  },
-  {
-    id: 'admin.harness.post', path: '/admin/harness', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/harness") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, connThread, json }, authorization }) => {
-
-      if (env.RELAY_ENV !== "staging") return json({ error: "test_only" }, 403);
-      const b = await req.json().catch(() => ({})), c = String(b.contact || "");
-      if (!/^[\w@.+:|-]{3,80}$/.test(c)) return json({ error: "bad_contact" }, 400);
-      return json(await connThread(env, c).hSet(b.on !== false));
-
     }
   },
   {
@@ -435,7 +312,7 @@ export const routes = [
       const p = url.pathname; const prm = p.match(/^\/admin\/prompt\/([\w-]+)$/);
       return (prm) ? { prm } : null;
     },
-    handle: async ({ request: req, url, params: { prm }, dependencies: { env, doStub, json }, authorization }) => {
+    handle: async ({ request: req, params: { prm }, dependencies: { env, doStub, json } }) => {
 
       const st = doStub(env.PERSON, prm[1].toLowerCase());
       if (req.method === "PUT") return json(await st.setOwnerNotes(String((await req.json()).text || "")));
@@ -445,12 +322,43 @@ export const routes = [
     }
   },
   {
+    id: 'admin.look.post', path: '/admin/look/:handle', methods: ["POST"], auth: 'admin',
+    match: (url, req, { env }) => {
+      const p = url.pathname; const lkm = p.match(/^\/admin\/look\/([\w-]+)$/);
+      return (lkm) ? { lkm } : null;
+    },
+    handle: async ({ params: { lkm }, dependencies: { env, json, makeLook } }) => {
+
+      return json(await makeLook(env, lkm[1].toLowerCase()));
+    }
+  },
+  {
+    id: 'admin.looks.post', path: '/admin/looks', methods: ["POST"], auth: 'admin',
+    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/looks") ? {} : null; },
+    handle: async ({ params: { }, dependencies: { env, json } }) => {
+
+      const out = {};
+      let cursor = void 0, seen = 0;
+      do {
+        const l = await env.RL.list({ prefix: "look:", cursor });
+        for (const k of l.keys) { seen++; const v = await env.RL.get(k.name, "json"); if (v && /^(woman|man)$/.test(v.presents)) out[k.name.slice(5)] = v.presents; }
+        cursor = l.list_complete ? void 0 : l.cursor;
+      } while (cursor);
+      await env.RL.put("dir:look", JSON.stringify(out));
+      const idn = await env.RL.get("dir:identity", "json") || {};
+      const both = Object.keys(out).filter((h) => idn[h]?.gender);
+      const agree = both.filter((h) => (idn[h].gender === "female") === (out[h] === "woman")).length;
+      return json({ read: seen, decided: Object.keys(out).length, with_written_gender: both.length, agree_with_written: agree });
+
+    }
+  },
+  {
     id: 'admin.generic.post', path: '/admin/generic/:handle', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => {
       const p = url.pathname; const pgm = p.match(/^\/admin\/generic\/([\w-]+)$/);
       return (pgm) ? { pgm } : null;
     },
-    handle: async ({ request: req, url, params: { pgm }, dependencies: { env, json, makeGeneric }, authorization }) => {
+    handle: async ({ params: { pgm }, dependencies: { env, json, makeGeneric } }) => {
 
       return json(await makeGeneric(env, pgm[1].toLowerCase()));
     }
@@ -461,7 +369,7 @@ export const routes = [
       const p = url.pathname; const pcp = p.match(/^\/admin\/personal\/([\w-]+)$/);
       return (pcp) ? { pcp } : null;
     },
-    handle: async ({ request: req, url, params: { pcp }, dependencies: { env, json, makePersonal }, authorization }) => {
+    handle: async ({ params: { pcp }, dependencies: { env, json, makePersonal } }) => {
 
       return json(await makePersonal(env, pcp[1].toLowerCase()));
     }
@@ -472,7 +380,7 @@ export const routes = [
       const p = url.pathname; const pcm = p.match(/^\/admin\/pcard\/([\w-]+)$/);
       return (pcm) ? { pcm } : null;
     },
-    handle: async ({ request: req, url, params: { pcm }, dependencies: { env, json, makeCharacter }, authorization }) => {
+    handle: async ({ params: { pcm }, dependencies: { env, json, makeCharacter } }) => {
 
       return json(await makeCharacter(env, pcm[1].toLowerCase()));
     }

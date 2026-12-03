@@ -1,8 +1,8 @@
-// Which bot a chat contact owns now, as the relay's identity registry says (11-30, B1/B2 of the NeurIPS phone test). One
-// contact owned the prepared @shaoxuan by the registry (claimed from its link), then confirmed an old draft of theirs
-// on the review page and got @qsx as well: two bots, the chat answering as @shaoxuan, "my page" (imdraft:<contact>)
-// opening @qsx, and what they said in the chat written into the @qsx draft. The relay decides who owns what (GET
-// /admin/owner: ownerOf, the registry first, then the build's owner binding for a valid identity without a handle).
+// Which bot a chat contact owns now, as the relay's identity registry says. Without this check a contact that owns a
+// prepared bot (claimed from its link) could confirm an old draft of theirs on the review page and get a second bot:
+// the chat answering as one, "my page" (imdraft:<contact>) opening the other, and what they said in the chat written
+// into the wrong draft. The relay decides who owns what (GET /admin/owner: ownerOf, the registry first, then the
+// build's owner binding for a valid identity without a handle).
 //
 // {handle: string|null}: what the relay answered. {legacy: true, handle: null}: a relay from before this route (404
 // "not found"), while the two are deployed one after the other or one is rolled back. {error: "identity_unavailable"}:
@@ -23,8 +23,8 @@ export async function contactOwner(env, contact) {
   } catch { return { error: "identity_unavailable" }; }
 }
 
-// a draft is the owned bot's when it built that bot, or, not built yet, builds onto it: a speaker's or organizer's
-// draft for the bot prepared for them (role.handle), which their link already made theirs
+// a draft is the owned bot's when it built that bot, or, not built yet, builds onto it: a draft for a bot prepared
+// for that person (role.handle), which their link already made theirs
 export function draftOfBot(meta, handle) {
   if (!meta || meta.deleted || !handle) return false;
   if (meta.build) return meta.build.handle === handle;

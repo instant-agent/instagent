@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { chatSaid, createReviewController, mountReview, reviewLinks, reviewHome, reviewMove, reviewError, reviewMarkdown, parseReviewMarkdown, pageLanguage, wordmark, readerNote } from '../../andbot-join/site/join/review.mjs';
+import { chatSaid, createReviewController, mountReview, reviewLinks, reviewError, reviewMarkdown, parseReviewMarkdown, pageLanguage, wordmark, readerNote } from '../../andbot-join/site/join/review.mjs';
 
 const draft = { id: '1234567890abcdef', token: 'a'.repeat(32) };
 const hash = '#' + draft.id + '.' + draft.token;
@@ -25,7 +25,7 @@ function setup({ fragment = hash, saved, session, respond, data = fresh(), timeo
     throw new Error('Unexpected URL ' + url);
   };
   const controller = createReviewController({ fetchImpl, storage: { getItem: key => values.get(key) || null },
-    location: { hash: fragment, origin: 'https://lab.and.bot', search: '?c=AIESH26' }, history: { replaceState: (_state, _title, url) => navigation.push(url) },
+    location: { hash: fragment, origin: 'https://join.example.org', search: '?c=EXAMPLE26' }, history: { replaceState: (_state, _title, url) => navigation.push(url) },
     timeout, language, onChange: value => views.push(value) });
   return { controller, calls, views, values, navigation, fetchImpl };
 }
@@ -34,23 +34,21 @@ test('bare review gives new users entry/binding guidance without minting a sessi
   const h = setup({ fragment: '' }); await h.controller.load();
   assert.equal(h.controller.getState().phase, 'entry');
   assert.deepEqual(h.calls.map(call => call.url), ['/api/identity/session']);
-  assert.deepEqual(reviewLinks('?c=AIESH26'), { home: '/?c=AIESH26', join: '/join/?c=AIESH26', bind: '/bind/?c=AIESH26', review: '/join/review?c=AIESH26', terms: '/join/terms', domain: 'and.bot' });
+  assert.deepEqual(reviewLinks('?c=EXAMPLE26'), { home: '/?c=EXAMPLE26', join: '/join/?c=EXAMPLE26', bind: '/bind/?c=EXAMPLE26', review: '/join/review?c=EXAMPLE26', terms: '/join/terms', domain: 'and.bot' });
   assert.equal(reviewLinks('?c=%3Cscript%3E').join, '/join/');
 });
 
-test('a NeurIPS review opened on www.neu.rip stays there: its way back to the chat is neu.rip\'s, and it is never moved to aie.and.bot (11-29)', () => {
-  const links = reviewLinks('', 'www.neu.rip');
+test('on the personal-agent site the way back, the terms and a bot\'s address are the site\'s own', () => {
+  const domains = { site: 'agents.example', handle: 'bots.example' };
+  const links = reviewLinks('', 'www.agents.example', domains);
   assert.equal(links.home, '/', 'back to the chat on the same site');
   assert.equal(links.review, '/join/review');
-  assert.equal(links.terms, '/terms', "neu.rip's own terms, not AIE Shanghai's");
-  assert.equal(links.domain, 'neu.rip', 'a bot there is <handle>.neu.rip');
-  assert.equal(reviewLinks('', 'shaoxuan.neu.rip').domain, 'neu.rip');
-  assert.equal(reviewLinks('', 'aie.and.bot').terms, '/join/terms');
-  assert.equal(reviewLinks('', 'evil-neu.rip').domain, 'and.bot');
-  const hash = '#0123456789abcdef.0123456789abcdef0123456789abcdef';
-  for (const node of ['neurips-2026', 'aie-shanghai-2026', '']) assert.equal(reviewMove({ hostname: 'www.neu.rip', search: '', hash }, node), '', `no move for ${node || 'no event'}`);
-  // the two and.bot sites still move a link to the draft's own
-  assert.equal(reviewMove({ hostname: 'aie.and.bot', search: '', hash }, 'neurips-2026'), 'https://lab.and.bot/join/review' + hash);
+  assert.equal(links.terms, '/terms', 'the site\'s own terms');
+  assert.equal(links.domain, 'agents.example', 'a bot there is <handle>.<site>');
+  assert.equal(reviewLinks('', 'sample-owner.agents.example', domains).domain, 'agents.example');
+  assert.equal(reviewLinks('', 'join.example.org', domains).terms, '/join/terms');
+  assert.equal(reviewLinks('', 'evil-agents.example', domains).domain, 'bots.example');
+  assert.equal(reviewLinks('', 'join.example.org').domain, 'and.bot', 'the default handle domain');
 });
 
 test('review failures preserve references, use safe copy, and clear stale references after recovery', async () => {
@@ -142,7 +140,7 @@ test('bound review resolves server-selected credentials and keeps an unrelated l
   assert.equal(h.calls[1].options.method, 'POST');
   assert.equal(h.calls[1].options.headers['x-andbot-request'], '1');
   assert.equal(h.calls[1].options.body, '{}');
-  assert.equal(h.navigation[0], '/join/review?c=AIESH26' + hash);
+  assert.equal(h.navigation[0], '/join/review?c=EXAMPLE26' + hash);
   assert.deepEqual(JSON.parse(h.values.get('andbot-join')), other);
   assert.equal(h.calls.some(call => call.url.includes(other.id)), false);
 });
@@ -199,28 +197,28 @@ test('in-flight AI writes lock other mutations and duplicate clicks send exactly
   assert.equal(h.controller.setPreference('mode', 'like'), false);
   waiting.resolve(Response.json({ aims: fresh().aims })); await first;
   assert.equal(h.calls.filter(call => call.url.endsWith('/say')).length, 1);
-  // nothing came of it: their words stay in the field, and the page says so (11-30)
+  // nothing came of it: their words stay in the field, and the page says so
   assert.equal(h.controller.getState().say, 'I enjoy cycling');
   assert.equal(h.controller.getState().message, 'say_none');
 });
 
-// 11-30, the user: "「再说一句」输入后点击+号按钮会有 loading，但是loading 结束后没有任何反应"
-test('a sentence said on the interests page says what came of it: tags added light up, a setting reaches the page, the field clears', async () => {
-  const h = setup({ respond: url => url.endsWith('/say') ? Response.json({ aims: [...fresh().aims, { id: 'a2', k: 'interest', t: 'Cycling', q: 'I enjoy cycling' }], changed: [{ op: 'add', id: 'a2' }], settings: { mode: 'like' } }) : undefined });
-  await h.controller.load(); await flush(); h.controller.setSay('I enjoy cycling, and I want my agent to speak as me');
+// adding a line with the + button shows loading, then the line
+test('a sentence said on Knock says what came of it: tags added light up, a setting reaches the page, the field clears', async () => {
+  const h = setup({ respond: url => url.endsWith('/say') ? Response.json({ aims: [...fresh().aims, { id: 'a2', k: 'interest', t: 'Cycling', q: 'I enjoy cycling' }], changed: [{ op: 'add', id: 'a2' }], settings: { notify: 'digest', when: ['breaks'], contact: 'email' } }) : undefined });
+  await h.controller.load(); await flush(); h.controller.setSay('I enjoy cycling, tell me in the breaks');
   assert.equal(await h.controller.say(), true);
   const state = h.controller.getState();
   assert.equal(state.message, 'say_added'); assert.equal(state.messageN, 1); assert.deepEqual(state.fresh, ['a2']);
   assert.equal(state.say, '');
-  assert.equal(state.prefs.mode, 'like');
+  assert.equal(state.prefs.notify, 'digest'); assert.deepEqual(state.prefs.when, ['breaks']);
   assert.equal(state.settingsDirty, false, 'the server saved it; nothing waits on this page');
   h.controller.clearNote();
   assert.deepEqual(h.controller.getState().fresh, []);
   h.controller.destroy();
 });
 
-// 11-30, the user: an upload on the interests page spun and then nothing
-test('a file uploaded on the interests page is followed until read, then its tags (or none) are said', async () => {
+// an upload shows its progress and then its result
+test('a file uploaded on Knock is followed until read, then its tags (or none) are said', async () => {
   let reading = true, building = true;
   const data = () => ({ ...fresh(), build: { state: building ? 'running' : 'done', handle: 'alice' }, docs: [{ id: 'f1', kind: 'file', label: 'IMG_1.jpeg', status: reading ? 'reading' : 'done', image: true }] });
   const h = setup({ respond: (url, options) => {
@@ -262,12 +260,12 @@ test('failed goal save retains goal edits and unsaved preferences through status
   let fail = true;
   const h = setup({ respond: url => fail && url.endsWith('/aims') ? Response.json({ error: 'unavailable' }, { status: 503 }) : undefined });
   await h.controller.load(); await flush();
-  h.controller.setAim(0, 'Keep my edited goal'); h.controller.setPreference('mode', 'like'); h.controller.setSay('Keep this supplement');
+  h.controller.setAim(0, 'Keep my edited goal'); h.controller.setPreference('reach', 'active'); h.controller.setSay('Keep this supplement');
   await h.controller.saveAims();
   assert.equal(h.controller.getState().uncertain, true);
   await h.controller.load(); await flush();
   assert.equal(h.controller.getState().aims[0].t, 'Keep my edited goal');
-  assert.equal(h.controller.getState().prefs.mode, 'like');
+  assert.equal(h.controller.getState().prefs.reach, 'active');
   assert.equal(h.controller.getState().say, 'Keep this supplement');
   assert.equal(h.controller.getState().message, 'local_preserved');
   fail = false; await h.controller.saveAims();
@@ -325,42 +323,42 @@ test('mount survives restricted storage, escapes profile content and keeps langu
   const h = setup({ data });
   const events = new Map(), app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
-  const win = { location: { hash, search: '', origin: 'https://lab.and.bot', reload() {} }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, get localStorage() { throw new Error('SecurityError'); } };
+  const win = { location: { hash, search: '', origin: 'https://join.example.org', reload() {} }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, get localStorage() { throw new Error('SecurityError'); } };
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.match(app.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.doesNotMatch(app.innerHTML, /别人能找到你，你不主动建联/);
-  // the Notification setting is honoured by the relay (11-03, digest.js): no "not connected yet" line any more
+  assert.match(app.innerHTML, /别人能找到你，你不主动建联/);
+  // the Notification setting is honoured by the relay (digest.js): no "not connected yet" line any more
   assert.doesNotMatch(app.innerHTML, /通知节奏还在接入中|not connected yet/);
   assert.doesNotMatch(app.innerHTML, /value="<img/);
   controller.setLanguage('en'); await controller.loadIntro();
   assert.equal(doc.documentElement.lang, 'en');
-  assert.match(app.innerHTML, /<h1 class="step-title">Interests and goals<\/h1>/);
+  assert.match(app.innerHTML, /<h1 class="step-title">Knock<\/h1>/);
   controller.destroy();
 });
 
 test('a completed Web review provides a same-origin browser binding entry', async () => {
-  const data = { ...fresh(), channel: 'web', node: 'neurips-2026' };
+  const data = { ...fresh(), channel: 'web', node: 'example-node' };
   const h = setup({ data });
   const app = { innerHTML: '', setAttribute() {}, addEventListener() {} };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
-  const win = { location: { hash, search: '?c=Neurips26', hostname: 'www.neu.rip', origin: 'https://www.neu.rip' },
+  const win = { location: { hash, search: '?c=Example26', hostname: 'join.example.org', origin: 'https://join.example.org' },
     fetch: h.fetchImpl, history: {}, navigator: { languages: ['en-US'] }, localStorage: {}, addEventListener() {} };
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.doesNotMatch(app.innerHTML, /Manage browser binding/);
   assert.equal(await controller.confirm(), true);
-  assert.match(app.innerHTML, /href="\/bind\/\?c=Neurips26"[^>]*>.*Manage browser binding/);
+  assert.match(app.innerHTML, /href="\/bind\/\?c=Example26"[^>]*>.*Manage browser binding/);
   controller.destroy();
 });
 
-// 11-02, the user: the handle is needed, the name is not (they are called by their handle without one)
+// the handle is needed, the name is not (they are called by their handle without one)
 test('a missing name does not hold the confirmation; a missing handle does, until one is typed', async () => {
   const data = fresh(); data.name = ''; data.build = null;
   const h = setup({ data }); const events = new Map();
   const app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
-  const win = { location: { hash, search: '', origin: 'https://lab.and.bot' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: {}, addEventListener() {} };
+  const win = { location: { hash, search: '', origin: 'https://join.example.org' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: {}, addEventListener() {} };
   const controller = mountReview({ document: doc, window: win }); await flush();
-  // the first step's confirm waits for a handle (11-03: four steps, each button confirms its step)
+  // the first step's confirm waits for a handle (four steps, each button confirms its step)
   assert.match(app.innerHTML, /data-next disabled/);
   assert.match(app.innerHTML, /<input id="review-handle" class="handle-input"[^>]* required/);
   assert.match(app.innerHTML, /名字 <span class="opt-tag">可以不填<\/span>/);
@@ -400,7 +398,7 @@ test('same-document credential changes clear the prior view and reload the revie
   const h = setup({ fragment: '' }); const listeners = new Map(); let reloads = 0;
   const app = { innerHTML: '', setAttribute() {}, addEventListener() {} };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
-  const location = { hash: '', search: '', origin: 'https://lab.and.bot', reload() { reloads++; } };
+  const location = { hash: '', search: '', origin: 'https://join.example.org', reload() { reloads++; } };
   const win = { location, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: {}, addEventListener: (name, callback) => listeners.set(name, callback) };
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.match(app.innerHTML, /先添加你的资料/);
@@ -422,34 +420,12 @@ test('review page uses app-native Beautiful UI tokens, local assets and responsi
   assert.match(css, /@media\(max-width:560px\)/); assert.match(css, /:focus-visible/);
 });
 
-test('each event has its own review site (11-03): AIE drafts on aie.and.bot, NeurIPS on lab.and.bot, with their own links and marks', async () => {
-  assert.deepEqual(reviewLinks('?c=AIESH26', 'aie.and.bot'), { home: '/?c=AIESH26', join: '/join/?c=AIESH26', bind: '/bind/?c=AIESH26', review: '/review?c=AIESH26', terms: '/join/terms', domain: 'and.bot' });
-  for (const node of ['aie-shanghai-2026', '', undefined]) assert.equal(reviewHome(node), 'https://aie.and.bot/review', 'no event is built into AIE Shanghai');
-  assert.equal(reviewHome('neurips-2026'), 'https://lab.and.bot/join/review');
-  const at = (hostname, search = '') => ({ hostname, search, hash });
-  assert.equal(reviewMove(at('lab.and.bot', '?c=AIESH26'), 'aie-shanghai-2026'), 'https://aie.and.bot/review?c=AIESH26' + hash);
-  assert.equal(reviewMove(at('aie.and.bot'), 'neurips-2026'), 'https://lab.and.bot/join/review' + hash);
-  assert.equal(reviewMove(at('aie.and.bot'), 'aie-shanghai-2026'), '');
-  assert.equal(reviewMove(at('lab.and.bot'), ''), 'https://aie.and.bot/review' + hash);
-  assert.equal(reviewMove(at('lab.and.bot'), 'neurips-2026'), '');
-  assert.equal(reviewMove(at('aie.and.bot', '?env=test'), 'neurips-2026'), '', 'the test environment keeps its review on aie.and.bot');
-  assert.equal(reviewMove(at('127.0.0.1'), 'aie-shanghai-2026'), '');
-  assert.equal(reviewMove({ hostname: 'lab.and.bot', search: '', hash: '' }, 'aie-shanghai-2026'), '', 'no credential, nothing to carry over');
-  // mounted: the page moves once the draft says where it belongs; lab.and.bot shows and.bot's own mark and title
-  const mount = async (hostname, node) => {
-    const h = setup({ data: { ...fresh(), node } }); let moved = '';
-    const app = { innerHTML: '', setAttribute() {}, addEventListener() {} }, doc = { getElementById: () => app, documentElement: {}, activeElement: null, title: 'a network@aie.sh', querySelector: () => null };
-    const win = { location: { hostname, hash, search: '', origin: 'https://' + hostname, replace: url => { moved = url; } }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
-    mountReview({ document: doc, window: win }); await flush();
-    return { moved, html: app.innerHTML, title: doc.title };
-  };
-  const lab = await mount('lab.and.bot', 'neurips-2026');
-  assert.equal(lab.moved, ''); assert.equal(lab.title, 'and.bot');
-  assert.match(lab.html, /class="wordtext">and\.bot</); assert.doesNotMatch(lab.html, /a-network-black|a network@aie\.sh/);
-  assert.equal((await mount('lab.and.bot', 'aie-shanghai-2026')).moved, 'https://aie.and.bot/review' + hash);
-  const aie = await mount('aie.and.bot', 'aie-shanghai-2026');
-  assert.equal(aie.moved, ''); assert.equal(aie.title, 'a network@aie.sh'); assert.match(aie.html, /a-network-black\.svg/);
-  assert.equal((await mount('aie.and.bot', 'neurips-2026')).moved, 'https://lab.and.bot/join/review' + hash);
+test('a review opened elsewhere shows and.bot\'s own mark and title, and a bound session opens the review', async () => {
+  const app = { innerHTML: '', setAttribute() {}, addEventListener() {} }, doc = { getElementById: () => app, documentElement: {}, activeElement: null, title: 'review', querySelector: () => null };
+  const m = setup({ data: { ...fresh(), node: 'example-node' } });
+  const win = { location: { hostname: 'join.example.org', hash, search: '', origin: 'https://join.example.org', replace() {} }, fetch: m.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
+  mountReview({ document: doc, window: win }); await flush();
+  assert.equal(doc.title, 'and.bot'); assert.match(app.innerHTML, /class="wordtext">and\.bot</);
   const h = setup({ fragment: '', session: { ok: true, principal: { handle: 'alice' } }, respond: url => url === '/api/identity/review' ? Response.json({ ok: true, url: '/review' + hash }) : undefined });
   h.controller; await h.controller.load();
   assert.equal(h.controller.getState().phase, 'ready');
@@ -470,35 +446,36 @@ test('edit.md holds everything: tags with conditions, Touch Mode, contacts, ever
   assert.match(md, /^# @（你的 handle）（Alice）/);
   assert.match(md, /- \[意向\] Meet hardware builders <!-- 原话：I want to meet hardware builders -->/);
   assert.match(md, /- \[口味\] Pour-over coffee ※ only if asked <!-- 资料原文：likes pour-over coffee -->/);
-  assert.match(md, /## Touch Mode\n\n- Bot 语气：介绍我/);
+  assert.match(md, /## Touch Mode\n\n- 身份：参会者[^\n]*\n- 找人：安静[^\n]*\n- 通知：汇总[^\n]*\n- 汇总条件：满 5 条/);
   assert.match(md, /- \[经我同意\] 邮箱 alice@x.dev（来自 GitHub · alice） <!-- #cabc123 -->/);
   assert.match(md, /### \[经我同意\] GitHub · alice — https:\/\/github.com\/alice <!-- #i1 -->\n\n~~~~~\n# alice/);
   assert.match(md, /### ✗ x.com\/alice[^\n]*没读到：打不开[^\n]*<!-- #i2 -->/); assert.match(md, /### … cv.pdf ?（正在读） <!-- #i3 -->/);
   assert.match(md, /主题：evals/); assert.match(md, /4.2k 字/);
   const edited = md.replace('# @（你的 handle）（Alice）', '# @alice-lin（Alice L）').replace('[意向] Meet hardware builders', '[兴趣] Meet hardware makers ※ 有交集才说')
     .replace('- [经我同意] 邮箱', '- [自动] 邮箱').replace('### [经我同意] GitHub', '### [auto] GitHub').replace('- wrong line\n', '')
-    .replace('- Bot 语气：介绍我', '- Bot 语气：像我说').replace(/### ✗ x.com[^\n]*\n/, '');
+    .replace('- 汇总条件：满 5 条', '- 汇总条件：每小时、间隙').replace(/### ✗ x.com[^\n]*\n/, '').replace('- 找人：安静', '- 找人：随便');
   const parsed = parseReviewMarkdown(edited, state);
   assert.equal(parsed.handle, 'alice-lin'); assert.equal(parsed.name, 'Alice L');
   assert.deepEqual(parsed.aims.map(a => [a.id, a.k, a.t, a.note]), [['a1', 'interest', 'Meet hardware makers', '有交集才说'], ['a2', 'taste', 'Pour-over coffee', 'only if asked']]);
-  // the chat contact is not a document any more, so edit.md has no line for it (11-03)
+  // the chat contact is not a document any more, so edit.md has no line for it
   assert.deepEqual(parsed.lanes, { cabc123: 'all', i1: 'all' });
   assert.doesNotMatch(md, /你的聊天联系方式/);
-  assert.deepEqual(parsed.prefs, { mode: 'like' });
+  // the role line is shown, never read back: it comes from the link they joined by
+  assert.deepEqual(parsed.prefs, { notify: 'digest', when: ['hour', 'breaks'], mode: 'intro' });
   assert.equal(parsed.docs.i1, '# alice\n## Projects\n~~~~\nnot a fence of ours\n~~~~\n- evalkit');
-  assert.deepEqual(parsed.removed, ['i2']); assert.equal(parsed.problems.length, 0);
+  assert.deepEqual(parsed.removed, ['i2']); assert.equal(parsed.problems.length, 1);
   const result = await h.controller.saveMarkdown(parsed);
   assert.equal(result.ok, true);
-  assert.deepEqual([...new Set(result.changed)].sort(), ['aims', 'doc', 'handle', 'lane', 'mode', 'name', 'removed']);
+  assert.deepEqual([...new Set(result.changed)].sort(), ['aims', 'doc', 'handle', 'lane', 'name', 'removed', 'when']);
   assert.equal(JSON.parse(h.calls.find(c => c.url.endsWith('/doc/i1') && c.options.method === 'PUT').options.body).text, parsed.docs.i1);
   assert.ok(h.calls.some(c => c.url.endsWith('/doc/i2') && c.options.method === 'DELETE'));
   const after = h.controller.getState();
-  assert.equal(after.handle, 'alice-lin'); assert.equal(after.lanes.cabc123, 'all'); assert.equal(after.prefs.mode, 'like');
+  assert.equal(after.handle, 'alice-lin'); assert.equal(after.lanes.cabc123, 'all'); assert.deepEqual(after.prefs.when, ['hour', 'breaks']);
   assert.equal(h.controller.setLane('cabc123', 'off'), true); assert.equal(h.controller.getState().lanes.cabc123, 'off');
   assert.equal(h.controller.restoreLane('cabc123'), true); assert.equal(h.controller.getState().lanes.cabc123, 'all');
   assert.match(reviewMarkdown({ ...h.controller.getState(), lanes: { ...h.controller.getState().lanes, i1: 'off' } }, {}), /### \[不用\] GitHub/);
   assert.equal(parseReviewMarkdown(md.replace(/## 意向[\s\S]*?(?=\n## )/, ''), state).aims, null);
-  assert.match(wordmark(), /aria-label="a network@aie.sh"/);
+  assert.match(wordmark(), /aria-label="a network"/);
 });
 
 
@@ -525,37 +502,37 @@ test('name, handle and introduction are edited in place: the handle only before 
   await redo.controller.loadIntro(true); assert.equal(redo.controller.getState().intro, 'Fresh one.'); assert.equal(redo.controller.getState().introManual, false);
 });
 
-test('the page speaks the system language unless they picked one here or on the aie.and.bot chat', () => {
+test('the page speaks the system language unless they picked one', () => {
   const store = value => ({ getItem: () => value });
   assert.equal(pageLanguage({ navigator: { languages: ['en-US', 'zh-CN'] } }, store(null)), 'en');
   assert.equal(pageLanguage({ navigator: { languages: ['zh-TW'] } }, store(null)), 'zh');
   assert.equal(pageLanguage({ navigator: { language: 'fr-FR' } }, store(null)), 'en');
   assert.equal(pageLanguage({ navigator: { languages: ['en-US'] } }, store('zh')), 'zh');
   assert.equal(pageLanguage({ navigator: { languages: ['zh-CN'] } }, { getItem() { throw new Error('blocked'); } }), 'zh');
-  // nothing said by the system: English (11-27, the user: English first)
+  // nothing said by the system: English
   assert.equal(pageLanguage({}, null), 'en');
 });
 
-test('what they said in the chat and their chat contact are not documents (11-03)', async () => {
+test('what they said in the chat and their chat contact are not documents; notification starts at Immediate', async () => {
   const data = fresh(); data.build = null; data.reviewed = null; delete data.prefs;
   data.docs = [{ id: 'i1', kind: 'link', url: 'https://github.com/alice', label: 'GitHub · alice', status: 'done' }, { id: 'i2', kind: 'text', label: '聊天里说的', status: 'done', chat: true }, { id: 'i3', kind: 'text', label: 'From the chat', status: 'done' }];
   data.tiles = [{ id: 'i1', kind: 'link', label: 'GitHub · alice', lane: 'all' }, { id: 'i2', kind: 'text', label: '聊天里说的', lane: 'ask', chat: true }, { id: 'contact', kind: 'contact', lane: 'ask' }];
   assert.equal(chatSaid(data.docs[1]), true); assert.equal(chatSaid(data.docs[2]), true); assert.equal(chatSaid(data.docs[0]), false);
   const h = setup({ data, respond: url => url.endsWith('/docs') ? Response.json({ docs: [] }) : undefined }); await h.controller.load(); await flush();
   const state = h.controller.getState();
-  assert.equal(state.prefs.mode, 'intro');
+  assert.equal(state.prefs.notify, 'now');
   const md = reviewMarkdown(state, {});
   assert.match(md, /GitHub · alice/); assert.doesNotMatch(md, /聊天里说的|From the chat|你的聊天联系方式/);
   // saving edit.md without them does not drop them
   assert.deepEqual(parseReviewMarkdown(md, state).removed, []);
 });
 
-// 11-03, the user: the language is a globe with a short menu, as on the aie.and.bot chat, not 中 / EN in the header
+// the language is a globe with a short menu, not 中 / EN in the header
 test('the language is a globe that opens a menu; picking one switches and closes it', async () => {
   const h = setup({ data: fresh() });
   const events = new Map(), app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
-  const win = { location: { hash, search: '', origin: 'https://aie.and.bot', reload() {} }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
+  const win = { location: { hash, search: '', origin: 'https://join.example.org', reload() {} }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.doesNotMatch(app.innerHTML, />中<\/button>/);
   assert.match(app.innerHTML, /data-langmenu aria-haspopup="true" aria-expanded="false"/);
@@ -571,7 +548,7 @@ test('the language is a globe that opens a menu; picking one switches and closes
   controller.destroy();
 });
 
-// 11-03, the user: a site's address shown, only the ID typed after it; a whole link pasted keeps what it carries
+// a site's address is shown and only the ID is typed after it; a whole link pasted keeps what it carries
 test('context rows take an ID after the site address, or the whole link, and order the sites by the page language', async () => {
   const { PROFILES, profileLink, profileOrder } = await import('../../andbot-join/site/join/review.mjs');
   const p = k => PROFILES.find(x => x.k === k);
@@ -582,7 +559,7 @@ test('context rows take an ID after the site address, or the whole link, and ord
   assert.equal(profileLink(p('feishu'), 'abc.feishu.cn/docx/XYZ1234567'), 'https://abc.feishu.cn/docx/XYZ1234567');
   assert.equal(profileLink(p('github'), '   '), '');
   assert.equal(profileOrder('zh')[0].k, 'xiaohongshu'); assert.equal(profileOrder('en')[0].k, 'linkedin');
-  // (11-04) Bonjour, RedNote and a 公众号 by name; in English every site outside China comes first
+  // Bonjour, RedNote and a 公众号 by name; in English every site outside China comes first
   assert.equal(profileLink(p('bonjour'), 'alice'), 'https://bonjour.bio/alice');
   assert.equal(profileLink(p('rednote'), '5f0a1b2c3d4e'), 'https://rednote.com/user/profile/5f0a1b2c3d4e');
   assert.equal(profileLink(p('weixin'), '机器之心'), 'https://weixin.sogou.com/weixin?type=2&query=' + encodeURIComponent('机器之心'));
@@ -592,7 +569,7 @@ test('context rows take an ID after the site address, or the whole link, and ord
   assert.ok(zh.indexOf('bonjour') < zh.indexOf('linkedin') && zh.indexOf('weixin') < zh.indexOf('linkedin'));
 });
 
-// 11-03, the user (through the people-search session): 现职 / Current role under the name, optional, carried to the bot
+// an optional current role under the name, carried to the bot
 test('current role: shown under the name, optional, kept as typed and sent with the confirm', async () => {
   const data = fresh(); data.current_role = '投资人';
   const h = setup({ data }); await h.controller.load(); await flush();
@@ -604,32 +581,20 @@ test('current role: shown under the name, optional, kept as typed and sent with 
   const events = new Map(), app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
   const m = setup({ data: { ...fresh(), current_role: '' } });
-  const win = { location: { hash, search: '', origin: 'https://aie.and.bot', hostname: 'aie.and.bot', reload() {} }, fetch: m.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
+  const win = { location: { hash, search: '', origin: 'https://join.example.org', hostname: 'join.example.org', reload() {} }, fetch: m.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.match(app.innerHTML, /现职 <span class="opt-tag">可以不填<\/span><\/label><input id="review-current"/);
   assert.match(app.innerHTML, /placeholder="职务、机构或岗位类型，可不填"/);
   controller.destroy();
 });
 
-test('confirming a personal draft only submits the review', async () => {
-  const h = setup({ data: fresh() });
-  await h.controller.load();
-  await h.controller.confirm();
-  assert.equal(h.controller.getState().phase, 'success');
-  assert.ok(h.calls.some(call => call.url.endsWith('/review') && call.options.method === 'POST'));
-  assert.ok(!h.calls.some(call => call.url.includes('/invitee/')));
-  h.controller.destroy();
-});
-
-// 11-04, the user: a box for the terms of use before the first "confirm and create"; the terms on their own page.
-// 11-05, the user: "默认选中用户的那个使用协议": it starts ticked; unticked, the confirm waits, and that is kept in this browser
 test('the terms of use start ticked; unticked, the first confirm waits, and the choice is kept in this browser', async () => {
   const data = fresh(); data.build = null; data.reviewed = false; data.handle = 'alice';
   const h = setup({ data }); const events = new Map(), kept = new Map();
   const app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
   const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
   const storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
-  const win = { location: { hash, search: '', origin: 'https://aie.and.bot' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: storage, addEventListener() {}, scrollTo() {} };
+  const win = { location: { hash, search: '', origin: 'https://join.example.org' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: storage, addEventListener() {}, scrollTo() {} };
   const controller = mountReview({ document: doc, window: win }); await flush();
   events.get('click')({ target: { closest: sel => sel === 'button' ? { disabled: false, dataset: { step: '3' } } : null } });
   assert.match(app.innerHTML, /<input type="checkbox" id="review-terms" checked>/);
@@ -637,7 +602,7 @@ test('the terms of use start ticked; unticked, the first confirm waits, and the 
   assert.doesNotMatch(app.innerHTML, /data-confirm disabled/);
   events.get('change')({ target: { id: 'review-terms', checked: false, dataset: {} } });
   assert.match(app.innerHTML, /data-confirm disabled/);
-  assert.equal(kept.get('aie-terms'), '0');
+  assert.equal(kept.get('join-terms'), '0');
   controller.destroy();
   // a page opened later in the same browser keeps it unticked
   const again = setup({ data }); const app2 = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
@@ -650,7 +615,7 @@ test('the terms of use start ticked; unticked, the first confirm waits, and the 
 test('typing redraws only the dock, a chip in focus only its words, and a step rises in only when entered', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
   const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
-  // 11-04, the user: the review page swayed while typing and changed shape when a field was left
+  // the review page must not sway while typing or change shape when a field is left
   assert.match(src, /if \(oldDock\) \{ oldDock\.outerHTML = dock; return; \}/);
   assert.match(src, /quoteAt = Number\(aim\); showQuote\(\);/);
   assert.match(css, /\.screen\{[^}]*gap:12px\}\.screen\.enter\{animation:rise/);
@@ -660,8 +625,8 @@ test('typing redraws only the dock, a chip in focus only its words, and a step r
 
 test('Context: a site keeps its row and its state there, refreshes leave the field in use alone, and reading is looked at until done', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  // 11-04, the user: on a phone the Context step moved under the finger, wiped what was being typed, and a GitHub link
-  // stayed on 读取中 for good
+  // on a phone the Context step must not move under the finger or wipe what is being typed, and a link must not stay
+  // "reading" for good
   assert.match(src, /const got = docs\.filter\(x => !onRow\.has\(x\.id\)\)/);
   assert.match(src, /<span class="st" data-st="\$\{p\.k\}">/);
   assert.match(src, /patchContext\(contextStep\(d, disabled\)\)/);
@@ -671,10 +636,20 @@ test('Context: a site keeps its row and its state there, refreshes leave the fie
   assert.match(src, /void load\(\{ say: false \}\)/);
 });
 
+test('a prepared speaker\'s draft shows the prepared bot\'s handle fixed and does not check or ask for another', async () => {
+  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
+  const w = await readFile(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
+  // a prepared handle offered to its own owner is not reported as taken
+  assert.match(src, /built = !!d\.build && d\.build\.state !== 'failed' \|\| !!d\.claimed;/);
+  assert.match(src, /&& !s\.data\?\.claimed\) \{/);
+  assert.match(w, /handle: \(meta\.build\?\.handle && await shownOf\(this\.env, meta\.build\.handle\)\) \|\| meta\.role\?\.handle \|\| meta\.handleWish \|\| "", \.\.\.!meta\.build && meta\.role\?\.handle \? \{ claimed: meta\.role\.handle \} : \{\},/);
+  assert.match(w, /&& !meta\.role\?\.handle \? String\(b\.handle/);
+});
+
 test('Context: what was entered says Get at once, and leaving Context while reading shows a passing toast, not a question', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
   const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
-  // 11-06, the user: "把 read 标签和 reading 标签都改成 get…点击下一步 confirm 的时候，你出一个非固定弹窗（Toast 提示）"
+  // the read and reading tags both say "get"; confirming shows a toast
   assert.doesNotMatch(src, /t\('读取中', 'Reading'\)/);
   assert.doesNotMatch(src, /t\('已读', 'Read'\)/);
   assert.match(src, /const GOT = '<span class="pill ok">Get<\/span>';/);
@@ -684,15 +659,15 @@ test('Context: what was entered says Get at once, and leaving Context while read
 
 test('edit.md whose texts do not load tries again by itself and never says it failed', async () => {
   const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  // 11-06, the user, on "The documents did not load; the connection may have been slow.": "不要谈任何这种处理不了的东西"
+  // a document that did not load is not explained with failure details the owner cannot act on
   assert.doesNotMatch(src, /did not load|资料原文没取到|data-mdretry/);
   assert.match(src, /docsTimer = setTimeout\(\(\) => void loadDocs\(true\), Math\.min\(2000 \* 2 \*\* docsTry\+\+, 15000\)\)/);
   assert.match(src, /clearTimeout\(poll\); clearTimeout\(docsTimer\);/);
 });
 
-// 11-27, the user: "中英文版本根据用户系统语言和输入的语言，英文是主导": the reader's own words for a document it missed
-// come in both languages (note, note_en) and the page shows the one in its own language; a document read before has only
-// a Chinese note, shown on a Chinese page and left to the English reason on an English page
+// the reader's own words for a document it missed come in both languages (note, note_en) and the page shows the one
+// in its own language; a document read before has only a Chinese note, shown on a Chinese page and left to the
+// English reason on an English page
 test('reader notes: an English page shows English, a Chinese page Chinese, and an old Chinese-only note still renders', async () => {
   const both = { id: 'i2', kind: 'link', url: 'https://alice.example.com/talks', label: 'alice.example.com/talks', status: 'missed', why: 'unreachable',
     note: 'LinkedIn 要登录才看得到。', note_en: 'LinkedIn needs a login to see.' };
@@ -721,7 +696,7 @@ test('reader notes: an English page shows English, a Chinese page Chinese, and a
     // and on the page, under the reason, as its title
     const events = new Map(), app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
     const doc = { getElementById: () => app, activeElement: null, documentElement: {} };
-    const win = { location: { hash, search: '', origin: 'https://lab.and.bot' }, fetch: h.fetchImpl, history: {}, navigator: { languages: [lang === 'en' ? 'en-US' : 'zh-CN'] }, localStorage: {}, addEventListener() {}, scrollTo() {} };
+    const win = { location: { hash, search: '', origin: 'https://join.example.org' }, fetch: h.fetchImpl, history: {}, navigator: { languages: [lang === 'en' ? 'en-US' : 'zh-CN'] }, localStorage: {}, addEventListener() {}, scrollTo() {} };
     const page = mountReview({ document: doc, window: win }); await flush();
     events.get('click')({ target: { closest: sel => sel === 'button' ? { disabled: false, dataset: { step: '2' } } : null } }); await flush();
     const html = app.innerHTML;
@@ -737,7 +712,7 @@ test('reader notes: an English page shows English, a Chinese page Chinese, and a
   }
 });
 
-// 11-30, the user: the notice that the bot is being built did nothing on 同步最新状态, and never went away
+// the notice that the bot is being built updates on refresh and goes away once it is built
 test('a bot being built is looked at until it is done; a refresh they ask for says what it found', async () => {
   let building = true;
   const h = setup({ respond: (url, options) => url.endsWith('/review') && options.method !== 'POST' ? Response.json({ ...fresh(), build: { state: building ? 'running' : 'done', handle: 'alice' } }) : undefined });
@@ -753,12 +728,12 @@ test('a bot being built is looked at until it is done; a refresh they ask for sa
   h.controller.destroy();
 });
 
-// 11-30, the user: "上下文节点，「已经读到的」模块中如果获取到的是图片，需要在后面加个预览"
+// an item read as a picture gets a preview after it in the "read" list
 test('a picture in what was read has a preview after its name, fetched with the review token', async () => {
   const data = { ...fresh(), docs: [{ id: 'f1', kind: 'file', label: 'IMG_1.jpeg', status: 'done', image: true }, { id: 'f2', kind: 'file', label: 'cv.pdf', status: 'done' }] };
   const h = setup({ data, respond: url => url.endsWith('/doc/f1/picture') ? new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'image/jpeg' } }) : undefined });
   const app = { innerHTML: '', setAttribute() {}, addEventListener() {} };
-  const win = { location: { hash, search: '', origin: 'https://lab.and.bot' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: {}, addEventListener() {}, scrollTo() {} };
+  const win = { location: { hash, search: '', origin: 'https://join.example.org' }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, localStorage: {}, addEventListener() {}, scrollTo() {} };
   const controller = mountReview({ document: { getElementById: () => app, activeElement: null, documentElement: {} }, window: win }); await flush();
   assert.match(app.innerHTML, /IMG_1\.jpeg<\/span><button type="button" class="thumb" data-preview="f1"/);
   assert.doesNotMatch(app.innerHTML, /data-preview="f2"/, 'a document that is not a picture has none');

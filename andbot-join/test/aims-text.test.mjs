@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { aimsText } from '../aims.js';
 
 // the relay cuts a source at "#" headings and blank lines and drops a piece under 40 characters once the source has
-// one (11-02: qinye's bot kept only the opening line of "## 兴趣\n- RAG 研究与应用"); the list is one paragraph
+// one, so a short goals list is kept as one paragraph
 test('aims text is one paragraph that keeps every item', () => {
   const one = aimsText([{ id: 'a2', k: 'interest', t: 'RAG 研究与应用', q: 'RAG 研究与应用', note: '' }], true);
   assert.ok(!/^#/m.test(one), 'no heading');

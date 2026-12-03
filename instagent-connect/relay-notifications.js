@@ -16,7 +16,7 @@ export async function tellRelay(env, owner, provider, lang) {
   } catch (e) { projectLog.error("tell relay", 16, String(e && e.message || e).slice(0, 200)); }
 }
 
-// what polling found (new NeurIPS mail, changed free time) to the relay they came from; its model decides whether to tell them
+// what polling found (new topic mail, changed free time) to the relay they came from; its model decides whether to tell them
 export async function tellNews(env, owner, relay, news) {
   try {
     const hook = relay === "staging" ? env.HOOK_STAGING : env.HOOK;

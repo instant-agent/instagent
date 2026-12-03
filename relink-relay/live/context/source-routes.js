@@ -1,5 +1,5 @@
 import { resolveRoute, runRoute } from '../http-routing.js';
-import { failureStep } from '../observability.js';
+import { requireProfile } from './profile-read.js';
 
 const handleMatch = (pattern) => (url) => {
   const match = url.pathname.match(pattern);
@@ -20,6 +20,9 @@ export const sourceRouteDefinitions = [
   { id: 'sources.read', path: '/admin/sources/:handle', methods: ['GET'], auth: 'admin', match: sources,
     handle: async ({ url, params, dependencies: d }) => {
       const agent = d.person(params.handle);
+      if (url.searchParams.get('crawl_merge') === '1') {
+        return await requireProfile(agent, d.json) || d.json({ crawl_merge: 1 });
+      }
       return d.json(url.searchParams.get('full') === '1' ? await agent.sourceFull() : await agent.sourceList());
     } },
   { id: 'sources.add', path: '/admin/sources/:handle', methods: ['POST'], auth: 'admin', match: sources, handle: writeSources('add') },
@@ -30,25 +33,28 @@ export const sourceRouteDefinitions = [
 ];
 
 function writeSources(operation) {
-  return async ({ request, params, dependencies: { person, json } }) => {
-    const step = (name, action) => failureStep('source.write.failed', name, action);
-    const handle = params.handle, agent = person(handle), body = await step('read_body', () => request.json());
+  return async ({ request, params, dependencies: { person, publish, json } }) => {
+    const handle = params.handle, agent = person(handle), body = await request.json();
     let result, refresh;
     if (operation === 'add' && body.prebuilt === true) {
-      return json({ error: 'unsupported_source' }, 400);
+      return json(await agent.addPrebuiltSource(body.sources?.[0], body.confirmed === true));
     }
     if (operation === 'extend') {
-      result = await step('extend', () => agent.extendSource(body.source));
+      result = await agent.extendSource(body.source);
       refresh = result.redigest;
     } else if (operation === 'replace') {
-      result = await step('replace', () => agent.replaceSource(body.source));
+      result = await agent.replaceSource(body.source);
       refresh = !result.skipped;
     } else {
-      result = await step('add', () => agent.addSources(body.sources || []));
-      // A Join retry may still need to refresh the digest after the source was saved.
+      result = await agent.addSources(body.sources || []);
+      // A Join retry may still need to publish after the source was saved.
       refresh = result.added || (result.matched && (body.sources || []).some((source) => source?.source_key));
     }
-    if (refresh) await step('digest', () => agent.digest(true));
+    if (refresh) {
+      const profile = await agent.profile(), digest = await agent.digest(true);
+      await publish({ handle, name: profile.name, affiliation: profile.affiliation,
+        city: profile.city, ...profile.venue ? { venue: profile.venue } : {}, focus: profile.focus, blurb: digest.blurb }, digest.summary);
+    }
     return json(result);
   };
 }

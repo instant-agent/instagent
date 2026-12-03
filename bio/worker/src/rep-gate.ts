@@ -1,8 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 
-// One line for Replicate (11-03; unused since Bedrock replaced Replicate on 11-04, kept until a migration deletes the class): at most `cap` predictions at once across every isolate, the rest wait in order of
-// arrival up to `wait` ms. A turn not given back (its caller died) lapses after three minutes. In memory only: a
-// restart starts with an empty line, which at worst lets a few more through once.
+// One line for Replicate (unused since Bedrock replaced Replicate, kept until a migration deletes the class): at most `cap` predictions at once across every isolate, the rest wait in order of
 export class RepGate extends DurableObject {
   held = new Map<string, number>();
   line: { id: string; until: number; go: (v: any) => void }[] = [];

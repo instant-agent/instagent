@@ -1,53 +1,28 @@
 import { resolveRoute } from './http-routing.js';
+import { e3DeckPage, E3_CSP } from "./instant/card-e3.js";
+// the site's scene engine (<site>/scenes), fetched once per isolate and kept 10 minutes; null when it can't be read,
+// and the card falls back to its plain picture
+let SCENE_FILES = null;
+async function sceneFiles(env) {
+  if (SCENE_FILES && Date.now() - SCENE_FILES.at < 600e3) return SCENE_FILES;
+  try {
+    const [engine, props] = await Promise.all(["engine", "props"].map((n) => fetch(`${env.SELF_ORIGIN}/scenes/${n}.js`).then((r) => r.ok ? r.text() : "")));
+    if (!engine || !props) return SCENE_FILES;
+    SCENE_FILES = { engine: engine.replace(/<\/script/gi, "<\\/script"), props: props.replace(/<\/script/gi, "<\\/script"), at: Date.now() };
+  } catch { /* keep the last copy */ }
+  return SCENE_FILES;
+}
 import { fileOpen, joinFileBody } from "./context/file-share.js";
 import { VISIT_ASKER } from "./context/visit-downloads.js";
-
+// Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
-  {
-    id: 'public.stash.write', path: '/admin/stash/:key', methods: ["POST"], auth: 'stash-token',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const stw = p.match(/^\/admin\/stash\/([\w.-]+)$/);
-      return (stw) ? { stw } : null;
-    },
-    handle: async ({ request: req, url, params: { stw }, dependencies: { env }, authorization }) => {
-
-      if (!authorization) return null;
-      await env.RL.put(`stash:${stw[1]}`, await req.text(), { expirationTtl: 86400 });
-      return new Response("ok", { headers: { "Access-Control-Allow-Origin": "*" } });
-
-    }
-  },
-  {
-    id: 'optin.any', path: '/optin', methods: null, auth: 'public-handler',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/optin") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, LOOP_DEDICATED, LOOP_SHARED, OPTIN_LINE, optinLang, projectLog }, authorization }) => {
-
-      const ch = url.searchParams.get("channel") === "whatsapp" ? "whatsapp" : "sms";
-      const phone = String(env.LOOP_SENDER || "").trim();
-      return /^\+[1-9]\d{7,14}$/.test(phone) && env.LOOP_API_KEY
-        ? Response.json({ channel: ch, phone }, { headers: { "cache-control": "no-store" } })
-        : Response.json({ error: "channel_not_configured", required: ["LOOP_API_KEY", "LOOP_SENDER"] }, { status: 503 });
-
-    }
-  },
-  {
-    id: 'optin-status.any', path: '/optin-status', methods: null, auth: 'public-handler',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/optin-status") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env }, authorization }) => {
-
-      const t = String(url.searchParams.get("t") || "").toLowerCase();
-      const v = /^[a-z0-9]{4,8}$/.test(t) ? await env.RL.get(`optin:tok:${t}`, "json") : null;
-      return new Response(JSON.stringify({ received: !!v, channel: v?.channel || null }), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "Access-Control-Allow-Origin": "*" } });
-
-    }
-  },
   {
     id: 'p.get-head', path: '/p/:token.jpg', methods: ["GET", "HEAD"], auth: 'public-handler',
     match: (url, req, { env }) => {
       const p = url.pathname; const pm = p.match(/^\/p\/([a-f0-9]{16,32})\.jpg$/);
-      return (pm && true) ? { pm } : null;
+      return (pm) ? { pm } : null;
     },
-    handle: async ({ request: req, url, params: { pm }, dependencies: { env }, authorization }) => {
+    handle: async ({ request: req, params: { pm }, dependencies: { env } }) => {
 
       const h = await env.RL.get(`photo:tok:${pm[1]}`);
       const img = h && await env.RL.get(`photo:${h}`, "arrayBuffer");
@@ -59,7 +34,7 @@ export const routes = [
   {
     id: '.well-known.jwks.json.get', path: '/.well-known/jwks.json', methods: ["GET"], auth: 'public-handler',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/.well-known/jwks.json") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, relaySignKey }, authorization }) => {
+    handle: async ({ params: { }, dependencies: { env, relaySignKey } }) => {
 
       const sk = await relaySignKey(env).catch(() => null);
       return new Response(JSON.stringify({ keys: sk ? [sk.pub] : [] }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
@@ -82,7 +57,7 @@ export const routes = [
       // a visitor's link: what their page opens to visitors now (their rule for everyone), checked in the person's own agent
       const vg = t.asker === VISIT_ASKER && visitGrantOf ? await visitGrantOf(env, t.handle).catch(() => null) : null;
       if (t.asker === VISIT_ASKER && !vg) return gone(404);
-      if (t.asker !== VISIT_ASKER) {
+      if ((t.asker !== VISIT_ASKER)) {
         const reader = await fileReader(request, env);
         if (!reader || reader !== t.asker) return gone(403);
       }
@@ -106,13 +81,24 @@ export const routes = [
       const p = url.pathname; const docm = p.match(/^\/(?:md|doc)\/([a-f0-9]{10,24})(\.md)?$/);
       return (docm) ? { docm } : null;
     },
-    handle: async ({ request: req, url, params: { docm }, dependencies: { env, docPage }, authorization }) => {
+    handle: async ({ params: { docm }, dependencies: { env, docPage } }) => {
 
       const d = await env.RL.get(`doc:${docm[1]}`, "json");
-      if (!d || (["conn", "e3"].includes(d.kind))) return new Response("not found", { status: 404 });
+      if (!d || ((d.kind === "conn"))) return new Response("not found", { status: 404 });
       if (docm[2]) return new Response(d.md, { headers: { "content-type": "text/markdown; charset=utf-8", "content-disposition": `attachment; filename*=UTF-8''${encodeURIComponent((d.title || "doc").replace(/[\\/:*?"<>|]/g, " ").slice(0, 80))}.md`, "x-robots-tag": "noindex" } });
-      return docPage(d, docm[1]);
+      return docPage(d, docm[1], env);
 
+    }
+  },
+  {
+    id: 'd.answer.post', path: '/d/:token/answer', methods: ["POST"], auth: 'public-handler',
+    match: (url, req, { env }) => {
+      const p = url.pathname; const dam = p.match(/^\/d\/([a-f0-9]{10,24})\/answer$/);
+      return (dam) ? { dam } : null;
+    },
+    handle: async ({ request: req, params: { dam }, dependencies: { env, deckAnswer, doStub, hourly, json } }) => {
+
+      return deckAnswer(req, env, dam[1], { json, hourly, doStub });
     }
   },
   {
@@ -121,24 +107,35 @@ export const routes = [
       const p = url.pathname; const dm = p.match(/^\/d\/([a-f0-9]{10,24})$/);
       return (dm) ? { dm } : null;
     },
-    handle: async ({ request: req, url, params: { dm }, dependencies: { env, deckPage, deckSheetPage, toHant }, authorization }) => {
+    handle: async ({ url, params: { dm }, dependencies: { env, b64, cardPageOpen, deckPage, deckSheetPage, toHant } }) => {
 
       const d = await env.RL.get(`deck:${dm[1]}`, "json");
       if (!d) return new Response("not found", { status: 404 });
-      if (["conn", "e3"].includes(d.kind)) return new Response("not found", { status: 404 });
+      // person cards for chat apps (instant/card-e3.js): the site's own card, their picture inlined
+      if (d.kind === "e3") {
+        const pic = async (h) => { const b = h && (await env.RL.get(`photo:${h}`, "arrayBuffer") || await env.RL.get(`avatar:${h}`, "arrayBuffer")); return b ? `data:image/jpeg;base64,${b64(b)}` : ""; };
+        const sheet = /^\d{1,2}$/.test(url.searchParams.get("sheet") || "") ? +url.searchParams.get("sheet") : -1;
+        const only = sheet < 0 && /^\d$/.test(url.searchParams.get("card") || "") ? +url.searchParams.get("card") : -1;
+        const want = (i) => sheet >= 0 ? i >= sheet && i < sheet + 4 : only < 0 || i === only;
+        const photos = await Promise.all((d.people || []).map((p, i) => want(i) && !p.hidden ? pic(p.handle) : ""));
+        // the scene engine for cards that carry a look: the site's own files, kept 10 minutes in this isolate
+        const scenes = (d.people || []).some((p) => p && p.look) ? await sceneFiles(env) : null;
+        return new Response(e3DeckPage(d, { photos, only, sheet, toHant, scenes }), { headers: { "content-type": "text/html; charset=utf-8", "x-robots-tag": "noindex", "cache-control": "no-store", "content-security-policy": E3_CSP } });
+      }
       const hasAv = async (h) => !!(h && await env.RL.get(`avatar:${h}`, "stream").then((x) => (x?.cancel?.(), !!x)));
       const hasPh = async (h) => !!(h && await env.RL.get(`photo:meta:${h}`));
       // ?sheet=<from>: four of its cards as wide cards, for the WeChat picture (card-render sheet)
       if (/^\d{1,2}$/.test(url.searchParams.get("sheet") || "")) {
         const from = +url.searchParams.get("sheet"), pics = await Promise.all(d.cards.map(async (c, i) => i < from || i >= from + 4 ? "" : c.handle && await hasAv(c.handle) ? "a" : c.hero && await hasPh(c.hero) ? "p" : ""));
-        return deckSheetPage(d, dm[1], from, pics, String(url.searchParams.get("foot") || ""), toHant, env.SELF_ORIGIN);
+        return deckSheetPage(d, dm[1], from, pics, String(url.searchParams.get("foot") || ""), toHant, env.SELF_ORIGIN, env);
       }
       const only = /^\d$/.test(url.searchParams.get("card") || "") ? +url.searchParams.get("card") : -1;
+      const ans = url.searchParams.get("a") ? await cardPageOpen(env, url.searchParams.get("a"), dm[1]) : null;
       return deckPage(d, dm[1], {
         hasAvatar: await hasAv(d.handle), render: url.searchParams.get("render") === "1",
         avatars: await Promise.all(d.cards.map((c) => c.handle ? hasAv(c.handle) : false)),
         photos: await Promise.all(d.cards.map((c) => c.hero ? hasPh(c.hero) : false)),
-        only, localOrigin: env.SELF_ORIGIN, toHant,
+        only, ans, localOrigin: env.SELF_ORIGIN, toHant, env,
       });
 
     }
@@ -149,7 +146,7 @@ export const routes = [
       const p = url.pathname; const dg = p.match(/^\/d\/([a-f0-9]{10,24})\/(?:[a-f0-9]{10,24}-)?g(\d)\.(png|gif)$/);
       return (dg) ? { dg } : null;
     },
-    handle: async ({ request: req, url, params: { dg }, dependencies: { env }, authorization }) => {
+    handle: async ({ params: { dg }, dependencies: { env } }) => {
 
       const f = await env.RL.get(`${dg[3] === "gif" ? "deckgif" : "deckfig"}:${dg[1]}:${dg[2]}`, "arrayBuffer");
       const jpeg = f && new Uint8Array(f)[0] === 255;
@@ -163,7 +160,7 @@ export const routes = [
       const p = url.pathname; const dc = p.match(/^\/d\/([a-f0-9]{10,24})\/(?:[a-f0-9]{10,24}-)?(c\d|og|sheet\d)\.(png|jpg)$/);
       return (dc) ? { dc } : null;
     },
-    handle: async ({ request: req, url, params: { dc }, dependencies: { env }, authorization }) => {
+    handle: async ({ params: { dc }, dependencies: { env } }) => {
 
       const f = await env.RL.get(`deckimg:${dc[1]}:${dc[2]}${dc[3] === "jpg" ? ":jpg" : ""}`, "arrayBuffer");
       return f ? new Response(f, { headers: { "content-type": dc[3] === "jpg" ? "image/jpeg" : "image/png", "cache-control": "public, max-age=86400" } }) : new Response("not found", { status: 404 });
@@ -176,7 +173,7 @@ export const routes = [
       const p = url.pathname; const dt = p.match(/^\/d\/([a-f0-9]{10,24})\/(?:[a-f0-9]{10,24}-)?t(\d)\.jpg$/);
       return (dt) ? { dt } : null;
     },
-    handle: async ({ request: req, url, params: { dt }, dependencies: { env, ctx, projectLog }, authorization }) => {
+    handle: async ({ params: { dt }, dependencies: { env, ctx, projectLog } }) => {
 
       const tk = `deckimg:${dt[1]}:t${dt[2]}:jpg`, hd = { "content-type": "image/jpeg", "cache-control": "public, max-age=86400" };
       const have = await env.RL.get(tk, "arrayBuffer");
@@ -201,11 +198,11 @@ export const routes = [
       const p = url.pathname; const avh = p.match(/^\/avatar\/([a-z0-9_-]{2,40})\.jpg$/);
       return (avh) ? { avh } : null;
     },
-    handle: async ({ request: req, url, params: { avh }, dependencies: { env, doStub, resolveHandle }, authorization }) => {
+    handle: async ({ params: { avh }, dependencies: { env, AV_DIR, resolveHandle } }) => {
 
       const hh = resolveHandle(avh[1]);
-      const confirmed = await doStub(env.PERSON, hh).personalPageActive();
-      const f = confirmed ? await env.RL.get(`photo:${hh}`, "arrayBuffer") || await env.RL.get(`avatar:${hh}`, "arrayBuffer") : null;
+      if (!AV_DIR.set || Date.now() - AV_DIR.at > 6e4) { const l = await env.RL.get("dir", "json").catch(() => null); if (Array.isArray(l)) { AV_DIR.set = new Set(l.map((e) => e?.handle).filter(Boolean)); AV_DIR.at = Date.now(); } }
+      const f = AV_DIR.set?.has(hh) ? await env.RL.get(`photo:${hh}`, "arrayBuffer") || await env.RL.get(`avatar:${hh}`, "arrayBuffer") : null;
       return f ? new Response(f, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=86400", "access-control-allow-origin": "*" } }) : new Response("not found", { status: 404, headers: { "cache-control": "public, max-age=300" } });
 
     }
@@ -216,7 +213,7 @@ export const routes = [
       const p = url.pathname; const dpp = p.match(/^\/d\/([a-f0-9]{10,24})\/p(\d)\.jpg$/);
       return (dpp) ? { dpp } : null;
     },
-    handle: async ({ request: req, url, params: { dpp }, dependencies: { env }, authorization }) => {
+    handle: async ({ params: { dpp }, dependencies: { env } }) => {
 
       const d = await env.RL.get(`deck:${dpp[1]}`, "json");
       const hh = d?.cards?.[+dpp[2]]?.hero;
@@ -231,7 +228,7 @@ export const routes = [
       const p = url.pathname; const da = p.match(/^\/d\/([a-f0-9]{10,24})\/a(\d?)\.jpg$/);
       return (da) ? { da } : null;
     },
-    handle: async ({ request: req, url, params: { da }, dependencies: { env }, authorization }) => {
+    handle: async ({ params: { da }, dependencies: { env } }) => {
 
       const d = await env.RL.get(`deck:${da[1]}`, "json");
       const hh = da[2] !== "" ? d?.cards?.[+da[2]]?.handle : d?.handle;
@@ -246,7 +243,7 @@ export const routes = [
       const p = url.pathname; const df = p.match(/^\/d\/([a-f0-9]{10,24})\/f(300|400|700)\.woff2$/);
       return (df) ? { df } : null;
     },
-    handle: async ({ request: req, url, params: { df }, dependencies: { env }, authorization }) => {
+    handle: async ({ params: { df }, dependencies: { env } }) => {
 
       const f = await env.RL.get(`deckfont:${df[1]}:${df[2]}`, "arrayBuffer");
       return f ? new Response(f, { headers: { "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" } }) : new Response("not found", { status: 404 });

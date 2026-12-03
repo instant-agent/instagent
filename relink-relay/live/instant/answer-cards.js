@@ -1,16 +1,16 @@
-// One answer as 1 to 3 phone cards (11-29, moved from index.js): which of a person's figures or their paper's would make
+// One answer as 1 to 3 phone cards: which of a person's figures or their paper's would make
 // the answer clearer, how the picture looks, and the cards themselves. What is shown in a chat, not what a person is.
 import { shape } from "../llm-json.js";
 import { llm, personModel, textModel, visionModel } from "../model-client.js";
-import { doStub as personStub } from "../worker-runtime.js";
+import { readDirectorySnapshot } from "../dir-store.js";
 import { embedQueries } from "../embedding.js";
 import { b64, doStub } from "../worker-runtime.js";
 import { paragraphs } from "../context/answer.js";
 import { createLogger } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/answer-cards.js");
 
-// What goes into someone's figure library (11-03, the user: "为什么图库里人像的照片要删呀？…合影、团队这种你就放在它里面，
-// 如果 cue 到了相关的东西再用呗；如果没 cue 到，也有 schema 呀，关键是把 schema 确定好就行了"): everything on their pages is
+// What goes into someone's figure library (portraits, group and team photos are kept and used when a request cues them;
+// the schema decides): everything on their pages is
 // kept and sorted by what it is, who is in it and when it would be the right picture. Only other people's posts or
 // content and broken images are dropped. A people card or an answer uses "work" unless the request cues another kind.
 export var FIG_TYPES = ["work", "own_portrait", "people", "group", "venue", "cover", "promo", "logo", "decor"];
@@ -41,7 +41,7 @@ Output ONLY JSON {"type": "...", "title": "...", "project": "...", "shows": "...
 
 // who a library belongs to, for the check: name, current role or affiliation, what they are known for
 export async function figWho(env, h) {
-  const e = await personStub(env.PERSON, h).profile();
+  const e = (await readDirectorySnapshot(env).catch(() => null) || []).find((x) => x.handle === h) || (await env.RL.get(`unlisted:${h}`, "json").catch(() => null))?.entry || {};
   return [e.name || h, e.current_role || e.affiliation, e.blurb].filter(Boolean).map((x) => String(x).slice(0, 200)).join(" | ");
 }
 
@@ -64,6 +64,11 @@ export var FIG_JUDGE = `You decide whether an answer a researcher's bot gave wou
 - For each pick, "supports" is the exact words (copied, 8 to 60 characters) of the answer sentence it illustrates.
 Output ONLY JSON {"visual": true|false, "figs": [{"id": "...", "supports": "..."}]}`;
 
+export var LOOK_SYS = `This is the profile photo a researcher put on their own homepage or GitHub. It is read for one purpose only: when someone in a networking directory explicitly asks to meet women or men, people are chosen by how their own photo presents. The answer is never shown or said to anyone.
+real_person: true only for a real photograph of one person (face or upper body); false for a logo, drawing, cartoon, generated or default avatar, landscape, object, or a group where it is unclear who they are.
+presents: "woman" or "man" when that is clear from the photo, otherwise "unclear".
+Output ONLY JSON {"real_person": true|false, "presents": "woman|man|unclear"}`;
+
 // Answer cards for people (never agent-to-agent): one answer -> 1-3 phone cards that explain it visually.
 // Experimental, admin-only for now: POST /admin/cards {handle, question, answer, accent, model}.
 export var CARD_SYS = (accent, foot) => `You turn one answer from a person's bot into 1 to 3 phone cards that explain it visually, for the person who asked.
@@ -81,12 +86,12 @@ CONTENT: use ONLY facts in the answer; keep every number exactly as given; techn
 MARKUP: inline style attributes only; no <script>, <style>, class, id, images, links or external URLs. Close every tag, quote every attribute, never write two braces in a row.
 Output ONLY JSON: {"cards":[{"point":"the key sentence","html":"<div style=...>...</div>"}]}`;
 
-// Cards under an answer the asker has just read: they add to it, never repeat it (the user: either deeper information
+// Cards under an answer the asker has just read: they add to it, never repeat it (either deeper information
 // the text does not have, or another thing altogether). With the material, the specifics beneath a point; without
 // it (a connected bot's answer, whose content stays its own), the same point in another form only.
 export var UNDER_ANSWER = (withMaterial) => `THESE CARDS GO UNDER THE ANSWER, which the asker has just read. They add to it and never repeat it: no sentence, list, number or claim from the answer restated or summarised; a card that would mostly say again what the text says is left out. ${withMaterial ? "Each card adds what the answer leaves out, from THEIR MATERIAL: the specifics beneath one of its points (the actual inputs and outputs, the setup, the data, the numbers, the steps, a comparison the text only names), or the same point in a form text cannot give (how the parts connect, a timeline). Facts only from the answer and THEIR MATERIAL; this overrides CONTENT above." : "Each card shows one point of the answer in a form text cannot give (how the parts connect, a flow, a comparison laid out), adding structure, not words; facts only from the answer."} Zero cards is right when there is nothing worth adding: then output {"cards":[]}.`;
 
-// A picture under an answer (the user: "现在太像是一个文摘的东西……如果他真的是说我要做张图让你更理解的话……质量还太低"):
+// A picture under an answer is not a digest of the text:
 // it shows what text cannot, a relationship drawn, never text moved into boxes. Briefings and person cards keep
 // their text; this is for cards that are meant to make something clearer by drawing it.
 export var VISUAL_UNDER = `THESE CARDS GO UNDER THE ANSWER, which the asker has just read; they never repeat it. A card exists only to show what text cannot: how things connect, flow, loop, compare or scale. This overrides STRUCTURE and CONTENT above.
@@ -113,7 +118,7 @@ export function createAnswerCards({ bioJSON }) {
 
   async function pickFigures(env, handle, question, answer, { aid = "", paperFigs = [], title = "", card = false } = {}) {
     // only their work, unless the request cues another kind: their team, events or talks, how they look, a podcast, a
-    // booth (11-03); their own portrait never on a people card, which already shows their photo
+    // booth; their own portrait never on a people card, which already shows their photo
     const wantAll = !card && /talk|event|poster|award|photo|picture of|illustration|team|teammate|colleague|look like|what (?:does|do) .{0,20} look|podcast|episode|booth|office|meetup|conference|\u6D77\u62A5|\u6F14\u8BB2|\u62A5\u544A|\u6D3B\u52A8|\u7167\u7247|\u63D2\u56FE|\u83B7\u5956|\u56E2\u961F|\u540C\u4E8B|\u5408\u5F71|\u957F\u4EC0\u4E48\u6837|\u957F\u5565\u6837|\u64AD\u5BA2|\u5C55\u53F0|\u529E\u516C\u5BA4|\u805A\u4F1A|\u5C0F\u5B87\u5B99/i.test(question);
     let cands = [];
     try {
@@ -137,11 +142,26 @@ export function createAnswerCards({ bioJSON }) {
     return { visual: !!j.visual, picks, cands: cands.map((x) => ({ id: `L${x.id}`, title: x.title, dense: x.dense, kw: x.kw, link: x.link, score: x.score })), rejected: (Array.isArray(j.figs) ? j.figs : []).length - picks.length };
   }
 
+  // KV look:<h> from their own photo (else their avatar); /admin/looks compiles dir:look for the matcher
+  async function makeLook(env, h) {
+    let buf = await env.RL.get(`photo:${h}`, "arrayBuffer"), src = "photo";
+    if (!buf) { buf = await env.RL.get(`avatar:${h}`, "arrayBuffer"); src = "avatar"; }
+    if (!buf) { await env.RL.delete(`look:${h}`); return { handle: h, src: "none" }; }
+    const j = await bioJSON(env, { model: visionModel(env), max_tokens: 300, messages: [
+        { role: "system", content: LOOK_SYS },
+        { role: "user", content: [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64(buf)}` } }, { type: "text", text: 'Reply with the JSON object only, no description: {"real_person": ..., "presents": ...}' }] }
+      ] }, { tag: "look", ms: 3e4, tries: 3, schema: shape({ real_person: "boolean", presents: "woman|man|unclear" }), check: (v) => "real_person" in v ? "" : "real_person is missing" })
+      .catch((e) => { throw new Error(`look llm: ${e.message}`); });
+    const presents = j.real_person === true && /^(woman|man)$/.test(j.presents) ? j.presents : "unclear";
+    await env.RL.put(`look:${h}`, JSON.stringify({ presents, real: j.real_person === true, src, at: (/* @__PURE__ */ new Date()).toISOString() }));
+    return { handle: h, src, done: true };
+  }
+
   async function makeCards(env, b) {
     const accent = /^#[0-9a-f]{6}$/i.test(b.accent || "") ? b.accent : "#0a84ff";
     const foot = b.handle ? `@${b.handle}` : "";
     const model = b.model || personModel(env);
-    // a model that cannot see (DeepSeek, while Anthropic answers 403: 11-03) gets each figure's id and caption only
+    // a model that cannot see (e.g. DeepSeek) gets each figure's id and caption only
     const sees = /^(anthropic\/|openai\/|google\/)|-vl/.test(model);
     const t0 = Date.now();
     // the paper's own figures, as images the model can see (id + caption + PNG)
@@ -189,5 +209,5 @@ export function createAnswerCards({ bioJSON }) {
     };
     return { model_requested: model, ms: Date.now() - t0, figures_used: figs.map((f) => f.id), cards: (j.cards || []).slice(0, b.maxCards || 3).map((c) => ({ point: String(c.point || ""), html: fixFig(c.html) })) };
   }
-  return { figCheck, pickFigures, makeCards };
+  return { figCheck, pickFigures, makeLook, makeCards };
 }

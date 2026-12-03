@@ -1,6 +1,6 @@
 {
-  "name": "and.bot",
-  "short_name": "and.bot",
+  "name": "personal agent",
+  "short_name": "agent",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",

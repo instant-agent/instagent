@@ -34,7 +34,7 @@ function retryAtOf(response, now = Date.now()) {
 
 async function api(url, options, { missing = "account_missing", optional = false, text = false, reserve = 0 } = {}) {
   const { response } = await socialFetch(url, { ...options, httpsOnly: true });
-  // a caller that leaves the rest of the hour's requests to others (12-01, the crawl leaves Join some GitHub calls):
+  // a caller that leaves the rest of the hour's requests to others (the crawl leaves Join some GitHub calls):
   // stop once fewer than `reserve` remain, until the window resets
   const remaining = Number(response.headers.get("x-ratelimit-remaining"));
   if (reserve && response.ok && Number.isFinite(remaining) && remaining < reserve) {

@@ -1,6 +1,5 @@
-// A model's answer that has to be JSON (11-02, after the 100-arrival run: 9 of 91 builds failed because a reply held two
-// objects, and 18 places each guessed at the reply their own way). One path for all of them:
-//   1. the call carries the shape (a JSON schema, sent as OpenRouter's response_format, which our Claude and DeepSeek
+// A model's answer that has to be JSON. One path for every caller:
+//   1. the call carries the shape (a JSON schema, sent as OpenRouter's response_format, which the Claude and DeepSeek
 //      models follow); a shape with keys we cannot name in advance (one per person) goes without one
 //   2. the reply is parsed leniently (the whole span, a repaired span, the last whole object)
 //   3. it is checked: the schema's required fields and types, then the caller's own check

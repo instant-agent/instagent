@@ -1,4 +1,4 @@
-// Global daily hard cap on model spend (ported from PR #5 by QiShaoXuan): the cron keeps the last 24 hours' figure in
+// Global daily hard cap on model spend: the cron keeps the last 24 hours' figure in
 // spend_cap, model calls and /ask are refused above SPEND_HARD_CAP_USD, and every doubtful case means no cap.
 import assert from 'node:assert/strict';
 import test from 'node:test';

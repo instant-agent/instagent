@@ -1,5 +1,6 @@
 import { resolveRoute, runRoute } from './http-routing.js';
 import { secretEqual } from './identity-im.js';
+import { siteOrigin, relayOrigin, joinOrigin, siteDomain } from './hosts.js';
 // Cookie-backed Web identities. All mutations require an explicit same-site UI request.
 const COOKIE = "__Host-andbot_session";
 const SESSION_SECONDS = 30 * 86400;
@@ -32,12 +33,6 @@ identityRouteDefinitions.push({
 export function matchIdentityRoute(request, url) { return resolveRoute(identityRouteDefinitions, request, url); }
 export const identityRouteGuards = {
   'identity-session': async ({ request, dependencies: { env } }) => {
-    if (env.RELAY_ENV === 'staging' && !await secretEqual(request.headers.get('x-testenv') || '', env.TESTENV_CODE || '')) {
-      // This gate used the Relay response format, not the identity cookie response.
-      return new Response(JSON.stringify({ error: 'test_only' }, null, 2), {
-        status: 403, headers: { 'content-type': 'application/json; charset=utf-8' },
-      });
-    }
     return null; // Origin, body and session checks remain in the handler, in their original order.
   },
 };
@@ -52,18 +47,17 @@ function tokenOf(req) {
   return matches.length === 1 && /^[a-f0-9]{64}$/.test(matches[0][1]) ? matches[0][1] : "";
 }
 
-export function validIdentityWrite(req) {
+// Pages that may write identity state: this installation's own site, relay and join origins (hosts.js), any
+// <handle>.<site domain> page, and the origins in ALLOWED_ORIGINS (comma list). Without env, the hosted defaults.
+export function validIdentityWrite(req, env = {}) {
   if (req.headers.get("x-andbot-request") !== "1") return false;
   const origin = req.headers.get("origin");
   const url = new URL(req.url);
-  // aie.and.bot (10-31) is the AI Engineer Shanghai entry: a chat window that talks through the same /api as lab
-  // www.neu.rip (11-18) is the NeurIPS 2026 entry, the same chat window in the NeurIPS node
-  const production = new Set(["https://lab.and.bot", "https://relay.and.bot", "https://aie.and.bot", "https://www.neu.rip"]);
-  if (production.has(origin)) return true;
-  // a person's own NeurIPS address (11-19): <handle>.neu.rip and <handle>.insta.gent serve the same page as www.neu.rip
-  // (instagent-neurips-agent, profiles.js); both zones are ours, so any name under them is our page
-  // (1.3, 11-29) and the other addresses a person is offered, neurips.bio and instagt.me: the same page under every zone
-  if (/^https:\/\/[a-z0-9-]{2,30}\.(?:neu\.rip|insta\.gent|neurips\.bio|instagt\.me)$/.test(origin || "")) return true;
+  const allowed = new Set([siteOrigin(env), relayOrigin(env), joinOrigin(env),
+    ...String(env.ALLOWED_ORIGINS || "").split(",").map((x) => x.trim().replace(/\/+$/, "")).filter(Boolean)]);
+  if (origin && allowed.has(origin)) return true;
+  const domain = siteDomain(env).replace(/[.]/g, "\\.");
+  if (new RegExp(`^https://[a-z0-9-]{2,30}\\.${domain}$`).test(origin || "")) return true;
   if (!origin) return false;
   try {
     const source = new URL(origin);
@@ -132,7 +126,7 @@ async function executeIdentityRequest(req, env, path, methods) {
   if (!env.IDENTITY) return json({ ok: false, error: "not_configured" }, 503);
   let body = {};
   if (req.method === "POST") {
-    if (!validIdentityWrite(req)) return json({ ok: false, error: "forbidden_origin" }, 403);
+    if (!validIdentityWrite(req, env)) return json({ ok: false, error: "forbidden_origin" }, 403);
     const parsed = await bodyOf(req).catch(() => ({ error: "bad_request", status: 400 }));
     if (parsed.error) return json({ ok: false, error: parsed.error }, parsed.status);
     body = parsed.value;
@@ -249,7 +243,7 @@ async function executeIdentityRequest(req, env, path, methods) {
       result = await store.call("attachWebOwner", { token, handle: proof.handle, proofId: proof.proofId, enrollmentContact: identity.contact });
     }
     // a one-time owner link the relay gave in the person's own chat (my_page, KV ownlink:<code>, 15 min): spent here, on
-    // first use, and this browser becomes that bot's owner (11-30)
+    // first use, and this browser becomes that bot's owner
     if (path === "/identity/ownlink") {
       const code = String(body.code || "");
       if (!/^[a-f0-9]{24}$/.test(code)) return json({ ok: false, error: "bad_proof" }, 400);

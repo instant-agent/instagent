@@ -24,7 +24,7 @@ export function filterFiles(list, pictureCount = 0) {
 
 export function createJoinApp({ document: doc, window: win, navigator: nav, storage = win.localStorage, fetchImpl = win.fetch.bind(win) }) {
   const $ = id => doc.getElementById(id);
-  // English when the system says nothing (11-27, the user: English first)
+  // English when the system says nothing
   const language = nav.languages?.[0] || nav.language || 'en', zh = /^zh/i.test(language);
   const t = (cn, en) => zh ? cn : en;
   const personal = doc.documentElement?.dataset?.personal === 'true';
@@ -65,9 +65,6 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
       return true;
     } catch { return false; }
   }
-  // opened on neu.rip, a draft is NeurIPS 2026's (11-29: it started with no event, and a draft without one is built into AIE
-  // Shanghai); an event code (?c=) still decides, below
-  if (/(^|\.)neu\.rip$/.test(String(win.location?.hostname || ''))) node = 'neurips-2026';
   let uploadJobs = (stored('andbot-join-uploads') || []).map(job => ({ ...job, file: null, status: job.status === 'done' ? 'done' : 'needs_file' }));
   let skippedFiles = 0, uncertain = false, connectionError = null, destroyed = false;
   const operations = new Map(stored('andbot-join-operations') || []), replacements = new Map(), rowBusy = new Set();
@@ -142,7 +139,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
   }
   function operationKey(path, method, body) { return `${method}:${path}:${typeof body === 'string' ? body : ''}`; }
   // a batch the server never registered (the request was lost) or refused: its files have no upload id to check, so
-  // they stayed on "checking" for good, every way to add was disabled, and only a reload helped (11-18)
+  // they stayed on "checking" for good, every way to add was disabled, and only a reload helped
   function batchLost(op) {
     if (op.path !== '/batch') return;
     for (const job of uploadJobs) if (!job.uploadId && job.status === 'checking') { job.status = job.file ? 'failed' : 'needs_file'; job.error = t('上传没有登记成功，请重试。', 'The upload was not registered. Please retry.'); }

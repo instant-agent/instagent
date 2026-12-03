@@ -83,9 +83,7 @@ async function grantKeysOf(storage, grant, held) {
   // A current source index covers sources added before the catalogue is rebuilt. Older dumps may only have a catalogue.
   // Treat confirmation or removal in either record as restrictive and never infer access to unlisted chunks.
   const index = Array.isArray(profile?.sourceIndex) ? profile.sourceIndex : null;
-  const indexedIds = new Set((index || []).map(source => String(source.id)));
-  // A rebuilt source index is authoritative over an older catalogue's pending flag.
-  const excluded = new Set([...catalog.filter((item) => item.check && (!cat?.stale || !indexedIds.has(String(item.source_id)))).map((item) => String(item.source_id)), ...(held || [])]);
+  const excluded = new Set([...catalog.filter((item) => item.check).map((item) => String(item.source_id)), ...(held || [])]);
   const sources = index ? index.filter((source) => !source.removed && !source.check && !excluded.has(String(source.id))) : [];
   const sourceKeys = new Set(sources.map((source) => materialKey({ source_id: source.id, url: source.url })));
   const items = catalog.filter((item) => !excluded.has(String(item.source_id)) && (!index || sourceKeys.has(materialKey(item))));
@@ -132,12 +130,11 @@ export async function retrieveMaterial(env, storage, question, name, k, context,
 async function retrieveMaterialLogged(env, storage, question, name, k, context, grant, held, heldC) {
   const allow = await materialGrantKeys(storage, grant, held);
   if (allow && !allow.size) return { hits: [], debug: { grant: grant?.level || "none" } };
-  // Read the authorized rows before awaiting the models so an older grant decision cannot admit a newly written chunk.
+  const { englishQuery, keywords } = await rewriteQuery(env, question, name, context);
+  const qvecs = await embedQueries(env, [...new Set([question, englishQuery])]);
   const rows = storage.sql.exec(
     "SELECT id, source_id, project, url, role, text, vec FROM chunks"
   ).toArray().filter((r) => !allow || allow.has(materialKey(r)));
-  const { englishQuery, keywords } = await rewriteQuery(env, question, name, context);
-  const qvecs = await embedQueries(env, [...new Set([question, englishQuery])]);
   const scored = rows.map((r) => {
     const v = JSON.parse(r.vec);
     return { ...r, vec: "", score: Math.max(...qvecs.map((q) => cosine(q, v))), kw: keywordScore(r.text, keywords) };

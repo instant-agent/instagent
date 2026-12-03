@@ -5,7 +5,7 @@ import relay, { ContactThread as RelayContactThread, PersonAgent as RelayPersonA
 import { handleImBinding } from '../../relink-relay/live/identity-im.js';
 import gateway from '../../relink-onepager/chat-site/worker.js';
 
-// Material is written only when every piece has its vector (11-25, PR #70), and there is no AI binding here: the
+// Material is written only when every piece has its vector, and there is no AI binding here: the
 // pieces a person's bot stores get a fixed one. Everything else asked of the model fails as it did without a binding.
 class PersonAgent extends RelayPersonAgent {
   failNextProfileRead() { this.failRead = true; }
@@ -38,10 +38,9 @@ class PersonAgent extends RelayPersonAgent {
 
 class ContactThread extends RelayContactThread {
   constructor(ctx, env) {
-    super(ctx, { ...env, CONTACT: ctx.id.name?.startsWith('wxkf-pull|') && !env.TEST_REAL_CHANNELS ? contactProbe : env.CONTACT_REAL, PERSON: env.PERSON_REAL });
+    if (env.PERSONAL_FIXTURE === 'on') super(ctx, { ...env, CONTACT: env.CONTACT_REAL, PERSON: env.PERSON_REAL });
+    else super(ctx, { ...env, PERSON: env.PERSON || env.PERSON_REAL, ...ctx.id.name?.startsWith('wxkf-pull|') ? { CONTACT: contactProbe } : {} });
   }
-
-
 }
 export { IdentityRegistry, ContactThread, PersonAgent };
 

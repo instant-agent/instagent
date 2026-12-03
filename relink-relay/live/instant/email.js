@@ -43,11 +43,12 @@ export async function receiveEmail(message, env, { channelTurn, turnText, hex })
   if (!await hourly(env, `mail:${from}`, 20)) return;
   let contact = await env.RL.get(`email:${from}`);
   if (!contact) { contact = "web-e" + hex(5); await env.RL.put(`email:${from}`, contact); }
-  const r = await channelTurn(env, contact, words).catch((e) => ({ parts: [], reply: `and.bot could not answer just now (${String(e?.message || e).slice(0, 80)}). Please try again.` }));
-  const subj = headerWord(h.subject || "and.bot");
+  const r = await channelTurn(env, contact, words).catch((e) => ({ parts: [], reply: `${serviceName(env)} could not answer just now (${String(e?.message || e).slice(0, 80)}). Please try again.` }));
+  const subj = headerWord(h.subject || serviceName(env));
   const enc = (v) => /^[\x20-\x7e]*$/.test(v) ? v : `=?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(v)))}?=`;
   const mid = h["message-id"];
-  const mime = [`From: and.bot <${message.to}>`, `To: ${message.from}`, `Subject: ${enc(/^re:/i.test(subj) ? subj : "Re: " + subj)}`, ...mid ? [`In-Reply-To: ${mid}`, `References: ${mid}`] : [], `Message-ID: <${crypto.randomUUID()}@and.bot>`, `Date: ${(/* @__PURE__ */ new Date()).toUTCString()}`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", btoa(String.fromCharCode(...new TextEncoder().encode(turnText(r.parts, r.reply) || "(no reply)"))).replace(/.{76}/g, "$&\r\n")].join("\r\n");
+  const mime = [`From: ${serviceName(env)} <${message.to}>`, `To: ${message.from}`, `Subject: ${enc(/^re:/i.test(subj) ? subj : "Re: " + subj)}`, ...mid ? [`In-Reply-To: ${mid}`, `References: ${mid}`] : [], `Message-ID: <${crypto.randomUUID()}@${String(message.to).split("@")[1] || "localhost"}>`, `Date: ${(/* @__PURE__ */ new Date()).toUTCString()}`, "MIME-Version: 1.0", "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", btoa(String.fromCharCode(...new TextEncoder().encode(turnText(r.parts, r.reply) || "(no reply)"))).replace(/.{76}/g, "$&\r\n")].join("\r\n");
   await observeDelivery("email", () => message.reply(new EmailMessage(message.to, message.from, mime)));
 }
 import { observeDelivery } from "../observability.js";
+import { serviceName } from "../hosts.js";

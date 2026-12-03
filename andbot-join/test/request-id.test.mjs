@@ -8,12 +8,12 @@ import { loadJoinWorker } from './support/worker-vm.mjs';
 import { profileOf, SITES, SHORT } from '../sites.js';
 import { requestIdOf, errorReference, requestJSON } from '../site/join/state.mjs';
 
-// ported from PR #4 by QiShaoXuan: X-Request-Id on every response, one structured line per failure, nothing secret in it
+// : X-Request-Id on every response, one structured line per failure, nothing secret in it
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const logged = [];
 const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), profileOf, SITES, SHORT, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Headers, Blob, AbortSignal, setTimeout, clearTimeout, btoa, atob,
   console: { ...console, error: (...a) => logged.push(a.join(' ')) },
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const { worker, safeError } = loadJoinWorker(context, '{ worker, safeError }');

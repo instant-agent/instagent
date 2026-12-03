@@ -72,7 +72,7 @@ export class WxkfPull {
   async run() {
     const job = await this.storage.get("wxkf:pull");
     if (!job) return;
-    // everything this pull does (sync_msg, the messages it hands on, their replies) is the app of this 客服 account
+    // everything this pull does (sync_msg, the messages it hands on, their replies) is the app of this customer-service account
     return withWxkfApp(wxkfAppOfKf(this.env, job.kf), () => this.runJob(job));
   }
   async runJob(job) {

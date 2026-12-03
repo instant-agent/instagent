@@ -1,13 +1,12 @@
 // Read public source material for a draft. Draft owns scheduling, storage and the decision to build.
 import { TEXT } from "./aims.js";
-import { serviceFetch } from "../relink-relay/live/observability.js";
 import { fetchPublic } from "../relink-relay/live/public-fetch.js";
 import { readPublicPage } from "./public-page.js";
 import { readSource } from "./sources.js";
 import { joinGitHubActivity, joinSource, readAPISource, sourceAccount } from "./sources-api.js";
-import { pagePictures } from "./read-page.js";
+import { pagePictures } from "./page-pictures.js";
 import { avatarHow, base64, htmlPictureCandidates, pickPictures, portraitKeyword, qrPicture } from "./social-pictures.js";
-import { boundedBytes, challengePage, downloadPicture, responseReason, SocialError, socialFetch, UA } from "./social-http.js";
+import { challengePage, downloadPicture, SocialError, UA } from "./social-http.js";
 import { SITES, SHORT, siteOfHost, siteNameEn } from "./sites.js";
 import { describeAll, fetchImage, htmlImages, PER_DOC, picNote, picNoteEn, picSection } from "./vision.js";
 import { both, failure, joinEn, joinZh } from "./note-lang.js";
@@ -48,8 +47,8 @@ async function cloudflareMarkdown(env, name, blob) {
 }
 
 export async function convert(env, name, blob) {
-  const useCloud = env.DOCUMENT_PROVIDER === "cloudflare";
-  if (!useCloud && env.LOCAL_DOCUMENTS_URL && env.LOCAL_DOCUMENTS_KEY && /\.(pdf|docx|pptx|xlsx)$/i.test(name)) {
+  const useCloud = env.INTERCONTEXT_NETWORK === "off" && env.DOCUMENT_PROVIDER === "cloudflare";
+  if (!useCloud && env.INTERCONTEXT_NETWORK === "off" && env.LOCAL_DOCUMENTS_URL && env.LOCAL_DOCUMENTS_KEY && /\.(pdf|docx|pptx|xlsx)$/i.test(name)) {
     const type = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
     const url = new URL("/" + type, env.LOCAL_DOCUMENTS_URL);
     if (url.protocol !== "http:" || url.hostname !== "127.0.0.1") throw new Error("Document converter must be local");
@@ -90,24 +89,13 @@ async function fetchMaterial(env, url, accept, extra) {
   return result;
 }
 const get = async (env, url, accept, extra) => (await fetchMaterial(env, url, accept, extra)).response;
-// a PDF over the 8 MB a Worker reads (11-02, the user: a paper with many figures): the cloud desktop (class Desk)
-// downloads it itself and turns it into text with pdftotext, figures left out
-async function pdfOnDesk(env, url) {
-  if (!env.DESK) throw new Error("page too large");
-  const desk = env.DESK.getByName("reader");
-  await desk.wake();
-  const res = await serviceFetch(desk, "http://desk/pdf", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
-  const j = await res.json().catch(() => null);
-  if (!j || j.error || !String(j.text || "").trim()) { const why = (j && j.error) || "desk " + res.status; throw failure(`大 PDF 没转出文字（${why}）`, `The large PDF gave no text (${why})`); }
-  return j;
-}
 // the text of an HTML page: with main, only the post body when the page marks one (no menus, sidebars, comments or
 // table layout); JSON-LD is read for who the page is about, its email and phone numbers never go into the text
 const CONTACT_META = /^(contact|email|e-mail|reply-to|telephone|phone|mobile)$/i;
 async function htmlText(env, name, html, { main = false, title = "" } = {}) {
   const ld = jsonLd(html), secrets = [...ld.secrets];
   let src = String(html).replace(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<meta\b[^>]*>/gi, (tag) => {
-    // quoted or not (11-23, audit 3.10: <meta name=email content=a@b.c> was kept in the text)
+    // quoted or not (<meta name=email content=a@b.c> must not reach the text either)
     const n = (tag.match(/\b(?:name|property|itemprop)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/i) || []).slice(1).find(Boolean) || "";
     if (!CONTACT_META.test(n)) return tag;
     const c = (tag.match(/\bcontent\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))/i) || []).slice(1).find(Boolean); if (c) secrets.push(c);
@@ -118,7 +106,7 @@ async function htmlText(env, name, html, { main = false, title = "" } = {}) {
   let text = "";
   try { text = await convert(env, name, new Blob([src], { type: "text/html" })); } catch (e) { text = stripHtml(src); }
   text = scrubContacts(text, secrets);
-  // a page drawn by scripts (11-01 sim: satviksinha.dev) says who it is about only in its JSON-LD
+  // a page drawn by scripts may say who it is about only in its JSON-LD
   if (ld.lines.length && weight(text) < 600) text = scrubContacts([ld.lines.join("\n"), text].filter((x) => x.trim()).join("\n\n"), secrets);
   return { text, ld, found };
 }
@@ -126,15 +114,15 @@ async function readPage(env, url) {
   let r, landed;
   try { ({ response: r, url: landed } = await fetchMaterial(env, url, "text/html,application/xhtml+xml,application/pdf;q=0.9,*/*;q=0.5")); }
   catch (e) {
+    // a PDF over the 8 MB a Worker reads is not read; a smaller upload or its text can be sent instead
     if (!e.pdf) throw e;
-    const d = await pdfOnDesk(env, e.url), mb = Math.round(d.bytes / 1048576);
-    return { text: d.text, ...both("note", `PDF 有 ${mb} MB，读了文字（${d.pages} 页${d.cut ? "，太长只留了前面" : ""}），图没读`, `The PDF is ${mb} MB: read its text (${d.pages} pages${d.cut ? ", only the beginning: it was too long" : ""}), not its figures`) };
+    throw failure("PDF 超过 8 MB，没读。可以上传小一些的版本，或者粘贴文字", "The PDF is over 8 MB, so it was not read. Upload a smaller version, or paste its text");
   }
   const ct = (r.headers.get("content-type") || "").toLowerCase();
   if (ct.includes("pdf")) return { text: await convert(env, "page.pdf", new Blob([await r.arrayBuffer()], { type: "application/pdf" })) };
   const body = await r.text();
   if (!ct.includes("html")) return { text: body };
-  // a page that answers 200 but only says it can't be shown (11-01 sim: a made-up 公众号 link counted as read)
+  // a page that answers 200 but only says it can't be shown (a made-up WeChat article link) is not counted as read
   const shown = (body.match(/class="weui-msg__title[^"]*"[^>]*>([^<]{1,40})</) || [])[1];
   if (shown && /参数错误|已被(发布者)?删除|违规|无法查看|环境异常|不存在/.test(shown)) throw failure(`打不开（页面上写着：${shown.trim()}）`, `Could not open it (the page says: ${shown.trim()})`);
   const title = (body.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1];
@@ -168,7 +156,7 @@ export async function readGitHub(env, seg, ctx = {}) {
   if (seg.length === 1) {
     const user = await gh(`/users/${seg[0]}`);
     const own = rankRepos((await gh(`/users/${seg[0]}/repos?per_page=100&sort=pushed`)).filter((x) => !x.fork)).slice(0, 8);
-    // what they worked on lately, in their own repos or an org's (11-01 sim: OpenDAL and lance live under orgs)
+    // what they worked on lately, in their own repos or an org's (many projects live under orgs)
     let events = [];
     try { const e = await gh(`/users/${user.login}/events/public?per_page=100`); if (Array.isArray(e)) events = e; } catch (e) { /* none */ }
     const social = await joinGitHubActivity(user, events).catch(() => null);
@@ -207,7 +195,7 @@ export async function readGitHub(env, seg, ctx = {}) {
     for (const x of own) works.push({ date: x.pushed_at, title: `${x.full_name || `${user.login}/${x.name}`}${x.description ? `: ${x.description}` : ""}（更新）`, url: x.html_url || `https://github.com/${x.full_name || `${user.login}/${x.name}`}` });
     const recent = recentWorks(works);
     if (recent.text) lines.push("", recent.text);
-    // years-old material says so (11-01 sim: a 2022 GitHub read as a current identity)
+    // years-old material says so (an old GitHub profile must not read as a current identity)
     const note = staleNote([...own.map((x) => x.pushed_at), ...events.map((e) => e.created_at), ...[...info.values()].map((x) => x && x.pushed_at)], { zh });
     return { text: [note, ...lines, social?.text].filter((l) => l != null).join("\n").replace(/^\n+/, ""), ...(social?.pics ? { pics: social.pics } : {}), title: `GitHub · ${user.login}`, githubPages: user.type === "User" && GITHUB_LOGIN.test(user.login) ? user.login.toLowerCase() : null };
   }
@@ -360,13 +348,13 @@ ${posts.length ? `\n### 最近的文章（网站订阅）\n${postList}` : ""}`;
   let parsed;
   try { parsed = JSON.parse(t.slice(a, b + 1)); } catch (e) { return { failed: "解读结果格式不对", failed_en: "the reading came back malformed" }; }
   // the page's own words, not the model's guess: a quote not on the page, a role it does not name, a page that never
-  // names them (11-01 sims: "Yi Peng 是 YouMind 的创始人" from a WeChat nickname and product copy)
+  // names them (a nickname plus product copy must not make someone "the founder")
   return checkReading(parsed, pages, { marks, name: ctx.name || "", zh, site: !!o.site, postsBy: posts.some((p) => p.author && hasMark(p.author, marks)), stated: !!ctx.said, linked: !!ctx.githubAccount });
 }
-// arXiv (11-02): the paper's own record first (title, authors, date, abstract: the export API, a few KB), then the full
-// text, from arXiv's HTML version when it has one, else the PDF. A PDF over the size limit used to fail the whole link
-// ("page too large", 10-28: 2308.04079); now the abstract stays. A paper none of whose authors is the person is asked
-// about, not taken (11-01 sim: someone else's paper sent as "my paper"), unless they said how it is theirs.
+// arXiv: the paper's own record first (title, authors, date, abstract: the export API, a few KB), then the full
+// text, from arXiv's HTML version when it has one, else the PDF. A PDF over the size limit no longer fails the whole
+// link: the abstract stays. A paper none of whose authors is the person is asked about, not taken (someone else's
+// paper sent as "my paper"), unless they said how it is theirs.
 const xmlText = (x) => String(x || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 async function readArxiv(env, aid, ctx = {}) {
   const feed = await (await get(env, `https://export.arxiv.org/api/query?id_list=${encodeURIComponent(aid)}`, "application/atom+xml")).text();
@@ -388,15 +376,15 @@ async function readArxiv(env, aid, ctx = {}) {
   if (!full.trim()) {
     try { const r = await get(env, `https://arxiv.org/pdf/${aid}`, "application/pdf"); full = await convert(env, `${aid}.pdf`, new Blob([await r.arrayBuffer()], { type: "application/pdf" })); }
     catch (err) {
-      // too large for a Worker: the cloud desktop reads it; if that fails too, the abstract stays
-      if (/too large/.test(String(err && err.message))) { try { const d = await pdfOnDesk(env, `https://arxiv.org/pdf/${aid}`), mb = Math.round(d.bytes / 1048576); full = d.text; note = both("note", `论文 PDF 有 ${mb} MB，读了文字（${d.pages} 页），图没读`, `The paper's PDF is ${mb} MB: read its text (${d.pages} pages), not its figures`); } catch (e2) { note = both("note", "论文 PDF 太大，先读了标题、作者和摘要", "The paper's PDF is too large; read its title, authors and abstract for now"); } }
+      // too large for a Worker: the abstract stays
+      if (/too large/.test(String(err && err.message))) note = both("note", "论文 PDF 太大，先读了标题、作者和摘要", "The paper's PDF is too large; read its title, authors and abstract for now");
       else { const why = String(err && err.message || err).slice(0, 60); note = both("note", `全文没读到（${why}），先读了标题、作者和摘要`, `Could not read the full text (${why}); read the title, authors and abstract for now`); }
     }
   }
   return { text: full.trim() ? `${head}\n\n## 全文\n\n${full}` : head, title: `arXiv · ${title}`.slice(0, 120), ...note || {} };
 }
 // the line a page that could not be tied to the person gets: not a verdict but a question, so they say how it relates
-// (11-02, the user: "这个我还没理解和你的关系，你可以给我讲一讲关联性是什么"); what they say is read with it again
+//; what they say is read with it again
 const RELATE_ASK = "你可以讲讲它和你有什么关联吗？比如是你做的、你参与的，还是写你的，说完我按你说的再读一遍";
 const RELATE_ASK_EN = "Could you tell me how it relates to you? For example, did you make it, take part in it, or is it about you? Once you say, I'll read it again with that in mind.";
 // what: "page" (this page) or "outlink" (a page reached through one of their links); {skip, skip_en}
@@ -427,135 +415,7 @@ function verifyHomepage(url, html) {
   if (reason) throw new SocialError(reason);
 }
 
-async function homepageDocument(env, raw, ctx, renderPage, scope, linkedCV = false) {
-  const validate = (url) => {
-    if (scope && !inCrawlScope(url, scope)) throw new SocialError("not_personal");
-    const file = filename(url);
-    if (PDF.test(file) && !linkedCV && !CV.test(file)) throw new SocialError("not_html");
-  };
-  const verify = (url, html) => { validate(new URL(url)); verifyHomepage(url, html); };
-  const initialReason = homepageReason(raw);
-  if (initialReason) throw new SocialError(initialReason);
-  const inspect = (page, html) => {
-    verify(page.url(), html);
-    return pagePictures(page, "homepage", 4, { name: ctx.name, original: true });
-  };
-  const parse = ({ html, url, pictures }) => {
-    verify(url, html);
-    const cleaned = mainHtml(html).html.replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi, " ");
-    const text = stripHtml(cleaned);
-    return { url, html, text, pictures };
-  };
-  let direct, final = raw, reason = "other";
-  try {
-    const { response, url } = await socialFetch(raw, { env, fetcher: ctx.fetcher, validate, headers: { accept: "text/html,application/xhtml+xml,application/pdf" } });
-    final = url;
-    reason = responseReason(response);
-    if (reason) {
-      if (reason === "private") {
-        const body = await boundedBytes(response, 2 * 1024 * 1024).catch(() => null);
-        if (body && homepageReason(url, new TextDecoder().decode(body)) === "rate_limited") reason = "rate_limited";
-      } else await response.body?.cancel();
-      throw new SocialError(reason);
-    }
-    const type = response.headers.get("content-type") || "", file = filename(new URL(url));
-    if (/application\/pdf/i.test(type) || (PDF.test(file) && /octet-stream/i.test(type))) {
-      if (!linkedCV && !CV.test(file)) { await response.body?.cancel(); throw new SocialError("not_html"); }
-      const bytes = await boundedBytes(response, 8 * 1024 * 1024);
-      return { url, text: await convert(env, "resume.pdf", new Blob([bytes], { type: "application/pdf" })) };
-    }
-    if (type && !/html/i.test(type)) { await response.body?.cancel(); throw new SocialError("not_html"); }
-    const html = new TextDecoder().decode(await boundedBytes(response, 2 * 1024 * 1024));
-    direct = parse({ html, url });
-    if (direct.text && (weight(direct.text) >= THIN || !/<script\b[^>]*(?:src\s*=|type\s*=\s*["']module)/i.test(html))) return direct;
-    reason = "empty";
-  } catch (e) {
-    reason = e.reason || "other";
-    if (reason !== "other" && reason !== "dead_link" && reason !== "empty") throw e;
-  }
-  if (!env.BROWSER && renderPage === readPublicPage) {
-    if (direct?.text) return direct;
-    throw new SocialError(reason);
-  }
-  try { return parse(await renderPage(env, final, { inspect, verify, validate })); }
-  catch (e) {
-    if (e.reason) throw e;
-    if (/public_page_http_(403|429|503)/.test(e.message)) throw new SocialError("rate_limited");
-    if (/public_page_http_401/.test(e.message)) throw new SocialError("login_required");
-    if (direct?.text) return direct;
-    throw new SocialError(reason);
-  }
-}
-
-async function readSiteForCrawl(env, url, ctx, renderPage) {
-  const verifiedPath = url.pathname === "/" ? null : url;
-  const first = await homepageDocument(env, url.href, ctx, renderPage, verifiedPath);
-  const scope = verifiedPath || new URL("/", first.url);
-  const cvLinks = new Set();
-  const pages = [first], links = first.html ? siteLinks(first.html, new URL(first.url), null, { crawl: true, limit: 4, scope, cvLinks }) : [];
-  let reason, avatarReason;
-  for (const link of links) {
-    try {
-      pages.push(await homepageDocument(env, link.href, ctx, renderPage, scope, cvLinks.has(link.href)));
-    } catch (e) {
-      if (e.reason === "rate_limited" || e.reason === "login_required") { reason = e.reason; break; }
-    }
-  }
-  const records = pages.filter((p) => p.text).map((p) => ({ kind: "page", url: p.url, text: p.text }));
-  const rank = (im) => ({ name: 0, keyword: 1, top_square: 3, og_image: 4 }[im.how] ?? 2);
-  const images = [], seen = new Set();
-  const keep = (picture) => {
-    if (qrPicture(picture.src, picture.alt)) return;
-    images.push({ ...picture, avatar: false });
-    images.sort((a, b) => rank(a) - rank(b));
-    if (images.length > 4) images.pop();
-  };
-  for (const pg of reason ? [] : pages) {
-    if (!pg.html) continue;
-    const { pictures } = pickPictures(htmlPictureCandidates(pg.html), { site: "homepage", base: pg.url, name: ctx.name });
-    let fallback = !pictures.length;
-    let pageImages = 0;
-    for (const picture of pg.pictures || pictures) {
-      try {
-        if (pageImages >= 4) break;
-        if (seen.has(picture.src)) continue;
-        seen.add(picture.src);
-        const image = picture.bytes ? picture : await downloadPicture(picture.src, "homepage", ctx.fetcher, undefined, env);
-        if (image?.w && image.w >= 60 && Math.abs(image.w - image.h) / image.w < 0.12) {
-          keep({ ...image, src: picture.src, how: picture.how, alt: picture.alt });
-          pageImages++;
-        }
-        else {
-          if (avatarHow(picture.how)) avatarReason ||= "empty";
-          fallback ||= !image;
-        }
-      } catch (e) {
-        if (e.reason === "rate_limited") { reason = e.reason; break; }
-        if (avatarHow(picture.how)) avatarReason ||= e.reason || "other";
-        if (e.reason !== "private" && e.reason !== "login_required") fallback = true;
-      }
-    }
-    if (reason) break;
-    if (fallback && !pg.pictures && pageImages < 4 && (env.BROWSER || renderPage !== readPublicPage)) {
-      try {
-        const validate = (target) => { if (!inCrawlScope(target, scope)) throw new SocialError("not_personal"); };
-        const rendered = await renderPage(env, pg.url, { validate, verify: verifyHomepage, inspect: (page, html) => {
-          validate(new URL(page.url()));
-          verifyHomepage(page.url(), html);
-          return pagePictures(page, "homepage", 4 - pageImages, { name: ctx.name, original: true });
-        } });
-        for (const pic of rendered.pictures || []) if (!images.some((x) => x.src === pic.src)) keep(pic);
-      } catch (e) { if (e.reason === "rate_limited" || /public_page_http_(403|429|503)/.test(e.message)) { reason = "rate_limited"; break; } }
-    }
-  }
-  const usable = images.some((p) => p.how !== "og_image") ? images.filter((p) => p.how !== "og_image") : images;
-  const avatar = usable.find((p) => avatarHow(p.how));
-  if (avatar) avatar.avatar = true;
-  return { records, images: usable, reason, ...(avatarReason && !avatar ? { avatarReason } : {}) };
-}
-
 export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) {
-  if (ctx.crawl) return readSiteForCrawl(env, url, ctx, renderPage);
   const home = new URL(url.origin + "/");
   const { response: r, url: landed } = await fetchMaterial(env, home.href, "text/html,application/xhtml+xml");
   let html = await r.text();
@@ -571,7 +431,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
   if (ctx.githubAccount && (!githubPage(home.href, ctx.githubAccount) || !githubPage(landed, ctx.githubAccount))) ctx = { ...ctx, githubAccount: undefined };
   const h = await htmlText(env, "home.html", html);
   const author = metaAuthor(html);
-  // a page drawn by scripts (11-01: lennysnewsletter.com, Substack) names its author only in its head
+  // a page drawn by scripts (lennysnewsletter.com, Substack) names its author only in its head
   const homeText = author && !h.text.includes(author) ? `Author: ${author}\n\n${h.text}` : h.text;
   const title = stripHtml((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || home.hostname);
   const pages = [{ path: "/", url: home.href, text: homeText, imgs: joinHomepageImages(html, home, ctx.name) }];
@@ -589,7 +449,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
     } catch (e) { /* the next feed address */ }
   }
   const when = (e) => Date.parse(e.date) || 0;
-  // a Substack feed holds only its 20 latest posts (11-01: about a month of lennysnewsletter.com); its public archive
+  // a Substack feed holds only its 20 latest posts (about a month of lennysnewsletter.com); its public archive
   // gives the rest of the 6 months
   if (/substackcdn\.com|substack\.com\/api/.test(html) && !(posts.length && posts.some((e) => when(e) && Date.now() - when(e) > WORKS_MS))) {
     const have = new Set(posts.map((e) => e.link.replace(/[?#].*$/, "")));
@@ -624,7 +484,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
     for (const p of used) {
       const l = label.get(pages.indexOf(p) + 1);
       const body = p.text.length > 40000 ? titlesOnly(p.text) + "\n（这一页很长，只留了标题）" : p.text;
-      parts.push(`## ${p.path} ${p.url}\n（这一页是：${l.what}；角色：${l.role || "看不出"}${l.evidence ? `；依据：“${String(l.evidence).slice(0, 200)}”` : ""}）\n\n${body}`);
+      parts.push(`## ${p.path} ${p.url}\n${pageHead(l)}\n\n${body}`);
     }
   } else for (const p of pages) parts.push(`## ${p.path} ${p.url}\n\n${p.text.length > 40000 ? titlesOnly(p.text) : p.text}`);
   const postsOk = posts.length && (!u || u.failed || !u.posts || u.posts.relation === "self" || u.posts.relation === "about");
@@ -633,7 +493,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
     const works = [];
     for (const e of posts) {
       let body = e.body;
-      // the full text of the last 60 days (a feed often carries only a summary: 11-01 sim, "Hello LanceDB" was one line)
+      // the full text of the last 60 days (a feed often carries only a summary of one line)
       const t = workDate(e.date);
       if (t && Date.now() - t <= FULL_MS && body.length < 2000 && e.link && n < 8) { try { await sleep(300); const pg = await readPage(env, e.link); if (pg.text && pg.text.length > body.length) body = pg.text; n++; } catch (x) { /* keep the summary */ } }
       works.push({ date: e.date, title: e.title, url: e.link, text: body });
@@ -714,8 +574,8 @@ async function sitePics(env, ctx, used, renderPage) {
     }
   } finally { if (pics.length < left) await ctx.pics.back(left - pics.length); }
   if (!pics.length) return {};
-  // kept as the person's pictures too (11-03, the user: their own homepage's pictures count); not only the JPEGs
-  // (11-05: most sites' pictures are PNG or WebP, and every one was left out), each made a JPEG when given (givePics)
+  // kept as the person's pictures too; not only the JPEGs
+  // (most sites' pictures are PNG or WebP, and every one was left out), each made a JPEG when given (givePics)
   const keep = pics.map((p) => ({ ...p.mime === "image/jpeg" ? { jpg: p.data } : { data: p.data, mime: p.mime }, alt: String(p.ctx.alt || "").slice(0, 200), avatar: avatarHow(p.how) && portraitKeyword(`${p.ctx.alt || ""} ${p.src || ""}`), how: p.how, w: p.w, h: p.h, src: p.src }));
   const seen = await describeAll(env, pics).catch(() => []);
   return { section: picSection(pics, seen), note: picNote(seen), note_en: picNoteEn(seen), keep };
@@ -763,8 +623,8 @@ export async function readLink(env, raw, ctx = {}, renderPage = readPublicPage) 
     return ctx.depth && result.text ? keepIfTheirs(env, ctx, url, result) : result;
   }
   if ((host === "x.com" || host === "twitter.com") && seg.length) return readX(env, seg[0]);
-  // YouTube, Spotify, 小宇宙, 即刻, Bonjour (sources.js): their public data first; a page that gives nothing that way
-  // goes on to the usual path below. Reached through someone's link (depth), it is kept only when it is theirs.
+  // YouTube, Spotify, Xiaoyuzhou, Jike, Bonjour (sources.js): their public data first; a page that gives nothing that
+  // way goes on to the usual path below. Reached through someone's link (depth), it is kept only when it is theirs.
   let src = null;
   try { src = await readSource(url, { env, convert: (n, b) => convert(env, n, b) }); } catch (e) { src = null; }
   if (src) return ctx.depth && src.text ? keepIfTheirs(env, ctx, url, src) : src;
@@ -784,7 +644,7 @@ export async function readLink(env, raw, ctx = {}, renderPage = readPublicPage) 
   catch (e) {
     if (/HTTP (403|429|503)/.test(String(e.message))) {
       const site = siteOfHost(url.hostname);
-      return site ? both("skip", `${SITES[site].name}这一页不让程序读取。发你在${SITES[site].name}的个人主页链接，会用登录过的浏览器读；或者粘贴内容、传截图`, `${siteNameEn(site)} doesn't let programs read this page. Send the link to your own ${siteNameEn(site)} profile and a signed-in browser will read it; or paste the content, or send a screenshot`)
+      return site ? both("skip", `${SITES[site].name}这一页不让程序读取。可以粘贴内容、上传导出文件或截图`, `${siteNameEn(site)} doesn't let programs read this page. Paste the content, or upload an export or a screenshot`)
         : both("skip", "这个网站不让程序读取。可以把页面内容复制粘贴到上面的文字框，或者传一张页面截图", "This site doesn't let programs read it. Copy the page's content into the text box above, or send a screenshot of the page");
     }
     throw e;

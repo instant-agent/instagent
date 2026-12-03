@@ -1,10 +1,54 @@
 import { createLogger } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/feishu-cards.js");
 // Card rendering and ordered CardKit updates for Feishu conversations.
+import { CARD_OPT, cardOptLabel, deckKeys } from "./card-options.js";
 import { handlesLoad, showDeep, imHide } from "../handles.js";
 import { feishuApi, feishuMsg, feishuText, feishuImage, feishuImageUrl, feishuMedia, feishuAppOf, withFeishuApp } from "./feishu.js";
 import { readPart, deckKey } from "./parts.js";
+import { webOrigin } from "../hosts.js";
 
+export function feishuCardOpts(c, imgKeys, zh) {
+  return { config: { wide_screen_mode: true }, elements: [
+    ...imgKeys.map((k) => ({ tag: "img", img_key: k, alt: { tag: "plain_text", content: "" }, mode: "fit_horizontal", preview: true })),
+    { tag: "div", text: { tag: "plain_text", content: String(c.head || "").slice(0, 3e3) } },
+    { tag: "action", actions: CARD_OPT.map(([, act], i) => ({ tag: "button", type: i ? "default" : "primary", text: { tag: "plain_text", content: cardOptLabel(act, zh) }, value: { k: "card", m: c.id, a: act } })) }] };
+}
+// a pair: its picture in the card with the options; a table: each one's picture as before, then the table's card with
+// its options once, after them. Without the card (Feishu refused it), the pictures and the lines as before.
+export async function feishuCards(env, im, media, c, zh, onSent = null) {
+  return withFeishuApp(feishuAppOf(im), () => feishuCardsIn(env, im, media, c, zh, onSent));
+}
+async function feishuCardsIn(env, im, media, c, zh, onSent) {
+  const ks = deckKeys(media, env);
+  if (c.table) {
+    const n = ks.length ? await feishuMedia(env, im, media, onSent) : 0;
+    const r = await feishuMsg(env, im, "interactive", feishuCardOpts(c, [], zh)).catch((e) => (projectLog.error("feishu card opts", 20, e), null));
+    if (r) { await onSent?.(r, [c.head]); return n || "card"; }
+    if (n) await feishuText(env, im, c.head);
+    return n;
+  }
+  const keys = [];
+  for (const k of ks) { const key = await feishuImage(env, k.key).catch((e) => (projectLog.error("feishu card img", 26, e), null)); if (key) keys.push(key); }
+  const r = await feishuMsg(env, im, "interactive", feishuCardOpts(c, keys, zh)).catch((e) => (projectLog.error("feishu card opts", 27, e), null));
+  if (r) { await onSent?.(r, [...media || [], c.head]); return keys.length || "card"; }
+  const n = ks.length ? await feishuMedia(env, im, media, onSent) : 0;
+  if (n) await feishuText(env, im, c.head);
+  return n;
+}
+
+const mdEsc = (t) => String(t || "").replace(/[&<>*_`~\[\]\\]/g, (c) => c === "&" ? "&amp;" : c === "<" ? "&lt;" : c === ">" ? "&gt;" : `&#${c.charCodeAt(0)};`).replace(/\n+/g, " ");
+function cardLink(url) {
+  if (typeof url !== "string" || /[\u0000-\u001f\u007f]/.test(url)) return "";
+  let target;
+  try { target = new URL(url); } catch { return ""; }
+  return (target.protocol === "http:" || target.protocol === "https:") && !target.username && !target.password ? target.href : "";
+}
+function markdownLink({ title, url }) {
+  const target = cardLink(url);
+  if (!target) return "";
+  const href = target.replace(/[()\\]/g, (ch) => `%${ch.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `[${mdEsc(title).slice(0, 60)}](${href})`;
+}
 // one turn's parts on Feishu: a deck's pictures (c0, c1, ... pushed back to back) become one card -- its caption, the
 // pictures (tap to enlarge) and a button to the full page; a person's photo goes as an image; the rest as text.
 // A picture that can't be uploaded leaves the deck as its link, as on channels without pictures.
@@ -14,7 +58,7 @@ export function feishuOutbox(env, im, onSent, format) {
   const sent = (r, ps) => (onSent ? onSent(r, ps) : null, r);
   const flush = async () => {
     if (!deck) return;
-    const id = deck, cap = caption.trim(), ks = keys, url = `https://aie.and.bot/d/${id}`, ps = dparts;
+    const id = deck, cap = caption.trim(), ks = keys, url = `${webOrigin(env)}/d/${id}`, ps = dparts;
     deck = null; caption = ""; keys = []; dparts = [];
     if (!ks.length) return format.sendText(env, im, `${cap ? cap + " " : ""}${url}`);
     const zh = /[\u3400-\u9fff]/.test(cap) || !cap;
@@ -25,7 +69,7 @@ export function feishuOutbox(env, im, onSent, format) {
     ] }), ps);
   };
   const part = async (value) => {
-    const p = readPart(value, format.programImage), t = p.text;
+    const p = readPart(value), t = p.text;
     if (p.kind === "deck") {
       if (deck && deck !== p.deck) await flush();
       deck = p.deck; dparts.push(t);
@@ -42,16 +86,34 @@ export function feishuOutbox(env, im, onSent, format) {
       if (p.caption) sent(await format.sendText(env, im, p.caption), [p.caption]);
       return;
     }
-    if (p.kind === "programme") {
-      const k = await feishuImageUrl(env, format.programUrl(p.match), format.userAgent).catch((e) => projectLog.error("feishu program img", 76, e));
-      if (k) await feishuMsg(env, im, "image", { image_key: k });
-      if (p.caption) await format.sendText(env, im, p.caption);
-      return;
-    }
     const out = format.turnText([t], "");
     if (out) sent(await format.sendText(env, im, out), [out]);
   };
-  return { part, flush };
+  // a link-in-bio page as a card: its picture beside its name and line, its first links, a button to the page
+  const bio = async (url, said, idx) => {
+    await flush();
+    const h = idx?.map?.[format.linkKey(url)], g = h && idx.who[h];
+    const b = await format.bioRead(url, env);
+    const zh = /[\u3400-\u9fff]/.test(said) || !/[a-z]{3}/i.test(format.stripLinks(said, idx));
+    const scraped = b.name && b.name !== b.host && !b.name.startsWith(b.host + "/");
+    const own = g && await env.RL.get(`photo:${h}`) !== null && await feishuImage(env, `photo:${h}`).catch((e) => projectLog.error("feishu guest photo", 91, e));
+    const img = own || b.image && await feishuImageUrl(env, b.image, format.userAgent).catch((e) => projectLog.error("feishu bio img", 92, e));
+    const name = g ? `${g.name}${g.aff ? " \u00B7 " + g.aff : ""}` : b.name;
+    const line = g ? (scraped && b.line ? b.line : "") : b.line;
+    const head = `**${mdEsc(name)}**${line ? "\n" + mdEsc(line) : ""}`;
+    const links = b.links.map(markdownLink).filter(Boolean).join("\n");
+    const page = cardLink(b.url);
+    await feishuMsg(env, im, "interactive", { config: { wide_screen_mode: true, enable_forward: true }, elements: [
+      img ? { tag: "column_set", flex_mode: "none", columns: [
+        { tag: "column", width: "weighted", weight: 1, vertical_align: "top", elements: [{ tag: "img", img_key: img, mode: "fit_horizontal", preview: true, alt: { tag: "plain_text", content: "" } }] },
+        { tag: "column", width: "weighted", weight: 3, vertical_align: "top", elements: [{ tag: "markdown", content: head }] }
+      ] } : { tag: "markdown", content: head },
+      ...links ? [{ tag: "markdown", content: links }] : [],
+      ...page ? [{ tag: "action", actions: [{ tag: "button", type: "primary", text: { tag: "plain_text", content: zh ? "\u6253\u5F00\u9875\u9762" : "Open the page" }, url: page }] }] : [],
+      { tag: "note", elements: [{ tag: "plain_text", content: g ? (zh ? `${b.host} \u00B7 @${h} \u5728\u8FD9\u4E2A\u7F51\u7EDC\u91CC\uFF0C\u53D1 @${h} \u548C TA \u7684 bot \u804A` : `${b.host} \u00B7 @${h} is in this network: send @${h} to talk with their bot`) : b.host }] }
+    ] });
+  };
+  return { part, flush, bio };
 }
 
 // One turn as one Feishu card (CardKit, card JSON 2.0, streaming mode; needs cardkit:card:write and Feishu 7.20+).
@@ -69,7 +131,7 @@ export async function feishuStream(env, im, zh, box, format) {
   let q = Promise.resolve(), seq = 0, k = 0, broken = false, any = false, first = "";
   let tid = null, buf = "", deck = null;
   // one update at a time, in order (each carries the next sequence number); true when it went through. Closing the
-  // card still runs after a refused update (11-26), else the card stays "working" for good.
+  // card still runs after a refused update, else the card stays "working" for good.
   const run = (f, cleanup = false) => (q = q.then(async () => {
     if (broken && !cleanup) return false;
     try { await f(++seq); return true; }
@@ -92,7 +154,7 @@ export async function feishuStream(env, im, zh, box, format) {
   };
   const flush = async () => {
     if (!deck) return;
-    const d = deck, url = `https://aie.and.bot/d/${d.id}`;
+    const d = deck, url = `${webOrigin(env)}/d/${d.id}`;
     deck = null;
     // no picture went up: the deck as its link, under its caption (already in the card) or alone
     if (!d.n) { if (d.tid) { tid = d.tid; buf = d.buf; } return text(url); }
@@ -100,7 +162,7 @@ export async function feishuStream(env, im, zh, box, format) {
   };
   const part1 = async (value) => {
     if (broken) return box.part(value);
-    const p = readPart(value, format.programImage), t = p.text;
+    const p = readPart(value), t = p.text;
     if (p.kind === "deck") {
       if (deck && deck.id !== p.deck) await flush();
       if (!deck) { deck = { id: p.deck, cap: p.caption || "", n: 0, rest: [], gid: null, tid: null, buf: "" }; tid = null; if (p.caption) { await text(p.caption); deck.tid = tid; deck.buf = buf; tid = null; } }
@@ -122,12 +184,6 @@ export async function feishuStream(env, im, zh, box, format) {
       if (p.caption) { tid = null; await text(p.caption); }
       return;
     }
-    if (p.kind === "programme") {
-      const key = await feishuImageUrl(env, format.programUrl(p.match), format.userAgent).catch((e) => projectLog.error("feishu program img", 181, e));
-      if (key) { tid = null; await add({ tag: "img", element_id: `p${++k}`, img_key: key, scale_type: "fit_horizontal", preview: true, alt: { tag: "plain_text", content: "" } }); }
-      if (p.caption) { tid = null; await text(p.caption); }
-      return;
-    }
     return text(format.turnText([t], ""));
   };
   const status = (t) => { if (!broken && t) run((sq) => ck(`/${id}/elements/st/content`, "PUT", { content: grey(t), sequence: sq })); };
@@ -135,10 +191,10 @@ export async function feishuStream(env, im, zh, box, format) {
   let pq = Promise.resolve();
   const after = (f) => (pq = pq.then(f).catch((e) => projectLog.error("feishu card part", 191, e)));
   // the part during which the card broke (an update refused: rate limit, a sequence clash, the network) goes out as a
-  // message of its own: it was neither on the card nor sent, and the turn counted it as said (11-18). Its first
+  // message of its own: it was neither on the card nor sent, and the turn counted it as said. Its first
   // letter may stay on the card.
   const part = (t) => after(async () => { const was = broken; await part1(t); if (broken && !was) await box.part(t); });
-  // once only: the turn closes it when done, and again in its finally when the turn failed (11-26)
+  // once only: the turn closes it when done, and again in its finally when the turn failed
   let closing;
   const close = () => closing ||= (async () => {
     await pq;

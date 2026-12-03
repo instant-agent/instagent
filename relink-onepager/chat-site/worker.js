@@ -1,11 +1,11 @@
 import { observeWorker } from "../../relink-relay/live/observability.js";
-// lab.and.bot: the standalone chat page (10-16), with /api/* and /d/* handed to the relink-relay worker
-// (*.workers.dev is unreachable from mainland China, so the page never calls it directly).
-const RELAY_HOST = "relink-relay.luckily-app.workers.dev";
-export default observeWorker("andbot-lab", {
+// The join (onboarding) site: the standalone chat page, with /join/* handed to the join worker and /api/* and /d/* to
+// the relay worker, so the page never calls a Worker's own address directly.
+const RELAY_HOST = "relay.invalid";
+export default observeWorker("personal-agent-lab", {
   async fetch(req, env) {
     const u = new URL(req.url);
-    // lab.and.bot/join: put yourself into and.bot (the andbot-join worker; its page and its /join/api)
+    // /join: create an agent (the join worker; its page and its /join/api)
     if (u.pathname === "/join" || u.pathname.startsWith("/join/")) return env.JOIN.fetch(req);
     if (u.pathname.startsWith("/api/")) {
       const t = new URL(req.url);
@@ -15,7 +15,7 @@ export default observeWorker("andbot-lab", {
       t.pathname = u.pathname.slice(4);
       return env.RELAY.fetch(new Request(t, req));
     }
-    // answer cards: lab.and.bot/d/<id> (the relay serves the page and its pictures)
+    // answer cards: /d/<id> (the relay serves the page and its pictures)
     if (u.pathname.startsWith("/d/")) {
       const t = new URL(req.url);
       t.hostname = RELAY_HOST;

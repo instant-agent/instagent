@@ -1,4 +1,4 @@
-// /ask abuse limits (ported from PR #5 by QiShaoXuan): CORS allowlist, body and text caps, durable hourly/daily caps
+// /ask abuse limits: CORS allowlist, body and text caps, durable hourly/daily caps
 // that fail open without their Durable Object, and the /relay iframe's origin checks.
 import assert from 'node:assert/strict';
 import test from 'node:test';

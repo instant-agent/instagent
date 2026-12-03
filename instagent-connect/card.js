@@ -1,6 +1,6 @@
-// The agenda as a card in the chat (11-17, the user: "agenda总体上也是一个卡片工具…拿到信息后应该在对话里展示获取到的近日日程信息";
-// "用户一定要确认自己的slot 以及哪些愿意开放出来"): the next days' events, the open slots their hours give, and, until they
-// confirm, the question whether those hours may be opened to others. Plain text: every IM shows it; links stay bare.
+// The agenda as a card in the chat: once the information is in, the next days' events show in the conversation, with
+// the open slots their hours give, and, until they confirm their slots, the question whether those hours may be opened
+// to others. Plain text: every IM shows it; links stay bare.
 
 import { utcToWall } from "./ics.js";
 import { placeAt } from "./agenda.js";
@@ -14,7 +14,7 @@ const dayKey = (w) => `${w.y}-${w.mo}-${w.d}`;
 
 export function tzName(tz, zh) { const n = TZN[tz]; return n ? n[zh ? 0 : 1] : tz; }
 
-// days: [1..7] Mon=1 → "每天" / "工作日" / "周一、周三"
+// days: [1..7] Mon=1 → "every day" / "weekdays" / "Mon, Wed" (in the card's language)
 export function daysText(days, zh) {
   const d = [...days].sort();
   if (d.length === 7) return zh ? "每天" : "every day";
@@ -23,7 +23,7 @@ export function daysText(days, zh) {
   return d.map((x) => WD[zh ? "zh" : "en"][x % 7]).join(zh ? "、" : ", ");
 }
 
-// s: the vault's snapshot ({events, free, places, tz}); open: openHours(); from/to: the days shown
+// s: the vault's snapshot ({events, free, places, tz}); open: openHours; from/to: the days shown
 export function agendaCard({ s, open, from, to, lang = "zh", connected = null, link = null, maxEvents = 10, maxFree = 6 }) {
   const zh = lang !== "en";
   const L = (a, b) => (zh ? a : b);

@@ -1063,7 +1063,7 @@
     if (c.daily.length) c.el("path", { d: starD(338, 62, 46), fill: c.fg }, c.svg);
   }
 
-  // life templates (12-01): scenes of one kind of life, drawn by Fable from members' own words
+  // life templates: scenes of one kind of life, drawn from members' own words
   // roots — the hometown they grew up in: a grown figure with a suitcase waving back down the road at the town's skyline (pagoda, dome, spire, windmill or lighthouse, chosen from their words), the childhood house and old tree, a child's kite, and the tree's roots running under the ground to their feet; the place name in script in the sky
   TEMPLATES.roots = (c) => {
     const [c1, c2, c3] = c.pal, ex = c.spec.palette || [], bg = c.theme.bg, light = c.theme.light, hi = c.accent;
@@ -6780,7 +6780,7 @@
       [/thai|ไทย/, ["สวัสดี", "สบายดีไหม", "แล้วเจอกัน"]],
       [/indonesian|bahasa|malay/, ["Halo!", "Apa kabar?", "Sampai jumpa"]],
     ];
-    const said = (" " + c.words.join(" ") + " ").toLowerCase(), hide = c.node;
+    const said = (" " + c.words.join(" ") + " ").toLowerCase(), hide = c.node || c.spec.hidden;
     const found = hide ? [] : LANGS.map(([re, ph]) => { const m = re.exec(said); return m ? [m.index, ph] : null; }).filter(Boolean).sort((a, b) => a[0] - b[0]).slice(0, 3).map((a) => a[1]);
   
     /* a speech bubble: flat paper shape with an offset colour print and a tail to the speaker; inside, a greeting or lines of pretend writing */
@@ -8404,8 +8404,22 @@
     if (w2) { const t = label(c, wordsG, w2, X(288), B - (c.card ? 26 : 12), { size: 10.5, fill: ink, opacity: 0.95, delay: 3100, maxW: 200 }); if (t) t.setAttribute("stroke", floorC); }
   };
 
+  // stealth: for cards shown before a two-way reveal, keep only what cannot point to the person — template, palette, ground, tone, props and the seed's layout. Words, tags, asks, daily words, the
+  // name, affiliation, line, domain, brand and avatar are dropped (their words are quotes from their own papers and pages)
+  function stealth(spec) {
+    const s = {}, keep = ["template", "palette", "bg", "bg2", "tone", "props"];
+    for (const k of keep) if (spec[k] != null) s[k] = Array.isArray(spec[k]) ? spec[k].slice() : spec[k];
+    s.seed = spec.seed != null ? spec.seed : hash(spec.handle || spec.name || "x");
+    // poster is built around its words (the props sit beside them): with none it is an empty rule, so its props hang as a mobile
+    if (s.template === "poster") s.template = "mobile";
+    s.words = [];
+    return s;
+  }
   function renderScene(svg, spec, opts) {
     opts = opts || {};
+    // hidden figure: the caller passes hidden:true while the viewer and this person have not added each other (stealth is
+    // the older name of the same option)
+    if (opts.hidden || opts.stealth) spec = stealth(spec);
     if (svg.__scene) svg.__scene.stop();
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     if (!svg.getAttribute("viewBox")) svg.setAttribute("viewBox", "0 0 400 400");
@@ -8425,26 +8439,69 @@
     }
     return (svg.__scene = { theme: c.theme, stop: c.stop });
   }
+  /* The match card's picture: two people in one scene. The viewer's things stand on the left on the viewer's ground and in
+     the viewer's colours, the other person's on the right in theirs; where the two share something a line joins the two
+     props and the shared point rides on it. shared = [{ a:<viewer prop>, b:<person prop>, text }] (first = top row). */
+  function renderMatch(svg, A, B, shared, opts) {
+    opts = opts || {};
+    if (svg.__scene) svg.__scene.stop();
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const c = makeCtx(svg, B, { mode: "card", still: opts.still }), TA = themeOf(A), TB = c.theme, P = root.PROPS || {};
+    svg.style.color = c.fg; shared = (shared || []).filter((x) => P[x.a] && P[x.b]).slice(0, 3);
+    const uniq = (l) => l.filter((x, i) => P[x] && l.indexOf(x) === i).slice(0, 3);
+    const aL = uniq(shared.map((x) => x.a).concat(A.props || [])), bL = uniq(shared.map((x) => x.b).concat(B.props || [])), n = Math.max(aL.length, bL.length, 1);
+    const gap = Math.min(118, 330 / n), ys = (i) => 206 + (i - (n - 1) / 2) * gap, ax = 62, bx = 338, big = Math.min(74, gap * 0.74), ph = c.rnd(0, TAU);
+    // the viewer's ground comes in from the left with a soft edge
+    if (TA.bg.toLowerCase() !== TB.bg.toLowerCase()) { let d = `M${f(c.x0 - 4)} ${f(c.y0 - 4)}H126`; for (let y = c.y0 - 4; y <= c.y1 + 4; y += 12) d += `L${f(126 + 13 * Math.sin(y / 44 + ph))} ${f(y)}`;
+      const g = c.el("path", { d: d + `H${f(c.x0 - 4)}Z`, fill: TA.bg }); if (!c.still) g.animate([{ transform: "translateX(-160px)" }, { transform: "translateX(0)" }], { duration: 900, fill: "both", easing: "cubic-bezier(.2,.8,.2,1)" }); }
+    const defs = c.el("defs"), lines = c.el("g", { fill: "none", "stroke-linecap": "round" }), layer = c.el("g"), words = c.el("g");
+    const col = (T, i) => [T.pal[i % 3], T.pal[(i + 1) % 3], T.pal[(i + 2) % 3]];
+    aL.forEach((id, i) => { const on = i < shared.length, g = c.el("g", { opacity: on ? 1 : 0.5 }, layer); prop(c, g, id, ax, ys(i), on ? big : big * 0.72, { colors: col(TA, i), echo: 1, delay: 200 + i * 220 }); });
+    bL.forEach((id, i) => { const on = i < shared.length, g = c.el("g", { opacity: on ? 1 : 0.5 }, layer); prop(c, g, id, bx, ys(i), on ? big : big * 0.72, { colors: col(TB, i), echo: 1, delay: 320 + i * 220 }); });
+    const cap = (str, x, T, anchor) => { const t = text(c, words, str, { x, y: f(ys(0) - big / 2 - 14), "text-anchor": anchor, "font-size": f(Math.min(10.5, 100 / (String(str || "").length * 0.78))), "letter-spacing": 1.2, "font-weight": 600, fill: T.fg, opacity: 0.7 }); t.textContent = String(str || "").toUpperCase(); c.fade(t, 700, 500, 0.7); };
+    cap(A.name, ax - big / 2, TA, "start"); cap(B.name, bx + big / 2, TB, "end");
+    shared.forEach((sh, i) => {
+      const y = ys(i), x1 = ax + big / 2 + 8, x2 = bx - big / 2 - 8, bow = (i % 2 ? 1 : -1) * 20, id = c.uid + "m" + i;
+      const d = `M${f(x1)} ${f(y)}C${f(x1 + 70)} ${f(y + bow)} ${f(x2 - 70)} ${f(y - bow)} ${f(x2)} ${f(y)}`;
+      const gr = c.el("linearGradient", { id: id + "g", gradientUnits: "userSpaceOnUse", x1: f(x1), y1: 0, x2: f(x2), y2: 0 }, defs);
+      c.el("stop", { offset: 0, "stop-color": TA.pal[i % 3] }, gr); c.el("stop", { offset: 1, "stop-color": TB.pal[i % 3] }, gr);
+      c.el("path", { id, d }, defs);
+      c.draw(c.el("path", { d, stroke: `url(#${id}g)`, "stroke-width": 1.8 }, lines), 1100, 1100 + i * 260, "ease-in-out");
+      c.draw(c.el("path", { d, stroke: TB.pal[(i + 1) % 3], "stroke-width": 1, opacity: 0.5, transform: "translate(2 4)" }, lines), 1100, 1200 + i * 260, "ease-in-out");
+      [x1, x2].forEach((x, j) => c.fade(c.el("circle", { cx: f(x), cy: f(y), r: 3, fill: j ? TB.pal[i % 3] : TA.pal[i % 3] }, lines), 300, 1100 + i * 260 + j * 1000));
+      if (c.loop) { const p = c.el("path", { d, stroke: c.fg, "stroke-width": 2.2, pathLength: 1, opacity: 0 }, lines); p.style.strokeDasharray = ".05 1"; c.fade(p, 300, 2400); p.animate([{ strokeDashoffset: 0.05 }, { strokeDashoffset: -1 }], { duration: 3600 + i * 700, iterations: Infinity, delay: 2400 + i * 500 }); }
+      const t = text(c, words, null, { "font-size": 12.5, "font-weight": 600, "letter-spacing": 0.3, dy: -8, "text-anchor": "middle", stroke: TB.bg, "stroke-width": 4, "paint-order": "stroke", "stroke-linejoin": "round" }), tp = c.el("textPath", { href: "#" + id, startOffset: "54%" }, t);
+      tp.textContent = sh.text || ""; c.fade(t, 700, 1900 + i * 260, 1);
+      try { const room = (x2 - x1) * 0.86, len = tp.getComputedTextLength(); if (len > room) t.setAttribute("font-size", f(Math.max(9, 12.5 * room / len))); } catch (e) {}
+    });
+    return (svg.__scene = { theme: TB, viewer: TA, stop: c.stop });
+  }
   // nothing is said twice on one page or card: says() = the phrases a scene shows, repeats() = does this text say one of them again
   const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim();
   function says(spec, extra) { return (spec.words || []).map((w) => (typeof w === "string" ? w : w && w.text)).concat(((spec.daily && spec.daily.elements) || []).map((d) => d.word), extra || []).filter(Boolean); }
   function repeats(text, list) { const a = norm(text); if (!a) return false; return (list || []).some((x) => { const b = norm(x); return b && (a === b || (" " + a + " ").indexOf(" " + b + " ") >= 0 || (" " + b + " ").indexOf(" " + a + " ") >= 0); }); }
-  /* The instagent mark, one per person: the same black octopus for everyone, with one small accent of their own —
+  /* The agent mark, one per person: the same black octopus for everyone, with one small accent of their own —
      their first prop as a tiny badge at its edge, in their main colour. Returns SVG markup; reads at 30 px. */
   function mark(spec, size, opts) {
-    // 11-30, the user: "这个章鱼不应该强制黑色背景 而应该融入背景": by default the octopus is drawn in currentColor on no
-    // disc, so it takes the colour of whatever bar or page it sits on; opts.solid keeps the old black disc
+    // by default the octopus is drawn in currentColor on no disc, so it takes the colour of whatever bar or page it sits on; opts.solid keeps the old black disc
     const solid = !!(opts && opts.solid), fg = solid ? "#fff" : "currentColor";
     const P = (root.PROPS || {})[(spec.props || [])[0]], main = pal3(spec)[0], badge = contrast(main, "#000000") < 2.2 ? mix(main, "#ffffff", 0.45) : main, ink = contrast(badge, "#000000") > contrast(badge, "#ffffff") ? "#000000" : "#ffffff";
     const acc = P ? `<circle cx="21.6" cy="21.4" r="6.6" fill="${badge}"${solid ? ' stroke="#000" stroke-width="1.3"' : ""}/><g transform="translate(17.1 16.9) scale(.09)" fill="none" stroke="${ink}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">${P.paths.map((d) => `<path d="${d}"/>`).join("")}</g>` : "";
     const disc = solid ? `<circle cx="12" cy="13" r="15" fill="#000"/><circle cx="12" cy="13" r="14.6" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>` : "";
-    return `<svg class="mark" width="${size || 30}" height="${size || 30}" viewBox="-3 -2 31 31" role="img" aria-label="instagent">${disc}<g fill="none" stroke="${fg}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="${fg}"/><circle cx="14" cy="10" r=".75" fill="${fg}"/>${acc}</svg>`;
+    return `<svg class="mark" width="${size || 30}" height="${size || 30}" viewBox="-3 -2 31 31" role="img" aria-label="agent">${disc}<g fill="none" stroke="${fg}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="${fg}"/><circle cx="14" cy="10" r=".75" fill="${fg}"/>${acc}</svg>`;
   }
 
+  /* What opens a point on the recommendation / match card: glyph = one of the person's props, small, in their colour;
+     joinGlyph = the joining line of the match picture (two ends in the two people's colours); propFor = which of their
+     props a sentence is about (by the props' subjects), else the next one not used yet. */
+  function glyph(id, colour, size) { const P = (root.PROPS || {})[id]; if (!P) return ""; return `<svg class="pg" width="${size || 18}" height="${size || 18}" viewBox="-4 -4 108 108" aria-hidden="true"><g fill="none" stroke="${colour}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">${P.paths.map((d) => `<path d="${d}"/>`).join("")}</g></svg>`; }
+  function joinGlyph(a, b, size) { return `<svg class="pg" width="${size || 18}" height="${size || 18}" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 58C36 30 64 86 86 44" fill="none" stroke="${b}" stroke-width="7" stroke-linecap="round"/><circle cx="14" cy="58" r="11" fill="${a}"/><circle cx="86" cy="44" r="11" fill="${b}"/></svg>`; }
+  function propFor(textStr, spec, used) { const P = root.PROPS || {}, t = " " + norm(textStr) + " ", ids = (spec.props || []).filter((id) => P[id]);
+    let hit = ids.find((id) => !used[id] && P[id].subjects.some((sub) => t.indexOf(" " + norm(sub) + " ") >= 0)) || ids.find((id) => !used[id]) || ids[0]; if (hit) used[hit] = 1; return hit; }
   function propOnly(svg, id, pal) {
     const c = makeCtx(svg, { palette: pal, seed: hash(id), props: [id] }, { mode: "page" });
     prop(c, svg, id, 200, 200, 320, { echo: 2, shimmer: false, width: 1.8 });
   }
 
-  root.Scenes = { renderScene, themeOf, localize, propOnly, says, repeats, mark, templates: Object.keys(TEMPLATES), hash };
+  root.Scenes = { renderScene, renderMatch, stealth, hidden: stealth, themeOf, localize, propOnly, says, repeats, mark, glyph, joinGlyph, propFor, templates: Object.keys(TEMPLATES), hash };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -1,5 +1,4 @@
-// 11-30 (the user on "新用户进不了设置页": 修复直接开): someone we know with no card prepared yet (a bot built here, or an
-// invitee with no draft) opens www.neu.rip/context and gets the page, empty, to add to, instead of being sent back to /.
+// Someone with no card prepared yet opens /context and gets the page, empty, to add to, instead of being sent back to /.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -19,8 +18,8 @@ async function open(me, { self = {}, local = {} } = {}) {
   const navigations = [];
   const avatar = { dataset: {}, set outerHTML(value) { app.innerHTML = app.innerHTML.replace(/<(label|button) [^>]*class="avwrap"[\s\S]*?<\/\1>/, value); } };
   const app = { innerHTML: '', addEventListener() {}, removeAttribute() {}, querySelector: selector => selector === '.who-top .avwrap' ? avatar : null, querySelectorAll: () => [] };
-  const location = { search: '', hash: '', origin: 'https://www.neu.rip', hostname: 'www.neu.rip', pathname: '/context', replace: url => navigations.push(url) };
-  Object.defineProperty(location, 'href', { get: () => 'https://www.neu.rip/context', set: url => navigations.push(url) });
+  const location = { search: '', hash: '', origin: 'https://www.example.com', hostname: 'www.example.com', port: '', protocol: 'https:', pathname: '/context', replace: url => navigations.push(url) };
+  Object.defineProperty(location, 'href', { get: () => 'https://www.example.com/context', set: url => navigations.push(url) });
   const document = {
     documentElement: { lang: '', classList: { add() {} } }, getElementById: id => (id === 'app' ? app : null),
     querySelector: () => null, querySelectorAll: () => [], activeElement: { matches: () => false },
@@ -42,7 +41,7 @@ async function open(me, { self = {}, local = {} } = {}) {
 }
 
 test('a person with no card yet gets the page, not a trip back home', async () => {
-  const { app, navigations } = await open({ invited: true, person: { id: 'h:webbuilt', handle: 'webbuilt', name: 'Web Built', institution: '' }, sources: {} });
+  const { app, navigations } = await open({ personal: true, person: { id: 'h:webbuilt', handle: 'webbuilt', name: 'Web Built', institution: '' }, sources: {} });
   assert.deepEqual(navigations, []);
   assert.match(app.innerHTML, /webbuilt|Web Built/);
 });
@@ -52,10 +51,10 @@ test('no person at all still goes home', async () => {
   assert.deepEqual(navigations, ['/']);
 });
 
-// 11-30: a picture kept in this browser hid the one on their account (saved from another device, or saved again)
+// the photo on the account wins over an older copy kept in this browser (saved from another device, or saved again)
 test('the picture on their account shows, not an older copy kept in this browser', async () => {
   const person = { id: 'h:webbuilt', handle: 'webbuilt', name: 'Web Built', institution: '' };
-  const { app } = await open({ invited: true, person, sources: {} }, {
+  const { app } = await open({ personal: true, person, sources: {} }, {
     self: { photo: '/api/avatar/tok-new.jpg' }, local: { 'nr-photo': 'data:image/jpeg;base64,T0xE' },
   });
   assert.match(app.innerHTML, /\/api\/avatar\/tok-new\.jpg/);

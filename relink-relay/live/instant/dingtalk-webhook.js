@@ -2,10 +2,9 @@ import { receiveOnce } from "./inbound-receipt.js";
 import { createLogger } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/dingtalk-webhook.js");
 import { secretEqual } from "../identity-im.js";
-import { dingtalkSign, dingtalkApi, dingtalkMsg, dingtalkToken, dingtalkImage, dingtalkReact, dingtalkApp, dingtalkAppOf, withDingtalkApp, dtToKey } from "./dingtalk.js";
-import { gifTest, GIF_TEST_URL } from "./gif-test.js";
+import { dingtalkSign, dingtalkApi, dingtalkMsg, dingtalkToken, dingtalkReact, dingtalkApp, dingtalkAppOf, withDingtalkApp, dtToKey } from "./dingtalk.js";
 
-// ---------- DingTalk (11-02): an internal app's robot in HTTP mode, POST /dingtalk ----------
+// ---------- DingTalk: an internal app's robot in HTTP mode, POST /dingtalk ----------
 // Each call is signed: headers timestamp + sign = base64(HmacSHA256(timestamp + "\n" + secret)) with the app's secret,
 // refused after an hour. A reply goes to the message's sessionWebhook while it lasts (~90 min), then through the robot API
 // (by staff id in a private chat, by conversation in a group). Secrets: DINGTALK_APP_KEY (Client ID, also the robotCode),
@@ -30,45 +29,35 @@ export async function dingtalkIn(env, b, deps, key = "") {
   if (!app || b.robotCode && b.robotCode !== app.id) return;
   return withDingtalkApp(app.key, () => receiveOnce(env, b.msgId && `dingtalk:msg:${b.msgId}`, 86400, () => dingtalkMessage(env, b, deps, app)));
 }
-async function dingtalkMessage(env, b, { imSend, imEnqueue, staging }, app) {
+async function dingtalkMessage(env, b, { imSend, imEnqueue, welcomeHead, welcomeCard }, app) {
   const who = String(b.senderStaffId || b.senderId || ""), p2p = String(b.conversationType) === "1";
   const im = { kind: "dingtalk", chat: String(b.conversationId || ""), msg: String(b.msgId || ""), p2p, staff: String(b.senderStaffId || ""),
     hook: /^https:\/\/[a-z0-9.-]+\.dingtalk\.com\//.test(b.sessionWebhook || "") ? b.sessionWebhook : "", hookUntil: Number(b.sessionWebhookExpiredTime) || 0,
     name: String(b.senderNick || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40), t: { sent: Number(b.createAt) || 0, hook: Date.now() } };
   if (!im.chat || !who) return;
   // the robot's own DingTalk id (chatbotUserId), kept per app, for a link that opens its chat
-  // (dingtalk://dingtalkclient/action/jumprobot?dingtalkid=…, 11-30: neu.rip's button); shown by /dingtalk/status
+  // (dingtalk://dingtalkclient/action/jumprobot?dingtalkid=…, the site's button); shown by /dingtalk/status
   if (b.chatbotUserId) { const bk = app.key ? `dingtalk:robotid:${app.key}` : "dingtalk:robotid"; if (await env.RL.get(bk) !== b.chatbotUserId) await env.RL.put(bk, String(b.chatbotUserId)).catch(() => {}); }
-  // an app whose chats all live in the test environment (DINGTALK_APP_ENV_<KEY> = "staging"; 11-30, instagent's "a network":
-  // the NeurIPS people are all on staging, as Feishu's FEISHU_APP_ENV_<KEY>): production hands every message on as it came
-  if (env.STAGING && app.key && app.env === "staging") return staging.forward(env, "/testenv/dingtalk", JSON.stringify({ ...b, __app: app.key }), { "content-type": "application/json" });
   if (app.key) im.app = app.key;
   await env.RL.put(dtToKey(im.chat, app.key), JSON.stringify({ p2p, staff: im.staff, ...app.key ? { app: app.key } : {} }), { expirationTtl: 180 * 86400 });
   if (p2p && im.staff) im.bindingContext = { provider: "dingtalk", scope: `${app.id}:${b.chatbotCorpId || b.senderCorpId || ""}`, subject: im.staff };
   let text = (b.msgtype === "text" ? String(b.text?.content || "") : b.msgtype === "richText" ? (b.content?.richText || []).map((x) => x.text || "").join("") : "").trim().slice(0, 500);
-  // the test environment (11-03, the AIE testers: DingTalk was the one chat app where test:<code> did nothing): production
-  // hands a marked contact's frames to it as they came (POST /testenv/dingtalk) and it answers with the borrowed robot;
-  // entering starts them over as someone new there, as on the other channels
-  if (env.STAGING) {
-    const t = await staging.select(env, "dingtalk", who, text);
-    if (t.bad) return imSend(env, im, staging.invalidCodeLine(await staging.language(env, who, "")));
-    if (t.on) {
-      const fb = { ...t.entered ? { ...b, msgtype: "text", text: { content: t.rest || "新用户" } } : b, ...app.key ? { __app: app.key } : {} };
-      const r = await staging.forward(env, "/testenv/dingtalk", JSON.stringify(fb), { "content-type": "application/json" });
-      if (!r.ok || !t.entered) return r;
-    }
-    if (t.entered || t.left) return imSend(env, im, staging.statusLine(t.left, await staging.language(env, who, text)));
-  }
-  // a quoted reply (引用, 11-03): DingTalk sends the quoted message under text.repliedMsg; its words go along, as Feishu's do
+  // a quoted reply: DingTalk sends the quoted message under text.repliedMsg; its words go along, as Feishu's do
   // (a reaction sends nothing at all: DingTalk has no such event for a robot)
   const rq = b.text?.isReplyMsg && b.text.repliedMsg;
   if (text && rq) {
     const said = String(rq.content?.text || "").replace(/\s+/g, " ").trim().slice(0, 300), mine = rq.senderId && rq.senderId === b.chatbotUserId;
-    // no message ids from the robot API: the network's quoted words say whom it was about (11-05, aboutReply)
+    // no message ids from the robot API: the network's quoted words say whom it was about (aboutReply)
     im.quote = { said, mine: !!mine, pic: rq.msgType === "picture" };
     text += said ? `\n（这句是回复${mine ? "我之前说的" : "这条"}：「${said}」）` : `\n（这句是回复${mine ? "我之前发的" : "之前的"}一条${rq.msgType === "picture" ? "图片" : "消息"}）`;
   }
-  // anything but plain text, and a text with a DingTalk doc link (11-03, the user: "钉钉文档转入能不能解析"): its shape is kept
+  // "测试入群欢迎" (test the join welcome): what someone who just joined the organisation gets (the greeting by the robot API),
+  // sent to the asker only
+  if (p2p && im.staff && /^测试入群欢迎$/.test(text)) {
+    await dingtalkApi(env, im, "sampleText", { content: welcomeHead() });
+    return dingtalkMsg(env, { ...im, hook: "" }, "actionCard", welcomeCard(true));
+  }
+  // anything but plain text, and a text with a DingTalk doc link: its shape is kept
   // two days without who sent it, to learn what a shared doc arrives as; pictures and PDFs are read, as WeChat's are
   if (b.msgtype !== "text" || /alidocs|\.dingtalk\.com\/(?:i|doc)/i.test(text)) await dingtalkKeep(env, b).catch(() => {});
   const ct = typeof b.content === "string" ? (() => { try { return JSON.parse(b.content); } catch { return {}; } })() : b.content || {};
@@ -89,7 +78,6 @@ async function dingtalkMessage(env, b, { imSend, imEnqueue, staging }, app) {
     if (key) att.push(key);
   }
   if (b.msgtype === "file" && !att.length && ct.fileName) text = `（发来一个文件「${String(ct.fileName).slice(0, 80)}」，内容这边读不出来）`;
-  if (gifTest(env, text)) return dingtalkImage(env, im, GIF_TEST_URL);
   if (text || att.length) {
     // the reaction goes on beside the turn, not before it (react-pick.js)
     const rx = dingtalkReact(env, im, text || (b.msgtype === "picture" ? "(a picture)" : "(a file)")).catch((e) => projectLog.error("dingtalk react", 89, e));
@@ -149,7 +137,7 @@ async function dingtalkKeep(env, b) {
   log.unshift(one.length > 4e3 ? { at: new Date().toISOString(), cut: one.slice(0, 4e3) } : JSON.parse(one));
   await env.RL.put("dingtalk:other", JSON.stringify(log.slice(0, 20)), { expirationTtl: 2 * 864e2 });
 }
-// the language to greet a member in before they have said anything (11-30, the user: "按用户系统语言软件语言推"): DingTalk
+// the language to greet a member in before they have said anything (by their system or app language where known): DingTalk
 // gives a robot no app or system language (Feishu's LarkLocale has no counterpart), so the country code of their number
 // (topapi/v2/user/get state_code) stands in, as on the other channels: 86, 852, 853, 886 Chinese, any other English; null
 // when it cannot be read (both languages then). Their own words decide from their first message on.
@@ -161,4 +149,18 @@ export async function dingtalkUserZh(env, uid) {
     if (!code) { projectLog.log("dingtalk user lang", 0, JSON.stringify({ errcode: d.errcode ?? null })); return null; }
     return ["86", "852", "853", "886"].includes(code);
   } catch (e) { projectLog.error("dingtalk user lang", 0, e); return null; }
+}
+// someone just joined the organisation: the bot writes first, the opening line and the welcome card, once.
+// One robot greets: DINGTALK_GREETER names its app ("" the default one); a node with no welcome of its own greets
+// with the agent's introduction
+export async function dingtalkGreet(env, uid, corp, { entryWelcome, welcomeHead, welcomeCard }, key = "") {
+  const app = dingtalkApp(env, key);
+  if ((!app?.id)) return;
+  if (app.key !== String(env.DINGTALK_GREETER ?? "").toLowerCase()) return;
+  const im = { kind: "dingtalk", p2p: true, staff: uid, chat: `u:${uid}`, ...app.key ? { app: app.key } : {}, bindingContext: { provider: "dingtalk", scope: `${app.id}:${corp}`, subject: uid } };
+  return withDingtalkApp(app.key, () => entryWelcome(env, "dingtalk", uid, im, async (W) => {
+    if (W?.intro) { const zh = await dingtalkUserZh(env, uid); return dingtalkApi(env, im, "sampleText", { content: zh === true ? W.intro.zh : zh === false ? W.intro.en : `${W.intro.zh}\n\n${W.intro.en}` }); }
+    await dingtalkApi(env, im, "sampleText", { content: welcomeHead(W) });
+    await dingtalkMsg(env, im, "actionCard", welcomeCard(true, W));
+  }, { intro: true }));
 }

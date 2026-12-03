@@ -4,28 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
-<title>neu.rip · unofficial</title>
+<title>personal agent</title>
 <link rel="icon" href="/icons/a-network.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/a-network-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="/icons/a-network-48.png">
 <link rel="apple-touch-icon" href="/icons/a-network-180.png">
 <script>
-// who this visit is (/me) and the relay session are asked for here, while the rest of the page still downloads, not once
-// the page script has run; the page script takes these answers (NR_BOOT) in place of asking again. Neither waits on the
-// other: /me sets no cookie
+// Who this visit is (/me) and the relay session are asked for here, while the rest of the page still downloads; the page
+// script takes these answers (NR_BOOT) in place of asking again. Neither waits on the other: /me sets no cookie.
 window.NR_BOOT = {
   me: fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).catch(function(){ return {}; }),
   sess: fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: '{}' })
     .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
 };
-// a phone's floating top (html.hr, the page script's mode()) from the first frame, so the page does not jump up by the
-// top's height once the script has arrived; the same query as mode()
+// A phone's floating top (html.hr, the page script's mode()) from the first frame, so the page does not jump by the
+// top's height once the script has arrived; the same query as mode().
 if (window.matchMedia && matchMedia('(max-width:639px), (hover:none) and (pointer:coarse)').matches) document.documentElement.classList.add('hr');
 </script>
 <style>
-/* www.neu.rip (11-18): the NeurIPS 2026 chat window, in aie.and.bot's look (same tokens, bubbles, bar, framed panel on a
-   desktop), in the neurips-2026 node. The schedule card reads the NeurIPS public context library (/pc/*), the same
-   sessions the agent's programme tool answers from. Not affiliated with the NeurIPS Foundation. */
+[data-person]){display:none!important}
 :root{
   --bg:#ffffff;--card:#fff;--inset:#f6f6f6;--ink:#111111;--muted:#6b6b6b;
   --hair:#e6e6e6;--line-strong:#d2d2d2;--accent:#111111;--accent-hover:#000000;--accent-bg:#f1f1f1;--live:#4f46e5;
@@ -45,10 +42,6 @@ a{color:var(--accent);text-underline-offset:3px}
 a:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .app{height:100%;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);font-size:14px;line-height:1.7}
 .top{flex:none;padding:calc(env(safe-area-inset-top,0px) + 14px) 28px 8px;background:var(--bg)}
-html[data-inv] .top .name{visibility:hidden}
-/* the frame (11-21, the user: "Mobile 端现在稳定性不太好…外框的框架，是不是用一个更成熟的方案"): the app shell is fixed to the
-   visible viewport (visualViewport: the keyboard and the browser bars come off it), so the document never scrolls or bounces
-   under it; only the feed and Mutual scroll inside */
 .app{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh)}
 .setsheet{position:absolute;inset:0;z-index:30;background:var(--bg);transform:translateY(16px);opacity:0;transition:transform .22s ease,opacity .2s ease}
 .setsheet.on{transform:none;opacity:1}
@@ -56,258 +49,117 @@ html[data-inv] .top .name{visibility:hidden}
 .top{position:relative;z-index:2}
 html.hr .top{position:absolute;left:0;right:0;top:0;transition:transform .24s ease;will-change:transform}
 html.hr .top.folded{transform:translateY(-100%);pointer-events:none}
-html.hr .log,html.hr .todo{padding-top:calc(var(--toph,60px) + 12px);scroll-padding-top:calc(var(--toph,60px) + 8px)}
-html[data-inv] .seg[hidden]{display:flex}
+html.hr .log{padding-top:calc(var(--toph,60px) + 12px);scroll-padding-top:calc(var(--toph,60px) + 8px)}
 .nav{min-height:44px;display:flex;align-items:center;gap:20px;position:relative}
 .name{margin:0;display:flex;align-items:center;gap:10px;min-width:0;font-size:19px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
-/* the octopus back in the chat box, black and white, none at the top: the two tabs are weight enough (11-19, the user:
-   "顶部不放icon了 就在chatbox原来那个位置吧。因为两个tab已经够重了") */
-.field .oct{flex:none;width:28px;height:28px;margin-right:10px;color:var(--ink)}
 .name small{font-size:12px;font-weight:500;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:0 8px;line-height:20px}
-.simclk{margin-left:auto;border:1px solid var(--hair);background:var(--inset);color:var(--ink);font:500 12.5px/1 var(--font-ui);padding:7px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}.simclk:active{transform:scale(.97)}.simclk:not([hidden])+.lang{margin-left:4px}
-.lang{margin-left:auto;border:0;background:none;padding:6px;color:var(--muted);cursor:pointer;display:grid;place-items:center;border-radius:8px}.lang svg{width:20px;height:20px}
-.langmenu{position:absolute;right:0;top:100%;z-index:10;min-width:132px;padding:4px;background:var(--card);border:1px solid var(--hair);border-radius:10px;box-shadow:var(--shadow)}
-.langmenu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:0;background:none;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--ink);cursor:pointer;text-align:left}
-.langmenu button[aria-checked=true]::after{content:"\2713";color:var(--muted)}
 .log{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overflow-x:hidden;padding:20px 28px 24px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}
 .log>*{flex-shrink:0}
 .msg{max-width:min(82%,780px);padding:14px 18px;border:1px solid var(--hair);border-radius:10px;overflow-wrap:anywhere;box-shadow:var(--shadow)}
 .msg.in{align-self:flex-start;background:var(--card)}
 .msg.out{align-self:flex-end;background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 22%,var(--hair));white-space:pre-wrap}
-.msg p{margin:0 0 8px}.msg p:last-child{margin:0}
-.msg img.pic{display:block;width:100%;max-width:390px;height:auto;border-radius:8px;margin:0 0 8px}.msg ul{margin:4px 0;padding-left:18px}
+.msg p{margin:0 0 8px}
+.msg p:last-child{margin:0}
+.msg img.pic{display:block;width:100%;max-width:390px;height:auto;border-radius:8px;margin:0 0 8px}
+.msg ul{margin:4px 0;padding-left:18px}
 .msg code{display:block;font-family:var(--mono);font-size:12.5px;background:var(--inset);border:1px solid var(--hair);border-radius:8px;padding:10px 12px;margin:8px 0;white-space:pre-wrap}
+.msg pre{margin:0}
+.msg pre code{overflow-wrap:anywhere}
 .copy{display:inline-flex;align-items:center;min-height:36px;padding:7px 12px;border:1px solid var(--line-strong);border-radius:8px;background:var(--card);font-size:12px;cursor:pointer;text-decoration:none;color:var(--ink)}
 .msg.typing{display:flex;align-items:center;gap:5px;padding:18px}
 .msg.typing i{width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.4;animation:blink 1.3s infinite}
-.msg.typing i:nth-child(2){animation-delay:.18s}.msg.typing i:nth-child(3){animation-delay:.36s}
+.msg.typing i:nth-child(2){animation-delay:.18s}
+.msg.typing i:nth-child(3){animation-delay:.36s}
 .msg.typing.said{display:block;padding:12px 16px;color:var(--muted);font-size:13px}
 @keyframes blink{0%,60%,100%{opacity:.35}30%{opacity:1}}
-/* the welcome and the ways in */
 .quick{align-self:flex-start;width:min(100%,520px)}
-.quick .rows{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
-/* one short message at the top centre for what a tap did; it fades by itself (12-01, the user: "复制成功的提示并不突出，修改为message的方式提示") */
-.flash{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:400;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;transform:translate(-50%,-12px);opacity:0;padding:10px 16px;border:1px solid var(--hair);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:14px;line-height:1.4;pointer-events:none;transition:opacity .2s,transform .2s}.flash.on{opacity:1;transform:translate(-50%,0)}
-.flash i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#1a8f4c}.flash.bad i{background:#d93025}.flash.plain i{display:none}.flash.wait i{background:none;color:var(--muted)}
-/* while a message at the top says it is loading, the place it opens into stays shut (12-01, the user: "第 5 项读取中的提示也改了吧") */
-.open:empty,.pers:empty{display:none}
+.flash{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);z-index:400;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;transform:translate(-50%,-12px);opacity:0;padding:10px 16px;border:1px solid var(--hair);border-radius:10px;background:var(--card);color:var(--ink);box-shadow:0 6px 24px rgba(0,0,0,.14);font-size:14px;line-height:1.4;pointer-events:none;transition:opacity .2s,transform .2s}
+.flash.on{opacity:1;transform:translate(-50%,0)}
+.flash i{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#1a8f4c}
+.flash.bad i{background:#d93025}
+.flash.plain i{display:none}
+.flash.wait i{background:none;color:var(--muted)}
 @media(prefers-reduced-motion:reduce){.flash{transition:none}}
-.vx{border:1px solid var(--hair);border-radius:8px;background:var(--bg)}.vx>summary{list-style:none;border:0;min-height:50px}.vx>summary::-webkit-details-marker{display:none}.vx>summary>span{flex:1}.vx>summary i{font-style:normal;color:var(--muted);font-weight:400}.vx[open]>summary i{transform:rotate(45deg)}
-.vx .cx{padding:0 14px 12px;font-size:13px;line-height:1.5;color:var(--ink)}.vx .cx ol,.vx .cx ul{margin:0;padding-left:18px}.vx .cx li+li{margin-top:4px}
-.quick .byo{margin:6px 0 0;border:1px solid var(--hair);border-radius:8px}.quick .byo .o{padding:8px 12px}
-.quick .fine{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
-.q{display:flex;align-items:center;gap:10px;min-height:52px;border:1px solid var(--hair);border-radius:8px;background:var(--bg);padding:10px 12px;text-align:left;cursor:pointer;color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.3;text-decoration:none}
-.q span{display:flex;flex-direction:column;line-height:1.35}.q small{font-size:12px;font-weight:400;color:var(--muted)}
-.q svg{flex:none;width:20px;height:20px;color:var(--accent)}
 .opts{align-self:flex-start;width:min(100%,520px);padding:0;overflow:hidden}
 .opts > p{margin:0;padding:12px 18px 6px;font-weight:600}
 .o{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;background:none;padding:10px 16px;text-align:left;cursor:pointer}
 .o + .o{border-top:1px solid var(--hair)}
-.ic{flex:none;width:36px;height:36px;display:grid;place-items:center}.ic img{width:36px;height:36px;display:block}
+.ic{flex:none;width:36px;height:36px;display:grid;place-items:center}
+.ic img{width:36px;height:36px;display:block}
 .ic.here{width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;background:var(--inset);font-size:16px}
 .ic.a2a{width:32px;height:32px;margin:2px;display:grid;place-items:center;border-radius:8px;background:var(--nr) url(/icons/a-network.svg) center/cover;color:#fff;font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:-.02em;text-shadow:0 0 3px #0008,0 0 1px #000a}
-.these{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.these img{width:22px;height:22px;border-radius:6px;object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--hair)}
-.ic.mcp{width:32px;height:32px;border-radius:8px;background:var(--nr) url(/icons/a-network.svg) center/cover}
-.o span.t{flex:1;min-width:0;line-height:1.45}.o b{display:block;font-size:14px;font-weight:600}.o small{display:block;font-size:12px;color:var(--muted)}.o .go{flex:none;color:var(--muted)}.o .go.said{font-size:12.5px;font-weight:600;color:var(--ink)}
+.these{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.these img{width:22px;height:22px;border-radius:6px;object-fit:cover;background:#fff;box-shadow:0 0 0 1px var(--hair)}
+.o span.t{flex:1;min-width:0;line-height:1.45}
+.o b{display:block;font-size:14px;font-weight:600}
+.o small{display:block;font-size:12px;color:var(--muted)}
+.o .go{flex:none;color:var(--muted)}
+.o .go.said{font-size:12.5px;font-weight:600;color:var(--ink)}
 .action-spinner{display:inline-block;width:12px;height:12px;box-sizing:border-box;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:action-spin .7s linear infinite}
 @keyframes action-spin{to{transform:rotate(1turn)}}
 .sr-status{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* the input */
 .bar{flex:none;display:flex;align-items:center;gap:0 12px;padding:10px 28px max(10px,env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--hair)}
 .qcnt{flex:none;margin:0 6px;font-size:12px;font-variant-numeric:tabular-nums;color:#d93025;white-space:nowrap}
 .field{flex:1;min-width:0;display:flex;align-items:center;min-height:48px;border:1px solid var(--line-strong);border-radius:8px;padding:4px 6px 4px 10px;background:var(--card);box-shadow:var(--shadow)}
 .field:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent)}
-/* where the octopus was: the agenda, and the few things used most, one tap away (11-19, the user: "Agenda 还是放在一个按钮里
-   感觉应该代替现在章鱼的位置。比较常用那个地方可以点击展开几个常用组件") */
 .field .kit{position:relative;flex:none;display:grid;place-items:center;width:36px;height:36px;margin:0 8px 0 -4px;border:0;border-radius:50%;background:var(--inset);color:var(--ink);cursor:pointer}
-.kit /* the badge on the octopus, top right (11-21, the user: "要么加个@在右上角？"; then "再加个 + 第一次进入的时候3个各显示1秒。就理解了？"):
-   @ talk to someone, sliders its settings, + add context; on the first visit the three in turn, a second each, then the one kept */
+.kit 
 .kplus{position:absolute;right:-1px;top:-1px;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--card);box-shadow:0 0 0 2px var(--card)}
-.kit .kplus svg{width:9px;height:9px;display:none}.kplus[data-b=at] .b-at,.kplus[data-b=tune] .b-tune,.kplus[data-b=plus] .b-plus{display:block}
+.kit .kplus svg{width:9px;height:9px;display:none}
+.kplus[data-b=at] .b-at,.kplus[data-b=tune] .b-tune,.kplus[data-b=plus] .b-plus{display:block}
 .kplus .b-at text{font:700 9.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;fill:currentColor}
-.kplus.flip{animation:kflip .28s ease}@keyframes kflip{from{transform:scale(.4);opacity:0}}
-.field .kit:hover,.field .kit[aria-expanded=true]{background:rgba(127,127,127,.18)}.field /* the octopus with a plus: tools and settings (11-20, the user: "左下角还是可以用章鱼，但是加一个加号，让人理解是一个设置的 icon") */
+.field .kit:hover,.field .kit[aria-expanded=true]{background:rgba(127,127,127,.18)}
+.field 
 .kit>svg{width:24px;height:24px}
 .bar{position:relative}
 .kitmenu{position:absolute;left:28px;bottom:calc(100% - 4px);z-index:20;min-width:232px;padding:6px;border:1px solid var(--line-strong);border-radius:12px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.35)}
 .kitmenu button,.kitmenu a{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);font:500 14px var(--sans,system-ui);text-align:left;text-decoration:none;cursor:pointer}
-.kitmenu button:hover,.kitmenu a:hover{background:rgba(127,127,127,.14)}.kitmenu svg{flex:none;width:18px;height:18px;color:var(--muted)}
+.kitmenu button:hover,.kitmenu a:hover{background:rgba(127,127,127,.14)}
+.kitmenu svg{flex:none;width:18px;height:18px;color:var(--muted)}
 @media(max-width:639px){.kitmenu{left:16px}}
 .field textarea{flex:1;min-width:0;border:0;background:transparent;resize:none;padding:8px 0;line-height:1.5;max-height:120px;outline:none}
 .field textarea::placeholder{color:var(--muted)}
 .field button{flex:none;width:36px;height:36px;margin-left:8px;border-radius:6px;border:0;cursor:pointer;background:var(--accent);color:var(--card);display:flex;align-items:center;justify-content:center;padding:0}
-.field button:disabled{opacity:.35;cursor:default}.field button svg{width:16px;height:16px}
-@media(hover:hover) and (pointer:fine){.o:hover,.q:hover{background:var(--inset)}.lang:hover{color:var(--ink)}.copy:hover{background:var(--inset)}.field button:not(:disabled):hover{background:var(--accent-hover)}}
-@media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){
-  html,body{overflow:hidden}
-  /* the column is the fixed, transformed box here, so a "fixed" sheet inside it is placed against the column, not the window:
-     the page sheet fills the column (11-30, the user on a computer: "pc 的论文和海报还全是问题啊这个界面啥情况": it sat 24px
-     low and its question bar was cut off at the bottom) */
-  .app .agenda.full.page{left:0;right:0;top:0;width:auto;height:100%;transform:none;border:0;border-radius:0;box-shadow:none}
-  .app{position:fixed;left:50%;right:auto;top:24px;margin:0;width:min(880px,calc(100% - 48px));height:calc(100vh - 48px);height:calc(100dvh - 48px);transform:translateX(-50%);border:1px solid var(--hair);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
-}
-/* every text field at 16px or more on a phone (12-01, the user: tapping the invite field under Networking zoomed the page in,
-   and in some browsers it then kept flickering): iOS zooms into a field under 16px, and with the shell following the visible
-   viewport (--vvt/--vvh below) the zoom and the shell chase each other. One rule for every field rather than one per field,
-   !important since a field's own rule is often more specific; the event title stays at its own 17px */
-@media(max-width:639px),(pointer:coarse){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],[type=color],.dtitle),textarea,select){font-size:16px!important}}
+.field button:disabled{opacity:.35;cursor:default}
+.field button svg{width:16px;height:16px}
+@media(hover:hover) and (pointer:fine){.o:hover{background:var(--inset)}.copy:hover{background:var(--inset)}.field button:not(:disabled):hover{background:var(--accent-hover)}}
+@media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){html,body{overflow:hidden}.app{position:fixed;left:50%;right:auto;top:24px;margin:0;width:min(880px,calc(100% - 48px));height:calc(100vh - 48px);height:calc(100dvh - 48px);transform:translateX(-50%);border:1px solid var(--hair);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}}
+@media(max-width:639px),(pointer:coarse){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],[type=color],textarea,select){font-size:16px!important}}
 @media(max-width:639px){.top{padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px}.name{font-size:17px}.log{padding:16px}.msg{max-width:92%;padding:12px 14px}.bar{padding:8px 16px max(8px,env(safe-area-inset-bottom,0px))}.field textarea{font-size:16px;max-height:64px}.field button{width:40px;height:40px}}
-/* a list in a bubble (the IM choices, How it works) runs edge to edge as it does on a computer, its rows carrying their own
-   padding; the phone's .msg rule above gave it a second padding, and it is as wide as the card above it */
-@media(max-width:639px){.msg.opts:not(.tstep){padding:0;max-width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-/* the schedule (11-18): venue, day and kind tabs and a search over the official sessions; a row opens to the session as
-   the library holds it (what it is, what runs inside it, its page on neurips.cc) with a way to ask about it */
-.agenda{align-self:flex-start;width:min(100%,640px);max-width:100%;padding:0;overflow:hidden;display:flex;flex-direction:column;max-height:calc(var(--fh, 100dvh) - 24px)}
-.agenda > *{flex:none}.agenda > .slots{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.agenda .ah{position:relative;padding:14px 48px 8px 16px}
-.agenda .ah b{display:block;font-size:15px;font-weight:600}.agenda .ah .ago{margin-left:8px;font-size:11.5px;font-weight:400;color:var(--muted)}.agenda .ah small{display:block;font-size:12px;color:var(--muted)}
-.agenda .ext{position:absolute;right:10px;top:10px;display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--muted)}.agenda .ext:hover{color:var(--ink);background:var(--inset)}
-.agenda .ext svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tabs{display:flex;gap:6px;padding:0 16px 8px;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;white-space:nowrap;border:1px solid var(--hair);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:12.5px;line-height:1.5;cursor:pointer;color:var(--muted)}
-.tabs button .n{margin-left:6px;font-size:10.5px;font-weight:400;opacity:.55;font-variant-numeric:tabular-nums}
-.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
-.tabs button.nil{opacity:.45}
-.find{padding:0 16px 10px}.find input{width:100%;border:1px solid var(--hair);border-radius:8px;background:var(--bg);padding:7px 10px;font-size:13px;outline:none}.find input:focus{border-color:var(--line-strong)}
-.slots{border-top:1px solid var(--hair)}
-.slot{display:flex;gap:12px;width:100%;border:0;background:none;padding:10px 16px;text-align:left;cursor:pointer;line-height:1.4}
-.slot + .slot,.open + .slot{border-top:1px solid var(--hair)}
-.slot .tm{flex:none;width:44px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600}.slot .tm small{display:block;font-weight:400;color:var(--muted);font-size:11.5px}
-.slot .bd{flex:1;min-width:0}
-.slot .ti{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13.5px;font-weight:600;overflow-wrap:anywhere}
-.slot[aria-expanded=true] .ti{-webkit-line-clamp:unset}.msg.agenda,.papers{min-width:0;max-width:100%;overflow-x:clip}
-.slot .mt{display:block;margin-top:3px;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slot .k{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:var(--accent-bg);font-size:11px;line-height:17px;color:var(--muted)}
-.slot.now{box-shadow:inset 3px 0 0 var(--live);background:color-mix(in srgb,var(--live) 6%,var(--card))}
-.slot.past:not(.now){opacity:.55}
-.flag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:17px;vertical-align:1px;background:var(--live);color:#fff}
-.slot.empty{cursor:default;color:var(--muted);font-size:13px}
-.open{padding:2px 16px 14px 72px;font-size:13px;line-height:1.6}
-.open .ab{color:var(--muted);margin:0 0 8px}.open .ab p{margin:0 0 6px}
-.open .who{margin:0 0 8px;font-size:12.5px}
-.open .sf{margin:0 0 8px;font-size:12.5px;color:var(--muted)}.open .sf .k{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:var(--accent-bg);font-size:11px;line-height:17px;color:var(--ink)}
-.slot .tm small.tz{font-size:10px;opacity:.8}
-.open .its{margin:0 0 10px;padding:0;list-style:none;border-left:2px solid var(--hair)}
-.open .its li{padding:3px 0 3px 10px;font-size:12.5px;line-height:1.45}.open .its li b{font-weight:600}.open .its li i{font-style:normal;color:var(--muted)}
-.open .its li .t{display:inline-block;min-width:42px;font-variant-numeric:tabular-nums;color:var(--muted)}
-.open .acts{display:flex;flex-wrap:wrap;gap:8px}
-.more{display:block;width:100%;border:0;border-top:1px solid var(--hair);background:none;padding:9px 16px;font-size:12.5px;color:var(--muted);cursor:pointer;text-align:center}
-.agenda .af{padding:9px 16px 12px;border-top:1px solid var(--hair);font-size:12px;color:var(--muted)}
-/* search on a phone (11-23, the user: "移动端webview开 agenda搜索后，抖动全局…agenda paper这两个东西如果进行搜索交互，应该是一个展开到全屏的组件"):
-   touching the search turns the schedule or papers card into a sheet over the whole visible viewport, its list scrolling
-   inside; the card no longer follows the feed's height while the keyboard opens; × puts it back in the chat */
-.agenda .xfull{display:none;position:absolute;right:8px;top:8px;width:36px;height:36px;border:0;background:none;border-radius:8px;color:var(--ink);cursor:pointer;place-items:center}
-.agenda .xfull svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-.agenda.full{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100vh);width:auto;max-width:none;max-height:none;z-index:40;margin:0;border:0;border-radius:0;box-shadow:none;animation:none}
-.agenda.full .ah{padding-top:calc(env(safe-area-inset-top,0px) + 14px);padding-right:88px}
-.agenda.full .xfull{display:grid;top:calc(env(safe-area-inset-top,0px) + 8px)}
-.agenda.full .ext{right:48px;top:calc(env(safe-area-inset-top,0px) + 10px)}
-.agenda.full .find input{font-size:16px}
-.agenda.full .af{display:none}
-.agenda.full > .slots{padding-bottom:env(safe-area-inset-bottom,0px)}
-/* Agenda, Papers and Posters as their own page (11-28, the user: "搜索paper poster 和 agenda的页面应该直接全屏浮层，上面可以搜关键词，
-   下面可以ai query 问询"): opened from home or a chip they cover the window at once (a framed panel on a desktop), the keyword
-   search right under the head, the list scrolling, and a box at the foot that asks the agent; × or Esc closes the page */
-.agenda.full > .ah{order:-2}.agenda.full > .find{order:-1;padding-top:2px}
-.agenda.full > .slots{flex:1 1 auto;min-height:0;overflow:auto}
-.agenda .aq{display:none}
-svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{display:contents}
-.pcav{position:absolute;left:14px;top:14px;width:56px;height:56px;border-radius:50%;overflow:hidden;z-index:2;box-shadow:0 0 0 2px #fff,0 2px 8px rgba(0,0,0,.18);background:#fff}.pcav>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;display:block}
-/* the sheet's own conversation (11-30, the user: "如果是在这个组件里搜，就不应该退出来…直接在展开的那一层里去对话") */
-.agenda > .lth{order:8;max-height:48%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 16px 4px;border-top:1px solid var(--hair);display:flex;flex-direction:column}.agenda > .lth:empty{display:none}.agenda > .lth > .msg{max-width:100%}
-.agenda.full > .aq{display:flex;order:9;align-items:center;gap:8px;margin:0;padding:10px 16px max(10px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--hair);background:var(--card)}
-.aq .field{flex:1}.aq .field .kit{cursor:default}.aq .field textarea{font-size:16px}
-/* scrolling the list down folds the head's tabs, search and the ask box away; up, or a pause, brings them back (the user,
-   11-29: "往上滑动的时候，顶上的胶囊和输入框应该收起") */
-.agenda.full > .tabs,.agenda.full > .find,.agenda.full > .bar2,.agenda.full > .sub,.agenda.full > .aq{transition:max-height .2s ease,opacity .2s ease,padding .2s ease}
-.agenda.full.fold > .tabs,.agenda.full.fold > .find,.agenda.full.fold > .bar2,.agenda.full.fold > .sub,.agenda.full.fold > .aq{max-height:0!important;opacity:0;padding-top:0;padding-bottom:0;overflow:hidden;border:0;pointer-events:none}
-.agenda.full > .tabs,.agenda.full > .find,.agenda.full > .bar2,.agenda.full > .sub{max-height:80px}.agenda.full > .aq{max-height:200px}
-@media(min-width:640px){.agenda.full.page{left:50%;right:auto;top:24px;width:min(880px,calc(100vw - 48px));height:calc(100vh - 48px);height:calc(100dvh - 48px);transform:translateX(-50%);border:1px solid var(--hair);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.38)}.agenda.full.page .ah{padding-top:14px}.agenda.full.page .xfull{top:8px}.agenda.full.page .ext{top:10px}.agenda.full.page > .aq{padding-bottom:12px}}
-@media(max-width:639px){.open{padding-left:16px}}
-/* papers (11-18): the programme's topics as tabs, a full-text search, a list that follows topics, searches and starred
-   papers in this browser; a paper opens to its abstract, links and authors, an author to their other papers */
-.papers .slot .tm{width:50px}
-.papers .bar2{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 16px 10px}
-.papers .fol{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line-strong);background:var(--bg);border-radius:999px;padding:3px 11px;font-size:12.5px;cursor:pointer;color:var(--ink)}
-.fol .bm,.slot .ti .bm{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;vertical-align:-2px}.fol .fl{font-weight:600}.open .fol{display:inline-flex;align-items:center;gap:5px}
-.fol[aria-pressed=true]{background:color-mix(in srgb,var(--nr) 14%,transparent)!important;border-color:color-mix(in srgb,var(--nr) 40%,transparent)!important;color:var(--nr)!important}
-.fol[aria-pressed=true] .bm,.slot .ti .bm.on{fill:currentColor}.slot .ti .bm.on{color:var(--nr)}
-@media(prefers-color-scheme:dark){.fol[aria-pressed=true],.slot .ti .bm.on{color:#B69AD6!important}.fol[aria-pressed=true]{background:color-mix(in srgb,#B69AD6 16%,transparent)!important;border-color:color-mix(in srgb,#B69AD6 40%,transparent)!important}}
-.papers .chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--hair);border-radius:999px;padding:2px 4px 2px 10px;font-size:12px;color:var(--ink);background:var(--bg)}
-.papers .chip button{border:0;background:none;cursor:pointer;color:var(--muted);padding:0 4px;font-size:14px;line-height:1}
-.papers .sub{font-size:11.5px;color:var(--muted);padding:0 16px 8px}
-.open .aus{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.open .aus button{border:1px solid var(--hair);background:var(--bg);border-radius:6px;padding:2px 8px;font-size:12px;line-height:1.5;cursor:pointer;text-align:left;color:var(--ink)}
-.open .aus button small{color:var(--muted)}
-.open .aus button[aria-pressed=true]{border-color:var(--accent)}
-.open .pers{margin:0 0 10px;padding:8px 10px;border:1px solid var(--hair);border-radius:8px;background:var(--inset);font-size:12.5px}
-.open .pers ul{margin:4px 0 6px;padding-left:16px}.open .pers li{margin:2px 0}
-.open .tp{font-size:12px;color:var(--muted);margin:0 0 6px}
-@media(hover:hover) and (pointer:fine){.slot:not(.empty):hover{background:var(--inset)}.tabs button:hover{border-color:var(--line-strong)}}
 [hidden]{display:none!important}
-.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .nav{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
-.nav .unoff{grid-column:3;justify-self:end;font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:0 8px;line-height:20px}
-.lang[hidden]{display:none}
-.msg .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
-.copy.pri{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
-.msg .fine{margin:10px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 .msg li small{display:block;color:var(--muted);font-size:12px}
-/* what the page says of them, as badges (11-19, the user: "最好是一些徽章，再加上这种文字描述…现在 demo 里全是字"): a row a
-   kind, a tap takes a badge away before they confirm; named tools are their own row, set apart from the description */
-.who{margin:0 0 10px;line-height:1.35}.who b{display:block;font-size:17px;font-weight:600}.who small{font-size:12.5px;color:var(--muted)}
-/* each thing is an item, as in a game's inventory (11-19, the user: "很像一个游戏、宝可梦、王者荣耀道具库…不是纯文本的胶囊会
-   更好"). The set is drawn for this product (design sheet "neu.rip 道具图标", the user: "要么claude design我们做一套吧…还是要和
-   产品的组件一致性高一些"; "不要红色吧…用这次neurips的主题色"; "这几个维度可以有些颜色配色差异"; "技术栈用反白的相关技术产品
-   icon的抽象版"): six kinds, each its own tile shape and colour, the theme the purple of the NeurIPS logo; one
-   line weight, one spot of the kind's colour in each picture. The pictures live in this page (#glyphs) and in
-   /icons/tools.svg; nothing is fetched from elsewhere. A kind is a narrow label at the left of its row; an item's whole
-   name stands beside its tile, never cut. A tap only takes an item away (again brings it back); adding is said in the
-   chat, never tapped */
+.who{margin:0 0 10px;line-height:1.35}
+.who b{display:block;font-size:17px;font-weight:600}
+.who small{font-size:12.5px;color:var(--muted)}
 :root{--nr:#68448B}
 .fc{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 6px;align-items:center;padding:8px 0 6px;border-top:1px solid var(--hair);--c:#64748B;--bg:#E2E8F0;--fg:#1E293B;--a:var(--c)}
 .fc:first-of-type{border-top:0}
-.fc .fl .fli{display:block;margin-top:3px;font-size:9.5px;font-weight:500;line-height:1.2;white-space:normal;opacity:.8}
-/* written out, not a hover title: a title is slow to show and never shows on a phone (11-23, the user: "hover上去不迅速，还是直接文字吧") */
 .fc .fl{padding-top:0;font-size:11px;font-weight:600;line-height:1.2;color:var(--c);white-space:nowrap}
 .fc .tags{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px 10px}
-.fc.intent{--c:#68448B;--bg:#68448B;--fg:#fff;--a:#fff}
 .fc.interest{--c:#2F6FC0;--bg:#2F6FC0;--fg:#fff;--a:#CFE3FA}
-.fc.taste{--c:#B0731C;--bg:#F6E8CC;--a:#C8862A}
 .fc.skills{--c:#1F8A78;--bg:#D6EDE7}
 .fc.tools{--c:#475569;--bg:#2B3442;--fg:#fff;--a:#fff}
-.fc.repos{--c:#0B84BC;--bg:#E0F2FE;--a:#0EA5E9}
-@media(prefers-color-scheme:dark){.fc.interest{--c:#6EA3E6}.fc.taste{--c:#D9A24E}.fc.skills{--c:#4DB9A6}.fc.tools{--c:#A3AEC0;--bg:#4A566B}.fc.repos{--c:#4FB8EA}.fc.intent{--c:#A98AD0;--bg:#7A56A6}}
+@media(prefers-color-scheme:dark){.fc.interest{--c:#6EA3E6}.fc.skills{--c:#4DB9A6}.fc.tools{--c:#A3AEC0;--bg:#4A566B}}
 .tag{position:relative;min-width:0}
 .tag .tb{display:flex;align-items:center;gap:8px;width:100%;min-width:0;border:0;background:none;padding:0;cursor:pointer;color:var(--ink);text-align:left;font:inherit}
 .tag .ico{flex:none;width:32px;height:32px;display:grid;place-items:center;background:var(--bg);color:var(--fg)}
-.fc.intent .ico{border-radius:50%}
 .fc.interest .ico{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}
-.fc.taste .ico{border-radius:12px 12px 12px 3px}
 .fc.skills .ico{clip-path:polygon(8% 6%,92% 6%,92% 58%,50% 98%,8% 58%)}
 .fc.tools .ico{border-radius:9px}
-.fc.repos .ico{clip-path:polygon(0 0,72% 0,100% 28%,100% 100%,0 100%);border-radius:5px}
 .tag .ico svg{width:17px;height:17px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .fc.tools .ico svg.mark{fill:currentColor;stroke:none;width:16px;height:16px}
 .fc.tools .ico svg.mono{fill:currentColor;stroke:none;width:24px;height:24px;font:700 10.5px var(--sans, system-ui);letter-spacing:-.02em}
-#glyphs .a{fill:var(--a);stroke:none}#glyphs .as{stroke:var(--a)}#glyphs .d{fill:currentColor;stroke:none}
+#glyphs .a{fill:var(--a);stroke:none}
+#glyphs .as{stroke:var(--a)}
+#glyphs .d{fill:currentColor;stroke:none}
 .tag .lb{flex:1;min-width:0;font-size:12.5px;line-height:1.3;overflow-wrap:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-/* the detail of an item: its whole name, the words it was distilled from and where they stand (11-19, the user: "hover
-   上去应该能看到它更长的相关文档，包括 quote 的是什么、来自哪里…移动端：点击可以展开详情"). With a mouse it floats under the
-   item on hover and a click takes the item away; on a touch screen a tap opens it in place, across the row, and the
-   button inside takes the item away or brings it back, so a stray tap never removes anything */
-.tag .tip{display:none;font-size:12px;line-height:1.45;color:var(--ink)}
-.tag .tip b{display:block;font-weight:600}
-.tag .tip q{display:block;margin:4px 0 0;color:var(--muted);quotes:'\201C' '\201D'}
-.tag .tip small{display:block;margin:4px 0 0;font-size:11px;color:var(--muted)}
-@media(hover:hover) and (pointer:fine){
-  .tag:not(.bare):hover .tip{display:block;position:absolute;left:0;top:calc(100% + 6px);z-index:6;width:max-content;max-width:min(300px,72vw);padding:9px 11px;background:var(--card);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
-}
-/* a picture always sits whole inside its tile: smaller in the cut shapes */
 .fc.skills .ico svg{width:14px;height:14px;transform:translateY(-3px)}
-.fc.interest .ico svg,.fc.repos .ico svg{width:15px;height:15px}
-.fc.repos .ico svg{transform:translate(-1px,1px)}
+.fc.interest .ico svg{width:15px;height:15px}
+.tb small.bad{color:var(--bad, #b8443d)}
+.msg[hidden]{display:none}
+.otag{display:inline-block;margin-left:8px;padding:0 7px;border:1px solid var(--hair);border-radius:999px;font-style:normal;font-size:11px;font-weight:500;line-height:18px;color:var(--muted);vertical-align:1px;white-space:nowrap}
 .spk{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:2px 10px 2px 2px;border:0;border-radius:999px;background:rgba(127,127,127,.12);color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:1.5;cursor:pointer}
 .spk:hover{background:rgba(127,127,127,.2)}
 .spk .av{position:relative;flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--accent-bg);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase}
@@ -316,25 +168,27 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .spk.off:hover{background:rgba(127,127,127,.12)}
 .spk .av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .msg.in .spk + p{margin-top:0}
-.vsw,.vag{display:inline-flex;align-items:center;gap:5px;padding:5px 2px;border:0;background:none;color:var(--muted);font:500 12px var(--sans,system-ui);cursor:pointer}
-.vsw:hover,.vag:hover{color:var(--ink)}.vag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.a2a{margin:2px 0 0;font-size:12px;color:var(--muted)}.in>.sec.si{margin-top:18px}
-.kin{display:flex;align-items:baseline;gap:6px;margin:6px 0 0;--a:var(--nr)}
-.sec.si{display:flex;align-items:center;gap:6px;--a:var(--nr)}.sec.si svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.bdg.far{border-color:var(--nr);color:var(--nr)}
-.kin2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 0}.kin2>div{min-width:0}.kin2 b{display:block;font-size:26px;font-weight:700;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}.kin2 span{display:block;font-size:12px;color:var(--muted)}
-.kin b{white-space:nowrap;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
-.kin span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.a2a{margin:2px 0 0;font-size:12px;color:var(--muted)}
+a.copy{display:inline-block;text-decoration:none}
+.ncard{--nc1:#2A1A3D;--ncm:#493066;--nc2:#68448B;margin:4px 0 12px;padding:18px 18px 14px;border-radius:14px;color:#fff;background:linear-gradient(135deg,var(--nc1),var(--nc2));background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px),linear-gradient(135deg,var(--nc1),var(--ncm) 55%,var(--nc2));background-size:14px 14px,auto}
+.msg:has(.ncard){max-width:100%}
+.ncard{margin-left:-6px;margin-right:-6px}
+@media(max-width:420px){.msg:has(.ncard){padding-left:10px;padding-right:10px}.ncard{margin-left:0;margin-right:0;padding-left:12px;padding-right:12px}.ncard .fc{grid-template-columns:42px minmax(0,1fr)}.ncard .fc .tags{gap:7px 6px}}
+.ncard .who b{color:#fff;font-size:20px}
+.ncard .who small{color:rgba(255,255,255,.75)}
+.ncard .fc{border-top-color:rgba(255,255,255,.14)}
+.ncard .fc .fl{color:rgba(255,255,255,.7)}
+.ncard .tag .tb{color:#fff}
+.ncard .ncfoot{margin-top:8px;font-size:11px;color:rgba(255,255,255,.6);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .msg img.pic[data-zoom]{cursor:zoom-in}
-/* on a phone the people of one answer are one block of square thumbnails, four across; a tap opens them full size to swipe
-   through, so nothing in the chat scrolls sideways against the swipe to Mutual (11-22, the user: "八个出一个缩略图…每个都是正方形，
-   然后点击之后出一个可以滑动看的空间") */
-.msg.pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;max-width:100%;padding:4px}.msg.pics img.pic{width:100%;max-width:none;aspect-ratio:1;object-fit:cover;object-position:50% 8%;margin:0;border-radius:6px;background:var(--hair)}
+.msg.pics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;width:100%;max-width:100%;padding:4px}
+.msg.pics img.pic{width:100%;max-width:none;aspect-ratio:1;object-fit:cover;object-position:50% 8%;margin:0;border-radius:6px;background:var(--hair)}
 @media(min-width:640px){.msg.pics{max-width:520px;gap:6px;padding:6px}.msg.pics img.pic{border-radius:8px;cursor:pointer}}
 .pview{position:fixed;inset:0;z-index:60;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior:contain;background:rgba(0,0,0,.9);scrollbar-width:none}
 .pview::-webkit-scrollbar{display:none}
 .pview .pva{display:none;position:fixed;top:50%;z-index:61;width:44px;height:44px;margin-top:-22px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font:400 28px/44px system-ui;cursor:pointer}
-.pview .pva.l{left:16px}.pview .pva.r{right:16px}
+.pview .pva.l{left:16px}
+.pview .pva.r{right:16px}
 @media(hover:hover) and (pointer:fine){.pview .pva{display:block}}
 .pview .pv{flex:0 0 100%;display:flex;align-items:center;justify-content:center;padding:48px 16px 24px;scroll-snap-align:center}
 .pview .pv img{display:block;width:auto;height:auto;max-width:min(520px,100%);max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);border-radius:10px;background:#222}
@@ -342,42 +196,25 @@ svg.pscn{position:absolute;inset:0;width:100%;height:100%;display:block}.pscw{di
 .pview .pvn{position:fixed;top:20px;left:0;right:0;z-index:61;text-align:center;color:rgba(255,255,255,.75);font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none}
 .zoom{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:24px 12px;background:rgba(0,0,0,.82);cursor:zoom-out}
 .zoom img{display:block;max-width:min(900px,100%);height:auto;border-radius:10px}
-.msg img.qr{display:block;width:180px;height:180px;margin:10px 0 0;border-radius:10px;background:#fff;padding:6px}
+.ncard.themed .tag .ico{background:rgba(255,255,255,.08);color:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.ncard.themed .tag .ico img{filter:grayscale(1) brightness(1.6);opacity:.72}
+.ncard.themed .tag .tb{color:rgba(255,255,255,.92)}
 .tag.named .lb{font-weight:500;letter-spacing:-.01em}
-.tag .x{flex:none;width:16px;height:16px;border-radius:50%;background:var(--accent-bg);color:var(--muted);font-size:11px;line-height:16px;text-align:center;opacity:0}
-.tag[aria-pressed=false] .ico{filter:grayscale(1);opacity:.3}.tag[aria-pressed=false] .lb{opacity:.4;text-decoration:line-through}
-.tag[aria-pressed=false] .x{opacity:0!important}
-/* the card says it with an icon, never a sentence (11-21, the user: "不要搞这种解释性的话在界面上…你只要放一个 icon 不就行了嘛"):
-   a small × on each item while the card is theirs to edit */
-.quick:has(.ncbtn) .tag .x{opacity:.55}
-@media(hover:hover) and (pointer:fine){.quick:has(.ncbtn) .tag:hover .x{opacity:1}}
-@media(max-width:420px){.fc .tags{grid-template-columns:repeat(2,minmax(0,1fr))}.tag.wide{grid-column:1/-1}}
-.addf{display:inline-flex;align-items:center;gap:8px;width:fit-content;border:1px dashed rgba(255,255,255,.3);border-radius:8px;background:none;padding:5px 12px 5px 7px;color:rgba(255,255,255,.62);font:inherit;font-size:13px;cursor:pointer} .addf svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round} .addf:hover{color:#fff;border-color:rgba(255,255,255,.55)} .addhint{margin:12px 0 0;padding:8px 10px;border:1px dashed var(--line-strong);border-radius:8px;font-size:12.5px;color:var(--muted);line-height:1.5}
-.bdg{display:inline-block;margin:3px 4px 0 0;padding:0 7px;border-radius:5px;background:var(--accent-bg);font-size:11px;line-height:18px;color:var(--muted);white-space:nowrap}
-.bdg.k{background:var(--ink);color:var(--bg)}
-.msg ul.pl{margin:10px 0 0;padding:0;list-style:none}.pl li{padding:7px 0;border-top:1px solid var(--hair);line-height:1.4}.pl li b{font-size:13.5px;font-weight:600}
-.pl li i{font-style:normal;color:var(--muted);font-size:12.5px}
-.sec{margin:14px 0 0;font-size:11.5px;font-weight:600;letter-spacing:.03em;color:var(--muted)}
-@media(max-width:639px){.todo{padding:16px}.seg button{padding:5px 10px}.name{gap:8px}.name small{font-size:11px;padding:0 6px;line-height:18px}}
-/* the first message's outline while the page script is still on its way (#feed's .boot, gone with welcome()'s first
-   feed.innerHTML = ''): the frame no longer stands empty between the first paint and the card (11-28, the user on
-   shaoxuan.neu.rip: "加载了 input 框和页面 border，但是实际内容等待时间还是很长，会出现一段时间白屏") */
+.tag[aria-pressed=false] .ico{filter:grayscale(1);opacity:.3}
+.tag[aria-pressed=false] .lb{opacity:.4;text-decoration:line-through}
+@media(max-width:420px){.fc .tags{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:639px){.name{gap:8px}.name small{font-size:11px;padding:0 6px;line-height:18px}}
 .boot{display:contents}
 .boot .msg{display:flex;flex-direction:column;gap:10px}
 .boot .msg.in:not(.quick){width:min(82%,420px)}
 .boot i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--hair) 30%,color-mix(in srgb,var(--hair) 35%,var(--card)) 50%,var(--hair) 70%);background-size:300% 100%;animation:boot 1.6s ease-in-out infinite}
-.boot i.w1{width:68%}.boot i.w2{width:44%}.boot i.w3{width:92%}.boot i.w4{width:56%}
+.boot i.w1{width:68%}
+.boot i.w2{width:44%}
+.boot i.w3{width:92%}
+.boot i.w4{width:56%}
 .boot i.pic{height:auto;aspect-ratio:6/7.4;max-height:640px;margin-top:6px;border-radius:12px}
 @keyframes boot{from{background-position:100% 0}to{background-position:0 0}}
 @media (prefers-reduced-motion:reduce){.boot i{animation:none}}
-a.copy{display:inline-block;text-decoration:none}
-.ncard{--nc1:#2A1A3D;--ncm:#493066;--nc2:#68448B;margin:4px 0 12px;padding:18px 18px 14px;border-radius:14px;color:#fff;background:linear-gradient(135deg,var(--nc1),var(--nc2));background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px),linear-gradient(135deg,var(--nc1),var(--ncm) 55%,var(--nc2));background-size:14px 14px,auto}
-.msg:has(.ncard){max-width:100%}.ncard{margin-left:-6px;margin-right:-6px}@media(max-width:420px){.msg:has(.ncard){padding-left:10px;padding-right:10px}.ncard{margin-left:0;margin-right:0;padding-left:12px;padding-right:12px}.ncard .fc{grid-template-columns:42px minmax(0,1fr)}.ncard .fc .tags{gap:7px 6px}}
-.ncard .who b{color:#fff;font-size:20px}.ncard .who small{color:rgba(255,255,255,.75)}
-.ncard .fc{border-top-color:rgba(255,255,255,.14)}.ncard .fc .fl{color:rgba(255,255,255,.7)}.ncard .tag .tb{color:#fff}
-.ncard.themed .tag .ico{background:rgba(255,255,255,.08);color:rgba(255,255,255,.72);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
-.ncard.themed .tag .ico img{filter:grayscale(1) brightness(1.6);opacity:.72}
-.ncard.themed .tag .tb{color:rgba(255,255,255,.92)}
 </style>
 <script type="module" src="/ui.js"></script>
 </head>
@@ -386,12 +223,10 @@ a.copy{display:inline-block;text-decoration:none}
 <div class="app">
   <header class="top">
     <div class="nav">
-      <h1 class="name"><span class="nm">neu.rip</span></h1>
-      <button type="button" class="lang" id="lang" aria-haspopup="true" aria-expanded="false" aria-label="Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></button>
-      <div class="langmenu" id="langmenu" role="menu" hidden><button type="button" role="menuitemradio" data-lang="zh">中文</button><button type="button" role="menuitemradio" data-lang="en">English</button></div>
+      <h1 class="name"><span class="nm">personal agent</span></h1>
     </div>
   </header>
-  <main class="log" id="feed" aria-live="polite"><div class="boot" aria-hidden="true"><div class="msg in quick"><i class="w1"></i><i class="w2"></i><i class="pic"></i></div><div class="msg in"><i class="w3"></i><i class="w4"></i></div></div></main>
+  <main class="log" id="feed" aria-live="polite"><div class="boot" aria-hidden="true"><div class="msg in quick"><i class="w1"></i><i class="w2"></i></div><div class="msg in"><i class="w3"></i><i class="w4"></i></div></div></main>
   <span class="sr-status" id="byo-status" role="status"></span>
   <form class="bar" id="form" autocomplete="off">
     <div class="kitmenu" id="kitmenu" role="menu" hidden></div>
@@ -405,111 +240,108 @@ a.copy{display:inline-block;text-decoration:none}
 </div>
 <script>
 (function(){
-  var NODE = 'neurips-2026', API = '/api';
+  var API = '/api';
   var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua), phone = ios || android;
-  var lang = 'en';
+  var lang = /^zh/i.test(navigator.language || '') ? 'zh' : 'en';
   try { var saved = localStorage.getItem('nr-lang'); if (saved === 'zh' || saved === 'en') lang = saved; } catch (e) { /* default */ }
   var L = function(zh, en){ return lang === 'zh' ? zh : en; };
   var esc = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  function visibleControl(el){ return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible'; }
-  var LAYER = null, feed = document.getElementById('feed'), q = document.getElementById('q'), send = document.getElementById('send'), qcnt = document.getElementById('qcnt');
-  // the most /chat takes from this visitor, known once it has refused a message as too long (413: 500, a member 20,000)
+  var feed = document.getElementById('feed'), q = document.getElementById('q'), send = document.getElementById('send'), qcnt = document.getElementById('qcnt');
+  // the most /chat takes from this visitor, known once it has refused a message as too long (413)
   var MAXQ = 0;
-  // the feed follows new things only while it sits at the bottom (11-25, the user in the replay: "这个长对话滚动条我滑动一直抖动，
-  // 滑不上去"): a picture that loads, a card or a streamed line no longer pulls someone reading further up back down; what the
-  // person does themselves (sending, opening the chat, a tap that adds a step) still goes to the bottom
+  // The feed follows new content only while it sits at the bottom, so a picture that loads or a streamed line never pulls
+  // a reader further up back down; what the person does themselves (sending) still goes to the bottom.
   var FEEDB = true;
   feed.addEventListener('scroll', function(){ FEEDB = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 80; }, { passive: true });
   var down = function(force){ if (force === true || FEEDB) { feed.scrollTop = feed.scrollHeight; FEEDB = true; } };
   var fh = function(){ feed.style.setProperty('--fh', feed.clientHeight + 'px'); };
   fh(); addEventListener('resize', fh);
   function add(html, cls){ var d = document.createElement('div'); d.className = cls; d.innerHTML = html; feed.appendChild(d); down(); return d; }
+  // links to this deployment's own pages read as what they open
+  var SITE = location.hostname.replace(/^[^.]+\./, '');
   function linkText(u){
     var m = u.match(/^https?:\/\/([^\/?#]+)(\/[^?#]*)?/i), host = m ? m[1].replace(/^www\./, '') : u, path = (m && m[2]) || '/';
-    if (/(^|\.)and\.bot$|(^|\.)neu\.rip$/.test(host)) {
+    if (host === location.host || host === SITE || host.slice(-SITE.length - 1) === '.' + SITE) {
       if (/^\/(join\/)?review\/?$/.test(path)) return L('确认我怎么介绍你 →', 'Check how I introduce you →');
       if (/^\/d\//.test(path)) return L('看卡片 →', 'See the cards →');
     }
-    if (host === 'neurips.cc') return 'neurips.cc' + (path.length > 1 ? path.replace(/^\/virtual\/2026/, '').slice(0, 28) : '');
     return u.length > 48 ? host + (path.length > 1 ? path.slice(0, 20) + '…' : '') : u;
   }
-  function md(t){
-    var inline = function(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|[\s(（])(https?:\/\/[^\s<)）]+)/g, function(_, pre, u){ return pre + '<a href="' + u + '" target="_blank" rel="noopener">' + esc(linkText(u)) + '</a>'; }); };
+  function markdown(t){
+    var inline = function(s){ return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|[\s(（])(https?:\/\/[^\s<)）]+)/g, function(_, pre, u){ return pre + '<a href="' + u + '" target="_blank" rel="noopener">' + esc(linkText(u.replace(/&amp;/g, '&'))) + '</a>'; }); };
     return String(t).trim().split(/\n{2,}/).map(function(block){
       var lines = block.split('\n');
       if (lines.every(function(l){ return /^\s*[-•·]\s/.test(l); })) return '<ul>' + lines.map(function(l){ return '<li>' + inline(l.replace(/^\s*[-•·]\s/, '')) + '</li>'; }).join('') + '</ul>';
-
       return '<p>' + lines.map(inline).join('<br>') + '</p>';
     }).join('');
   }
-  // a picture from the network ([[img:<path>]] caption): an answer card or a photo
+  function md(t){
+    var source = String(t), result = '', at = 0;
+    var fences = /^ {0,3}(`{3,})[^`\r\n]*\r?\n([\s\S]*?)^ {0,3}\1`*[ \t]*\r?(?:\n|$)/gm;
+    for (var block of source.matchAll(fences)) {
+      var before = source.slice(at, block.index);
+      if (before.trim()) result += markdown(before);
+      result += '<pre><code>' + esc(block[2].replace(/\r?\n$/, '')) + '</code></pre>';
+      at = block.index + block[0].length;
+    }
+    if (!at) return markdown(source);
+    var after = source.slice(at);
+    return result + (after.trim() ? markdown(after) : '');
+  }
+  // a picture from the relay ([[img:<path>]] caption): an answer card or a photo
   var IMG = /^\[\[img:(\/api\/p\/[a-f0-9]{16,32}\.jpg|\/api\/d\/[a-f0-9]{10,24}\/(?:c\d+|sheet\d)\.jpg)\]\]\s*([\s\S]*)$/;
-  // the conversation kept in this browser (as on aie.and.bot): only the screen; the network's memory is the relay's
-  /* a visitor without an invitation keeps theirs too, apart (11-30, O18: a refresh left only the welcome): what they asked
-     before coming in by a link is not shown above their own first turn once they are in. The Worker marks an invited page
-     from its first byte (data-inv), so the right one is read before anything is drawn */
-  var KEEP = document.documentElement.hasAttribute('data-inv') ? 'nr-chat' : 'nr-chat-v', kept = [], restoring = false;
-  try { kept = JSON.parse(localStorage.getItem(KEEP) || '[]'); if (!Array.isArray(kept)) kept = []; } catch (e) { kept = []; }
-  /* the conversation kept in this browser is one relay session's: another visit in the same browser (a different test link, a
-     different person) started with the last one's turns above its welcome, and a bot taken by typing its code left the
-     visitor's turns and the code itself in the feed (11-27, the Yusen walk P1-4: sample turns from 11/20 and the claim code
-     shown as a bubble). The session's id is kept beside the turns; turns from another session are dropped. A browser that has
-     turns but no id yet keeps them once (everyone's history before this change) */
+  // The conversation kept in this browser is only what is on screen; the agent's memory is the relay's. It is kept per
+  // relay session and owner, so a changed session starts with an empty screen.
+  var KEEP = 'nr-personal-chat', kept = [], restoring = false;
   function keptFor(sid){
     if (!sid) return;
-      KEEP = 'nr-personal-chat:' + sid + ':' + (ME.person && ME.person.handle || '');
-      try { kept = JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch (e) { kept = []; }
-      if (!Array.isArray(kept)) kept = [];
+    KEEP = 'nr-personal-chat:' + sid + ':' + (ME.person && ME.person.handle || '');
+    try { kept = JSON.parse(localStorage.getItem(KEEP) || '[]'); } catch (e) { kept = []; }
+    if (!Array.isArray(kept)) kept = [];
   }
   function keep(k, t, replyId){
-    if (restoring || LAYER) return;
+    if (restoring) return;
     var entry = { k: k, t: String(t) };
     if (replyId) entry.replyId = replyId;
     kept.push(entry);
     kept = kept.slice(-200);
     try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (e) { /* not kept */ }
   }
-  var PICB = '';
-  function local(u){ return PICB && u && u.indexOf(PICB) === 0 ? u.slice(PICB.length) : u; }
-  window.nrPicErr = function(im){ if (PICB && im.src.indexOf(PICB) === 0) { im.src = local(im.src); if (im.dataset.full) im.dataset.full = local(im.dataset.full); return; } if (im.src.indexOf('/t') > 0 && im.dataset.full) { im.onerror = null; im.src = im.dataset.full; } };
+  // the full cards behind a grid are fetched quietly, one after another, once the page is idle, so a tap opens them at once
   var WARM = [], warming = false, warmed = {};
   function warmFull(u){ if (!u || warmed[u]) return; warmed[u] = 1; WARM.push(u); if (!warming) setTimeout(warmNext, 1500); }
   function warmNext(){ var u = WARM.shift(); if (!u) { warming = false; return; } warming = true; var im = new Image(); try { im.fetchPriority = 'low'; } catch (x) { /* older */ } im.decoding = 'async'; im.onload = im.onerror = function(){ setTimeout(warmNext, 150); }; im.src = u; }
+  window.nrPicErr = function(im){ if (im.src.indexOf('/t') > 0 && im.dataset.full) { im.onerror = null; im.src = im.dataset.full; } };
   var bot = function(t, replyId){
     var s = String(t).trim();
     if (s === '[[new-session]]') { kept = []; try { localStorage.removeItem(KEEP); } catch (e) { /* nothing kept */ } welcome(); return null; }
     keep('in', t, replyId);
     if (s === '[[agent]]') return agentHow();
-    if ((s === '[[welcome]]' || s === '[[apps]]') && ME.facets) return null;
     if (s === '[[welcome]]') return add(personalLinks(), 'msg in quick');
     if (s === '[[apps]]') { setTimeout(handoff, 300); return add(apps().filter(function(x){ return x.k !== 'here'; }).map(row).join(''), 'msg in opts'); }
+    // cards about other people belong to the hosted network's pages
+    if (s.indexOf('[[cards:') === 0) return null;
     var pm = s.match(IMG);
-    // people come as one picture each: on a computer they gather into one grid of three across (11-22, the user: "PC 上…3×2
-    // 的卡片…不要一张一张蹦出来"); a picture with words under it stays on its own
-    // the grid shows the relay's small copy (t<N>.jpg, 400 px, ~30 KB); a tap opens the full card (11-23, the user: "你渲染图片不需要
-    // 那么大呀，在手机版上就感觉就是一个很小的图片")
-    var thumb = pm ? PICB + pm[1].replace(/\/c(\d+)\.jpg$/, '/t$1.jpg') : '', mid = pm ? PICB + pm[1].replace(/\/c(\d+)\.jpg$/, '/m$1.jpg') : '';
+    // pictures alone gather into one grid; the grid shows the relay's small copy (t<N>.jpg) and a tap opens the full card
+    var thumb = pm ? pm[1].replace(/\/c(\d+)\.jpg$/, '/t$1.jpg') : '', mid = pm ? pm[1].replace(/\/c(\d+)\.jpg$/, '/m$1.jpg') : '';
     var picTag = pm ? '<img class="pic" data-ui="message_image" data-zoom data-full="' + esc(mid) + '" src="' + esc(thumb) + '" alt="" decoding="async" onerror="nrPicErr(this)">' : '';
     if (pm && !pm[2]) { if (!restoring) warmFull(mid);
-      var lastM = feed.lastElementChild; if (lastM && lastM.classList.contains('pics')) { lastM.insertAdjacentHTML('beforeend', picTag); lastM.lastElementChild.onload = down; return lastM; } var g = add(picTag, 'msg in pics');  g.querySelector('img').onload = down; return g; }
+      var lastM = feed.lastElementChild; if (lastM && lastM.classList.contains('pics')) { lastM.insertAdjacentHTML('beforeend', picTag); lastM.lastElementChild.onload = down; return lastM; } var g = add(picTag, 'msg in pics'); g.querySelector('img').onload = down; return g; }
     if (pm) { var d = add('<img class="pic" data-ui="message_image" data-zoom src="' + esc(pm[1]) + '" alt="">' + (pm[2] ? md(pm[2]) : ''), 'msg in'); d.querySelector('img').onload = down; return d; }
-    // a reply about or from one person starts with a line "@handle" (or "@handle · Name"): shown as their avatar and handle,
-    // and a tap makes them who the next message goes to (11-24, the user: "这种问一个人应该是他的头像@agent name 在开头的第一行
-    // 开头回答，这样也方便再次点击后可以at"). The avatar comes from /api/avatar/<handle>.jpg; without one, the first letter
-    var sp = s.match(/^@([A-Za-z0-9][\w.-]{0,40})[ \t]*(?:[\u00B7:\u2014-][ \t]*([^\n]{1,60}))?[ \t]*(?:\n+([\s\S]*))?$/);
+    // A reply about or from one agent starts with a line "@handle" (or "@handle · Name"): shown as its avatar and name.
+    var sp = s.match(/^@([A-Za-z0-9][\w.-]{0,40})[ \t]*(?:[·:—-][ \t]*([^\n]{1,60}))?[ \t]*(?:\n+([\s\S]*))?$/);
     if (sp) return add(speaker(sp[1], sp[2]) + (sp[3] && sp[3].trim() ? md(sp[3]) : ''), 'msg in');
     return add(md(t), 'msg in');
   };
   var NOAV = {};
   window.nrAvErr = function(im){ NOAV[im.dataset.h] = 1; im.remove(); };
-  // their avatar and name; a tap makes them who the next message goes to, only when they have a bot (a handle)
+  // an agent's avatar and name; the avatar comes from /api/avatar/<handle>.jpg, without one the first letter
   function speaker(h, name){
     name = String(name || '').trim();
     var avatar = h ? API + '/avatar/' + encodeURIComponent(h) + '.jpg' : '';
     var av = '<span class="av">' + esc((name || h || '?').charAt(0)) + (avatar && !NOAV[h] ? '<img src="' + esc(avatar) + '" alt="" data-h="' + esc(h) + '" loading="lazy" onerror="nrAvErr(this)">' : '') + '</span>';
-    var who = '<span>' + esc(name || (/^hf\./.test(h) ? '' : '@' + h)) + (name && h && !/^hf\./.test(h) ? ' <small>@' + esc(h) + '</small>' : '') + '</span>';
-    return h ? '<button type="button" class="spk" data-to="p:' + esc(h) + '" title="' + esc(L('发给 @' + h, 'Message @' + h)) + '">' + av + who + '</button>'
-      : '<span class="spk off">' + av + who + '</span>';
+    var who = '<span>' + esc(name || '@' + h) + (name && h ? ' <small>@' + esc(h) + '</small>' : '') + '</span>';
+    return '<span class="spk off">' + av + who + '</span>';
   }
   // the relay's word on whom an answer is about (reply.about = {handle, name}): the first bubble of that answer opens with
   // them, in place of the "@handle" or name line it was sent with for chat apps
@@ -523,407 +355,7 @@ a.copy{display:inline-block;text-decoration:none}
     node.insertAdjacentHTML('afterbegin', html);
   }
 
-  /* ---------- the schedule, from the public context library ---------- */
-  var TZ = { Sydney: [11, 'AEDT', '悉尼'], Atlanta: [-5, 'EST', '亚特兰大'], Paris: [1, 'CET', '巴黎'] };
-  var VENUES = ['Sydney', 'Atlanta', 'Paris'];
-  var CAL = { Sydney: 'https://neurips.cc/virtual/2026/loc/sydney/calendar', Atlanta: 'https://neurips.cc/virtual/2026/loc/atlanta/calendar', Paris: 'https://neurips.cc/virtual/2026/loc/paris/calendar' };
-  // the library's kinds, grouped the way someone picks what to go to
-  var KINDS = [
-    { k: 'workshop', zh: '研讨会', en: 'Workshops', m: /^Workshop$/ },
-    { k: 'tutorial', zh: '教程', en: 'Tutorials', m: /^Tutorial$/ },
-    { k: 'talk', zh: '主题演讲', en: 'Keynotes', m: /Invited Talk|^Talk$|Test Of Time|^Award$|^Remarks$|Town Hall/ },
-    { k: 'oral', zh: '口头报告', en: 'Orals', m: /^Oral Session$/ },
-    { k: 'poster', zh: '海报', en: 'Posters', m: /Poster Session|^Session$/ },
-    { k: 'expo', zh: '企业展', en: 'Expo', m: /^Expo/ },
-    { k: 'social', zh: '社交', en: 'Socials', m: /^Social$|^Reception$|^Affinity Event$/ },
-    { k: 'comp', zh: '竞赛', en: 'Competitions', m: /^Competition$/ },
-    { k: 'other', zh: '其他', en: 'Other', m: /./ }
-  ];
-  var kindOf = function(s){ for (var i = 0; i < KINDS.length; i++) if (KINDS[i].m.test(s.kind || '')) return KINDS[i].k; return 'other'; };
-  var loc = function(iso, v){ if (!iso) return null; var d = new Date(Date.parse(iso) + TZ[v][0] * 36e5); return { day: d.toISOString().slice(0, 10), hm: d.toISOString().slice(11, 16), wd: d.getUTCDay() }; };
-  var WD = { zh: ['周日', '周一', '周二', '周三', '周四', '周五', '周六'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] };
-  var dayName = function(day){ var d = new Date(day + 'T00:00:00Z'); return (+day.slice(5, 7)) + '/' + (+day.slice(8, 10)) + ' ' + WD[lang][d.getUTCDay()]; };
-  // a count beside its name, small and short: 1803 → 1.8k (the user, 11-29, on "Atlanta1803": "是不是太乱了点")
-  var kfmt = function(n){ n = +n || 0; return n >= 1000 ? (Math.round(n / 100) / 10).toString().replace(/\.0$/, '') + 'k' : String(n); };
-  var agoShort = function(iso){ var m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 6e4)); if (!isFinite(m)) return ''; return m < 60 ? L(m + ' 分钟前', m + 'm ago') : m < 2880 ? L(Math.round(m / 60) + ' 小时前', Math.round(m / 60) + 'h ago') : L(Math.round(m / 1440) + ' 天前', Math.round(m / 1440) + 'd ago'); };
-  var PC = null, pcWait = null;
-  function pcLoad(){
-    if (pcWait) return pcWait;
-    pcWait = fetch('/pc/sessions').then(function(r){ return r.json(); }).then(function(o){
-      if (!o || !o.sessions) throw new Error('pc');
-      o.sessions.forEach(function(s){ s.g = kindOf(s); var a = loc(s.start_utc, s.venue); s.day = a ? a.day : ''; s.hm = a ? a.hm : ''; var b = loc(s.end_utc, s.venue); s.hm2 = b ? b.hm : ''; s.low = (s.title + ' ' + (s.people || '') + ' ' + (s.room || '') + ' ' + s.kind).toLowerCase(); });
-      PC = o; return o;
-    });
-    pcWait.catch(function(){ pcWait = null; });
-    return pcWait;
-  }
-  var ag = { venue: '', day: '', kind: '', q: '', limit: 40 };
-  function pickVenue(){
-    // the venue on now or next, else Sydney (it opens first)
-    var now = Date.now(), up = PC.sessions.filter(function(s){ return Date.parse(s.end_utc) > now; })[0];
-    return up ? up.venue : 'Sydney';
-  }
-  function agendaHtml(){
-    var ss = PC.sessions, v = ag.venue, now = Date.now();
-    var inV = ss.filter(function(s){ return s.venue === v; });
-    var days = inV.map(function(s){ return s.day; }).filter(function(d, i, a){ return d && a.indexOf(d) === i; }).sort();
-    if (ag.day && days.indexOf(ag.day) < 0) ag.day = '';
-    var words = ag.q.toLowerCase().split(/\s+/).filter(Boolean);
-    var fits = function(s){ return (!ag.kind || s.g === ag.kind) && words.every(function(w){ return s.low.indexOf(w) >= 0; }); };
-    var list = inV.filter(function(s){ return (!ag.day || s.day === ag.day) && fits(s); });
-    var nowV = loc(new Date(now).toISOString(), v), first = inV[0], last = inV[inV.length - 1];
-    // when the official schedule was last read, short, in the top row (the user, 11-29: "最近更新时间可以有，但就在顶上那一行
-    // 就好了：多少前更新"); the zone goes with the times
-    var upd = PC.fetched_at ? agoShort(PC.fetched_at) : '';
-    var cntDay = function(d){ return inV.filter(function(s){ return s.day === d && fits(s); }).length; };
-    var cntKind = function(k){ return inV.filter(function(s){ return (!ag.day || s.day === ag.day) && s.g === k && words.every(function(w){ return s.low.indexOf(w) >= 0; }); }).length; };
-    var rows = list.slice(0, ag.limit).map(function(s){
-      var live = Date.parse(s.start_utc) <= now && Date.parse(s.end_utc) > now, past = Date.parse(s.end_utc) <= now;
-      var ppl = String(s.people || '').split(/\s*⋅\s*|,\s*/).filter(Boolean);
-      var who = ppl.length > 2 ? ppl.slice(0, 2).join(', ') + L(' 等 ' + ppl.length + ' 位', ' +' + (ppl.length - 2)) : ppl.join(', ');
-      var meta = [s.room, who].filter(Boolean).join(' · ');
-      return '<button type="button" class="slot' + (live ? ' now' : '') + (past ? ' past' : '') + '" data-slot="' + esc(s.id) + '"><span class="tm">' + esc(s.hm || '–') + (s.hm2 ? '<small>' + esc(s.hm2) + '</small>' : '') + '<small class="tz">' + esc(TZ[v][1]) + '</small></span><span class="bd"><span class="ti">' + esc(s.title) + (live ? '<span class="flag">' + esc(L('进行中', 'Now')) + '</span>' : '') + '</span>'
-        + '<span class="mt"><span class="k">' + esc(s.kind) + '</span>' + (!ag.day ? esc(dayName(s.day)) + ' · ' : '') + esc(meta) + '</span></span></button>';
-    }).join('') || '<div class="slot empty">' + esc(L('没有符合的场次，换个日期、类型或关键词。', 'Nothing matches; try another day, type or word.')) + '</div>';
-    return '<div class="ah"><a class="ext" href="' + esc(CAL[v]) + '" target="_blank" rel="noopener" title="neurips.cc" aria-label="' + esc(L('官方日程', 'Official agenda')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>' + '<button type="button" class="xfull" data-unfull aria-label="' + esc(L('关闭', 'Close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + '<b>' + esc(L('日程', 'Agenda')) + (upd ? '<span class="ago" title="' + esc(L('官方日程更新于', 'Official agenda updated')) + ' ' + esc(PC.fetched_at.slice(0, 16).replace('T', ' ')) + ' UTC">' + esc(upd) + '</span>' : '') + '</b></div>'
-      + '<div class="tabs">' + VENUES.map(function(x){ return '<button type="button" data-venue="' + x + '" aria-pressed="' + (x === v) + '">' + esc(L(TZ[x][2], x)) + '<span class="n">' + kfmt(ss.filter(function(s){ return s.venue === x; }).length) + '</span></button>'; }).join('') + '</div>'
-      + '<div class="tabs">' + [''].concat(days).map(function(d){ var n = d ? cntDay(d) : -1; return '<button type="button" data-day="' + d + '" aria-pressed="' + (d === ag.day) + '"' + (n === 0 ? ' class="nil"' : '') + '>' + esc(d ? dayName(d) : L('全部日期', 'All days')) + (n > 0 ? '<span class="n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="tabs">' + [{ k: '' }].concat(KINDS).map(function(k){ var n = k.k ? cntKind(k.k) : -1; if (k.k && !inV.some(function(s){ return s.g === k.k; })) return ''; return '<button type="button" data-kind="' + k.k + '" aria-pressed="' + (k.k === ag.kind) + '"' + (n === 0 ? ' class="nil"' : '') + '>' + esc(k.k ? L(k.zh, k.en) : L('全部类型', 'All types')) + (n > 0 ? '<span class="n">' + n + '</span>' : '') + '</button>'; }).join('') + '</div>'
-      + '<div class="find"><input type="search" id="agq" value="' + esc(ag.q) + '" placeholder="' + esc(L('搜标题、讲者、组织者、房间', 'Search titles, speakers, organisers, rooms')) + '" enterkeyhint="search"></div>'
-      + '<div class="slots">' + rows + (list.length > ag.limit ? '<button type="button" class="more" data-more="1">' + esc(L('再看 ' + Math.min(40, list.length - ag.limit) + ' 场（共 ' + list.length + '）', 'Show ' + Math.min(40, list.length - ag.limit) + ' more (' + list.length + ' in all)')) + '</button>' : '') + '</div>'
-      ;
-  }
-  // a repaint swaps everything around the search box but never the box itself while it is being typed in, so the
-  // keyboard, the caret and an IME composition stay where they are
-  // the ask box at the foot of a page is kept across repaints, so what is being typed there stays
-  function swapCard(card, html, id){
-    var active = document.activeElement, hadFocus = card.contains(active);
-    var control = hadFocus && active.getAttributeNames().find(function(name){ return name.startsWith('data-') || name === 'href'; });
-    var selector = control && active.localName + '[' + control + '="' + CSS.escape(active.getAttribute(control)) + '"]';
-    var keep = hadFocus && active.id === id ? active.closest('.find') : null;
-    var rendered = document.createElement('div'); rendered.innerHTML = html;
-    Array.from(card.children).forEach(function(child){
-      if (child === keep || child.matches('.lth,.aq')) return;
-      stopDetailLoads(child); child.remove();
-    });
-    var before = card.querySelector(':scope > .lth, :scope > .aq');
-    Array.from(rendered.children).reverse().forEach(function(child){
-      if (keep && child.classList.contains('find')) before = keep;
-      else { card.insertBefore(child, before); before = child; }
-    });
-    if (hadFocus && card.classList.contains('full') && !card.contains(document.activeElement)) {
-      var replacement = active.isConnected ? active : selector && card.querySelector(selector);
-      if (!replacement || replacement.disabled || !visibleControl(replacement)) replacement = card.querySelector('[data-unfull]');
-      replacement?.focus({ preventScroll: true });
-    }
-  }
-  function paintAgenda(card, keepScroll){
-    var sl = card.querySelector('.slots'), y = keepScroll && sl ? sl.scrollTop : 0;
-    swapCard(card, agendaHtml(), 'agq');
-    var ns = card.querySelector('.slots'); if (ns) ns.scrollTop = y;
-  }
-  function showAgenda(trigger){
-    trigger = trigger || document.activeElement;
-    var request = ++fullRequest;
-    var d = add('<i></i><i></i><i></i>', 'msg in typing');
-    pcLoad().then(function(){
-      if (request !== fullRequest || !d.isConnected) { d.remove(); return; }
-      if (!ag.venue) ag.venue = pickVenue();
-      d.className = 'msg in agenda'; paintAgenda(d); asPage(d, 'agenda', trigger);
-      var live = d.querySelector('.slot.now'); if (live) d.querySelector('.slots').scrollTop = Math.max(0, live.offsetTop - 44);
-    }, function(){ d.remove(); if (request === fullRequest) flash(L('日程暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the agenda. Try again shortly, or just ask me'), 'bad'); });
-  }
-  var sessCache = {};
-  function openSlot(b){
-    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { stopDetailLoads(nx); nx.remove(); return; }
-    var s = PC && PC.sessions.filter(function(x){ return x.id === b.dataset.slot; })[0]; if (!s) return;
-
-    var box = document.createElement('div'); box.className = 'open'; b.after(box);
-    var stop = flashWait(L('正在读取这一场…', 'Loading the session…'), box);
-    (sessCache[s.id] || (sessCache[s.id] = fetch('/pc/session/' + encodeURIComponent(s.id)).then(function(r){ return r.json(); }))).then(function(o){
-      stop();
-      if (!box.isConnected) return;
-      var x = o && o.session; if (!x) throw new Error('none');
-      var ab = String(x.abstract || ''), short = ab.length > 700 ? ab.slice(0, 700).replace(/\s+\S*$/, '') + '…' : ab;
-      var items = (o.items || []).map(function(it){ var t = it.start_utc ? loc(it.start_utc, s.venue).hm : ''; var u = it.link || it.url;
-        return '<li>' + (t ? '<span class="t">' + esc(t) + '</span> ' : '') + (it.type ? '<i>' + esc(it.type) + ' · </i>' : '') + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener"><b>' + esc(it.name) + '</b></a>' : '<b>' + esc(it.name) + '</b>') + (it.people ? '<i> — ' + esc(String(it.people).slice(0, 140)) + '</i>' : '') + '</li>'; });
-      // the facts first (the user, 11-29: "应该是有这个 keynote speaker，还有一些特定的东西的吧"): what it is, who speaks (a tap
-      // asks the agent about them), when and where in the venue's zone; then the description, what runs inside, the links
-      var sp = String(x.people || '').split(/\s*⋅\s*|,\s*/).filter(Boolean), tz = TZ[s.venue] ? TZ[s.venue][1] : '';
-      var when = [dayName(s.day), (s.hm || '') + (s.hm2 ? '–' + s.hm2 : '') + (tz ? ' ' + tz : '')].filter(Boolean).join(' ');
-      var facts = '<p class="sf"><span class="k">' + esc(x.kind || s.kind || '') + '</span>' + esc([when, x.room || s.room].filter(Boolean).join(' · ')) + '</p>'
-        + (sp.length ? '<div class="aus spk">' + sp.slice(0, 16).map(function(n){
-          return '<span>' + esc(n) + '</span>';
-        }).join('') + '</div>' : '');
-      box.innerHTML = facts
-        + (ab ? '<div class="ab">' + short.split(/\n{2,}/).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('') + '</div>' : '<p class="ab">' + esc(L('官方还没发布介绍。', 'No description published yet.')) + '</p>')
-        + (items.length ? '<ul class="its">' + items.slice(0, 60).join('') + (items.length > 60 ? '<li><i>' + esc(L('另有 ' + (items.length - 60) + ' 项，见官方页面', (items.length - 60) + ' more on the official page')) + '</i></li>' : '') + '</ul>' : '')
-        + '<div class="acts">' + (x.url ? '<a class="copy" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(L('官方页', 'Official page')) + ' ↗</a>' : '') + '<button type="button" class="copy" data-askslot="' + esc(s.id) + '">' + esc(L('问问这场', 'Ask about this')) + '</button></div>';
-    }).catch(function(){ stop(); delete sessCache[s.id]; if (!box.isConnected) return; box.remove(); flash(L('这一场没读到，稍后再点一次', 'Couldn\u2019t load this session. Tap again shortly'), 'bad'); });
-  }
-
-  /* ---------- papers and posters: topics, search, following ---------- */
-  var AREA_ZH = { 'Applications': '应用', 'Computer Vision': '计算机视觉', 'Deep Learning': '深度学习', 'Social Aspects': '社会影响', 'General Machine Learning': '通用机器学习', 'Reinforcement Learning': '强化学习', 'Theory': '理论', 'Optimization': '优化', 'Data-centric AI': '以数据为中心的 AI', 'Probabilistic Methods': '概率方法' };
-  var areaName = function(a){ return L(AREA_ZH[a] || a, a); };
-  var TOP = null, topWait = null;
-  function topLoad(){
-    if (topWait) return topWait;
-    topWait = fetch('/pc/topics').then(function(r){ return r.json(); }).then(function(o){ if (!o || !o.topics) throw new Error('pc'); TOP = o; return o; });
-    topWait.catch(function(){ topWait = null; });
-    return topWait;
-  }
-  // what this browser follows: topics, searches and starred papers (kept here; pushed once a chat is bound — not yet)
-  var FKEY = 'nr-follow', fol = { topics: [], qs: [], ids: [] };
-  try { var f0 = JSON.parse(localStorage.getItem(FKEY) || 'null'); if (f0 && Array.isArray(f0.topics)) fol = { topics: f0.topics, qs: f0.qs || [], ids: f0.ids || [] }; } catch (e) { /* none */ }
-  var folSave = function(){ try { localStorage.setItem(FKEY, JSON.stringify(fol)); } catch (e) { /* this visit only */ } };
-  var folN = function(){ return fol.topics.length + fol.qs.length + fol.ids.length; };
-  var pp = { view: 'all', venue: '', area: '', topic: '', kind: '', q: '', list: [], total: 0, seq: 0, status: '' };
-  var ppCache = {};
-  function ppQuery(offset){
-    var u = new URLSearchParams();
-    if (pp.venue) u.set('venue', pp.venue);
-    if (pp.kind) u.set('kind', pp.kind);
-    if (pp.view === 'follow') u.set('follow', JSON.stringify(fol));
-    else { if (pp.area) u.set('area', pp.area); if (pp.topic) u.set('topic', pp.topic); if (pp.q.trim()) u.set('q', pp.q.trim()); }
-    if (offset) u.set('offset', offset);
-    return '/pc/papers?' + u.toString();
-  }
-  function ppFetch(card, more, delay){
-    clearTimeout(ppT);
-    var seq = ++pp.seq;
-    if (!more) { pp.list = []; pp.total = 0; }
-    if (pp.view === 'follow' && !folN()) { pp.status = ''; paintPapers(card); return; }
-    pp.status = more ? 'more' : 'loading';
-    var url = ppQuery(more ? pp.list.length : 0);
-    paintPapers(card, more);
-    function load(){
-      return fetch(url).then(function(r){
-        if (!r.ok) throw new Error('http ' + r.status);
-        return r.json();
-      }).then(function(o){
-        if (seq !== pp.seq || !card.isConnected) return;
-        if (!Array.isArray(o?.papers)) throw new Error('pc');
-        pp.status = '';
-        pp.list = more ? pp.list.concat(o.papers) : o.papers; pp.total = o.total;
-        paintPapers(card, more);
-      }).catch(function(){
-        if (seq !== pp.seq || !card.isConnected) return;
-        pp.status = more ? '' : 'error';
-        paintPapers(card, more);
-        if (more) flash(L('论文没读到，稍后再试', 'Couldn\u2019t load the papers. Try again shortly'), 'bad');
-      });
-    }
-    if (delay) { ppT = setTimeout(load, delay); return; }
-    return load();
-  }
-  var curFollow = function(){ // what the follow button would follow right now
-    if (pp.view !== 'all') return null;
-    if (pp.q.trim()) return { k: 'q', v: pp.q.trim(), label: '“' + pp.q.trim() + '”' };
-    if (pp.topic) return { k: 't', v: { area: pp.area, topic: pp.topic }, label: pp.topic };
-    if (pp.area) return { k: 't', v: { area: pp.area, topic: '' }, label: areaName(pp.area) };
-    return null;
-  };
-  // one mark for whatever is followed (a topic, a search, a paper): the bookmark and the word, the network's colour when
-  // on (11-28 design E, the user: "选中可以有透明度主题色"; 11-29: "我们昨天版本不都统一过这个 icon 吗？不是 Following 吗？")
-  var BMP = 'M7 4.5h10a1 1 0 0 1 1 1V20l-6-4-6 4V5.5a1 1 0 0 1 1-1z';
-  function folMark(on){ return '<svg class="bm" viewBox="0 0 24 24" aria-hidden="true"><path d="' + BMP + '"/></svg><span>' + esc(on ? L('已关注', 'Following') : L('关注', 'Follow')) + '</span>'; }
-  var isFollowed = function(c){ return c.k === 'q' ? fol.qs.indexOf(c.v) >= 0 : fol.topics.some(function(t){ return t.area === c.v.area && (t.topic || '') === (c.v.topic || ''); }); };
-  // one paper or poster row (the sheet's list, and a programme answer's papers in a sheet's own thread)
-  function paperRow(p){
-        var a = loc(p.start_utc, p.venue), au = (p.authors || []).map(function(x){ return x.name; }), more = p.n_authors > au.length ? L(' 等 ' + p.n_authors + ' 位', ' +' + (p.n_authors - au.length)) : '';
-        var meta = [p.topic, p.poster_position ? L('展位 ', 'board ') + String(p.poster_position).replace(/^#*/, '#') : p.room, au.slice(0, 3).join(', ') + more].filter(Boolean).join(' · ');
-        return '<button type="button" class="slot" data-paper="' + esc(p.id) + '" data-pk="' + (p.poster_position ? 'poster' : 'paper') + '"><span class="tm">' + (a ? esc((+a.day.slice(5, 7)) + '/' + (+a.day.slice(8, 10))) + '<small>' + esc(a.hm) + '</small>' : '–') + '</span><span class="bd"><span class="ti">' + esc(p.title) + (fol.ids.indexOf(String(p.id)) >= 0 ? ' <svg class="bm on" viewBox="0 0 24 24" aria-label="' + esc(L('已关注', 'Following')) + '"><path d="' + BMP + '"/></svg>' : '') + '</span><span class="mt"><span class="k">' + esc(p.eventtype === 'Oral' ? L('口头', 'Oral') : L('海报', 'Poster')) + (pp.venue || !TZ[p.venue] ? '' : ' · ' + esc(L(TZ[p.venue][2], p.venue))) + '</span>' + esc(meta) + '</span></span></button>';
-  }
-  // a session in a programme answer (part.papers, session: true): its row opens the agenda's own session view
-  function partSession(x){
-    var a = loc(x.start_utc, x.venue);
-    return '<button type="button" class="slot" data-slot="' + esc(x.id) + '"><span class="tm">' + (a ? esc((+a.day.slice(5, 7)) + '/' + (+a.day.slice(8, 10))) + '<small>' + esc(a.hm) + '</small>' : '–') + '</span><span class="bd"><span class="ti">' + esc(x.title || '') + '</span><span class="mt"><span class="k">' + esc(String(x.kind || L('场次', 'Session'))) + (TZ[x.venue] ? ' · ' + esc(L(TZ[x.venue][2], x.venue)) : '') + '</span></span></span></button>';
-  }
-  function papersHtml(){
-    var T = TOP.topics, inV = function(t){ return !pp.venue || t.venue === pp.venue; };
-    var sum = function(f){ return T.filter(function(t){ return inV(t) && f(t); }).reduce(function(a, t){ return a + t.n; }, 0); };
-    var areas = {}; T.forEach(function(t){ if (t.area && inV(t)) areas[t.area] = (areas[t.area] || 0) + t.n; });
-    var areaList = Object.keys(areas).sort(function(a, b){ return areas[b] - areas[a]; });
-    var subs = {}; if (pp.area) T.forEach(function(t){ if (t.area === pp.area && inV(t)) subs[t.topic] = (subs[t.topic] || 0) + t.n; });
-    var subList = Object.keys(subs).sort(function(a, b){ return subs[b] - subs[a]; });
-    var head = '<div class="ah"><a class="ext" href="https://neurips.cc/virtual/2026/papers.html" target="_blank" rel="noopener" title="neurips.cc" aria-label="neurips.cc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>' + '<button type="button" class="xfull" data-unfull aria-label="' + esc(L('关闭', 'Close')) + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' + '<b>' + esc(L('论文和海报', 'Papers & posters')) + '</b></div>';
-    var views = '<div class="tabs"><button type="button" data-pv="all" aria-pressed="' + (pp.view === 'all') + '">' + esc(L('按方向浏览', 'Browse')) + '</button><button type="button" data-pv="follow" aria-pressed="' + (pp.view === 'follow') + '">' + esc(L('我关注的', 'Following')) + (folN() ? '<span class="n">' + folN() + '</span>' : '') + '</button></div>';
-    var venues = '<div class="tabs">' + [''].concat(VENUES).map(function(x){ var n = x ? T.filter(function(t){ return t.venue === x; }).reduce(function(a, t){ return a + t.n; }, 0) : TOP.total; return '<button type="button" data-pvenue="' + x + '" aria-pressed="' + (x === pp.venue) + '">' + esc(x ? L(TZ[x][2], x) : L('全部会场', 'All venues')) + '<span class="n">' + kfmt(n) + '</span></button>'; }).join('') + '</div>';
-    var kinds = '<div class="tabs">' + [['', L('口头和海报', 'Orals & posters')], ['oral', L('口头报告', 'Orals')], ['poster', L('海报', 'Posters')]].map(function(k){ return '<button type="button" data-pkind="' + k[0] + '" aria-pressed="' + (k[0] === pp.kind) + '">' + esc(k[1]) + '</button>'; }).join('') + '</div>';
-    var body = '';
-    if (pp.view === 'all') {
-      body += '<div class="tabs">' + [''].concat(areaList).map(function(a){ return '<button type="button" data-parea="' + esc(a) + '" aria-pressed="' + (a === pp.area) + '">' + esc(a ? areaName(a) : L('全部方向', 'All topics')) + '<span class="n">' + kfmt(a ? areas[a] : sum(function(){ return true; })) + '</span></button>'; }).join('') + '</div>';
-      if (pp.area && subList.length > 1) body += '<div class="tabs">' + [''].concat(subList).map(function(t){ return '<button type="button" data-ptopic="' + esc(t) + '" aria-pressed="' + (t === pp.topic) + '">' + esc(t || L('全部', 'All')) + (t ? '<span class="n">' + subs[t] + '</span>' : '') + '</button>'; }).join('') + '</div>';
-      body += '<div class="find"><input type="search" id="ppq" value="' + esc(pp.q) + '" placeholder="' + esc(L('搜题目、摘要、方向或作者', 'Search titles, abstracts, topics or authors')) + '" enterkeyhint="search"></div>';
-      var c = curFollow();
-      if (c) body += '<div class="bar2"><button type="button" class="fol" data-follow="1" aria-pressed="' + isFollowed(c) + '">' + folMark(isFollowed(c)) + '<span class="fl">' + esc(c.label) + '</span></button></div>';
-    } else {
-      var chips = fol.topics.map(function(t, i){ return '<span class="chip">' + esc(t.topic || areaName(t.area)) + '<button type="button" data-unf="t' + i + '" aria-label="remove">×</button></span>'; })
-        .concat(fol.qs.map(function(q, i){ return '<span class="chip">“' + esc(q) + '”<button type="button" data-unf="q' + i + '" aria-label="remove">×</button></span>'; }))
-        .concat(fol.ids.length ? ['<span class="chip">' + esc(L('关注 ' + fol.ids.length + ' 篇', fol.ids.length + ' papers')) + '<button type="button" data-unf="ids" aria-label="remove">×</button></span>'] : []);
-      body += chips.length ? '<div class="bar2">' + chips.join('') + '</div><p class="sub">' + esc(L('关注存在这个浏览器里。绑定 iMessage 或 WhatsApp 后，新的相关海报会在开场前提醒你（即将上线）。', 'Kept in this browser. Once you link iMessage or WhatsApp, new matching posters will be sent before they start (coming soon).')) + '</p>'
-        : '<p class="sub">' + esc(L('还没关注什么。', 'Nothing followed yet.')) + '</p>';
-    }
-    var rows = pp.list.map(paperRow).join('');
-    if (pp.status === 'loading') rows = '<div class="slot empty" role="status">' + esc(L('正在读取论文…', 'Loading papers…')) + '</div>';
-    else if (pp.status === 'error') rows = '<div class="slot empty" role="status">' + esc(L('论文没读到。', 'Couldn\u2019t load the papers.')) + '</div><button type="button" class="more" data-pretry>' + esc(L('重试', 'Try again')) + '</button>';
-    else if (!rows && (pp.view !== 'follow' || folN())) rows = '<div class="slot empty">' + esc(L('没有符合的论文，换个方向或关键词。', 'No papers match; try another topic or word.')) + '</div>';
-    var moreBtn = '';
-    if (pp.status === 'more') moreBtn = '<div class="slot empty" role="status">' + esc(L('正在读取更多论文…', 'Loading more papers…')) + '</div>';
-    else if (pp.total > pp.list.length) moreBtn = '<button type="button" class="more" data-pmore="1">' + esc(L('再看 ' + Math.min(30, pp.total - pp.list.length) + ' 篇（共 ' + pp.total + '）', 'Show ' + Math.min(30, pp.total - pp.list.length) + ' more (' + pp.total + ' in all)')) + '</button>';
-    return head + views + venues + kinds + body + '<div class="slots">' + rows + moreBtn + '</div>'
-      ;
-  }
-  function paintPapers(card, keepScroll){
-    var sl = card.querySelector('.slots'), y = keepScroll && sl ? sl.scrollTop : 0;
-    swapCard(card, papersHtml(), 'ppq');
-    var ns = card.querySelector('.slots'); if (ns) ns.scrollTop = y;
-  }
-  // the card as a full-screen sheet on a phone (see .agenda.full)
-  var PHONE = function(){ return document.documentElement.classList.contains('hr'); };
-  var fullSheet = null, fullRequest = 0;
-  function isolateModal(layer){
-    var inert = [];
-    for (var node = layer; node !== document.body; node = node.parentElement) {
-      Array.from(node.parentElement.children).forEach(function(sibling){
-        if (sibling !== node && !sibling.inert && !sibling.classList.contains('flash')) { sibling.inert = true; inert.push(sibling); }
-      });
-    }
-    return inert;
-  }
-  function wrapModalTab(e, layer){
-    var controls = Array.from(layer.querySelectorAll('button,a[href],input,select,textarea,[tabindex],summary')).filter(function(el){
-      return el.tabIndex >= 0 && !el.matches(':disabled') && !el.closest('[inert]') && visibleControl(el);
-    });
-    var active = document.activeElement, first = controls[0], last = controls[controls.length - 1];
-    if (!controls.includes(active) || (e.shiftKey ? active === first : active === last)) {
-      e.preventDefault();
-      (e.shiftKey ? last : first)?.focus();
-    }
-  }
-  function toFull(card, page, trigger){
-    if (!card || card.classList.contains('full') || (!PHONE() && !page)) return;
-    if (fullSheet) unFull(fullSheet.card, false);
-    card.classList.add('full');
-    document.documentElement.classList.add('sheet');
-    card.setAttribute('role', 'dialog');
-    card.setAttribute('aria-modal', 'true');
-    card.setAttribute('aria-label', card.classList.contains('papers') ? L('论文和海报', 'Papers & posters') : L('日程', 'Agenda'));
-    fullSheet = { card: card, trigger: trigger || document.activeElement, inert: isolateModal(card) };
-    if (page) card.querySelector('[data-unfull]').focus({ preventScroll: true });
-  }
-  function unFull(card, restore){
-    if (!fullSheet || fullSheet.card !== card) return;
-    var sheet = fullSheet; fullSheet = null;
-    if (card.classList.contains('papers')) { clearTimeout(ppT); pp.seq++; }
-    stopDetailLoads(card);
-    card.classList.remove('full', 'fold');
-    card.removeAttribute('role');
-    card.removeAttribute('aria-modal');
-    card.removeAttribute('aria-label');
-    document.documentElement.classList.remove('sheet');
-    if (card.classList.contains('page')) { card.remove(); }
-    else feed.scrollTop = Math.max(0, card.offsetTop - 12);
-    sheet.inert.forEach(function(el){ el.inert = false; });
-    if (restore !== false) {
-      var target = visibleControl(sheet.trigger) && sheet.trigger.tabIndex >= 0 ? sheet.trigger : document.getElementById('kit');
-      if (visibleControl(target)) target.focus({ preventScroll: true });
-    }
-  }
-  function unFullAll(){ if (fullSheet) unFull(fullSheet.card); }
-  // before the focus, so the field is already where it will stay when the keyboard comes up
-  document.addEventListener('pointerdown', function(e){ var i = e.target.closest && e.target.closest('#agq,#ppq'); if (i) toFull(i.closest('.agenda')); }, true);
-  document.addEventListener('focusin', function(e){ if (e.target.id === 'agq' || e.target.id === 'ppq') toFull(e.target.closest('.agenda')); });
-  document.addEventListener('keydown', function(e){
-    if (!fullSheet || e.isComposing) return;
-    if (e.key === 'Tab') { wrapModalTab(e, fullSheet.card); return; }
-    if (e.key !== 'Escape') return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    window.nrUi?.(fullSheet.card.classList.contains('papers') ? 'papers.close' : 'agenda.close', { via: 'esc' });
-    unFullAll();
-  }, true);
-  // a page: the card covers the window, with the ask box at its foot; what is asked there goes to the chat, the page closes
-  function asPage(card, kind, trigger){
-    // a phone's box is one line: the long hint was cut mid-example (11-30, O16: 'Ask the schedule, e.g. "agent …'), so a
-    // narrow screen gets the example alone, short enough to show whole
-    var nar = matchMedia('(max-width:639px)').matches;
-    var ph = kind === 'agenda' ? (nar ? L('比如「今天的 agent workshop」', 'e.g. "agent workshops today"') : L('问日程，比如「明天下午有哪些 agent 的 workshop」', 'Ask the agenda, e.g. "agent workshops tomorrow afternoon"'))
-      : kind === 'poster' ? (nar ? L('比如「memory 的海报在哪」', 'e.g. "memory posters"') : L('问海报，比如「memory 相关的海报在哪」', 'Ask about posters, e.g. "where are the memory posters"'))
-      : (nar ? L('比如「谁在做长上下文评测」', 'e.g. "long-context evals"') : L('问论文，比如「谁在做长上下文评测」', 'Ask about papers, e.g. "who works on long-context evals"'));
-    // the same box as Message's (the user, 11-29: "下面这个输入框和外面的框差异太大了…它应该是一个组件"): its frame, the octopus,
-    // the textarea with Enter to send and the IME kept, its send button; only the placeholder differs
-    var f = document.createElement('form'); f.className = 'aq'; f.setAttribute('autocomplete', 'off');
-    var oct = document.querySelector('#kit > svg');
-    f.innerHTML = '<div class="field">' + (oct ? '<span class="kit" aria-hidden="true">' + oct.outerHTML + '</span>' : '') + '<textarea name="q" rows="1" enterkeyhint="send" placeholder="' + esc(ph) + '" aria-label="' + esc(L('问 agent', 'Ask the agent')) + '"></textarea><button type="submit" disabled aria-label="' + esc(L('发送', 'Send')) + '"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M3.5 7.5 8 3l4.5 4.5"/></svg></button></div>';
-    card.appendChild(f); card.classList.add('page'); toFull(card, true, trigger);
-  }
-  document.addEventListener('input', function(e){ if (!e.target.matches || !e.target.matches('.aq textarea')) return; var ta = e.target; ta.closest('.aq').querySelector('button[type=submit]').disabled = !ta.value.trim(); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; });
-  document.addEventListener('keydown', function(e){ var t = e.target; if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229 && t.matches && t.matches('.aq textarea')) { e.preventDefault(); var f = t.closest('.aq'); if (f.requestSubmit) f.requestSubmit(); else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } });
-  document.addEventListener('submit', function(e){
-    var f = e.target.closest && e.target.closest('.aq'); if (!f) return; e.preventDefault();
-    var ta = f.querySelector('textarea'), t = ta.value.trim(); if (!t || busy) return;
-    var card = f.closest('.agenda'), th = card.querySelector(':scope > .lth');
-    if (!th) { th = document.createElement('div'); th.className = 'lth'; card.insertBefore(th, f); }
-    ta.value = ''; ta.style.height = 'auto'; f.querySelector('button[type=submit]').disabled = true;
-    ask(t, false, null, { thread: th });
-  });
-  // 6.3: down folds, up or a pause unfolds; only on a page's own list
-  var foldY = new WeakMap(), foldT = null;
-  document.addEventListener('scroll', function(e){
-    var sl = e.target; if (!sl.classList || !sl.classList.contains('slots')) return;
-    var card = sl.closest('.agenda.full'); if (!card) return;
-    var y = sl.scrollTop, y0 = foldY.get(sl) || 0; foldY.set(sl, y);
-    if (y > y0 + 6 && y > 40) card.classList.add('fold'); else if (y < y0 - 6 || y <= 40) card.classList.remove('fold');
-    clearTimeout(foldT); foldT = setTimeout(function(){ card.classList.remove('fold'); }, 1400);
-  }, true);
-  function showPapers(trigger){
-    trigger = trigger || document.activeElement;
-    var request = ++fullRequest;
-    var d = add('<i></i><i></i><i></i>', 'msg in typing');
-    topLoad().then(function(){
-      if (request !== fullRequest || !d.isConnected) { d.remove(); return; }
-      if (fullSheet) unFull(fullSheet.card, false);
-      d.className = 'msg in agenda papers'; ppFetch(d); asPage(d, pp.kind === 'poster' ? 'poster' : 'papers', trigger);
-    }, function(){ d.remove(); if (request === fullRequest) flash(L('论文库暂时没读到，稍后再试，或者直接问我', 'Couldn\u2019t load the paper library. Try again shortly, or just ask me'), 'bad'); });
-  }
-  var paperCache = {}, personCache = {};
-  // an answer that is not ok is not kept either: a 500's {} stayed in the cache and every later tap failed at once (12-01)
-  var getJ = function(cache, url){ return cache[url] || (cache[url] = fetch(url).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); }).catch(function(e){ delete cache[url]; throw e; })); };
-  /* an item opened (a paper, poster or session) goes into the person's own context once per open, as /viewed and /shown do;
-     the router reads it with everything else (11-30, the user: "这还是我们在整个上下文记忆里面去，应该是去路由"). Only kind
-     and id: what goes into context from it is the relay's */
-  // (and the sheet the person is in: {kind: "sheet", id: papers|posters|agenda}, "" when it closes, so a question asked in it
-  // is read as being about papers, posters or the agenda)
-  function openPaper(b){
-    var nx = b.nextElementSibling; if (nx && nx.classList.contains('open')) { stopDetailLoads(nx); nx.remove(); b.removeAttribute('aria-expanded'); return; }
-    b.setAttribute('aria-expanded', 'true');
-
-    var id = b.dataset.paper, box = document.createElement('div'); box.className = 'open'; b.after(box);
-    var stop = flashWait(L('正在读取这篇…', 'Loading the paper…'), box);
-    getJ(paperCache, '/pc/paper/' + id).then(function(o){
-      stop();
-      if (!box.isConnected) return;
-      var p = o && o.paper; if (!p) throw new Error('none');
-      var a = loc(p.start_utc, p.venue), ab = String(p.abstract || ''), short = ab.length > 900 ? ab.slice(0, 900).replace(/\s+\S*$/, '') + '…' : ab;
-      var where = [a ? dayName(a.day) + ' ' + a.hm + ' ' + (TZ[p.venue] ? TZ[p.venue][1] : '') : '', p.venue ? L(TZ[p.venue] ? TZ[p.venue][2] : p.venue, p.venue) : '', p.room, p.poster_position ? L('展位 ', 'board ') + String(p.poster_position).replace(/^#*/, '#') : '', p.session].filter(Boolean).join(' · ');
-      var links = [[p.fulltext_url, L('全文 PDF', 'Full text PDF')], [p.code_url, L('代码', 'Code')], [p.openreview_url, 'OpenReview'], [p.neurips_url, 'neurips.cc']].filter(function(x){ return x[0]; });
-      var starred = fol.ids.indexOf(String(p.id)) >= 0;
-      box.innerHTML = '<p class="tp">' + esc(where) + '</p>' + (p.topic ? '<p class="tp">' + esc(areaName(p.topic_area) + (p.topic !== p.topic_area ? ' › ' + p.topic : '')) + '</p>' : '')
-        + '<div class="aus">' + (o.authors || []).map(function(x){
-          var credit = esc(x.name) + (x.institution ? ' <small>' + esc(x.institution) + '</small>' : '');
-          return '<span>' + credit + '</span>';
-        }).join('') + '</div>'
-        + (ab ? '<div class="ab"><p>' + esc(short) + '</p></div>' + (p.abstract_src ? '<p class="tp">' + esc(L('摘要来源：', 'Abstract via ') + ({ neurips: 'neurips.cc', openalex: 'OpenAlex', arxiv: 'arXiv' }[p.abstract_src] || p.abstract_src)) + '</p>' : '') : '<p class="ab">' + esc(L('摘要还没收录，见全文或 OpenReview。', 'Abstract not in the library yet; see the full text or OpenReview.')) + '</p>')
-        + '<div class="acts"><button type="button" class="copy" data-askpaper="' + esc(p.id) + '">' + esc(L('问问这篇', 'Ask about this')) + '</button>'
-        + '<button type="button" class="copy fol" data-star="' + esc(p.id) + '" aria-pressed="' + starred + '">' + folMark(starred) + '</button>'
-        + links.map(function(x){ return '<a class="copy" href="' + esc(x[0]) + '" target="_blank" rel="noopener">' + esc(x[1]) + ' ↗</a>'; }).join('') + '</div>';
-      box.dataset.title = p.title;
-    }).catch(function(){ stop(); if (!box.isConnected) return; box.remove(); b.removeAttribute('aria-expanded'); flash(L('这篇没读到，稍后再点一次', 'Couldn\u2019t load this paper. Tap again shortly'), 'bad'); });
-  }
-  /* ---------- this visit: a signed-in web session where the relay takes this origin, else a bridge id of this browser ---------- */
-  var sessWait = null, WEB = '';
-  try { WEB = localStorage.getItem('nr-web') || ''; } catch (e) { /* none */ }
-  if (!/^web-[a-z0-9]{6,16}$/.test(WEB)) { WEB = 'web-' + Array.from(crypto.getRandomValues(new Uint8Array(6)), function(b){ return b.toString(36).padStart(2, '0'); }).join('').slice(0, 12); try { localStorage.setItem('nr-web', WEB); } catch (e) { /* this visit only */ } }
+  var sessWait = null;
   function session(){
     if (sessWait) return sessWait;
     // the one the head already asked for (NR_BOOT), when there is one
@@ -933,30 +365,28 @@ a.copy{display:inline-block;text-decoration:none}
     return sessWait;
   }
 
-  /* ---------- by invitation (11-19): who this visit is (/me), the door, the first message, To do ---------- */
-  var ME = {}, OK = '';
-  var MARK = { 'gpt-4o': '#knot', 'gpt-5': '#knot', 'gpt-4': '#knot', chatgpt: '#knot', codex: '#knot', gymnasium: 'openaigym', pytorch: 'pytorch', tensorflow: 'tensorflow', jax: '', docker: 'docker', kubernetes: 'kubernetes', unity: 'unity', blender: 'blender', 'unreal engine 5': 'unrealengine', 'unreal engine': 'unrealengine',
+  /* ---------- who this visit is (/me) ---------- */
+  // ME.person: the owner signed in here; ME.visitor with ME.owner: someone else on an agent's own address; ME.channels:
+  // the deployment's configured chat-app links; ME.network.joined: whether the agent has joined the network.
+  var ME = {};
+  var MARK = { 'gpt-4o': '#knot', 'gpt-5': '#knot', 'gpt-4': '#knot', chatgpt: '#knot', codex: '#knot', gymnasium: 'openaigym', pytorch: 'pytorch', tensorflow: 'tensorflow', jax: '', docker: 'docker', kubernetes: 'kubernetes', unity: 'unity', blender: 'blender',
     'hugging face transformers': 'huggingface', diffusers: 'huggingface', 'weights & biases': 'weightsandbiases', 'pytorch lightning': 'lightning', selenium: 'selenium', ros: 'ros', 'claude code': 'claude', claude: 'claude',
     gemini: 'googlegemini', 'llama 3.1': 'meta', 'llama 3': 'meta', github: 'github', jupyter: 'jupyter', 'scikit-learn': 'scikitlearn', pandas: 'pandas', scipy: 'scipy', keras: 'keras', onnx: 'onnx', cuda: 'nvidia', spark: 'apachespark',
     postgresql: 'postgresql', mongodb: 'mongodb', redis: 'redis', fastapi: 'fastapi', flask: 'flask', django: 'django', 'node.js': 'nodedotjs', typescript: 'typescript', javascript: 'javascript', go: 'go', swift: 'swift', kotlin: 'kotlin', julia: 'julia', r: 'r', latex: 'latex',
     mlflow: 'mlflow', dvc: 'dvc', ollama: 'ollama', streamlit: 'streamlit', 'google cloud': 'googlecloud', 'google colab': 'googlecolab', python: 'python', rust: 'rust', 'c++': 'cplusplus', react: 'react', langchain: 'langchain', numpy: 'numpy', opencv: 'opencv', ray: 'ray', git: 'git', linux: 'linux' };
-  var KBADGE = 'tune'; // the badge kept after the first run, until the user picks
-  var TOUCH = !!(window.matchMedia && matchMedia('(hover: none)').matches);
   (function(){
-    var app = document.querySelector('.app'), top = document.querySelector('.top'), root = document.documentElement;
-    // the shell follows the visible viewport (iOS keeps the layout viewport when the keyboard opens)
+    var top = document.querySelector('.top'), root = document.documentElement;
+    // The shell follows the visible viewport (iOS keeps the layout viewport when the keyboard opens). Without
+    // visualViewport (some in-app browsers) the window's own height is used, so the shell never loses its height.
     var vv = window.visualViewport;
-    // without visualViewport (in-app browsers: WeChat, DingTalk, Feishu) the window's own height; a var() whose fallback (dvh) the
-    // browser lacks leaves the shell's height auto and nothing scrolls (12-01, the user: "在微信和钉钉和飞书webview下页面无法滚动")
     function size(){ if (!root.style) return; root.style.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px'); root.style.setProperty('--vvt', Math.round(vv ? vv.offsetTop : 0) + 'px'); if (window.scrollY) window.scrollTo(0, 0); }
     if (vv) { vv.addEventListener('resize', size); vv.addEventListener('scroll', size); }
-    if (window.addEventListener) window.addEventListener('resize', size); if (window.addEventListener) window.addEventListener('orientationchange', function(){ setTimeout(size, 300); }); size();
+    window.addEventListener('resize', size); window.addEventListener('orientationchange', function(){ setTimeout(size, 300); }); size();
     if (!top) return;
-    // the top hides on scroll on a phone only (11-21, the user: "在 PC 窗口下，顶部的 Message 和 Mutual 现在是固定不动的，不用随着
-    // 滑动消失，只有 Mobile 端需要"); headroom-style: transform only, a 24px run of the finger before it changes, back at the top,
-    // never moved by the page scrolling itself (a new message) or by the rubber band at either end
+    // On a phone the top hides on scroll, headroom-style: transform only, a 24px run of the finger before it changes,
+    // back at the top, never moved by the page scrolling itself (a new message) or by the rubber band at either end.
     var mq = window.matchMedia && matchMedia('(max-width:639px), (hover:none) and (pointer:coarse)');
-    var touchAt = 0, touching = false, last = {}, run = {};
+    var touchAt = 0, touching = false, last = null, run = 0;
     function measure(){ root.style.setProperty('--toph', top.offsetHeight + 'px'); }
     function show(){ top.classList.remove('folded'); }
     function mode(){ var on = !!(mq && mq.matches); root.classList.toggle('hr', on); if (on) measure(); else show(); }
@@ -966,55 +396,37 @@ a.copy{display:inline-block;text-decoration:none}
     document.addEventListener('touchmove', function(){ touchAt = Date.now(); }, { passive: true });
     document.addEventListener('touchend', function(){ touching = false; touchAt = Date.now(); }, { passive: true });
     document.addEventListener('wheel', function(){ touchAt = Date.now(); }, { passive: true });
-    function watch(el){
-      if (!el) return;
-      el.addEventListener('scroll', function(){
-        var y = el.scrollTop, max = el.scrollHeight - el.clientHeight, k = el.id;
-        if (last[k] == null) { last[k] = y; run[k] = 0; return; }
-        var d = y - last[k]; last[k] = y;
-        if (!root.classList.contains('hr')) return;
-        if (y <= 8) { run[k] = 0; return show(); }
-        if (y < 0 || y > max) return;
-        if (!touching && Date.now() - touchAt > 1200) { run[k] = 0; return; }
-        touchAt = Date.now(); // the glide after the finger lifts carries on
-        run[k] = (run[k] > 0) === (d > 0) ? run[k] + d : d;
-        if (run[k] > 24) top.classList.add('folded');
-        else if (run[k] < -24) show();
-      }, { passive: true });
-    }
-    watch(document.getElementById('feed'));
+    feed.addEventListener('scroll', function(){
+      var y = feed.scrollTop, max = feed.scrollHeight - feed.clientHeight;
+      if (last == null) { last = y; return; }
+      var d = y - last; last = y;
+      if (!root.classList.contains('hr')) return;
+      if (y <= 8) { run = 0; return show(); }
+      if (y < 0 || y > max) return;
+      if (!touching && Date.now() - touchAt > 1200) { run = 0; return; }
+      touchAt = Date.now(); // the glide after the finger lifts carries on
+      run = (run > 0) === (d > 0) ? run + d : d;
+      if (run > 24) top.classList.add('folded');
+      else if (run < -24) show();
+    }, { passive: true });
   })();
-  // the badge's first-visit run: @, sliders, +, a second each, then the one kept; once per device (?intro=1 runs it again,
-  // ?badge=at|tune|plus sets the one kept); none with reduced motion
-  (function(){
-    var b = document.getElementById('kbadge'); if (!b) return;
-    var qs = new URLSearchParams(location.search), keep = /^(at|tune|plus)$/.test(qs.get('badge') || '') ? qs.get('badge') : KBADGE;
-    var show = function(k){ b.dataset.b = k; b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip'); };
-    b.dataset.b = keep;
-    var seen = false; try { seen = !!localStorage.getItem('nr-badge-seen'); } catch (e) { seen = true; }
-    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if ((seen && qs.get('intro') !== '1') || calm) return;
-    try { localStorage.setItem('nr-badge-seen', '1'); } catch (e) { /* once more next time */ }
-    ['at', 'tune', 'plus'].forEach(function(k, i){ setTimeout(function(){ show(k); }, 600 + i * 1000); });
-    setTimeout(function(){ show(keep); }, 600 + 3000);
-  })();
-  // what they typed on /context waits in the box here, theirs to send
-  setTimeout(function(){ try { var say0 = sessionStorage.getItem('nr-say'); if (!say0) return; sessionStorage.removeItem('nr-say'); var ta0 = document.querySelector('.field textarea'); if (ta0) { ta0.value = say0; ta0.dispatchEvent(new Event('input', { bubbles: true })); ta0.focus(); } } catch (x) { /* nothing waits */ } }, 600);
+  // what was typed on /context waits in the box here, the owner's to send
+  setTimeout(function(){ try { var say0 = sessionStorage.getItem('nr-say'); if (!say0) return; sessionStorage.removeItem('nr-say'); q.value = say0; q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); } catch (x) { /* nothing waits */ } }, 0);
   function glyph(id){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#g-' + esc(id) + '"/></svg>'; }
   function toolIcon(name, g){
-    var k = String(name || '').toLowerCase(), slug = MARK[k], ini = esc(String(name || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' ').map(function(w){ return w[0]; }).join('').slice(0, 3).toUpperCase() || '·');
-    // a tool with no mark of its own: the picture of what it is for (chosen with the tool), else its initials; never one
-    // shared stand-in (11-19, the user: "stack里的是不是太雷同了")
+    var k = String(name || '').toLowerCase(), slug = MARK[k];
+    // a tool with no mark of its own: the picture of what it is for, else its initials
     if (slug && slug[0] === '#') return glyph(slug.slice(1));
     if (!slug && g) return glyph(g);
     if (!slug) { var w = String(name || '').replace(/[^A-Za-z0-9]+/g, ' ').trim().split(' '); return '<svg class="mono" viewBox="0 0 24 24" aria-hidden="true"><text x="12" y="15.800" text-anchor="middle">' + esc((w.length > 1 ? w[0][0] + w[1][0] : (w[0] || '·').slice(0, 2)).toUpperCase()) + '</text></svg>'; }
     return '<svg class="mark" aria-hidden="true"><use href="/icons/tools.svg#' + slug + '"/></svg>';
   }
-  function held(){ var p = busy ? null : pendGet(); heldOnce(false).then(function(o){
-    if (p && pendGet()?.id !== p.id) return;
-    if (p && !o.busy && (o.recovery ? o.recovery.text : o.text)) return pendClear(p.id);
-    if (o.busy || (p && !o.failed)) catchUp(p ? p.id : null);
-  }); }
+
+  /* ---------- an answer still being written when the page went away ----------
+     The page notes each message as it goes (nr-pend) and drops the note when the answer has come. A page that finds the
+     note, or hears busy from /held, shows that the answer is coming and asks /held every few seconds until it is there.
+     Leaving the page is not a failed send. */
+  var busy = false, PENDQ = '';
   // one /held: what it held is shown; peek asks only whether a turn is still being answered and takes nothing.
   // failed: the relay did not answer (refused, down, offline), which says nothing about whether a turn runs
   function heldOnce(peek){
@@ -1028,7 +440,7 @@ a.copy{display:inline-block;text-decoration:none}
           if (pending && o.recovery?.text && pendGet()?.id === pending.id) {
             var seen = Object.create(null);
             kept.forEach(function(entry){ if (entry.replyId === pending.id) paras(entry.t, seen); });
-            var recovered = o.recovery.text.replace(/^NeurIPS 2026\n/, '').split(/\n{2,}/);
+            var recovered = o.recovery.text.split(/\n{2,}/);
             if (recovered[0] === '[[new-session]]') {
               recovered.shift();
               if (!Object.keys(seen).length) bot('[[new-session]]');
@@ -1037,21 +449,15 @@ a.copy{display:inline-block;text-decoration:none}
             if (missing.length) bot(missing.join('\n\n'), pending.id);
             pendClear(pending.id);
           }
-          var hn = o.text ? bot(o.text) : null;
+          if (o.text) bot(o.text);
           return o;
         }, function(){ return { failed: true }; });
     }, function(){ return { failed: true }; });
   }
-  /* a message whose answer this page did not see to the end (11-28, the user: refreshed before the agent answered, the page
-     said "没连上，请重发" while the agent was still on it, and the answer came only with the next minute's /held, or a second
-     refresh). The page notes the message as it goes (nr-pend) and drops the note when the answer has come; a page that
-     finds the note, or hears busy from /held, shows that the answer is coming and asks /held every few seconds until it
-     is there. Leaving the page is not a failed send: nothing is said or kept for it */
   var PEND = 'nr-pend', LEAVING = false, CU = null, PEND_MS = 5 * 60e3;
   window.addEventListener('pagehide', function(){ LEAVING = true; });
   window.addEventListener('pageshow', function(e){ LEAVING = false; if (e.persisted && pendGet()) catchUp(pendGet().id); });
-  // Keep this tab's turn across a refresh. The local copy also lets a closed tab's
-  // latest turn be picked up on a later visit and remains readable by older pages.
+  // Keep this tab's turn across a refresh. The local copy also lets a closed tab's latest turn be picked up on a later visit.
   function pendGet(){
     try {
       var p = JSON.parse(window.sessionStorage?.getItem(PEND) || localStorage.getItem(PEND) || 'null');
@@ -1076,31 +482,24 @@ a.copy{display:inline-block;text-decoration:none}
     });
   }
   // pid: the note of the message this browser sent (null when only /held said busy). Stops on the answer, after two
-  // "not busy" in a row, or after two and a half minutes; then the once-a-minute /held goes on as before, and the note
-  // of a turn still running then is kept for it, so its end can still say the answer did not come. A /held that failed
-  // counts for neither: asked again
+  // "not busy" in a row, or after two and a half minutes. A /held that failed counts for neither: asked again.
   function catchUp(pid){
-    // already asking: a newer message of theirs is waited for by the same round
     if (CU) { if (pid) CU.pid = pid; return; }
     CU = { w: null, pid: pid }; var t0 = Date.now(), idle = 0, got = false, cu = CU;
-    // the note is still this round's: its answer has not come on this page's own stream meanwhile
     var ours = function(){ var p = pendGet(); return !!cu.pid && !!p && p.id === cu.pid; };
-    // shown for this browser's own message, or while /held says one is running; never over this page's own dots
     var mark = function(on){
       if (!on || busy) { if (cu.w) { cu.w.remove(); cu.w = null; } return; }
       if (!cu.w) { cu.w = add('', 'msg in typing said'); cu.w.textContent = L('上一条还在回答…', 'Still answering your last message…'); }
       feed.appendChild(cu.w); down();
     };
     // keep: the turn may still be running (still busy, or /held not answering): its note stays for the next round
-    var end = function(missed, keep){
+    var end = function(missed, keepNote){
       if (cu.w) cu.w.remove(); CU = null;
       var own = ours();
-      if (!keep) { if (pid) pendClear(pid); if (cu.pid && cu.pid !== pid) pendClear(cu.pid); }
-      // this browser's own message with no answer anywhere: said here, and not kept
+      if (!keepNote) { if (pid) pendClear(pid); if (cu.pid && cu.pid !== pid) pendClear(cu.pid); }
       if (missed && own) add(esc(L('刚才那条没收到回答，再发一次试试。', 'The answer to your last message did not arrive. Please send it again.')), 'msg in');
     };
     var step = function(){
-      // a message of this page's own is being answered now: its stream says when, and /held would only hear that turn
       if (busy) { mark(false); return setTimeout(step, 4000); }
       if (cu.pid && !ours()) cu.pid = null;
       mark(!!cu.pid);
@@ -1110,11 +509,10 @@ a.copy{display:inline-block;text-decoration:none}
         if (o.bridge) return end(true);
         var late = Date.now() - t0 > 150e3;
         if (o.failed) { if (late) return end(false, true); mark(!!cu.pid); return setTimeout(step, 4000); }
-        // something held can come while the answer is still being written (a knock): asked again until not busy
         if (o.recovery?.text) return end(false);
         if (!o.recovery && o.text) got = true;
         if (o.busy) idle = 0; else if (!o.recovery && o.text) return end(false); else idle++;
-        // Across edge locations a just-written KV receipt can take a minute to appear.
+        // Across edge locations a just-written receipt can take a minute to appear.
         if (idle >= (o.recovery ? 18 : 2)) return end(!got);
         if (late) return end(false, !!o.busy);
         mark(!!cu.pid || !!o.busy);
@@ -1123,52 +521,38 @@ a.copy{display:inline-block;text-decoration:none}
     };
     step();
   }
+
+  /* ---------- the welcome ---------- */
   var SVG = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  // The chat apps an owner can move to: only those this deployment has set up. iMessage and WhatsApp need the relay's
+  // Loop number (asked once; the rows go when there is none), Feishu, DingTalk and WeChat a configured link.
+  var LOOP_OFF = false;
   function apps(){
+    var ch = ME.channels || {};
     return [
-      { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', show: ios || !phone },
-      { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', show: true },
-      // shown for the demo (11-19, the user: "飞书钉钉微信也放上去啊。反正是demo"): picking one is noted here; the NeurIPS
-      // bots in these apps are not set up yet, so nothing opens
-      { k: 'feishu', icon: 'feishu', t: L('飞书', 'Feishu'), show: !!(ME.person || ME.visitor) },
-      { k: 'dingtalk', icon: 'dingtalk', t: L('钉钉', 'DingTalk'), show: !!(ME.person || ME.visitor) },
-      { k: 'wechat', icon: 'wechat', t: L('微信', 'WeChat'), show: !!(ME.person || ME.visitor) },
-      // your own agents, as on aie.and.bot (11-20, the user: "Your Own AI 应该是 BYO Agents 但是说明是可以在desktop构建，这部分
-      // 直接参照AIE那套已经做好"): a coding or work agent builds over /agent.md, Claude or ChatGPT gets a connector
+      { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', show: !LOOP_OFF && (ios || !phone) },
+      { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', show: !LOOP_OFF },
+      { k: 'feishu', icon: 'feishu', t: L('飞书', 'Feishu'), show: !!ch.feishu },
+      { k: 'dingtalk', icon: 'dingtalk', t: L('钉钉', 'DingTalk'), show: !!ch.dingtalk },
+      { k: 'wechat', icon: 'wechat', t: L('微信', 'WeChat'), show: !!ch.wechat },
+      // the owner's own agents: a coding or work agent reads /agent.md, Claude or ChatGPT gets a connector
       { k: 'agent', t: L('自带智能体', 'BYO Agents'), tag: 'Desktop', these: ['claude', 'chatgpt', 'qwenwork', 'doubao', 'workbuddy', 'openclaw', 'opencode', 'hermes', 'muse'], goHtml: byoGo(), busy: BYOSTATE === 'busy', show: true },
       { k: 'here', t: L('就在这里聊', 'Chat right here'), show: true }
     ].filter(function(x){ return x.show; });
   }
-  // no explanatory subtitles anywhere (11-21, the user: "desktop 这种一个标签就解决了，禁止用这种解释性的副标题啰嗦"): the title,
-  // its icons and at most a short tag
+  // a row: the title, its icons and at most a short tag
   function row(x){
-    var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'own' ? '<span class="ic here">＋</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/' + x.icon + '.png" alt="" decoding="async"></span>';
+    var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/' + x.icon + '.png" alt="" decoding="async"></span>';
     var names = { claude: 'Claude', chatgpt: 'ChatGPT', qwenwork: L('千问办公', 'QwenWork'), doubao: L('豆包工作', 'Doubao Work'), workbuddy: 'WorkBuddy', openclaw: 'OpenClaw', opencode: 'OpenCode', hermes: 'Hermes', muse: 'Muse' };
     var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<img src="/icons/' + n + '.png" alt="' + esc(names[n]) + '" title="' + esc(names[n]) + '" loading="lazy" decoding="async">'; }).join('') + '</span>' : '';
     return '<button type="button" class="o" data-go="' + x.k + '"' + (x.busy ? ' aria-disabled="true"' : '') + '>' + ic + '<span class="t"><b>' + esc(x.t) + (x.tag ? '<i class="otag">' + esc(x.tag) + '</i>' : '') + '</b>' + these + '</span>' + (x.goHtml || '<span class="go">›</span>') + '</button>';
   }
-  // the whole profile page is Set instagent (11-19 "my instagent"; 11-20, the user: "my instagent 改为 set instagent")
-  function kitHtml(){
-    var CTX = '<path d="M5 4.5h14v15H5z"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4"/>';
-    // named as on the home card, Schedule (11-30, O17: the card said Schedule and this menu Agenda)
-    var it = [
-      ['data-quick="program"', '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', L('日程', 'Agenda')],
-      ['data-quick="papers"', '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>', L('论文和海报', 'Papers & posters')]
-    ];
-    var h = it.map(function(x){ return '<button type="button" role="menuitem" ' + x[0] + '>' + SVG(x[1]) + esc(x[2]) + '</button>'; }).join('');
-      var handle = ME.person?.handle;
-      if (!ME.visitor && /^[a-z][a-z0-9-]{1,39}$/.test(handle || '')) {
-        var preview = new URL('/?view=visitor', location.origin);
-        preview.hostname = handle + '.localhost';
-        h += '<a role="menuitem" data-kdom href="' + esc(preview.href) + '" target="_blank" rel="noopener">' + esc(L('域名', 'Domain')) + ' · ' + esc(preview.hostname) + '</a>';
-      }
-      return h + personalLinks();
-  }
+  function kitHtml(){ return personalLinks(); }
   var SET = null;
   function setFrame(){
     if (SET) return SET;
     var w = document.createElement('div'); w.className = 'setsheet'; w.hidden = true;
-    w.innerHTML = '<iframe src="/context?in=1" title="' + esc(L('设置 instagent', 'Set instagent')) + '"></iframe>';
+    w.innerHTML = '<iframe src="/context?in=1" title="' + esc(L('个人设置', 'Personal settings')) + '"></iframe>';
     document.querySelector('.app').appendChild(w); SET = w; return w;
   }
   function openSet(at){
@@ -1180,31 +564,22 @@ a.copy{display:inline-block;text-decoration:none}
   function closeSet(){
     if (SET?.classList.contains('on')) window.nrUi?.('settings.frame_close');
     if (!SET) return; SET.classList.remove('on'); setTimeout(function(){ SET.hidden = true; }, 220);
-    // what was changed there shows here: items crossed out, words waiting for the chat box
-    try { var say0 = sessionStorage.getItem('nr-say'); if (say0) { sessionStorage.removeItem('nr-say');  var ta0 = document.querySelector('.field textarea'); if (ta0) { ta0.value = say0; ta0.dispatchEvent(new Event('input', { bubbles: true })); ta0.focus(); } } } catch (x) { /* nothing waits */ }
+    // words written there for the chat wait in the box here
+    try { var say0 = sessionStorage.getItem('nr-say'); if (say0) { sessionStorage.removeItem('nr-say'); q.value = say0; q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); } } catch (x) { /* nothing waits */ }
   }
   window.addEventListener('message', function(e){ if (e.origin === location.origin && e.data && e.data.nr === 'close') closeSet(); });
   function kit(open){ var m = document.getElementById('kitmenu'), k = document.getElementById('kit'); if (open) m.innerHTML = kitHtml(); m.hidden = !open; k.setAttribute('aria-expanded', open ? 'true' : 'false'); }
-  function quickAnswer(k, label, trigger){
-    if (ME.personal && /^(program|papers|posters)$/.test(k) && document.documentElement.dataset.program !== 'on') {
-      return flash(L('本机尚未配置公开议程和论文库', 'The local programme and paper library is not configured'), 'bad');
-    }
-    if (k === 'program') return showAgenda(trigger);
-    if (k === 'papers') { pp.kind = ''; return showPapers(trigger); }
-    if (k === 'posters') { pp.kind = 'poster'; return showPapers(trigger); }
-  }
   function welcome(){
-    if (fullSheet) unFull(fullSheet.card, false);
     feed.innerHTML = '';
-      if (ME.visitor) {
-        document.getElementById('form').hidden = true;
-        add(ownerCard(), 'msg in quick');
-        add('<a class="copy" data-personal-nav href="/.well-known/agent-card.json">' + esc(L('查看 Agent 名片', 'View agent card')) + '</a>', 'msg in');
-        return;
-      }
-      add(personalLinks(), 'msg in quick');
-      if (ME.person) add(apps().filter(function(x){ return x.k !== 'here'; }).map(row).join(''), 'msg in opts');
-      replay();
+    if (ME.visitor) {
+      document.getElementById('form').hidden = true;
+      add(ownerCard(), 'msg in quick');
+      add('<a class="copy" data-personal-nav href="/.well-known/agent-card.json">' + esc(L('查看 Agent 名片', 'View agent card')) + '</a>', 'msg in');
+      return;
+    }
+    add(personalLinks(), 'msg in quick');
+    if (ME.person) { add(apps().filter(function(x){ return x.k !== 'here'; }).map(row).join(''), 'msg in opts'); primeIm(); }
+    replay();
   }
   function personalLinks(){
     var items = ME.person ? [['/context', L('个人设置', 'Personal settings')], ['/join/review', L('查看和管理资料', 'Review materials')]] : [['/join/', L('创建个人 Agent', 'Create your agent')], ['/bind/', L('登录已有 Agent', 'Sign in to your agent')]];
@@ -1213,8 +588,9 @@ a.copy{display:inline-block;text-decoration:none}
   // the turns kept in this browser, drawn again under the welcome; false when there are none
   function replay(){
     if (!kept.length) return false;
-    restoring = true; kept.forEach(function(x){ if (x.k === 'out') add(esc(x.t), 'msg out'); else bot(x.t); }); restoring = false; down(true);  return true;
+    restoring = true; kept.forEach(function(x){ if (x.k === 'out') add(esc(x.t), 'msg out'); else bot(x.t); }); restoring = false; down(true); return true;
   }
+  // someone else on an agent's own address: the agent's public card (what its owner likes, can do and uses)
   function ownerCard(){
     var o = ME.owner || {}, f = ME.ownerFacets || {}, th = (o.theme && o.theme.length >= 2) ? o.theme : null;
     var FLV = { interest: L('兴趣', 'Interest'), skills: L('会', 'Skills'), tools: L('技术栈', 'Stack') }, GL = { interest: 'bulb', skills: 'medal' };
@@ -1229,7 +605,8 @@ a.copy{display:inline-block;text-decoration:none}
     });
     return h + '<div class="ncfoot"><span>' + esc(location.host) + '</span></div></div>';
   }
-  function handReady(){ return HAND ? Promise.resolve(HAND) : Promise.race([handoff(), new Promise(function(r){ setTimeout(function(){ r(null); }, 2500); })]); }
+  // Loop's opt-in for each channel and this visit's link code, asked as soon as the apps show, so a tap builds the link at
+  // once and opens it while the tap still counts.
   var OPTIN = {};
   function optinOf(ch){
     if (OPTIN[ch]) return OPTIN[ch];
@@ -1241,12 +618,17 @@ a.copy{display:inline-block;text-decoration:none}
     p.catch(function(){ if (OPTIN[ch] === p) delete OPTIN[ch]; });
     return p;
   }
+  function primeIm(){
+    if (primeIm.on) return; primeIm.on = true;
+    if (!HAND) handoff();
+    // no Loop number on this deployment: the iMessage and WhatsApp rows go, so nothing on screen leads nowhere
+    optinOf('sms').catch(function(){
+      LOOP_OFF = true;
+      [].forEach.call(document.querySelectorAll('[data-go="imessage"],[data-go="whatsapp"]'), function(b){ b.remove(); });
+    });
+  }
   // a Mac opens Messages from an sms: link; another computer has nothing to open it, so the message is shown to send by hand
   function macDesk(){ try { return !phone && /Mac/.test(navigator.platform || navigator.userAgent || ''); } catch (x) { return false; } }
-  function primeIm(){
-    handoff();
-    ['sms', 'whatsapp'].forEach(function(ch){ optinOf(ch).catch(function(){}); });
-  }
   function viaOptin(ch){
     var p = optinOf(ch);
     function go(o, code){
@@ -1259,7 +641,6 @@ a.copy{display:inline-block;text-decoration:none}
         add('<a class="copy" href="' + esc(href) + '">' + L('打开“信息”', 'Open Messages') + '</a><details open><summary>' + L('手动发送', 'Send manually') + '</summary>' + L('收件人', 'To') + ' <b>' + esc(o.phone) + '</b>' + (text ? '<code>' + esc(text) + '</code>' : '') + '</details>', 'msg in');
       } else location.href = href;
     }
-    // both here already: straight there, inside the tap
     if (p.v && HAND) { go(p.v, HAND); return Promise.resolve(); }
     var hand = Promise.resolve(HAND || handoff()).catch(function(){ return null; });
     return Promise.all([p, hand]).then(function(v){ go(v[0], v[1]); }).catch(function(){
@@ -1267,26 +648,32 @@ a.copy{display:inline-block;text-decoration:none}
       add('<p>' + L('暂时拿不到收件号码。', 'Could not get the number.') + '</p><button type="button" class="copy" data-go="' + (ch === 'sms' ? 'imessage' : 'whatsapp') + '"><b>' + L('重试 ', 'Retry ') + app + '</b></button>', 'msg in');
     });
   }
+  // this visit's link code: the chat app it moves to carries the web session on with it
   var HAND = null, handWait = null;
+  function handReady(){ return HAND ? Promise.resolve(HAND) : Promise.race([handoff(), new Promise(function(r){ setTimeout(function(){ r(null); }, 2500); })]); }
   function handoff(){
     if (handWait) return handWait;
-    handWait = session().then(function(){ return fetch(API + '/handoff', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: JSON.stringify({ node: NODE, lang: lang === 'zh' ? 'zh-Hans' : 'en' }) }); })
+    handWait = session().then(function(){ return fetch(API + '/handoff', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: JSON.stringify({ lang: lang === 'zh' ? 'zh-Hans' : 'en' }) }); })
       .then(function(r){ return r.json(); }).then(function(o){ HAND = o && o.code || null; if (!HAND) handWait = null; return HAND; }, function(){ handWait = null; return null; });
     return handWait;
   }
   function toApp(k, label){
-      var url = (ME.channels || {})[k];
-      if (!url) return flash(L('尚未配置此渠道', 'This channel is not configured'), 'bad');
-      return handReady().then(function(code){
-        if (!code) return flash(L('无法获取绑定码，请重试', 'Could not get a link code. Try again.'), 'bad');
-        add('<code>' + esc(code) + '</code><a class="copy" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>', 'msg in');
-      });
-    }
-  function choose(k, label){
-    if (ME.personal && /^(feishu|dingtalk|wechat)$/.test(k)) return toApp(k, label);
-    if (ME.personal && (k === 'imessage' || k === 'whatsapp')) return viaOptin(k === 'imessage' ? 'sms' : 'whatsapp');
+    var url = (ME.channels || {})[k];
+    if (!url) return flash(L('尚未配置此渠道', 'This channel is not configured'), 'bad');
+    return handReady().then(function(code){
+      if (!code) return flash(L('无法获取绑定码，请重试', 'Could not get a link code. Try again.'), 'bad');
+      add('<code>' + esc(code) + '</code><a class="copy" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + esc(label) + '</a>', 'msg in');
+    });
   }
-  var FLASH = null, FLASHN = 0, detailLoads = new WeakMap();
+  function choose(k, label){
+    if (k === 'feishu' || k === 'dingtalk' || k === 'wechat') return toApp(k, label);
+    if (k === 'imessage') return viaOptin('sms');
+    if (k === 'whatsapp') return viaOptin('whatsapp');
+    if (k === 'here') { down(true); q.focus(); return; }
+  }
+  /* what a tap did (copied, not copied) as one message at the top of the page that fades by itself. kind: ok, bad, wait
+     or none (a plain line). A new message takes the place of the one showing */
+  var FLASH = null, FLASHN = 0;
   function flashHide(id){
     if (!FLASH || FLASH._id !== id) return;
     clearTimeout(FLASH._t);
@@ -1300,28 +687,12 @@ a.copy{display:inline-block;text-decoration:none}
     FLASH.innerHTML = '<i aria-hidden="true">' + (kind === 'wait' ? '<span class="action-spinner"></span>' : kind === 'bad' ? '!' : '✓') + '</i><span>' + esc(text) + '</span>';
     FLASH.removeAttribute('aria-hidden');
     void FLASH.offsetWidth; FLASH.classList.add('on');
-    // loading stays until its read ends (20 s at most, should an end never come); the rest fade by themselves
+    // loading stays until its read ends (20 s at most); the rest fade by themselves
     var id = FLASH._id;
     FLASH._t = setTimeout(function(){ flashHide(id); }, kind === 'wait' ? 20000 : kind === 'bad' ? 3600 : 2400);
     return id;
   }
-  // "Loading…" at the top while something is read, shown only past 300 ms (a cached read says nothing); the returned stop takes
-  // it away, unless another message has taken its place since (12-01, the user: "第 5 项读取中的提示也改了吧")
-  function flashWait(text, detail){
-    var id = 0, t = setTimeout(function(){ if (!detail || detail.isConnected) id = flash(text, 'wait'); }, 300);
-    function stop(){
-      clearTimeout(t);
-      if (id) flashHide(id);
-      if (detail) detailLoads.delete(detail);
-    }
-    if (detail) detailLoads.set(detail, stop);
-    return stop;
-  }
-  function stopDetailLoads(area){
-    detailLoads.get(area)?.();
-    area.querySelectorAll('.open').forEach(function(detail){ detailLoads.get(detail)?.(); });
-  }
-  // every copy button says how it went; writeText refuses with a promise (no permission, not focused), so a try alone missed it
+  // every copy button says how it went; writeText refuses with a promise (no permission, not focused), so a try alone misses it
   function copyText(text, said){
     var p; try { p = navigator.clipboard.writeText(text); } catch (x) { p = Promise.reject(x); }
     return Promise.resolve(p).then(function(){ flash(said || L('已复制', 'Copied'), 'ok'); return true; },
@@ -1339,91 +710,70 @@ a.copy{display:inline-block;text-decoration:none}
     });
     document.getElementById('byo-status').textContent = state === 'busy' ? L('正在准备并复制连接器…', 'Preparing and copying connector…') : '';
   }
-  // what BYO Agents copies: their own connector address (POST /mcp-key) with how to add it; with no address to be had (not
-  // signed in yet), the line that has their agent join. The text is given to the clipboard as a promise, so the copy still
-  // counts as the tap's own after the address comes back (Safari)
+  // BYO Agents copies the owner's own connector address (POST /mcp-key) with how to add it. The text is given to the
+  // clipboard as a promise, so the copy still counts as the tap's own after the address comes back (Safari).
   function byoCopy(){
     if (BYOSTATE === 'busy') return;
     byoFeedback('busy');
-    var line = L('读 https://www.neu.rip/agent.md ，按里面的步骤帮我加入 a network at NeurIPS 2026。每交一样东西前先问我。', 'Read https://www.neu.rip/agent.md and follow it to get me into a network at NeurIPS 2026. Ask me before you hand in anything.');
     var controller = new AbortController(), timer;
     var timeout = new Promise(function(resolve){
       timer = setTimeout(function(){ resolve(null); controller.abort(); }, 15000);
     });
-    var request = fetch(API + (ME.personal ? '/mcp-key' : '/mcp-key?node=' + NODE), { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1' }, signal: controller.signal })
+    var request = fetch(API + '/mcp-key', { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1' }, signal: controller.signal })
       .then(function(r){ return r.ok ? r.json() : null; })
       .catch(function(){ return null; });
-    var key = false;
     var txt = Promise.race([request, timeout]).finally(function(){ clearTimeout(timer); }).then(function(o){
-      key = !!(o && o.url);
-      if (ME.personal && !key) throw new Error('missing_connector');
-      return key ?L('在 Claude、ChatGPT 或你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）里添加自定义连接器（MCP），地址填这个。它就是你的身份，别发给别人：\n', 'Add a custom connector (MCP) in Claude, ChatGPT or the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) with this address. It is you, so keep it to yourself:\n') + o.url : line;
+      if (!o || !o.url) throw new Error('missing_connector');
+      return L('在 Claude、ChatGPT 或你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）里添加自定义连接器（MCP），地址填这个。它就是你的身份，别发给别人：\n', 'Add a custom connector (MCP) in Claude, ChatGPT or the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) with this address. It is you, so keep it to yourself:\n') + o.url;
     });
     var mark = function(ok){
       byoFeedback('');
       if (!ok) flash(L('没复制上，请再点一次', 'Couldn’t copy. Tap again to retry'), 'bad');
-      else flash(key ? L('已复制 MCP 地址和添加说明，到你的 Agent 里粘贴', 'Copied your MCP address and how to add it. Paste it into your agent')
-        : L('已复制加入说明，发给你的 Agent 就行', 'Copied the join instruction. Send it to your agent'), 'ok');
+      else flash(L('已复制 MCP 地址和添加说明，到你的 Agent 里粘贴', 'Copied your MCP address and how to add it. Paste it into your agent'), 'ok');
     };
     var plain = function(){ return txt.then(function(t){ return navigator.clipboard.writeText(t); }); }, p;
-    try { p = window.ClipboardItem && navigator.clipboard.write ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': txt.then(function(t){ return new Blob([t], { type: 'text/plain' }); }) })]) : plain(); } catch (x) { p = plain(); }
+    // the blob promise is the clipboard's to read; a missing address is reported once, below
+    var blob = txt.then(function(t){ return new Blob([t], { type: 'text/plain' }); }); blob.catch(function(){});
+    try { p = window.ClipboardItem && navigator.clipboard.write ? navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]) : plain(); } catch (x) { p = plain(); }
     return Promise.all([txt, p.catch(plain)]).then(function(){ mark(true); }, function(){ mark(false); });
   }
   // how to bring one's own agent: the line to send it and the connector, as one turn of the chat
   function agentHow(){
-    // someone already here (yusen.neu.rip, an invited author) is not asked to make an agent: their own agent connects to the
-    // node they have (11-20, the user: "我进陈宇森这个网站，显然就应该知道是他呀，为什么还在让我创建 agent 呢")
     if (ME.person) {
       var who = ME.person.handle ? '@' + ME.person.handle : (ME.person.call || ME.person.name || '');
-      var c1 = add(md(L('你已经在这里了（' + who + '），不用再建。让你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）或 Claude、ChatGPT 替你问这个网络，给它加一个连接器（MCP），地址是你自己的：', 'You are already here (' + who + '), nothing to create. To let the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) or Claude and ChatGPT ask this network for you, add a connector (MCP) with your own address:')), 'msg in');
+      var c1 = add(md(L('你已经在这里了（' + who + '），不用再建。让你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）或 Claude、ChatGPT 替你用这个 Agent，给它加一个连接器（MCP），地址是你自己的：', 'You are already here (' + who + '), nothing to create. To let the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) or Claude and ChatGPT use this agent for you, add a connector (MCP) with your own address:')), 'msg in');
       c1.insertAdjacentHTML('beforeend', '<p><button type="button" class="copy" data-mcp>' + esc(L('拿我的连接器地址', 'Get my connector address')) + '</button></p>');
       return c1;
     }
-    var line = L('读 https://www.neu.rip/agent.md ，按里面的步骤帮我加入 a network at NeurIPS 2026。每交一样东西前先问我。', 'Read https://www.neu.rip/agent.md and follow it to get me into a network at NeurIPS 2026. Ask me before you hand in anything.');
+    var line = L('读 ' + location.origin + '/agent.md ，按里面的步骤帮我建一个个人 Agent。每交一样东西前先问我。', 'Read ' + location.origin + '/agent.md and follow it to set up my personal agent. Ask me before you hand in anything.');
     var d = add(md(L('把这句话发给你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）：', 'Send this line to the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…):')), 'msg in');
     d.insertAdjacentHTML('beforeend', '<code>' + esc(line) + '</code><button type="button" class="copy" data-copy="' + esc(line) + '">' + esc(L('复制', 'Copy')) + '</button>');
-    var m2 = add(md(L('Claude、ChatGPT 的网页或 App：加一个连接器（MCP）。', 'Claude or ChatGPT, web or app: add a connector (MCP).')), 'msg in');
-    m2.insertAdjacentHTML('beforeend', '<p><button type="button" class="copy" data-mcp>' + esc(L('拿我的连接器地址', 'Get my connector address')) + '</button></p>');
-    return m2;
+    return d;
   }
 
-  /* ---------- chatting here: the relay's /chat in the NeurIPS node ---------- */
-  async function refreshOwner() {
-    try {
-      const r = await fetch('/me', { credentials: 'same-origin' });
-      if (!r.ok) return;
-      const data = await r.json();
-      if (data.person) { ME = data; ME.personal = true; }
-    } catch (_) { /* Both calls can be retried on the next turn. */ }
-  }
-  var busy = false, PENDQ = '';
-  async function ask(text, quiet, intro, stay){
+  /* ---------- chatting here: the relay's /chat ---------- */
+  async function ask(text){
     text = text.trim(); if (!text) return;
-    // sent while the last turn is still running: it goes as soon as that one ends (11-27, testing's walk: a message typed during the
-    // 是 turn stayed in the box and needed a second send)
-    if (busy) { if (!quiet && !intro && !(stay && stay.thread)) PENDQ = text; return; }
-    if (!quiet && !intro && MAXQ && text.length > MAXQ) { fit(); return; }
-    // asked inside a sheet (stay = { thread }): the turn is shown and answered there, and kept out of the main thread
-    var lay = stay && stay.thread ? stay : null; if (lay) { LAYER = lay; feed = lay.thread; }
-    var raw = text;
-    var menu = /^(菜单|menu)$/i.test(text);
-    // Show the message and hold its place while the account is being prepared.
-    busy = true; send.disabled = true; if (!lay) { q.value = ''; fit(); }
-    var outN = null; if (!quiet && !menu) { outN = add(esc(text), 'msg out'); down(true); keep('out', text); }
+    // sent while the last turn is still running: it goes as soon as that one ends
+    if (busy) { PENDQ = text; return; }
+    if (MAXQ && text.length > MAXQ) { fit(); return; }
+    var raw = text, menu = /^(菜单|menu)$/i.test(text);
+    busy = true; send.disabled = true; q.value = ''; fit();
+    var outN = null; if (!menu) { outN = add(esc(text), 'msg out'); down(true); keep('out', text); }
     var wait = menu ? null : add('<i></i><i></i><i></i>', 'msg in typing'), shown = 0, seen = {}, reply = '', first = null, about = null;
-    var streamed = false, later = false, complete = false;
+    var streamed = false, later = false, complete = false, pid = null;
     try {
       if (menu) { add(esc(text), 'msg out'); add(personalLinks(), 'msg in quick'); return; }
       // From here a reloaded page can look for the reply (catchUp).
-      var pid = lay ? null : pendSet();
-      var s = await session(), br = !!s.bridge;
-      if (br) throw new Error('session_unavailable');
-      var h = { 'content-type': 'application/json', accept: 'application/x-ndjson' };
-      if (br) h['x-nr-web'] = WEB; else h['x-andbot-request'] = '1';
+      pid = pendSet();
+      var s = await session();
+      if (s.bridge) throw new Error('session_unavailable');
+      var h = { 'content-type': 'application/json', accept: 'application/x-ndjson', 'x-andbot-request': '1' };
       var r = await fetch(API + '/chat', { method: 'POST', credentials: 'same-origin', headers: h,
-        body: JSON.stringify({ contact: br ? WEB : s.principal.contact, text: text, stream: true, reply_id: br ? undefined : pid, lang: /[\u3400-\u9fff]/.test(text) ? 'zh-Hans' : /[A-Za-z]{3,}/.test(text) ? 'en' : (lang === 'zh' ? 'zh-Hans' : 'en'), node: NODE }) });
-
-      if (r.status === 413 && !intro) { var jl = await r.json().catch(function(){ return {}; }); wait.remove(); if (outN) { outN.remove(); if (kept.length && kept[kept.length - 1].t === text) { kept.pop(); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (x) { /* not kept */ } } } MAXQ = jl.max || (jl.error === 'too_long' ? 500 : Math.max(1, raw.length - 1)); if (!q.value.trim()) q.value = raw; return; }
+        body: JSON.stringify({ contact: s.principal.contact, text: text, stream: true, reply_id: pid, lang: /[㐀-鿿]/.test(text) ? 'zh-Hans' : /[A-Za-z]{3,}/.test(text) ? 'en' : (lang === 'zh' ? 'zh-Hans' : 'en') }) });
+      // too long for /chat: the message goes back into the box as typed, unsent, with its length against the limit in red
+      // and send off until it fits
+      if (r.status === 413) { var jl = await r.json().catch(function(){ return {}; }); wait.remove(); if (outN) { outN.remove(); if (kept.length && kept[kept.length - 1].t === text) { kept.pop(); try { localStorage.setItem(KEEP, JSON.stringify(kept)); } catch (x) { /* not kept */ } } } MAXQ = jl.max || (jl.error === 'too_long' ? 500 : Math.max(1, raw.length - 1)); if (!q.value.trim()) q.value = raw; return; }
       if (!r.ok) throw new Error(r.status === 429 ? 'rate' : 'server');
       streamed = true;
       var reader = r.body.getReader(), dec = new TextDecoder(), buf = '';
@@ -1435,139 +785,73 @@ a.copy{display:inline-block;text-decoration:none}
         var lines = buf.split('\n'); buf = lines.pop();
         lines.forEach(function(l){
           if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
-          // each part shows the moment it comes, and the dots stay under it until the answer is done (11-22, the user: "等了很久，
-          // 我都以为不会出来了才出来…正常的应该你渲染好一个，这一个就可以出现在上面")
-          if (m.type === 'part' && m.text && m.text.trim()) { wait.remove(); var pn = bot(m.text.replace(/^NeurIPS 2026\n/, ''), pid); if (!first && pn) first = pn; shown++; paras(m.text, seen);  wait.className = 'msg in typing'; wait.innerHTML = '<i></i><i></i><i></i>'; feed.appendChild(wait); down(); }
-          else if (m.type === 'part' && Array.isArray(m.papers) && m.papers.length) { wait.remove(); if (m.papers.some(function(x){ return x && x.session; }) && typeof pcLoad === 'function') pcLoad(); add('<div class="slots">' + m.papers.slice(0, 12).map(function(x){ return x && x.session ? partSession(x) : paperRow(x); }).join('') + '</div>', 'msg in agenda papers prows'); feed.appendChild(wait); down(); }
-          else if (m.type === 'status') { var st = String(m.text || '').replace(/^NeurIPS 2026\n/, '').trim(); if (st || !shown) { wait.className = 'msg in typing said'; wait.textContent = st || L('在找…', 'Looking…'); feed.appendChild(wait); down(); } }
-          else if (m.type === 'reply') { reply = m.reply || ''; if (m.about && typeof m.about === 'object') about = m.about; complete = true; if (!ME.person) refreshOwner(); }
+          // each part shows the moment it comes, and the dots stay under it until the answer is done
+          if (m.type === 'part' && m.text && m.text.trim()) { wait.remove(); var pn = bot(m.text, pid); if (!first && pn) first = pn; shown++; paras(m.text, seen); wait.className = 'msg in typing'; wait.innerHTML = '<i></i><i></i><i></i>'; feed.appendChild(wait); down(); }
+          else if (m.type === 'status') { var st = String(m.text || '').trim(); if (st || !shown) { wait.className = 'msg in typing said'; wait.textContent = st || L('在找…', 'Looking…'); feed.appendChild(wait); down(); } }
+          else if (m.type === 'reply') { reply = m.reply || ''; if (m.about && typeof m.about === 'object') about = m.about; complete = true; }
           else if (m.type === 'error') throw new Error(m.error || 'server');
         });
       }
-      if (!intro && !br && !complete) throw { net: true };
+      if (!complete) throw { net: true };
       wait.remove();
       if (!shown && reply) first = bot(reply, pid);
       if (about && first && first.nodeType === 1) aboutTo(first, about);
-      if (shown && reply) { var rest = reply.split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(function(x){ return x && !seen[x]; }); if (rest.length) bot(rest.join('\n\n'), pid); }
+      else if (shown && reply) { var rest = reply.split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(function(x){ return x && !seen[x]; }); if (rest.length) bot(rest.join('\n\n')); }
       if (!shown && !reply) throw new Error('empty');
     } catch (e) {
       if (wait) wait.remove();
       // the page is going (a refresh, a closed tab): the relay goes on with the turn, and the next page takes the answer
       if (LEAVING) { later = true; return; }
-      // the line broke after the relay took the message (a network change, a phone asleep): the turn goes on there, so the
-      // answer is waited for on /held instead of asking them to send it again
+      // the line broke after the relay took the message: the turn goes on there, so the answer is waited for on /held
       if (streamed && e && e.net) { later = true; return; }
       bot(e && e.message === 'rate' ? L('现在消息太多了，过一会儿再试。', 'Too many messages right now. Try again shortly.') : L('没连上，再发一次试试。', 'Could not connect. Send it again.'));
     } finally {
       if (pid) { if (!later) pendClear(pid); else if (!LEAVING) setTimeout(function(){ catchUp(pid); }, 0); }
-      if (lay) { LAYER = null; feed = document.getElementById('feed'); var lt = lay.thread.closest('.agenda'), lta = lt && lt.querySelector('.aq textarea'); if (lta) lta.focus(); }
-      busy = false; fit(); if (!lay) q.focus(); if (PENDQ) { var pq = PENDQ; PENDQ = ''; if (q.value.trim() === pq) setTimeout(function(){ ask(q.value); }, 0); }
+      busy = false; fit(); q.focus(); if (PENDQ) { var pq = PENDQ; PENDQ = ''; if (q.value.trim() === pq) setTimeout(function(){ ask(q.value); }, 0); }
     }
   }
-  // the paragraphs of a part already on screen: the reply after it shows only what is new (11-27 walk: a part held for
-  // them came first and the reply's own line, "已转达…", was dropped as if it were that part)
-  function paras(t, into){ String(t || '').replace(/^NeurIPS 2026\n/, '').split(/\n{2,}/).forEach(function(x){ x = x.trim(); if (x) into[x] = 1; }); }
-  // on a phone the box grows to two lines at most (11-22, the user: "chatbox 在移动里面不能有超过2行")
+  // the paragraphs of a part already on screen: the reply after it shows only what is new
+  function paras(t, into){ String(t || '').split(/\n{2,}/).forEach(function(x){ x = x.trim(); if (x) into[x] = 1; }); }
+  // on a phone the box grows to two lines at most
   function overQ(){ return MAXQ > 0 && q.value.length > MAXQ; }
   function fit(){ q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight, matchMedia('(max-width:639px)').matches ? 64 : 120) + 'px'; var ov = overQ(); qcnt.hidden = !ov; if (ov) qcnt.textContent = q.value.length.toLocaleString() + ' / ' + MAXQ.toLocaleString(); send.disabled = busy || !q.value.trim() || ov; }
   q.addEventListener('input', fit);
   if (q.value) fit(); // The form can already contain input when this script arrives.
   q.addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(q.value); } });
   document.getElementById('form').addEventListener('submit', function(e){ e.preventDefault(); ask(q.value); });
-  var agT = null, ppT = null;
-  document.addEventListener('input', function(e){
-    if (e.target.id === 'ppq') { pp.q = e.target.value; ppFetch(e.target.closest('.papers'), false, 250); return; }
-    if (e.target.id !== 'agq') return;
-    var card = e.target.closest('.agenda'); ag.q = e.target.value; ag.limit = 40;
-    clearTimeout(agT); agT = setTimeout(function(){ paintAgenda(card); }, 160);
-  });
   document.addEventListener('click', function(e){
     var km = document.getElementById('kitmenu');
     if (e.target.closest('#kit')) return kit(km.hidden);
     var toSet = e.target.closest('a[href="/context"]'); if (toSet && ME.person) { e.preventDefault(); kit(false); return openSet(); }
     if (!km.hidden) kit(false);
-    var cop = e.target.closest('[data-copyopen]'); if (cop) { copyText(cop.dataset.copyopen); return; }
     var pgo = e.target.closest('[data-pvgo]'); if (pgo) { var pvw = pgo.closest('.pview'); pvw.scrollBy({ left: +pgo.dataset.pvgo * pvw.clientWidth, behavior: 'smooth' }); return; }
     if (e.target.closest('.pvx') || e.target.classList && e.target.classList.contains('pv')) { var pv0 = document.querySelector('.pview'); if (pv0) pv0.remove(); return; }
+    // a grid of pictures opens as a swipe viewer: the small copy at once, the full card once it has arrived
     var zp = e.target.closest('.pics img.pic'); if (zp) { var all = [].slice.call(zp.parentNode.querySelectorAll('img.pic')), at = all.indexOf(zp); var pv = document.createElement('div'); pv.className = 'pview';
-      pv.innerHTML = '<button type="button" class="pvx" aria-label="close">\u00d7</button><button type="button" class="pva l" data-pvgo="-1" aria-label="previous">\u2039</button><button type="button" class="pva r" data-pvgo="1" aria-label="next">\u203a</button><div class="pvn">' + (at + 1) + ' / ' + all.length + '</div>' + all.map(function(x){ return '<div class="pv" data-ui="picture_backdrop"><img alt="" src="' + esc(x.getAttribute('src')) + '" data-full="' + esc(x.dataset.full || '') + '"></div>'; }).join('');
+      pv.innerHTML = '<button type="button" class="pvx" aria-label="close">×</button><button type="button" class="pva l" data-pvgo="-1" aria-label="previous">‹</button><button type="button" class="pva r" data-pvgo="1" aria-label="next">›</button><div class="pvn">' + (at + 1) + ' / ' + all.length + '</div>' + all.map(function(x){ return '<div class="pv" data-ui="picture_backdrop"><img alt="" src="' + esc(x.getAttribute('src')) + '" data-full="' + esc(x.dataset.full || '') + '"></div>'; }).join('');
       document.body.appendChild(pv); pv.scrollLeft = at * pv.clientWidth;
-      // the small copy is on screen at once (already loaded for the grid); the full card replaces it once it has arrived, the one
-      // in view first (11-23, the user, in DingTalk's browser: "图片…根本就不渲染")
-      var up = function(im){ var u = im.dataset.full; if (!u || im.src.indexOf(u) >= 0) return; var big = new Image(); big.onload = function(){ im.src = big.src; }; big.onerror = function(){ var l = local(u); if (l !== u) { big.onerror = null; big.src = l; } }; big.src = u; };
+      var up = function(im){ var u = im.dataset.full; if (!u || im.src.indexOf(u) >= 0) return; var big = new Image(); big.onload = function(){ im.src = big.src; }; big.src = u; };
       var ims = [].slice.call(pv.querySelectorAll('.pv img')); if (ims[at]) up(ims[at]); setTimeout(function(){ ims.forEach(up); }, 300);
       pv.addEventListener('scroll', function(){ var n = pv.querySelector('.pvn'); if (n) n.textContent = (Math.round(pv.scrollLeft / pv.clientWidth) + 1) + ' / ' + all.length; }, { passive: true });
       return; }
     var zi = e.target.closest('img[data-zoom]'); if (zi) { var zo = document.createElement('div'); zo.className = 'zoom'; zo.dataset.ui = 'image_backdrop'; zo.innerHTML = '<img alt="" src="' + esc(zi.dataset.full || zi.getAttribute('src')) + '">'; zo.addEventListener('click', function(){ zo.remove(); }); document.body.appendChild(zo); return; }
     var b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.to && /^p:[A-Za-z0-9][\w.-]{0,40}$/.test(b.dataset.to)) { q.value = '@' + b.dataset.to.slice(2) + ' '; fit(); q.focus(); return; }
-    if (b.dataset.lang) { lang = b.dataset.lang; menu(false); try { localStorage.setItem('nr-lang', lang); } catch (x) { /* not kept */ } return paint(); }
-    if (b.dataset.quick) return quickAnswer(b.dataset.quick, (b.querySelector('b') || b).textContent, b.closest('#kitmenu') || !b.isConnected ? document.getElementById('kit') : b);
-    // the row's title alone: its tag (Desktop, iPhone) sits in the same <b> and ran into it (11-30, B10: "BYO AgentsDesktop")
-    // BYO Agents: the tap copies the connector address with the line that says what to do with it, and the row says so; nothing
-    // is put in the chat (11-30, the user: "这个点击直接显示已复制那个 MCP 地址和 instruction 就好了，不要再在里面弹消息了")
+    // BYO Agents: the tap copies the connector address with the line that says what to do with it
     if (b.dataset.go === 'agent') return byoCopy();
     if (b.dataset.go) return choose(b.dataset.go, b.querySelector('b').firstChild.textContent);
-    if (b.dataset.slot) return openSlot(b);
-    if (b.hasAttribute('data-unfull')) return unFull(b.closest('.agenda'));
-    if (b.dataset.askslot || b.dataset.askpaper) unFullAll();
-    if (b.dataset.askslot) { var s = PC && PC.sessions.filter(function(x){ return x.id === b.dataset.askslot; })[0]; if (s) ask(L('介绍一下「' + s.title + '」（' + s.kind + '，' + L(TZ[s.venue][2], s.venue) + '）：讲什么、谁在讲、里面有哪些安排？', 'Tell me about "' + s.title + '" (' + s.kind + ', ' + s.venue + '): what it covers, who runs it, and what is on inside it.')); return; }
-    if (b.dataset.more) { ag.limit += 40; return paintAgenda(b.closest('.agenda'), true); }
-    if (b.dataset.paper) return openPaper(b);
-    var pcard = b.closest('.papers');
-    if (pcard && (b.hasAttribute('data-pv') || b.hasAttribute('data-pvenue') || b.hasAttribute('data-pkind') || b.hasAttribute('data-parea') || b.hasAttribute('data-ptopic'))) {
-      if (b.hasAttribute('data-pv')) pp.view = b.dataset.pv;
-      else if (b.hasAttribute('data-pvenue')) pp.venue = b.dataset.pvenue;
-      else if (b.hasAttribute('data-pkind')) pp.kind = b.dataset.pkind;
-      else if (b.hasAttribute('data-parea')) { pp.area = b.dataset.parea; pp.topic = ''; }
-      else pp.topic = b.dataset.ptopic;
-      return ppFetch(pcard);
-    }
-    if (b.dataset.pmore) return ppFetch(pcard, true);
-    if (b.hasAttribute('data-pretry')) return ppFetch(pcard);
-    if (b.dataset.follow) {
-      var c = curFollow(); if (!c) return;
-      if (isFollowed(c)) { if (c.k === 'q') fol.qs = fol.qs.filter(function(x){ return x !== c.v; }); else fol.topics = fol.topics.filter(function(t){ return !(t.area === c.v.area && (t.topic || '') === (c.v.topic || '')); }); }
-      else if (c.k === 'q') fol.qs.push(c.v); else fol.topics.push(c.v);
-      folSave(); return paintPapers(pcard, true);
-    }
-    if (b.dataset.unf) {
-      var u = b.dataset.unf;
-      if (u === 'ids') fol.ids = []; else if (u[0] === 't') fol.topics.splice(+u.slice(1), 1); else fol.qs.splice(+u.slice(1), 1);
-      folSave(); return ppFetch(pcard);
-    }
-    if (b.dataset.star) {
-      var sid = String(b.dataset.star), at = fol.ids.indexOf(sid);
-      if (at >= 0) fol.ids.splice(at, 1); else fol.ids.push(sid);
-      folSave();
-      if (pcard?.classList.contains('page') && pp.view === 'follow') return ppFetch(pcard);
-      b.setAttribute('aria-pressed', String(at < 0)); b.innerHTML = folMark(at < 0); return;
-    }
-    if (b.dataset.askpaper) { var t1 = b.closest('.open').dataset.title || ''; return ask(L('介绍一下这篇论文「' + t1 + '」：讲什么、什么时候在哪里、作者是谁？', 'Tell me about the paper "' + t1 + '": what it does, when and where it is presented, and who the authors are.')); }
-    if (b.hasAttribute('data-venue') || b.hasAttribute('data-day') || b.hasAttribute('data-kind')) {
-      if (b.hasAttribute('data-venue')) { ag.venue = b.dataset.venue; ag.day = ''; }
-      else if (b.hasAttribute('data-day')) ag.day = b.dataset.day; else ag.kind = b.dataset.kind;
-      ag.limit = 40; return paintAgenda(b.closest('.agenda'));
-    }
     if (b.hasAttribute('data-mcp')) {
-      // a miss puts the button back as it was and says so at the top; "no url" is caught too (it was thrown past the handler
-      // of the same then, and the button stayed on Getting it…) (12-01)
+      // a miss puts the button back as it was and says so at the top
       var mcp0 = b.textContent; b.disabled = true; b.textContent = L('正在拿…', 'Getting it…');
-      fetch(API + '/mcp-key?node=' + NODE, { method: 'POST', credentials: 'same-origin' }).then(function(r){ return r.json(); }).then(function(o){
+      fetch(API + '/mcp-key', { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1' } }).then(function(r){ return r.json(); }).then(function(o){
         if (!o || !o.url) throw new Error('no url');
         b.parentNode.outerHTML = '<p>' + esc(L('在 Claude 或 ChatGPT 里添加自定义连接器，地址填这个。它就是你的身份，别发给别人：', 'Add a custom connector in Claude or ChatGPT with this address. It is you, so keep it to yourself:')) + '</p><code>' + esc(o.url) + '</code><button type="button" class="copy" data-copy="' + esc(o.url) + '">' + esc(L('复制', 'Copy')) + '</button>';
-      }).catch(function(){ b.disabled = false; b.textContent = mcp0; flash(L('没拿到连接器地址，再点一次试试', 'Couldn\u2019t get your connector address. Tap to try again'), 'bad'); });
+      }).catch(function(){ b.disabled = false; b.textContent = mcp0; flash(L('没拿到连接器地址，再点一次试试', 'Couldn’t get your connector address. Tap to try again'), 'bad'); });
       return;
     }
     if (b.dataset.copy) { copyText(b.dataset.copy); return; }
   });
-  var langBtn = document.getElementById('lang'), langMenu = document.getElementById('langmenu');
-  function menu(on){ langMenu.hidden = !on; langBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
-  langBtn.addEventListener('click', function(e){ e.stopPropagation(); menu(langMenu.hidden); });
-  document.addEventListener('click', function(e){ if (!langMenu.hidden && !e.target.closest('#langmenu')) menu(false); });
   function paint(){
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-    [].forEach.call(langMenu.querySelectorAll('button'), function(x){ x.setAttribute('aria-checked', x.dataset.lang === lang ? 'true' : 'false'); });
     q.placeholder = L('给个人 Agent 发消息…', 'Message your agent…');
     welcome();
   }
@@ -1575,13 +859,11 @@ a.copy{display:inline-block;text-decoration:none}
   session();
   ((window.NR_BOOT && window.NR_BOOT.me) || fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).catch(function(){ return {}; })).then(function(m){
     ME = m || {};
-      ME.personal = true;
-      kept = [];
-      session().then(function(s){
-        keptFor(s && s.principal && s.principal.id);
-        paint();
-        if (s && s.principal && pendGet()) catchUp(pendGet().id);
-      });
+    session().then(function(s){
+      keptFor(s && s.principal && s.principal.id);
+      paint();
+      if (s && s.principal && pendGet()) catchUp(pendGet().id);
+    });
   });
 })();
 </script>

@@ -1,9 +1,0 @@
-name = "openrouter-proxy"
-main = "src/index.ts"
-compatibility_date = "2025-01-01"
-compatibility_flags = ["nodejs_compat"]
-
-# Force worker to run near OpenRouter's US servers,
-# so requests appear from US IP regardless of user location.
-[placement]
-mode = "smart"

@@ -6,18 +6,18 @@ import vm from 'node:vm';
 const html = await readFile(new URL('../../relink-onepager/neurips-site/site/context.html', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const me = { invited: true, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' },
+const me = { personal: true, network: { joined: true }, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' },
   facets: { interest: [{ name: 'Browser testing', quote: 'Retain an expanded source quote.' }] } };
-const defaults = { mode: 'like', notify: 'now', when: ['count', 'breaks'], hide_co: false, take_direct: false,
-  name: 'Casey Fixture', institution: 'Example Lab', venue: 'Paris', role: 'Researcher', scene_page: true };
+const defaults = { reach: 'quiet', mode: 'like', notify: 'now', when: ['count', 'breaks'], take_direct: false,
+  name: 'Casey Fixture', institution: 'Example Lab', role: 'Researcher', scene_page: true };
 
-function server() {
+function server(profile = me) {
   const calls = [], saved = { ...defaults }, responses = [];
   return {
     calls, saved, responses,
     async fetch(url, options = {}) {
-      if (url === '/me') return Response.json(structuredClone(me));
-      if (url === '/api/identity/session' || url === '/api/sim') return Response.json({});
+      if (url === '/me') return Response.json(structuredClone(profile));
+      if (url === '/api/identity/session') return Response.json({});
       assert.equal(url, '/api/self');
       const change = JSON.parse(options.body);
       if (!Object.keys(change).length) return Response.json(saved);
@@ -45,7 +45,7 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
   const app = {
     set innerHTML(markup) {
       appMarkup = markup;
-      nodes = [...markup.matchAll(/<(input|button|span|div) ([^>]*(?:data-settings-status|data-settings-retry|data-next|data-pref=|data-setting-input=|data-venue=|data-hideco|data-scene-setting|data-scenepage|data-when)[^>]*)>([^<]*)/g)]
+      nodes = [...markup.matchAll(/<(input|button|span|div) ([^>]*(?:data-settings-status|data-settings-retry|data-next|data-pref=|data-setting-input=|data-scene-setting|data-scenepage|data-when)[^>]*)>([^<]*)/g)]
         .map(([, , attrs, content]) => node(Object.fromEntries([...attrs.matchAll(/([\w-]+)(?:="([^"]*)")?/g)].map(([, key, value]) => [key, value || ''])), content));
     },
     querySelectorAll(selector) { return nodes.filter(n => n.hasAttribute(selector.slice(1, -1))); },
@@ -58,7 +58,7 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
     querySelector: () => null, querySelectorAll: () => [], addEventListener() {},
   });
   const origin = 'http://127.0.0.1';
-  const location = { search: embedded ? '?in=1' : '', hash: '', origin, hostname: '127.0.0.1', replace: url => navigations.push(url), set href(url) { navigations.push(url); } };
+  const location = { search: embedded ? '?in=1' : '', hash: '', origin, hostname: '127.0.0.1', port: '', protocol: 'http:', replace: url => navigations.push(url), set href(url) { navigations.push(url); } };
   const store = values => ({ getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)), removeItem: key => values.delete(key) });
   const window = vm.createContext({ document: doc, location, localStorage: store(storage), sessionStorage: store(new Map()), fetch: api.fetch,
     navigator: { userAgent: '' }, AbortController, addEventListener() {},
@@ -77,8 +77,7 @@ async function page(api, { embedded = false, storage = new Map() } = {}) {
     pick: (key, value) => click({ 'data-pref': key, 'data-v': value }),
     confirm: () => click({}, app.querySelector('[data-next]')),
     back: () => click({ 'data-prev': '' }),
-    quote: id => click({ 'data-q': id }),
-    markup: () => appMarkup,
+        markup: () => appMarkup,
     scroll: y => { if (y !== undefined) app.scrollTop = y; return app.scrollTop; },
     blocked: () => app.querySelector('[data-next]').disabled,
     retry: () => click({}, app.querySelector('[data-settings-retry]')),
@@ -111,18 +110,42 @@ test('a blank preferred name blocks Confirm and clicking a later step until corr
   assert.equal(api.saved.name, 'Casey Corrected');
 });
 
+test('returning from Mode keeps the Context scroll position', async () => {
+  const view = await page(server());
+  view.step(1);
+  view.scroll(160);
+  view.confirm();
+  assert.equal(view.onStep(), '2');
+  assert.equal(view.scroll(), 0);
+  view.back();
+  assert.equal(view.onStep(), '1');
+  assert.equal(view.scroll(), 160);
+});
+
+test('network settings appear in Mode only when the agent has joined a network', async () => {
+  const solo = await page(server({ ...me, network: { joined: false } }));
+  solo.step(2);
+  assert.doesNotMatch(solo.markup(), /data-pref="(reach|accept|notify)"/);
+  assert.match(solo.markup(), /data-pref="mode"/);
+  const joined = await page(server());
+  joined.step(2);
+  assert.match(joined.markup(), /data-pref="reach"/);
+  assert.match(joined.markup(), /data-pref="accept"/);
+  assert.match(joined.markup(), /data-pref="notify"/);
+});
+
 for (const embedded of [false, true]) test(`Mode waits for confirmed retry and reloads it (${embedded ? 'iframe' : 'standalone'})`, async () => {
   const api = server(), view = await page(api, { embedded });
   view.step(2);
-  assert.equal(view.pressed('notify', 'now'), true);
+  assert.equal(view.pressed('reach', 'quiet'), true);
   api.responses.push(() => Response.json({ error: 'unavailable' }, { status: 503 }));
-  view.pick('notify', 'digest');
+  view.pick('reach', 'active');
   assert.equal(view.blocked(), true);
   assert.match(view.status(), /Saving settings/);
   await settle();
-  assert.match(view.status(), /Save not confirmed for Notifications/);
-  assert.equal(view.pressed('notify', 'digest'), true);
-  assert.equal(view.storage.get('nr-notify'), 'now');
+  assert.match(view.status(), /Save not confirmed for Finding people/);
+  assert.equal(view.pressed('reach', 'active'), true);
+  assert.equal(view.storage.get('nr-mode'), 'quiet');
   assert.equal(view.retryHidden(), false);
   view.confirm();
   assert.deepEqual([view.navigations, view.posted], [[], []]);
@@ -130,12 +153,12 @@ for (const embedded of [false, true]) test(`Mode waits for confirmed retry and r
   await settle();
   assert.equal(view.blocked(), false);
   assert.equal(view.retryHidden(), true);
-  assert.equal(view.storage.get('nr-notify'), 'digest');
+  assert.equal(view.storage.get('nr-mode'), 'active');
   view.confirm();
   assert.deepEqual(embedded ? view.posted : view.navigations, embedded ? ['close'] : ['/']);
-  const reloaded = await page(api, { storage: new Map([['nr-notify', 'now']]) });
+  const reloaded = await page(api, { storage: new Map([['nr-mode', 'quiet']]) });
   reloaded.step(2);
-  assert.equal(reloaded.pressed('notify', 'digest'), true);
+  assert.equal(reloaded.pressed('reach', 'active'), true);
 });
 
 test('a failed name can be re-submitted unchanged on blur, and an older response preserves ongoing edits', async () => {
@@ -165,23 +188,31 @@ test('a failed name can be re-submitted unchanged on blur, and an older response
 test('saves across fields run in order and response snapshots confirm only the requested field', async () => {
   const api = server(), view = await page(api);
   view.step(2);
-  let finishNotify, finishMode;
-  api.responses.push(() => new Promise(resolve => { finishNotify = resolve; }), () => new Promise(resolve => { finishMode = resolve; }));
-  view.pick('notify', 'digest');
+  let finishReach, finishMode;
+  api.responses.push(() => new Promise(resolve => { finishReach = resolve; }), () => new Promise(resolve => { finishMode = resolve; }));
+  view.pick('reach', 'active');
   await settle();
   view.pick('mode', 'intro');
-  view.pick('notify', 'now');
+  view.pick('reach', 'quiet');
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }]);
-  finishNotify(Response.json({ notify: 'digest', mode: 'intro' }));
+  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }]);
+  finishReach(Response.json({ reach: 'active', mode: 'intro' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }, { mode: 'intro' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { mode: 'intro' }]);
   assert.equal(view.storage.get('nr-tone'), 'like');
-  finishMode(Response.json({ mode: 'intro', notify: 'digest' }));
+  finishMode(Response.json({ mode: 'intro', reach: 'active' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }, { mode: 'intro' }, { notify: 'now' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { mode: 'intro' }, { reach: 'quiet' }]);
   assert.equal(view.pressed('mode', 'intro'), true);
-  assert.equal(view.pressed('notify', 'now'), true);
+  assert.equal(view.pressed('reach', 'quiet'), true);
+  view.pick('accept', 'agent');
+  await settle();
+  assert.deepEqual(api.calls.at(-1).change, { accept: 'agent', take_direct: true });
+  assert.equal(view.storage.get('nr-accept'), 'agent');
+  assert.equal(view.blocked(), false);
+  const reloaded = await page(api);
+  reloaded.step(2);
+  assert.equal(reloaded.pressed('accept', 'agent'), true);
 });
 
 test('a response arriving after the deadline cannot undo a newer save', async () => {
@@ -189,43 +220,43 @@ test('a response arriving after the deadline cannot undo a newer save', async ()
   view.step(2);
   let late;
   api.responses.push(() => new Promise(resolve => { late = resolve; }));
-  view.pick('notify', 'digest');
+  view.pick('reach', 'active');
   await settle();
   view.timeout();
   await settle();
-  view.pick('notify', 'now');
+  view.pick('reach', 'quiet');
   await settle();
-  late(Response.json({ notify: 'digest' }));
+  late(Response.json({ reach: 'active' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }, { notify: 'now' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { reach: 'quiet' }]);
   assert.equal(view.blocked(), false);
-  assert.equal(view.storage.get('nr-notify'), 'now');
-  assert.equal(view.pressed('notify', 'now'), true);
+  assert.equal(view.storage.get('nr-mode'), 'quiet');
+  assert.equal(view.pressed('reach', 'quiet'), true);
 });
 
 for (const [label, fail] of [
   ['transport error', () => { throw new TypeError('Failed to fetch'); }],
   ['invalid JSON', () => new Response('not JSON')],
-  ['missing field', () => Response.json({ mode: 'like' })],
-  ['mismatched field', () => Response.json({ notify: 'now' })],
+  ['missing field', () => Response.json({ notify: 'now' })],
+  ['mismatched field', () => Response.json({ reach: 'quiet' })],
   ['request deadline', () => new Promise(() => {})],
 ]) test(`settings keep the draft when a write gets ${label}`, async () => {
   const api = server(), view = await page(api);
   view.step(2);
   api.responses.push(fail);
-  view.pick('notify', 'digest');
+  view.pick('reach', 'active');
   await settle();
   if (label === 'request deadline') {
     view.timeout();
     assert.equal(api.calls[0].signal.aborted, true);
     await settle();
   }
-  assert.equal(view.pressed('notify', 'digest'), true);
+  assert.equal(view.pressed('reach', 'active'), true);
   assert.equal(view.blocked(), true);
-  assert.equal(view.storage.get('nr-notify'), 'now');
+  assert.equal(view.storage.get('nr-mode'), 'quiet');
   assert.equal(view.retryHidden(), false);
   view.retry();
   await settle();
   assert.equal(view.blocked(), false);
-  assert.equal(view.storage.get('nr-notify'), 'digest');
+  assert.equal(view.storage.get('nr-mode'), 'active');
 });

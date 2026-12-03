@@ -106,7 +106,7 @@ test('retrying a failed bindings read keeps the known identity and does not recr
 });
 
 test('confirmed binding verifies the current session, locks repeat actions and returns once', async () => {
-  const h = fixture({ bound: true, search: '?c=AIESH26&return=https://untrusted.example' }); await flush();
+  const h = fixture({ bound: true, search: '?c=EXAMPLE26&return=https://untrusted.example' }); await flush();
   h.node('code-input').value = 'BABCDEFGHJK'; await h.fire('preview-form', 'submit');
   assert.equal(h.node('approval').hidden, false);
   await h.fire('confirm'); await h.fire('confirm');
@@ -114,7 +114,7 @@ test('confirmed binding verifies the current session, locks repeat actions and r
   assert.match(h.node('message').textContent, /绑定成功.*正在返回首页/);
   assert.equal(h.node('confirm').disabled, true);
   await h.runTimers(250); await h.runTimers(250);
-  assert.deepEqual(h.navigations, ['/?c=AIESH26']);
+  assert.deepEqual(h.navigations, ['/?c=EXAMPLE26']);
 });
 
 test('new browser polling a successful binding returns home once without a second mutation', async () => {

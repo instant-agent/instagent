@@ -68,7 +68,7 @@ test('local preview serves canonical binding UI and executes real draft proof / 
   assert.equal((await newcomer('session', {})).data.ok, true);
   const rejected = await newcomer('begin', {}, { origin: 'https://untrusted.example' });
   assert.equal(rejected.response.status, 403);
-  const { data: draft, response: created } = await request('/join/api/draft', { method: 'POST', body: { name: 'Identity preview', lang: 'zh' }, headers: { 'x-operation-id': randomUUID(), 'x-reader-key': 'local-fixture-only' } });
+  const { data: draft, response: created } = await request('/join/api/draft', { method: 'POST', body: { name: 'Identity preview', lang: 'zh' }, headers: { 'x-operation-id': randomUUID(), 'x-operator-key': 'local-fixture-only' } });
   assert.equal(created.status, 200, JSON.stringify(draft));
   assert.ok(draft.id && draft.token);
   const draftRequest = (suffix = '', body) => request('/join/api/draft/' + draft.id + suffix, { method: body === undefined ? 'GET' : 'POST', body, headers: { 'x-join-token': draft.token, 'x-operation-id': randomUUID() } });

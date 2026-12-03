@@ -1,9 +1,8 @@
 import { createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/spend-alerts.ts");
-// Spend alerts (11-23, the user: "每小时不超过200美元的，每天不超过1000美元的告警"): every 10 minutes the model cost in
-// usage_log (every call, test rows included: they are paid too) over the last hour and the last 24 hours is checked;
-// above SPEND_HOUR_USD (200) or SPEND_DAY_USD (1000) it is an alarm: a "SPEND ALERT" line in Workers Logs and, with
-// RESEND_API_KEY and ALERT_TO set, one mail. The same alarm is sent again at most once an hour (hour) or every 6 hours
+// Spend alerts: every 10 minutes the model cost in usage_log (every call, test rows included: they are paid too) over
+// the last hour and the last 24 hours is checked; above SPEND_HOUR_USD (200) or SPEND_DAY_USD (1000) it is an alarm: a
+// "SPEND ALERT" line in Workers Logs and, with RESEND_API_KEY, ALERT_FROM and ALERT_TO set, one mail. The same alarm is sent again at most once an hour (hour) or every 6 hours
 // (day) while it lasts. An alert, not a cap: nothing is refused. Cost is OpenRouter's own figure or Bedrock's list price.
 import { noteSpendDay } from "./model-gateway";
 
@@ -34,7 +33,7 @@ export async function spendCheck(env: any) {
       }
     } catch (e: any) { projectLog.error("spend openrouter", 35, e); }
   }
-  // the last 24 hours' figure for the daily hard cap (spendCapped in model-gateway.ts, ported from PR #5 by QiShaoXuan):
+  // the last 24 hours' figure for the daily hard cap (spendCapped in model-gateway.ts):
   // written every check, read by each isolate at most once a minute; a failure here only means no cap
   try {
     await db.prepare("CREATE TABLE IF NOT EXISTS spend_cap (k TEXT PRIMARY KEY, at INTEGER, usd REAL)").run();
@@ -46,15 +45,15 @@ export async function spendCheck(env: any) {
     const last = await db.prepare("SELECT at FROM spend_alert WHERE kind = ?").bind(kind).first();
     if (last && now - Number(last.at) < SPEND_RE_MS[kind]) continue;
     const top = (await db.prepare("SELECT model, via, ROUND(SUM(cost), 2) AS usd, COUNT(*) AS calls FROM usage_log WHERE at >= ? GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 5").bind(now - (kind === "hour" ? 3600e3 : 86400e3)).all()).results || [];
-    const subject = `and.bot spend alert: $${spent[kind].toFixed(0)} in the last ${kind === "hour" ? "hour" : "24 hours"} (limit $${lim[kind]})`;
+    const subject = `Spend alert: $${spent[kind].toFixed(0)} in the last ${kind === "hour" ? "hour" : "24 hours"} (limit $${lim[kind]})`;
     const body = `${subject}\n\nlast hour: $${spent.hour.toFixed(2)}\nlast 24 hours: $${spent.day.toFixed(2)}\n(the larger of bio-proxy's usage log and OpenRouter's own count for its key)\n\nlargest:\n${top.map((r: any) => `  ${r.model} via ${r.via || "-"}: $${r.usd} (${r.calls} calls)`).join("\n")}\n\nFrom bio-proxy usage_log (OpenRouter's own cost, Bedrock at list price). Nothing is refused; this is an alert only.`;
     projectLog.error("SPEND ALERT", 51, JSON.stringify({ kind, spent, lim, top }));
     let sent = false;
-    if (env.RESEND_API_KEY && env.ALERT_TO) {
+    if (env.RESEND_API_KEY && env.ALERT_FROM && env.ALERT_TO) {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-        body: JSON.stringify({ from: env.ALERT_FROM || "and.bot alerts <alerts@and.bot>", to: String(env.ALERT_TO).split(",").map((x) => x.trim()).filter(Boolean), subject, text: body }),
+        body: JSON.stringify({ from: env.ALERT_FROM, to: String(env.ALERT_TO).split(",").map((x) => x.trim()).filter(Boolean), subject, text: body }),
       }).catch((e) => { projectLog.error("spend alert mail", 58, e); return null; });
       sent = !!r?.ok;
       if (r && !r.ok) projectLog.error("spend alert mail", 60, r.status, (await r.text().catch(() => "")).slice(0, 200));

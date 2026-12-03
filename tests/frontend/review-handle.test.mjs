@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { reviewMarkdown, parseReviewMarkdown } from '../../andbot-join/site/join/review.mjs';
 
-// the handle on the review page is theirs (11-05, the user: "handle 里面不要有这种自己给人家预填的，导致人家改不了"): the
+// the handle on the review page is theirs: the
 // Markdown view's stand-in for a handle not picked yet is read back as no handle and leaves the name alone, and the
 // page's handle field stays an editable input until the build (or a prepared bot's claim) fixes it.
 const view = (o = {}) => ({ lang: 'zh', handle: '', name: 'Mingke Luo', aims: [], lanes: {}, prefs: {}, data: { docs: [] }, ...o });

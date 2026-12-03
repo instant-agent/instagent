@@ -1,13 +1,15 @@
+
 import { createLogger, traceContext } from "../observability.js";
 import { doStub } from "../worker-runtime.js";
+import { agentNote } from "../agent-api.js";
 import { pronounOf } from "./lookup.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/ask-person.js");
 
-// Asking a person, and what their bot is given about the others in the conversation (moved out of index.js, 11-30).
+// Asking a person, and what their bot is given about the others in the conversation.
 // The Worker supplies what belongs to the channels: `askEndpoint` asks the person's own connected service (null when
 // they run none, { reply } when it answered, { failed: true, opts } when it did not, so the hosted snapshot answers
 // with the options as they were filled in for the service); `chatShape` shapes a reply for chat bubbles;
-// `shareRequest` puts the items the owner keeps for their yes to them; `finder` is the personal assistant's historical speaker id.
+// `shareRequest` puts the items the owner keeps for their yes to them; `finder` is the people-search speaker's id.
 export function createAskPerson({ askEndpoint, shareRequest, finder }) {
   // What a bot gets besides its own material when the conversation involves others: the thread so far (the asker and
   // every bot in it, since the last new-conversation break) and, for the people the question is about, their summary
@@ -26,9 +28,9 @@ export function createAskPerson({ askEndpoint, shareRequest, finder }) {
     let total = 0;
     inSeg = inSeg.reverse().filter((l) => (total += String(l.text || "").length) <= 24e3).reverse();
     const earlier = hasSeg ? [...new Set(since.filter((l) => l.seg && !rel.has(l.seg)).map((l) => l.seg))].map((n) => route.topics?.[n]).filter(Boolean).slice(-3) : [];
-    const who = (f) => f === "user" ? "asker" : f === self ? "you" : f === finder || f === "net" ? "assistant" : "agent";
+    const who = (f) => f === "user" ? "asker" : f === self ? "you" : f === finder ? "people-search" : f === "net" ? "network" : "agent";
     const turns = inSeg.map((l) => ({ speaker: who(l.from), ...who(l.from) === "agent" ? { handle: l.from, name: name(l.from) } : {}, text: String(l.text || "") }));
-    const label = (f) => f === "user" ? "User" : f === finder || f === "net" ? "Assistant" : `${name(f)} (@${f})${f === self ? " — that was you" : "'s bot"}`;
+    const label = (f) => f === "user" ? "User" : f === finder ? "People search" : f === "net" ? "The network" : `${name(f)} (@${f})${f === self ? " — that was you" : "'s bot"}`;
     const thread = [...earlier.length ? [`(Earlier in this thread, other topics: ${earlier.join("; ")})`] : [], ...inSeg.map((l) => `${label(l.from)}: ${String(l.text || "").trim()}`)];
     const hs = [...new Set((about || []).map((h) => String(h).replace(/^@/, "").toLowerCase()))].filter((h) => h !== self && pool.some((a) => a.handle === h)).slice(0, 4);
     let others = [];
@@ -49,6 +51,7 @@ export function createAskPerson({ askEndpoint, shareRequest, finder }) {
     if (own?.opts) opts = own.opts;
     const r = await doStub(env.PERSON, h).ask(question, history, askerRole, onPara, { ...opts, logContext: traceContext() });
     if (r?.share_need?.length) await shareRequest(env, h, opts.grant?.asker || null, question, r.share_need).catch((e) => projectLog.error("share request", 620, e));
+    await agentNote(env, h, { kind: "answered", by: "your hosted bot", asker_role: askerRole || null, question: String(question).slice(0, 1e3), answer: String(r?.answer || "").slice(0, 3e3) }).catch(() => {});
     return { ...r, answered_by: own ? "snapshot" : "hosted" };
   }
 

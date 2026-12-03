@@ -1,7 +1,6 @@
 import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -22,8 +21,8 @@ class Storage {
   async deleteAlarm() { this.alarm = null; }
   async transaction(fn) { const task = this.tail.then(() => fn(this)); this.tail = task.catch(() => {}); return task; }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, ...identity, sayAims, aimsText, MAX_AIMS, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), ...identity, sayAims, aimsText, MAX_AIMS, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
 const state = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 context.ReliableDraft = vm.runInContext(`(() => { ${state.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const Draft = loadJoinWorker(context, 'Draft');
@@ -35,8 +34,8 @@ async function fixture() {
   return { draft, storage, env, kv };
 }
 
-// 11-15: 385M Durable Object rows written in a month (~$386), ~4 rows per alarm while drafts looped. An alarm with nothing
-// to do writes nothing, an unchanged alarm time is not set again, and a draft firing more than 60 alarms a minute backs off.
+// An alarm with nothing to do writes nothing, an unchanged alarm time is not set again, and a draft firing more than
+// 60 alarms a minute backs off (a looping draft must not write Durable Object rows without end).
 test('an idle alarm writes no rows and does not set the same alarm again', async () => {
   const { draft, storage } = await fixture();
   await draft.alarm();

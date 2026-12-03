@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keepPics, PICS_MAX } from '../pics.js';
-import { pagePictures } from '../read-page.js';
+import { pagePictures } from '../page-pictures.js';
 
-// 11-03, the user: "至少放个头像。否则你叫人的时候，这些人连个图都没有"; "只要它上面是图片的就都可以，包括它个人的主页"
+// every bot gets at least an avatar: any picture on their pages counts, their own home page included
 const jpeg = (n) => btoa(String.fromCharCode(0xff, 0xd8, ...new Array(n).fill(7)));
 test('keepPics: JPEGs only, at most eight, the profile photo marked, each under the draft in R2', async () => {
   const put = [];
@@ -25,7 +25,7 @@ test('pagePictures: what the page marks is screenshotted, the profile photo firs
   assert.deepEqual(pics.map((p) => [p.avatar, p.alt]), [[true, 'me'], [false, 'talk']]);
 });
 
-// 11-05, the user: "好多人的介绍画面其实都没有头像": a homepage's PNG was dropped, a big profile photo was too big for the relay
+// a home page's PNG is kept and a large profile photo is sized down for the relay
 const png = (n) => btoa(String.fromCharCode(0x89, 0x50, 0x4e, 0x47, ...new Array(n).fill(7)));
 test('keepPics: a homepage PNG is kept under its own type, a PNG claimed as a JPEG is not', async () => {
   const put = [];

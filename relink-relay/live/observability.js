@@ -74,27 +74,8 @@ function errorKind(error) {
   return ['TypeError', 'RangeError', 'SyntaxError', 'AbortError', 'TimeoutError'].includes(error?.name) ? error.name : 'Error';
 }
 
-// Callers supply fixed event and step names. Keep messages, identifiers, keys and payloads out of logs.
-export async function failureStep(event, step, operation) {
-  try {
-    return await operation();
-  } catch (error) {
-    const fields = { step };
-    try {
-      fields.reason = errorKind(error);
-      const kvStatus = typeof error?.message === 'string' && /^KV (?:GET|PUT|DELETE|LIST) failed: (\d{3})\b/.exec(error.message);
-      const status = kvStatus ? Number(kvStatus[1]) : error?.status;
-      if (Number.isInteger(status) && status >= 400 && status <= 599) fields.status = status;
-      if (error?.overloaded === true) fields.reason = 'overloaded';
-      else if (error?.disconnected === true) fields.reason = 'disconnected';
-    } catch { /* Non-standard thrown values still retain their stage. */ }
-    logEvent(event, fields, 'error');
-    throw error;
-  }
-}
-
 export function withService(service, env, operation) {
-  return context.run({ ...context.getStore(), service, environment: env?.RELAY_ENV === 'staging' || env?.ENVIRONMENT === 'staging' ? 'staging' : env?.LOG_ENV || 'unknown' }, operation);
+  return context.run({ ...context.getStore(), service, environment: (env?.ENVIRONMENT === 'staging') ? 'staging' : env?.LOG_ENV || 'unknown' }, operation);
 }
 
 export function requestTrace(request) {
@@ -240,11 +221,8 @@ export function createLogger(service, component) {
         for (const key of ['model', 'via']) if (typeof value[key] === 'string' && /^[a-zA-Z0-9_./-]{1,100}$/.test(value[key])) metadata[key] = value[key];
         if (value instanceof Error) {
           metadata.error_type = errorKind(value);
-          const stack = String(value.stack || '');
-          const header = `${value.name}: ${value.message}`;
-          const frames = stack.startsWith(header) ? stack.slice(header.length) : '';
-          const site = frames.match(/^\s+at (?:[^\n]*[/( ])?([\w.-]+\.[cm]?[jt]s:\d+:\d+)\)?$/m);
-          if (site) metadata.error_site = site[1];
+          const site = String(value.stack || '').match(/([\w-]+\.[cm]?[jt]s):(\d+):(\d+)/);
+          if (site) metadata.error_site = site[0];
         }
       }
     }); } catch { metadata.extraction_failed = true; }

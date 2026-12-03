@@ -1,4 +1,4 @@
-// Reading quality (11-01, after the R4 sims read the stored texts in R2): checks that keep a browser's error page, a
+// Reading quality (after the R4 sims read the stored texts in R2): checks that keep a browser's error page, a
 // thin page, stale material, a guessed identity or role, and layout noise out of what a person's bot is built from.
 // Pure functions only (no fetch, no env), shared by worker.js and reader-cf.js and tested on their own.
 
@@ -39,7 +39,7 @@ export function unreadable(text, zh = true) {
 
 /* ---------- 2. what someone says beside their links ---------- */
 const URL_RE = /https?:\/\/[^\s　-〿一-鿿＀-￯<>"]+/gi;
-// a segment that only named a link once the link is gone: "博客 ，GitHub ，LinkedIn", "Site: and my paper:"
+// a segment that only named a link once the link is gone: "Blog, GitHub, LinkedIn", "Site: and my paper:"
 const CONNECT = String.raw`(?:and|&|plus|also|my|our|the|here(?:'s| is)?|see|at|on|links?|这是|还有|以及|和|跟|与|另外|我的|个人|在这|在这里|见|看)`;
 const NAMED = String.raw`(?:个人主页|个人网站|个人博客|个人站|个人页|博客|主页|网站|官网|站点|链接|代码|仓库|项目|简历|论文|文章|公众号|推特|领英|知乎|微博|小红书|即刻|b站|github|gitlab|linkedin|twitter|x|google scholar|scholar|huggingface|hugging face|medium|substack|youtube|blog|site|website|homepage|home page|page|cv|resume|paper|papers|repo|repos|code|portfolio|profile)`;
 const LABEL = new RegExp(String.raw`^(?:(?:${CONNECT}\s*)*${NAMED}?(?:\s*(?:在这里?|在这儿|在此|here|below|above))?\s*[:：]?\s*)+$`, "i");
@@ -127,7 +127,7 @@ export function handleOf(raw) {
   for (const [re, pick] of HANDLE_URL) { const m = u.hostname.match(re); if (m) { const h = String(pick(seg, m) || ""); return /^[\w.-]{3,40}$/.test(h) && !NOT_HANDLE.test(h) ? h : ""; } }
   return "";
 }
-// names they gave themselves in what they said: "我是丁皓" "网名 Xuanwo" "I'm Satvik Sinha"
+// names they gave themselves in what they said: "我是…" ("I am …"), "网名 …" ("my handle is …"), "I'm Ada Example"
 export function saidNames(text) {
   const s = String(text || ""), out = [];
   for (const m of s.matchAll(/(?:我是|我叫|叫我|网名|昵称|英文名|笔名|本名|真名)\s*[：:“"「]?\s*([㐀-鿿]{2,4}|[A-Za-z][\w.-]{2,30}(?: [A-Z][a-z]{1,20})?)/g)) out.push(m[1]);
@@ -172,7 +172,7 @@ export function checkReading(u, pages, { marks = [], name = "", zh = true, site 
     const onPage = quoted(l.evidence, p.text);
     if (!onPage) l.evidence = "";
     // a role is named on the page, in the quote, with the role word or the person in it; otherwise it was guessed
-    // what they said themselves about the page (stated, 11-02) stands in for their name on it: the role is theirs, marked so
+    // what they said themselves about the page (stated) stands in for their name on it: the role is theirs, marked so
     const theirWord = stated && /^(据 ?TA ?说|据其本人说|by their account|they say)/i.test(role);
     if (role && !theirWord && !/^(看不出|unclear|unknown|n\/a|无|none)$/i.test(role) && !(onPage && (ROLE_WORD.test(l.evidence) || hasMark(l.evidence, marks)))) { l.role = unknown; l.guessed = role; }
     // a page that never names them (nor a handle of theirs) is not said to be theirs, unless they said how it is
@@ -269,7 +269,7 @@ export function mainHtml(html) {
   return { html: dropBlocks(dropBlocks(body, NOISE[0]), NOISE[1]), found: false };
 }
 
-/* ---------- 9. their own recent works, as links with dates (11-01) ---------- */
+/* ---------- 9. their own recent works, as links with dates ---------- */
 // Every reader hands its works as {date, title, url, text, repost, pinned}; this turns them into one shared section the
 // bot can quote: the links of about the last 6 months (newest first), and the full text of the last 60 days. A date
 // that is not on the page is never made up: works without one keep their page order and say so once.

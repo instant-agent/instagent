@@ -15,7 +15,6 @@ export const mcpRouteDefinitions = [
 export function matchMcpRoute(request, url) { return resolveRoute(mcpRouteDefinitions, request, url); }
 export const mcpRouteGuards = {
   'mcp-key-page': async ({ request, dependencies: { env, json } }) => {
-    if (env.RELAY_ENV === 'staging' && !await secretEqual(request.headers.get('x-testenv') || '', env.TESTENV_CODE || '')) return json({ error: 'test_only' }, 403);
     return null;
   },
   // Existing handlers validate connector/upload credentials before consuming data.

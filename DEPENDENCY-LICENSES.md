@@ -1,8 +1,8 @@
-# Standalone distribution dependency licenses
+# Dependency licenses
 
-This review covers the six npm lockfiles and converter requirements selected for the Standalone source distribution. The private main branch contains additional packages outside that review. npm packages, Python wheels, browser downloads and model weights are installed separately.
+This source archive includes lockfiles and install instructions. npm packages, Python wheels, browser downloads and model weights are installed separately.
 
-The six npm lockfiles declare MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0, CC0-1.0 and expressions containing LGPL-3.0-or-later. The LGPL expressions apply to optional Sharp/libvips platform binaries. Any future distribution that bundles those binaries needs a separate review of LGPL and bundled component obligations.
+The four npm lockfiles declare MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache-2.0, CC0-1.0 and expressions containing LGPL-3.0-or-later. The LGPL expressions apply to optional Sharp/libvips platform binaries. Any future distribution that bundles those binaries needs a separate review of LGPL and bundled component obligations.
 
 | Python distribution | Reviewed version | Declared license |
 | --- | --- | --- |
@@ -18,4 +18,4 @@ The six npm lockfiles declare MIT, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, Apache
 
 These transitive versions describe the reviewed Python environment. The requirements file pins the four direct dependencies. Later installations can resolve different transitive versions or platform wheels.
 
-The two bundled browser scripts retain their [MIT notices](relink-onepager/neurips-site/site/vendor/LICENSES.md).
+The two bundled browser scripts retain their [MIT notices](relink-onepager/neurips-site/site/vendor/LICENSES.md). The project itself is licensed under the MIT License; see LICENSE.

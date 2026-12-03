@@ -1,6 +1,6 @@
 import { observeWorker, logEvent, traceContext, withService, observeEnv, logSpan as boundarySpan, createLogger } from "../relink-relay/live/observability.js";
 const projectLog = createLogger("andbot-join", "andbot-join/worker.js");
-// lab.and.bot/join (10-24): the page where a person puts themselves into and.bot: text, a local folder, their main links.
+// lab.and.bot/join: the page where a person puts themselves into and.bot: text, a local folder, their main links.
 // Everything they drop lands in a draft (one Durable Object per draft, files in R2) and is read right away:
 // files through Workers AI toMarkdown, links through a small reader per site (GitHub, X, arXiv, YouTube, any page).
 // Nothing reaches the network here. Building the bot from a draft needs the person to confirm it is them (next step).
@@ -11,25 +11,17 @@ import { readExport } from "./exports.js";
 import { UA, THIN, PLATFORMS, githubProfile, githubPage, convert, readLink, understand, notTheirs, pageHead } from "./material-reader.js";
 export { pinnedRepos, rankRepos, xStatuses, personalSite, substackArchive, metaAuthor, siteLinks } from "./material-reader.js";
 import { strFromU8 } from "fflate";
-import { Container } from "@cloudflare/containers";
-import { logXApiFallback, readXApiSource, xApiOn } from "./x-api.js";
-import { linkedinJoinOn, readLinkedInApify } from "./linkedin-apify.js";
-import { joinSource } from "./sources-api.js";
-import { runReader, cookieSites, readerSites, cookieShape, browserDiag, deskDiag, feishuProbe, feishuImages, pageShot, shrinkPics } from "./reader-cf.js";
-import { SITES, profileOf, siteOfHost, SHORT, feishuToken, FEISHU_HINT, FEISHU_HINT_EN, siteNameEn, paceOf, LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from "./sites.js";
-import { enqueueJob, leaseJob, giveUpJobs, paceKey, completeReaderJob, readerLeaseActive } from "./reader-queue.js";
-import { activeLines, lineSites, linesShape, localSites } from "./reader-lines.js";
+import { shrinkPics } from "./page-pictures.js";
+import { SITES, profileOf, SHORT, siteNameEn } from "./sites.js";
+import { reviewPage, handleDomain, siteDomain, defaultNode } from "./hosts.js";
 import { handleBase } from "./handle-base.js";
 import { both, errorOf, failure, langCode, noteIn, putNote, resultNote } from "./note-lang.js";
 
-// the queue-full note in both languages (note-lang.js); an item from before has one of the two as its note
-const QUEUE_FULL = ["浏览器队列已满，请稍后重试", "The browser queue is full. Try again later."];
-const queueFull = (note) => QUEUE_FULL.includes(note);
-// how long a confirmed draft waits for pages on the logged-in reader before it is built with what is read
+// how long a confirmed draft waits for material still being read before it is built with what is read
 const BUILD_WAIT = 10 * 60e3;
-// material added after the build is held by the draft until the relay says the bot has it (11-26, found in PR #69 by
-// sakuralFA: text typed after the build was marked done and never reached the bot); a failed delivery is tried again
-// on the alarm, waiting longer each time, and given up after LATE_SYNC_TRIES with a note on the item
+// material added after the build is held by the draft until the relay says the bot has it (otherwise text typed after
+// the build would be marked done and never reach the bot); a failed delivery is tried again on the alarm, waiting
+// longer each time, and given up after LATE_SYNC_TRIES with a note on the item
 const LATE_SYNC_TRIES = 10;
 // a late item's id (lateAdd: "l", seven base-36 characters, two hex) and how many /join/api/mcp/items reads at once
 const LATE_IID = /^l[a-z0-9]{2,16}$/, LATE_STATUS_MAX = 20;
@@ -44,7 +36,7 @@ import { unreadable, dropReposts, splitSaid, chatSaid, staleNote, xPostDates, id
 const MAX_FILES = 300, MAX_LINKS = 40, MAX_TEXT = 200000;
 // what a build hands the relay (composeDoc): at most this much text per source, and this much for all the sources
 const MAX_SOURCE_BYTES = 1800000, MAX_BUILD_BYTES = 16 * 1024 * 1024;
-// what a person's own agent adds through the relay's MCP tool and_bot_add_context (11-26): the page's own limits, one
+// what a person's own agent adds through the relay's MCP tool and_bot_add_context: the page's own limits, one
 // file up to 25 MB, 300 files and 300 MB a draft, text pasted in one call up to MCP_TEXT characters
 const MAX_FILE_BYTES = 25 * 1024 * 1024, MAX_DRAFT_BYTES = 300 * 1024 * 1024, MCP_TEXT = 50000;
 const KEEP_DAYS = 7;
@@ -58,21 +50,21 @@ const PREVIEW = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp:
 const previewMime = (it) => it?.kind === "file" && it.key && !it.removed && PREVIEW[(String(it.path || it.label || "").toLowerCase().match(/\.([a-z0-9]{1,8})$/) || [])[1]] || "";
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-const reviewUrl = (env) => env.REVIEW_URL || "/join/review";
-// the review page as its site's own (11-30, B7): a chat's link preview reads this HTML and never runs the page's script,
-// so neu.rip's title and preview tags (and.bot's on lab.and.bot) are written in here; aie.and.bot's page is sent as it is.
+// the review page a draft's links point to: REVIEW_URL when set, else the hosted review page (hosts.js)
+const reviewUrl = (env) => env?.REVIEW_URL || (env?.INTERCONTEXT_NETWORK === "off" ? "/join/review" : reviewPage(env));
+// the review page as its site's own: a chat's link preview reads this HTML and never runs the page's script, so the
+// site's title and preview tags are written in here, and the page is told the site and handle domains (brand.mjs).
 // A rewritten page drops its ETag, so a browser never revalidates it against the plain file's
 const REVIEW_PAGE = /^\/join\/review(?:\.html|\/)?$/;
-async function brandedReview(res, host) {
+async function brandedReview(res, host, env, personal = "") {
   if (!res.ok || !/text\/html/.test(res.headers.get("content-type") || "")) return res;
   const headers = new Headers(res.headers);
   for (const k of ["content-length", "etag", "last-modified"]) headers.delete(k);
-  const html = brandReviewHtml(await res.text(), host).replace(/<html\b/, '<html data-personal-brand="' + host + '"');
-  return new Response(html, { status: res.status, headers });
+  return new Response(brandReviewHtml(await res.text(), host, { site: siteDomain(env), handle: handleDomain(env), personal }), { status: res.status, headers });
 }
 const responseFor = (value) => json(value, !value?.error ? 200 : value.error === "forbidden" ? 403 : value.error === "not_found" ? 404 : value.error === "too_many" ? 429 : /too_large|too_long|too_many_files|draft_full/.test(value.error) ? 413 : /busy|frozen|pending|conflict|cancelled|deleted|not_retryable|materials_failed|code_used|result_unknown/.test(value.error) ? 409 : /unavailable|upload_failed|model_timeout|model_unreachable|model_no_answer/.test(value.error) ? 503 : 400);
 const hex = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (x) => x.toString(16).padStart(2, "0")).join(""); };
-// the device and software behind an agent's request (11-03). A browser on this page sends its own Origin and is
+// the device and software behind an agent's request. A browser on this page sends its own Origin and is
 // limited by address as before; anything else must name its device. Neither header can be proven: they make faking
 // slower, and the hard limit is one bot per chat account (draft-state.js botLimits).
 const DEVICE_DRAFTS = 3;
@@ -86,7 +78,7 @@ async function agentDevice(req, u) {
 }
 async function sha(s) { const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, "0")).join(""); }
 // Model RPCs may outlive their caller. Only the winning result reaches storage.
-// the text model (11-03): OpenRouter refuses Anthropic models for this account, so DeepSeek V4.1 Flash (as aims.js)
+// the text model: OpenRouter refuses Anthropic models for this account, so DeepSeek V4.1 Flash (as aims.js)
 const TEXT = "deepseek/deepseek-v4.1-flash";
 async function reviewModel(task) {
   let timer;
@@ -98,7 +90,7 @@ function botLive(meta) {
   return !!(meta?.build?.handle && meta.status === "built" && ["done", "warnings"].includes(meta.build.state) && meta.build.steps?.ingest === "done");
 }
 function reviewGoalsFrozen(meta, env) {
-  if (meta.build) return !(botLive(meta) && meta.build.steps?.owner === "done" && (meta.build.steps?.member === "done" || (meta.build.steps?.member === "skipped")));
+  if (meta.build) return !(botLive(meta) && meta.build.steps?.owner === "done" && (meta.build.steps?.member === "done" || (env.INTERCONTEXT_NETWORK === "off" && meta.build.steps?.member === "skipped")));
   return !!(meta.confirm && Date.parse(meta.confirm.until) > Date.now());
 }
 const extOf = (name) => { const m = String(name).toLowerCase().match(/\.([a-z0-9]{1,8})$/); return m ? m[1] : ""; };
@@ -124,7 +116,7 @@ async function expandShort(raw) {
   } catch (e) { return raw; }
   return u.href;
 }
-/* ---------- building the bot: the relay's own admin steps, in the order build_speaker.py runs them ---------- */
+/* ---------- building the bot: the relay's own admin steps, in order ---------- */
 async function admin(env, method, path, body, ctype = "application/json") {
   const r = await env.RELAY.fetch(new Request("https://relay" + path, { method, headers: { "x-relay-key": env.OPS_KEY || "", "content-type": ctype }, body: body == null ? undefined : (ctype === "application/json" ? JSON.stringify(body) : body) }));
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) { /* not json */ }
@@ -133,16 +125,20 @@ async function admin(env, method, path, body, ctype = "application/json") {
   return j || { text: t };
 }
 const HANDLE = /^[a-z][a-z0-9-]{2,23}$/, RESERVED = /^(hub|aie-origin|search|img|hk|send|rsend|simconn|cf-bounce|edgeonereclaim|option|admin|andbot|and-bot|bot|relay|lab|join|api|help|support|official|archive|system|null|undefined|test|www|mail|i|news|dian|oral|zone|lw|connect|hello|luckily|onepager|relink|tabbit|tabbit-staging|tabbit-test|tab-popup|catalyst|anb|aie|1terminal|relay-cn|saas-fallback|login|signin|signup|account|accounts|billing|pay|payment|payments|security|verify|status|docs|blog|team|staff|root|cdn|static|assets|app|apps|dashboard|console|auth|oauth|sso|mcp|a2a|agent|agents|registry|find|home|about|contact|press|legal|privacy|terms|abuse|postmaster|webmaster|noreply|no-reply)$/;
-// the test accounts' prefix (11-26, the relay's QUIET_PREFIX): a handle starting with it is quiet everywhere (its knocks and
+// the test accounts' prefix (the relay's QUIET_PREFIX): a handle starting with it is quiet everywhere (its knocks and
 // notes never reach real people), so nobody real may take one; sims are made through the relay's admin path, not here
 async function handleFree(env, h) {
   if (!HANDLE.test(h) || RESERVED.test(h) || /^qa-sim-/.test(h)) return false;
-  return !(await handleStatus(env, h)).exists;
-}
-async function handleStatus(env, h) {
-  const status = await admin(env, "GET", `/admin/agent/${encodeURIComponent(h)}/exists`);
-  if (typeof status.exists !== "boolean") throw new Error("handle_status_unavailable");
-  return status;
+  if (env.INTERCONTEXT_NETWORK === "off") {
+    const status = await admin(env, "GET", `/admin/agent/${h}/exists`);
+    if (typeof status.exists !== "boolean") throw new Error("handle_status_unavailable");
+    return !status.exists;
+  }
+  const dir = (await env.RL.get("dir", "json")) || [];
+  if (dir.some((x) => x.handle === h)) return false;
+  // a name a live bot goes by, or went by, after a rename (the relay's handles.js, KV "handles"): that bot's own
+  const m = await handlesMap(env);
+  return !m.byShown?.[h] && !m.shown?.[h];
 }
 // the relay's map of the names renamed bots go by (handles.js): {shown: {id: name}, byShown: {name: id}}
 async function handlesMap(env) {
@@ -155,10 +151,10 @@ async function shownOf(env, id) {
   const s = (await handlesMap(env)).shown?.[id];
   return typeof s === "string" && s ? s : id;
 }
-// a live bot's new handle, said in the chat (11-05, the user: "在对话里面也能改"; "handle 应该也只是它的一个字段吧？它本身应该是
-// 这个 bot 有一个单独的 ID 的呀"). The bot keeps its id (the handle it was built with) and everything under it; the relay
-// writes only the name it goes by (POST /admin/rename: only for the contact that owns it), then <to>.and.bot is attached
-// here as the build attaches one (the old address keeps answering). The draft that built it is not touched.
+// a live bot's new handle, said in the chat. The handle is only a field: the bot keeps its id (the handle it was
+// built with) and everything under it; the relay writes only the name it goes by (POST /admin/rename: only for the
+// contact that owns it), then <to>.<HANDLE_DOMAIN> is attached here as the build attaches one (the old address keeps
+// answering). The draft that built it is not touched.
 async function renameLive(env, { id, to, contact }) {
   const h = String(to || "").trim().toLowerCase().replace(/^[@＠]/, "").replace(/\.and\.bot$/, "");
   if (!HANDLE.test(h) || RESERVED.test(h)) return { error: "bad_handle", handle: h };
@@ -171,17 +167,18 @@ async function renameLive(env, { id, to, contact }) {
     const said = ["handle_taken", "bad_handle", "not_owner", "not_found"].includes(r.error) ? r.error : "rename_failed";
     return { error: said, handle: said === "handle_taken" || said === "bad_handle" ? h : id };
   }
-  const domain = h !== id ? "个人站点按本地配置提供地址" : "";
+  let domain = "";
+  if (h !== id) { try { domain = await attachDomain(env, h); } catch (e) { domain = String(e && e.message || e).slice(0, 160); } }
   return { ok: true, renamed: !r.same, id: r.id || id, from: r.from || id, handle: h, ...domain ? { domain } : {}, ...r.same ? { same: true } : {} };
 }
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const newCode = () => "J" + Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => CODE_CHARS[x % CODE_CHARS.length]).join("");
-// the build's steps and what each is (11-02 harness, after the 100-arrival run: a picture-card error stopped builds
-// before "owner", so people were in everyone's search but never owned their bot). Only the bot, its listing and its
-// owner are needed: they come first, and a failure there stops the build. The rest are extras: a failure is kept on the
-// step (its error readable, a retry redoes it) and the build goes on. A step that meets a busy or broken service (429,
-// 5xx, a timeout) is tried again, up to its tries, before it counts as failed.
-// figs (11-03): the pictures read from their pages into the bot's figure library, the profile photo as its avatar
+// the build's steps and what each is. Only the bot, its listing and its owner are needed: they come first, and a
+// failure there stops the build (an extra failing first could leave people searchable but never owning their bot).
+// The rest are extras: a failure is kept on the step (its error readable, a retry redoes it) and the build goes on. A
+// step that meets a busy or broken service (429, 5xx, a timeout) is tried again, up to its tries, before it counts as
+// failed.
+// figs: the pictures read from their pages into the bot's figure library, the profile photo as its avatar
 const STEPS = ["ingest", "member", "owner", "catalog", "style", "figs", "cards", "avatar", "endpoint", "domain"];
 // ingest is tried once: a reply lost on the way is reconciled from the agent card, never sent twice (uncertain)
 const STEP_RULES = { ingest: { need: true, tries: 1 }, member: { need: true, tries: 3 }, owner: { need: true, tries: 3 }, catalog: { tries: 2 }, style: { tries: 2 }, figs: { tries: 1 }, cards: { tries: 2 }, avatar: { tries: 1 }, endpoint: { tries: 2 }, domain: { tries: 2 } };
@@ -203,10 +200,10 @@ function skipCode(note) {
   return "skipped";
 }
 
-// every response carries X-Request-Id (a UUID, the form the join, review and bind pages show as 错误编号 / Error
-// reference), and a request that fails (5xx or a throw) writes ONE structured console line with the same id, the cf-ray,
-// the path and the status: never a query string, header, token or body (ported from PR #4 by QiShaoXuan; invocation
-// logs are off in wrangler.toml because they keep whole URLs)
+// every response carries X-Request-Id (a UUID, the form the join, review and bind pages show as the error reference),
+// and a request that fails (5xx or a throw) writes ONE structured console line with the same id, the cf-ray, the path
+// and the status: never a query string, header, token or body (invocation logs are off in the Worker config because
+// they keep whole URLs)
 export function safeError(e) {
   return String(e && e.message || e || "").replace(/\?\S*/g, "?…").replace(/Bearer\s+\S+/gi, "Bearer [key]")
     .replace(/\b(?:mk|sk|pk|rk)[-_][A-Za-z0-9_-]{8,}/g, "[key]").replace(/[A-Za-z0-9+/_=-]{32,}/g, "[redacted]").slice(0, 200);
@@ -221,9 +218,8 @@ async function failureCode(res) {
   return typeof d?.error === "string" ? d.error.slice(0, 60) : `http_${res.status}`;
 }
 const joinRoutes = new Set([
-  "claim", "draft", "identity-proof", "web-enrollment-proof", "owner-content", "owner-review", "owner-state", "misses",
-  "im/build", "im/confirm", "im/draft", "im/handle", "im/material", "im/miss", "im/nudge", "im/pics-backfill", "im/prefs", "im/aims", "im/relate", "im/review", "im/say", "im/text",
-  "reader/desk", "reader/diag", "reader/done", "reader/feishu-images", "reader/feishu-probe", "reader/next", "reader/page-shot", "reader/release", "reader/run", "reader/status", "reader/vision",
+  "adopt", "claim", "draft", "identity-proof", "web-enrollment-proof", "owner-content", "owner-review", "owner-state",
+  "im/build", "im/confirm", "im/draft", "im/file", "im/handle", "im/nudge", "im/prefs", "im/aims", "im/relate", "im/review", "im/say", "im/text",
   "mcp/context", "mcp/file", "mcp/items",
 ]);
 function keyEq(a, b) {
@@ -242,7 +238,6 @@ function joinRequestRoute(request) {
   const route = path.slice(prefix.length);
   if (joinRoutes.has(route)) return path;
   if (/^handle\/[a-z0-9-]+$/.test(route)) return prefix + "handle/:handle";
-  if (/^misses\/[a-z0-9]+\/resolve$/.test(route)) return prefix + "misses/:id/resolve";
   const draft = route.match(/^draft\/[a-f0-9]{16}(\/.*)?$/);
   if (!draft) return "/other";
   const base = prefix + "draft/:id", suffix = draft[1] || "";
@@ -253,15 +248,6 @@ function joinRequestRoute(request) {
 }
 
 export default observeWorker("andbot-join", {
-  // the logged-in reader on Cloudflare runs every few minutes (see reader-cf.js)
-  async scheduled(event, env, ctx) {
-    const q = env.DRAFT.get(env.DRAFT.idFromName("_reader"));
-    if (env.READER_PAUSE !== "1") {
-      ctx.waitUntil(runReader(env).then((r) => q.noteRun(r), (e) => q.noteRun({ error: String(e && e.message || e).slice(0, 200) })));
-    }
-    // a page still unread a day after it was queued (or deferred to the local reader) goes into the misses log
-    ctx.waitUntil(q.stale(24 * 3600e3).then((jobs) => Promise.all(jobs.map((j) => env.DRAFT.get(env.DRAFT.idFromName(j.draft)).missFor(j.iid, "reader_stuck", `${(SITES[j.site] || {}).name || j.site}主页一天了还没读到（${j.local ? "等本地浏览器补读" : "云端没有这个网站的登录"}）`)))).catch(() => {}));
-  },
   async fetch(req, env, ctx) {
     const requestId = traceContext()?.trace_id || crypto.randomUUID();
     let res, err = null;
@@ -276,19 +262,19 @@ export default observeWorker("andbot-join", {
   },
   async route(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname;
-    const workersDev = u.hostname.replace(/\.$/, "").endsWith(".workers.dev");
-    if (workersDev && p !== "/join/api/reader/status" && p !== "/join/api/reader/unpause") return json({ error: "not_found" }, 404);
+    if (u.hostname.replace(/\.$/, "").endsWith(".workers.dev")) return json({ error: "not_found" }, 404);
     if (!p.startsWith("/join/api/")) {
       const page = await env.ASSETS.fetch(req);
-      if (/^\/join(?:\/index\.html|\/)?$/.test(p) && page.ok && /text\/html/.test(page.headers.get("content-type") || "")) {
+      if (env.INTERCONTEXT_NETWORK === "off" && /^\/join(?:\/index\.html|\/)?$/.test(p) && page.ok && /text\/html/.test(page.headers.get("content-type") || "")) {
         return new HTMLRewriter().on("html", { element(el) { el.setAttribute("data-personal", "true"); } })
           .on("#lede", { element(el) { el.setInnerContent("上传你的资料，让个人 Agent 按你设定的权限回答问题。"); } })
           .on("#p-confirm", { element(el) { el.setInnerContent("选一个用户名。确认后，你可以和自己的 Agent 聊天，也可以把链接分享给认识的人。"); } }).transform(page);
       }
-      if (REVIEW_PAGE.test(p)) {
-        return brandedReview(page, u.hostname === "lab.localhost" ? "lab.and.bot" : "www.neu.rip");
+      if (REVIEW_PAGE.test(p) && env.INTERCONTEXT_NETWORK === "off" && page.ok && /text\/html/.test(page.headers.get("content-type") || "")) {
+        // the personal edition's review is the personal-agent site's own, whatever local host serves it
+        return brandedReview(page, u.hostname, env, `www.${siteDomain(env)}`);
       }
-      return page;
+      return REVIEW_PAGE.test(p) ? brandedReview(page, u.hostname, env) : page;
     }
     const ip = req.headers.get("cf-connecting-ip") || "?";
     try {
@@ -298,11 +284,11 @@ export default observeWorker("andbot-join", {
       if (p === "/join/api/owner-state" || p === "/join/api/owner-content" || p === "/join/api/owner-review") return handleOwnerState(req, env);
       if (p === "/join/api/draft" && req.method === "POST") {
         const lim = env.DRAFT.get(env.DRAFT.idFromName("_ip:" + ip));
-        // the operator's key (the reader key) skips the per-address limit, for testing
-        const op = env.READER_KEY && req.headers.get("x-reader-key") === env.READER_KEY;
+        // the operator's key skips the per-address limit, for testing
+        const op = !!env.OPERATOR_KEY && keyEq(req.headers.get("x-operator-key"), env.OPERATOR_KEY);
         const b = await req.json().catch(() => ({}));
         const input = { name: String(b.name || "").trim().slice(0, 80), node: /^[a-z0-9-]{2,40}$/.test(b.node || "") ? b.node : "", lang: /^zh/i.test(b.lang || "") ? "zh" : "en" };
-        // an agent (no Origin of this page) says which device and which software it is (11-03): x-agent-device, an id it
+        // an agent (no Origin of this page) says which device and which software it is: x-agent-device, an id it
         // made once and keeps, and x-agent-client; one such pair makes 3 drafts a day and builds 3 bots (DEVICE_BOTS)
         const device = op ? null : await agentDevice(req, u);
         if (device && device.error) return json(device, 400);
@@ -313,79 +299,39 @@ export default observeWorker("andbot-join", {
         await env.DRAFT.get(env.DRAFT.idFromName(id)).init(meta, await sha(token));
         return json({ id, token });
       }
-      // the logged-in reader (a browser that is signed in to LinkedIn, Instagram, X) takes pages from this queue
-      if (p.startsWith("/join/api/reader/")) {
-        if (!env.READER_KEY || req.headers.get("x-reader-key") !== env.READER_KEY) return json({ error: "forbidden" }, 403);
-        const q = env.DRAFT.get(env.DRAFT.idFromName("_reader"));
-        // POST {local:true}: the local reader (a logged-in Tabbit on someone's Mac) takes what the cloud could not read
-        if (p === "/join/api/reader/next" && req.method === "POST") { const b = await req.json().catch(() => ({})); const sites = Array.isArray(b.sites) ? b.sites.filter((s) => SITES[s]) : null; return json(await q.lease({ local: !!b.local, ...sites ? { sites } : {} })); }
-        // POST {draft, iid, version}: the local reader could not open it this time (a login page, Tabbit busy): back in
-        // the queue for its next run
-        if (p === "/join/api/reader/release" && req.method === "POST") { const b = await req.json().catch(() => ({})); if (!/^[a-f0-9]{16}$/.test(b.draft || "")) return json({ error: "bad" }, 400); await q.unlease(b.draft, b.iid, b.version || 1); return json({ ok: true }); }
-        // line a's loginSites and cookies as before; lines (11-04): each line's secrets, sites and cookie/storage names
-        // POST {site, line?}: end a site's rest (after a wall or rate limit) now, on one line or every line (12-01)
-        if (p === "/join/api/reader/unpause" && req.method === "POST") {
-          const b = await req.json().catch(() => ({}));
-          if (!SITES[b.site]) return json({ error: "unknown_site" }, 400);
-          if (b.line && !activeLines(env).includes(b.line)) return json({ error: "unknown_line" }, 400);
-          return json(await q.unpause(b.site, b.line || null));
-        }
-        // sitePauses (12-01): each site's rest until when, which the global READER_PAUSE flag used to hide under the same name
-        if (p === "/join/api/reader/status") { const st = await q.status(); return json({ ...st, sitePauses: st.paused || {}, paused: env.READER_PAUSE === "1", cloudSites: readerSites(env), localSites: localSites(env), loginSites: cookieSites(env), cookies: cookieShape(env), lines: linesShape(env) }); }
-        if (p === "/join/api/reader/run" && req.method === "POST") {
-          const result = await runReader(env, { runMs: 25000, idleMs: 2500 });
-          await q.noteRun(result);
-          return json(result);
-        }
-        if (p === "/join/api/reader/diag" && req.method === "POST") return json(await browserDiag(env));
-        // POST {url, site?}: one page through the cloud desktop (the Desk container), to check it right after a deploy
-        if (p === "/join/api/reader/desk" && req.method === "POST") {
-          if (env.READER_PAUSE === "1") return json({ ran: false, paused: true });
-          const b = await req.json().catch(() => ({}));
-          let host = ""; try { host = new URL(String(b.url || "")).hostname; } catch (e) { host = ""; }
-          if (!/^https:\/\//.test(String(b.url || "")) || !host) return json({ error: "bad_url" }, 400);
-          const site = String(b.site || siteOfHost(host) || "");
-          if (!SITES[site] && site !== "pdf") return json({ error: "unknown_site" }, 400);
-          // {line: "b"} (11-04): the same page through line b's desk instance, with line b's cookies and storage
-          return json(await deskDiag(env, b.url, site, b.line === "b" ? "b" : "a"));
-        }
-        // operator-only image-model eval (10-28): element screenshots of a public Feishu doc's images, or one page screenshot
-        if (p === "/join/api/reader/feishu-images" && req.method === "POST") { const b = await req.json().catch(() => ({})); if (!feishuToken(String(b.url || ""))) return json({ error: "not_feishu" }, 400); return json(await feishuImages(env, b.url, Math.min(30, Number(b.max) || 15), Number(b.skip) || 0)); }
-        if (p === "/join/api/reader/vision" && req.method === "POST") {
-          const b = await req.json().catch(() => ({}));
-          const VISION = ["anthropic/claude-haiku-5.5", "qwen/qwen3-vl-235b-a22b-instruct", "qwen/qwen3-vl-30b-a3b-instruct", "anthropic/claude-sonnet-5.5", "anthropic/claude-sonnet-4.6"];
-          if (!VISION.includes(b.model)) return json({ error: "model_not_in_eval" }, 400);
-          const t0 = Date.now();
-          const r = await env.BIO_LLM.chat({ model: b.model, max_tokens: Math.min(4000, Number(b.max_tokens) || 1500), messages: Array.isArray(b.messages) ? b.messages : [] }).catch((e) => ({ ok: false, error: String(e && e.message || e) }));
-          return json({ ...r, ms: Date.now() - t0 });
-        }
-        if (p === "/join/api/reader/page-shot" && req.method === "POST") { const b = await req.json().catch(() => ({})); if (!/^https:\/\//.test(String(b.url || ""))) return json({ error: "bad_url" }, 400); return json(await pageShot(env, b.url)); }
-        if (p === "/join/api/reader/feishu-probe" && req.method === "POST") { const b = await req.json().catch(() => ({})); if (!feishuToken(String(b.url || ""))) return json({ error: "not_feishu" }, 400); return json(await feishuProbe(env, b.url, String(b.find || ""))); }
-        if (p === "/join/api/reader/done" && req.method === "POST") {
-          const b = await req.json();
-          if (!/^[a-f0-9]{16}$/.test(b.draft || "")) return json({ error: "bad" }, 400);
-          // the draft takes the result first; the job leaves the queue only after (completeReaderJob), so a failed write
-          // keeps it, and the local reader is told (503) instead of the read being lost
-          const saved = await completeReaderJob(env, q, { draft: b.draft, iid: b.iid, version: b.version }, b);
-          return json(saved, saved.notSaved ? 503 : 200);
-        }
-        return json({ error: "not_found" }, 404);
-      }
       // is a handle free? (the page checks while the person types)
       const hm = p.match(/^\/join\/api\/handle\/([a-z0-9-]{1,30})$/);
       if (hm) return json({ handle: hm[1], free: await handleFree(env, hm[1]) });
-      // their own agent adds to their own bot (11-26, the relay's MCP tool and_bot_add_context, for a connector made from
+      // a bot built elsewhere (prebuilt in the relay from public pages) gets the same review page as a bot built here:
+      // one draft per handle, marked built, its list seeded from their card once, and a review link for the site that
+      // asked (which checked the person's invite first); the same call later only gives a fresh link
+      if (p === "/join/api/adopt" && req.method === "POST") {
+        // its own key (secret ADOPT_KEY), held by the sites that may ask, apart from the relay's claim key
+        if (!env.ADOPT_KEY || req.headers.get("x-adopt-key") !== env.ADOPT_KEY) return json({ error: "forbidden" }, 403);
+        const b = await req.json().catch(() => null);
+        const handle = String(b?.handle || "").toLowerCase();
+        if (!HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if ((env.INTERCONTEXT_NETWORK !== "off" || b.node) && !/^[a-z0-9-]{2,40}$/.test(String(b.node || ""))) return json({ error: "bad_node" }, 400);
+        const id = (await sha("adopt:" + handle)).slice(0, 16), stub = env.DRAFT.get(env.DRAFT.idFromName(id));
+        const r = await stub.adopt({ id, handle, node: b.node, name: String(b.name || "").trim().slice(0, 80), lang: langCode(b.lang), aims: Array.isArray(b.aims) ? b.aims.slice(0, 30) : [] });
+        if (r?.error) return json(r, 409);
+        const t = await stub.reviewToken();
+        if (t.error) return responseFor(t);
+        return json({ draft: id, token: t.token, until: t.until, fresh: !!r.fresh });
+      }
+      // their own agent adds to their own bot (the relay's MCP tool and_bot_add_context, for a connector made from
       // their own page): text and links (mcp/context), files through the one-time upload the relay checks (mcp/file).
-      // Into the draft their bot was built from (or the one neu.rip's settings open, adopt), as material added after the
-      // build, held there until they confirm on their review page; an empty mcp/context only answers where it stands
+      // Into the draft their bot was built from (or the one a site's settings page opens, adopt), as material added
+      // after the build, held there until they confirm on their review page; an empty mcp/context only answers where it
+      // stands
       if ((p === "/join/api/mcp/context" || p === "/join/api/mcp/file") && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const handle = String(u.searchParams.get("handle") || "").toLowerCase();
-        if (!EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (!HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         const own = await ownDraft(env, handle, { node: u.searchParams.get("node"), name: u.searchParams.get("name"), lang: u.searchParams.get("lang") });
         if (own.error) return responseFor(own);
-        // own=1: the relay checked it is the owner themself, on their own settings page (neu.rip /context, 11-30, the user:
-        // 修复直接开): what they add there goes to their bot at once, as on their review page; their agent's waits for them
+        // own=1: the relay checked it is the owner themself, on their own settings page: what they add there goes to
+        // their bot at once, as on their review page; what their agent adds waits for them
         const self = u.searchParams.get("own") === "1";
         const { id, stub } = own, added = [], via = { hold: !self, via: self ? "settings" : "mcp", lang: langCode(u.searchParams.get("lang")) };
         if (p === "/join/api/mcp/context") {
@@ -426,12 +372,12 @@ export default observeWorker("andbot-join", {
         const room = await stub.heldRoom(handle, {}), t = await stub.reviewToken();
         return json({ draft: id, added, held: room.held || 0, ...t.token ? { review: `${reviewUrl(env, room.node)}#${id}.${t.token}`, until: t.until } : {} });
       }
-      // the relay asking, for the owner's settings page, what came of material it added there (Draft.lateStatus, 11-30):
+      // the relay asking, for the owner's settings page, what came of material it added there (Draft.lateStatus):
       // the draft is only found, never opened for this
       if (p === "/join/api/mcp/items" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const handle = String(u.searchParams.get("handle") || "").toLowerCase();
-        if (!EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (!HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         const b = await req.json().catch(() => ({}));
         const ids = [...new Set((Array.isArray(b?.ids) ? b.ids : []).map((x) => String(x ?? "").trim()))];
         if (!ids.length || ids.length > LATE_STATUS_MAX || ids.some((x) => !LATE_IID.test(x))) return json({ error: "bad_ids", limit: LATE_STATUS_MAX }, 400);
@@ -447,9 +393,9 @@ export default observeWorker("andbot-join", {
         if (!c || !c.join) return json({ error: "no_such_code" }, 404);
         return json(await env.DRAFT.get(env.DRAFT.idFromName(c.join)).claim(b.code, String(b.contact || ""), String(b.channel || "")));
       }
-      // a file they uploaded, whole, for the relay to hand to someone their agent gives it to (11-30, the user: "如果用户上传了pdf
-      // paper啥的，agent要能知道把文件发送给想看的人"): {handle, source_key "<draft>:<iid>"}; only a file item of that person's
-      // own draft (their onboarding draft, or the draft their built bot came from), never one set aside or removed
+      // a file they uploaded, whole, for the relay to hand to someone their agent gives it to (a paper, say):
+      // {handle, source_key "<draft>:<iid>"}; only a file item of that person's own draft (their onboarding draft, or
+      // the draft their built bot came from), never one set aside or removed
       if (p === "/join/api/im/file" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         // a bot built before files carried their key names the file by its path in their own draft instead
@@ -462,48 +408,25 @@ export default observeWorker("andbot-join", {
         if (!obj) return json({ error: f.error || "not_found" }, f.error === "forbidden" ? 403 : 404);
         return new Response(obj.body, { headers: { "content-type": f.type, "content-length": String(obj.size), "x-file-name": encodeURIComponent(f.name) } });
       }
-      // pictures given again from what the drafts kept (11-05, the user: "好多人的介绍画面其实都没有头像…真的拿到这些要件了吧？";
-      // the build never gave them): {handle} or {handles: [...]} or {all: true} (every built bot, KV onboarding:<handle>,
-      // sim* left out unless {sims: true}); dry unless {dry: false}; a bot with an avatar keeps it unless {replace: true}
-      if (p === "/join/api/im/pics-backfill" && req.method === "POST") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const b = await req.json().catch(() => ({})), dry = b.dry !== false;
-        let handles = [...(Array.isArray(b.handles) ? b.handles : []), ...(b.handle ? [b.handle] : [])].map((h) => String(h).toLowerCase());
-        if (b.all) {
-          let cursor = null;
-          do { const l = await env.RL.list({ prefix: "onboarding:", ...cursor ? { cursor } : {} }); handles.push(...l.keys.map((k) => k.name.slice(11))); cursor = l.list_complete ? null : l.cursor; } while (cursor);
-          if (!b.sims) handles = handles.filter((h) => !/^sim/.test(h));
-        }
-        handles = [...new Set(handles)].filter((h) => HANDLE.test(h)).slice(0, 300);
-        if (!handles.length) return json({ error: "handle_or_all" }, 400);
-        const out = [];
-        for (const h of handles) {
-          const ob = await env.RL.get(`onboarding:${h}`, "json").catch(() => null);
-          if (!ob?.draftId) { out.push({ handle: h, error: "no_draft" }); continue; }
-          try { out.push({ handle: h, draft: ob.draftId, ...await env.DRAFT.get(env.DRAFT.idFromName(ob.draftId)).picsBackfill({ dry, replace: !!b.replace }) }); }
-          catch (e) { out.push({ handle: h, draft: ob.draftId, error: String(e?.message || e).slice(0, 200) }); }
-        }
-        return json({ dry, count: out.length, withPics: out.filter((x) => x.pics).length, handles: out });
-      }
-      // the relay, when someone drops material into a chat (a Feishu doc for now, 10-28): text into that contact's own
+      // the relay, when someone drops material into a chat (a Feishu doc, for example): text into that contact's own
       // draft, made on first use and found again through KV imdraft:<contact> while it lives (KEEP_DAYS)
       if (p === "/join/api/im/text" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
         const contact = String(b.contact || "");
         if (!/^[\w@.+-]{3,80}$/.test(contact)) return json({ error: "bad_contact" }, 400);
-        // (11-30, B2) into the draft of the bot the contact owns, never an older draft of theirs (chatDraft)
+        // into the draft of the bot the contact owns, never an older draft of theirs (chatDraft)
         const d = await chatDraft(env, contact, { make: true, b });
         if (d.error) return responseFor(d);
         const { id, fresh, stub } = d;
-        // the chat Q&A asks the name first (10-30): a name given later fills a draft that has none yet
+        // the chat Q&A asks the name first: a name given later fills a draft that has none yet
         if (!fresh && String(b.name || "").trim()) await stub.nameIfEmpty(String(b.name));
         if (String(b.current_role || "").trim()) await stub.currentRoleFromChat(String(b.current_role));
-        // links (10-28): a Feishu doc the relay's app can't open goes to the cloud reader as a public page
-        // (11-01) links and the words said beside them are both kept: a chat message's links are read, its own words
-        // stay a text item without the link labels left behind ("博客 ，GitHub ，LinkedIn")
+        // links and the words said beside them are both kept: a chat message's links are read, its own words stay a
+        // text item without the link labels left behind ("Blog, GitHub, LinkedIn")
         const label = String(b.label || "").slice(0, 80), raw = String(b.text || "");
         const said = chatSaid(label, raw) ? splitSaid(raw) : { links: [], words: raw };
+        // at most five links per chat message
         const links = [...new Set([...(Array.isArray(b.links) ? b.links.map(String) : []), ...said.links])].slice(0, 5);
         const words = String(said.words || "").trim();
         let r = links.length ? await stub.addLinks(links, { whileBusy: true }) : null;
@@ -513,7 +436,7 @@ export default observeWorker("andbot-join", {
         }
         return json({ draft: id, fresh, ...r });
       }
-      // the chat (11-02): what they said right after hearing a link was not tied to them; those links are read again with it
+      // the chat: what they said right after hearing a link was not tied to them; those links are read again with it
       if (p === "/join/api/im/relate" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
@@ -522,16 +445,7 @@ export default observeWorker("andbot-join", {
         if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
         return json({ draft: id, ...(await stub.relate(String(b.text || ""))) });
       }
-      // everything a chat draft has read, whole (11-09, the user: the context of everyone who gave the network something,
-      // gathered into one page to read): the relay's ops export asks for it; read only, nothing is changed
-      if (p === "/join/api/im/material" && req.method === "GET") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const { id, stub, error } = await chatDraft(env, String(u.searchParams.get("contact") || ""));
-        if (error === "identity_unavailable") return responseFor({ error });
-        if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
-        return json({ draft: id, ...(await stub.material()) });
-      }
-      // the chat Q&A (10-30): how that contact's draft is doing, so the relay can say "still reading" before building
+      // the chat Q&A: how that contact's draft is doing, so the relay can say "still reading" before building
       if (p === "/join/api/im/draft" && req.method === "GET") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const { id, stub, error } = await chatDraft(env, String(u.searchParams.get("contact") || ""));
@@ -539,14 +453,14 @@ export default observeWorker("andbot-join", {
         if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
         return json({ draft: id, ...(await stub.imStatus()) });
       }
-      // "好了" in the chat: build that contact's draft. The chat identity the relay vouches for (x-claim-key) is the proof,
-      // so there is no code to send back. The handle is b.handle, or one made from the name.
+      // "done" said in the chat: build that contact's draft. The chat identity the relay vouches for (x-claim-key) is
+      // the proof, so there is no code to send back. The handle is b.handle, or one made from the name.
       if (p === "/join/api/im/build" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
         const contact = String(b.contact || "");
         if (!/^[\w@.+-]{3,80}$/.test(contact)) return json({ error: "bad_contact" }, 400);
-        // (11-30, B1) a contact that owns a bot builds no other from an older draft
+        // a contact that owns a bot builds no other from an older draft
         const d = await chatDraft(env, contact);
         if (d.error === "identity_unavailable") return responseFor(d);
         if ((d.owner && !d.stub) || d.moved) return json(await hasBot(env, d));
@@ -555,7 +469,7 @@ export default observeWorker("andbot-join", {
         if (String(b.name || "").trim()) await stub.nameIfEmpty(String(b.name));
         return json(await stub.imBuild({ handle: String(b.handle || "").toLowerCase(), contact, channel: String(b.channel || "").slice(0, 20), node: /^[a-z0-9-]{2,40}$/.test(b.node || "") ? b.node : "" }));
       }
-      // the chat (10-31): what they said when asked what they want this time and what they are into, any message really;
+      // the chat: what they said when asked what they want this time and what they are into, any message really;
       // it changes their list (new items, a qualifier, one dropped) and says what changed, for the relay's bot to answer from.
       // {contact, text, channel?, node?, name?, lang?} -> {draft, aims, changed}
       if (p === "/join/api/im/say" && req.method === "POST") {
@@ -564,9 +478,9 @@ export default observeWorker("andbot-join", {
         const contact = String(b.contact || "");
         if (!/^[\w@.+-]{3,80}$/.test(contact)) return json({ error: "bad_contact" }, 400);
         if (!String(b.text || "").trim()) return json({ error: "empty" }, 400);
-        // existing (11-05, the relay's roomAsk): whom someone with a bot wants to meet, said in the chat, kept as a goal
-        // on the draft they have; none is made for it (a bot built elsewhere has no draft here)
-        // (11-30, B2) the wants of a contact that owns a bot go to that bot's draft (chatDraft), never an older one
+        // existing (the relay's roomAsk): whom someone with a bot wants to meet, said in the chat, kept as a goal
+        // on the draft they have; none is made for it (a bot built elsewhere has no draft here). The wants of a
+        // contact that owns a bot go to that bot's draft (chatDraft), never an older one
         if (b.existing === true) {
           const d0 = await chatDraft(env, contact);
           if (d0.error === "identity_unavailable") return responseFor(d0);
@@ -579,8 +493,7 @@ export default observeWorker("andbot-join", {
         if (String(b.current_role || "").trim()) await stub.currentRoleFromChat(String(b.current_role));
         return json({ draft: id, ...(await stub.aimsSay(String(b.text), "chat", undefined, String(b.asked || "").slice(0, 500))) });
       }
-      // "确认" said in the chat (11-03, the user: "可以是本人在里面点了 confirm，也可以是在对话框里表述了，反正就会有一个状态的激活"):
-      // the same confirm as the review page's, with what the page holds now
+      // "confirm" said in the chat: the same confirm as the review page's, with what the page holds now
       if (p === "/join/api/im/confirm" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
@@ -592,7 +505,7 @@ export default observeWorker("andbot-join", {
         // auto: true builds it as the reading-done notice does (autoConfirm), for drafts that were waiting on a review
         return json({ draft: id, ...(b.auto === true ? await stub.autoConfirm() || { error: "not_yet" } : await stub.chatConfirm()) });
       }
-      // the relay's nudge after setup went quiet (11-05, the user: "等 5 分钟之后给他发一条总结…并给他生成一个 handle 让他确认"):
+      // the relay's nudge after setup went quiet:
       // {contact, lang} -> {summary, handle, chosen, pending} or why not (nothing_read, confirmed); nothing is changed
       if (p === "/join/api/im/nudge" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
@@ -605,8 +518,8 @@ export default observeWorker("andbot-join", {
         if (!stub || !(await stub.alive())) return json({ error: "no_draft" });
         return json({ draft: id, ...(await stub.imNudge(b.lang === "en" ? false : b.lang === "zh" ? true : null)) });
       }
-      // the handle said in the chat (11-05, the user, after a speaker wrote "我想改handle" and could only do it on the
-      // review page: "在对话里面也能改"): {contact, handle, current?} -> {ok, handle, renamed?} or why not (bad_handle,
+      // the handle said in the chat, so it can be changed there as well as on the review page:
+      // {contact, handle, current?} -> {ok, handle, renamed?} or why not (bad_handle,
       // handle_taken, building, claimed, not_owner, rename_failed). Before the build it is the handle the review page
       // shows and the build takes. A live bot (current: the bot's id, as the relay knows the contact owns it, or the draft
       // saying it is live) gets a new name to go by (renameLive); its id and everything under it stay
@@ -623,18 +536,18 @@ export default observeWorker("andbot-join", {
         if (r.error === "live") return json({ draft: id, ...(await renameLive(env, { id: r.handle, to: handle, contact })) });
         return json({ draft: id, ...r });
       }
-      // reading is done, or they said that is all (10-31): the review page link for that contact. Reviewing it is what
+      // reading is done, or they said that is all: the review page link for that contact. Reviewing it is what
       // builds the bot and opens contacts (the relay keeps relays and contact handover for people with review:<contact>).
       if (p === "/join/api/im/review" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
         const contact = String(b.contact || "");
-        // (11-30, B1) the page of the bot the contact owns (its own draft), never an older draft of theirs
+        // the page of the bot the contact owns (its own draft), never an older draft of theirs
         const d = await chatDraft(env, contact);
         if (d.error === "identity_unavailable") return responseFor(d);
         let { id = null, stub = null } = d;
-        // the octopus on aie.and.bot (11-04, the user: "就算没有设置过，难道不应该正好进入空白设置页面么？可以在那里面加入啊"):
-        // make: true opens an empty draft for someone with none yet, and they add to it on the page
+        // an empty settings page for someone with none yet: make: true opens an empty draft, and they add to it on
+        // the page
         if ((!stub || !(await stub.inUse())) && b.make === true && /^[\w@.+-]{3,80}$/.test(contact)) {
           const made = await chatDraft(env, contact, { make: true, b });
           if (made.error) return made.error === "no_draft" ? json({ error: "no_draft" }, 404) : responseFor(made);
@@ -647,41 +560,20 @@ export default observeWorker("andbot-join", {
         if (st.items_done && !st.items_pending) await stub.imNoticed(st.items_done);
         return json({ draft: id, url: `${reviewUrl(env, st.node)}#${id}.${t.token}`, until: t.until, ...st });
       }
-      // the misses log (10-28): what a person added that was read but gave nothing usable, for the operator to handle by hand
-      if (p === "/join/api/misses" || p.startsWith("/join/api/misses/")) {
-        if (!env.READER_KEY || req.headers.get("x-reader-key") !== env.READER_KEY) return json({ error: "forbidden" }, 403);
-        const ms = env.DRAFT.get(env.DRAFT.idFromName("_misses"));
-        if (p === "/join/api/misses" && req.method === "GET") return json(await ms.missList(u.searchParams.get("status") || "open"));
-        const rm = p.match(/^\/join\/api\/misses\/([a-z0-9]{6,16})\/resolve$/);
-        if (rm && req.method === "POST") {
-          const b = await req.json().catch(() => ({})), e = await ms.missGet(rm[1]);
-          if (!e) return json({ error: "not_found" }, 404);
-          let added = null;
-          if (String(b.text || "").trim()) {
-            if (!e.draft) return json({ error: "no_draft" }, 409);
-            const d = env.DRAFT.get(env.DRAFT.idFromName(e.draft));
-            if (!(await d.alive())) return json({ error: "draft_gone" }, 410);
-            added = await d.addText(String(b.text).slice(0, MAX_TEXT), `人工补充 · ${String(e.item || "").slice(0, 60)}`);
-            if (added.error) return json(added, 400);
-          }
-          return json({ ...(await ms.missResolve(rm[1], String(b.note || "").slice(0, 300), !!added)), added });
-        }
-        return json({ error: "not_found" }, 404);
-      }
       // the relay reports something dropped into a chat that could not be read (a Feishu doc without permission, …)
-      // their mode said in the chat (11-03, the user: "可以" to the network finding people for them looped, the chat
-      // could not change it): {contact, reach: "active"|"quiet"} set as the review page sets it, and passed on to the relay
+      // their mode said in the chat: {contact, reach: "active"|"quiet"} set as the review page sets it, and passed on
+      // to the relay
       if (p === "/join/api/im/prefs" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        // 11-26 (neu.rip's /context Mode, through the relay's POST /self): also mode, notify, when, hide_co, and a
+        // also (a site's settings page, through the relay's POST /self): mode, notify, when, hide_co, and a
         // {handle} for the draft a live bot was built from or adopted (onboarding:<handle>, adopt:<handle>), never made here
         const b = await req.json().catch(() => ({}));
         const handle = String(b.handle || "").toLowerCase();
-        if (handle && !EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (handle && !HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         const set = prefsPatch(b);
         if (set.field) return json({ error: `bad_${set.field}`, field: set.field }, 400);
         let stub = handle ? (await handleDraft(env, handle))?.stub : null;
-        if (!stub && b.contact) {
+        if (!stub) {
           const d = await chatDraft(env, String(b.contact || ""));
           if (d.error === "identity_unavailable") return responseFor(d);
           stub = d.stub || null;
@@ -689,15 +581,15 @@ export default observeWorker("andbot-join", {
         if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
         return json(await stub.setPrefs(set.patch, handle));
       }
-      // one line of what they look for, added or taken out (4.1, 11-29, the user on neu.rip's /context: a suggestion tapped or
-      // a line typed in Add "在下面也不留存，也没法按回车"), through the relay's POST /self, on the draft their bot came from
+      // one line of what they look for, added or taken out (a suggestion tapped or a line typed on a site's settings
+      // page), through the relay's POST /self, on the draft their bot came from
       if (p === "/join/api/im/aims" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
         const handle = String(b.handle || "").toLowerCase();
-        if (handle && !EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (handle && !HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         let stub = handle ? (await handleDraft(env, handle))?.stub : null;
-        if (!stub && b.contact) {
+        if (!stub) {
           const d = await chatDraft(env, String(b.contact || ""));
           if (d.error === "identity_unavailable") return responseFor(d);
           stub = d.stub || null;
@@ -705,25 +597,17 @@ export default observeWorker("andbot-join", {
         if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
         return json(await stub.aimsEdit({ add: b.add, drop: b.drop }, handle));
       }
-      if (p === "/join/api/im/miss" && req.method === "POST") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const b = await req.json().catch(() => ({}));
-        const contact = String(b.contact || "").slice(0, 80);
-        const draft = contact ? (await chatDraft(env, contact)).id || "" : "";
-        return json(await env.DRAFT.get(env.DRAFT.idFromName("_misses")).missAdd({ draft, iid: "", name: String(b.name || "").slice(0, 80), contact, channel: String(b.channel || "").slice(0, 20),
-          item: String(b.item || "").slice(0, 300), kind: "im", code: /^[a-z_]{2,30}$/.test(b.code || "") ? b.code : "im_unread", reason: String(b.reason || "").slice(0, 200) }));
-      }
       const m = p.match(/^\/join\/api\/draft\/([a-f0-9]{16})(\/.*)?$/);
       if (!m) return json({ error: "not_found" }, 404);
       const id = m[1], rest = m[2] || "", stub = env.DRAFT.get(env.DRAFT.idFromName(id));
       // the operator can build a draft by hand (before the relay confirms codes, or to approve one): {handle, contact?}
       if (rest === "/build" && req.method === "POST") {
-        if (!env.READER_KEY || req.headers.get("x-reader-key") !== env.READER_KEY) return json({ error: "forbidden" }, 403);
+        if (!env.OPERATOR_KEY || !keyEq(req.headers.get("x-operator-key"), env.OPERATOR_KEY)) return json({ error: "forbidden" }, 403);
         const b = await req.json().catch(() => ({}));
         return json(await stub.startBuild({ handle: String(b.handle || "").toLowerCase(), contact: String(b.contact || ""), by: "operator", node: b.node }));
       }
-      // the review link also adds and removes documents and checks a handle (11-01), as the review page does that now
-      // a failed build can be retried from the review link too (11-02: someone who joined in the chat holds only that link)
+      // the review link also adds and removes documents and checks a handle, as the review page does that now
+      // a failed build can be retried from the review link too (someone who joined in the chat holds only that link)
       const reviewRoute = ["/review", "/intro", "/aims", "/say", "/handle", "/links", "/file", "/docs", "/taste", "/late", "/late-file", "/build/retry"].includes(rest) || /^\/doc\/[a-z0-9]{1,12}(\/picture)?$/.test(rest) || (/^\/item\/[a-z0-9]{1,12}$/.test(rest) && req.method === "DELETE");
       const reviewAuth = { hash: await sha(req.headers.get("x-join-token") || ""), cookie: req.headers.get("cookie") || "" };
       if (!(await stub.check(reviewAuth.hash, reviewRoute, reviewAuth.cookie))) return json({ error: "forbidden" }, 403);
@@ -732,7 +616,7 @@ export default observeWorker("andbot-join", {
       const operation = rest.match(/^\/operation\/([\w-]{8,100})$/);
       if (operation && req.method === "GET") return responseFor(await stub.operation(operation[1]));
       if (rest === "/confirm" && req.method === "POST") { const b = await req.json().catch(() => ({})); return reply(await stub.confirm(String(b.handle || "").toLowerCase(), options)); }
-      if (rest === "/confirm/web" && req.method === "POST") {
+      if (rest === "/confirm/web" && req.method === "POST" && env.INTERCONTEXT_NETWORK === "off") {
         const cookie = req.headers.get("cookie");
         if (!cookie) return json({ error: "session_required" }, 401);
         const session = await env.RELAY.fetch(new Request("https://relay/identity/session", { headers: { cookie } }));
@@ -754,17 +638,17 @@ export default observeWorker("andbot-join", {
       if (rest === "/links" && req.method === "POST") { const b = await req.json().catch(() => ({})); return reply(await stub.addLinks(Array.isArray(b.links) ? b.links : [], { ...options, ...b.whileBusy === true ? { whileBusy: true } : {} })); }
       if (rest === "/batch" && req.method === "POST") { const b = await req.json().catch(() => ({})); return reply(await stub.reserveBatch(b.files, options)); }
       // PUT /join/api/draft/<id>/file?path=<path in the folder>: the raw bytes of one file
-      // the review page (10-31): what it shows, the introduction draft, and the confirm that builds the bot
-      // their own service (10-31; 11-01 any protocol the relay speaks): PUT {card_url} for A2A, or {url, protocol} for
+      // the review page: what it shows, the introduction draft, and the confirm that builds the bot
+      // their own service (any protocol the relay speaks): PUT {card_url} for A2A, or {url, protocol} for
       // openai-chat / sse-text / andbot/0. The relay sends it a one-time code, signed like every call it will make later
       if (rest === "/agent" && req.method === "PUT") return responseFor(await stub.setAgent(await req.json().catch(() => ({}))));
       if (rest === "/agent" && req.method === "DELETE") return responseFor(await stub.setAgent(null));
-      // their agent tool's key (11-01) is gone (11-03, the user: "只能创建和设置，不能进行后续沟通"): an agent creates and sets up;
+      // their agent tool's key is gone: an agent creates and sets up;
       // talking to the network is the person's, in their chat (the code they send) or on the web
-      if (rest === "/agent-key") return json({ error: "gone", note: "Agents create and set up only. The person talks to the network in their own chat or on their event's page (www.neu.rip for NeurIPS 2026, aie.and.bot for AIE Shanghai)." }, 410);
+      if (rest === "/agent-key") return json({ error: "gone", note: "Agents create and set up only. The person talks to their agent in their own chat or on its web page." }, 410);
       if (rest === "/review" && req.method === "GET") return responseFor(await stub.reviewState(reviewAuth));
-      // edit.md (11-01): every document's parsed text, to read and correct; an edit or a removal reaches the live bot too
-      // a live bot takes a new link or file at once (11-01): read now and appended to the bot as a source of its own
+      // edit.md: every document's parsed text, to read and correct; an edit or a removal reaches the live bot too
+      // a live bot takes a new link or file at once: read now and appended to the bot as a source of its own
       if (rest === "/late" && req.method === "POST") { const b = await req.json().catch(() => ({})); return responseFor(await stub.lateAdd(typeof b.text === "string" && !b.url ? { text: b.text, label: String(b.label || "") } : { url: String(b.url || "") }, reviewAuth, pageLang(req))); }
       if (rest === "/late-file" && req.method === "PUT") {
         const name = String(u.searchParams.get("path") || "file").split("/").pop().slice(0, 120), size = Number(req.headers.get("content-length") || 0);
@@ -790,7 +674,7 @@ export default observeWorker("andbot-join", {
       }
       if (rest === "/handle" && req.method === "GET") return responseFor(await stub.handleCheck(String(u.searchParams.get("h") || ""), reviewAuth));
       if (rest === "/intro" && req.method === "GET") return responseFor(await stub.intro(reviewAuth, u.searchParams.get("fresh") === "1"));
-      // their own wording of the introduction (11-01): kept as written, and given to their bot as a source of its own
+      // their own wording of the introduction: kept as written, and given to their bot as a source of its own
       if (rest === "/intro" && req.method === "PUT") { const b = await req.json().catch(() => ({})); return responseFor(await stub.introSet(String(b.text || ""), reviewAuth)); }
       if (rest === "/aims" && req.method === "PUT") { const b = await req.json().catch(() => ({})); return responseFor(await stub.aimsSet(Array.isArray(b.aims) ? b.aims : [], reviewAuth)); }
       if (rest === "/say" && req.method === "POST") { const b = await req.json().catch(() => ({})); return responseFor(await stub.aimsSay(String(b.text || ""), "web", reviewAuth)); }
@@ -842,7 +726,7 @@ export default observeWorker("andbot-join", {
 
 /* ---------- the draft ---------- */
 
-// their own service and a round trip (10-31; 11-01 through the relay): A2A by its card, or a URL and protocol. The relay
+// their own service and a round trip through the relay: A2A by its card, or a URL and protocol. The relay
 // sends a one-time code, signed (RFC 9421) like every later call, so a card or URL someone merely found cannot be claimed.
 async function checkAgent(env, b, handle) {
   const card = String(b.card_url || ""), url = String(b.url || ""), protocol = String(b.protocol || (card ? "a2a" : ""));
@@ -851,27 +735,47 @@ async function checkAgent(env, b, handle) {
     let u; try { u = new URL(x); } catch (e) { return { error: "bad_url" }; }
     // AGENT_CHECK_LOCAL: wrangler dev only (a test service on http://localhost), never set on the Worker
     const local = env.AGENT_CHECK_LOCAL && u.protocol === "http:" && u.hostname === "localhost";
-    if (!local && (u.protocol !== "https:" || /(^|\.)and\.bot$/i.test(u.hostname))) return { error: "bad_url" };
+    const own = handleDomain(env);
+    if (!local && (u.protocol !== "https:" || u.hostname.toLowerCase() === own || u.hostname.toLowerCase().endsWith("." + own))) return { error: "bad_url" };
   }
   try { return await admin(env, "POST", "/admin/endpoint-check", card ? { card_url: card, handle } : { url, protocol, handle }); }
   catch (e) { return { error: "check_failed", detail: String(e && e.message || e).slice(0, 160) }; }
 }
-// the draft a live bot was built from (KV onboarding:<handle>, persistOwnerStateIndex), or else the one neu.rip's
-// settings open for a bot built elsewhere (one per handle, marked built, starting empty)
+// <handle>.<HANDLE_DOMAIN> → relink-relay as a Workers custom domain, only when nothing else holds that host. Never touches the
+// zone's fallback origin (Cloudflare for SaaS) or any name with a record of its own.
+async function attachDomain(env, h) {
+  if (env.INTERCONTEXT_NETWORK === "off") return "个人站点按本地配置提供地址";
+  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_ZONE_ID) return "地址未配置（缺 CF_API_TOKEN）";
+  if (RESERVED.test(h) || !HANDLE.test(h)) return "这个名字不能做地址";
+  const host = `${h}.${handleDomain(env)}`, api = `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/workers/domains`, H = { authorization: `Bearer ${String(env.CF_API_TOKEN).trim()}`, "content-type": "application/json" };
+  // an answer that is not JSON (or no answer) is "could not check", never "nothing there"
+  const unread = () => ({ success: false, errors: [{ code: "", message: "no JSON answer" }] });
+  const have = await fetch(`${api}?hostname=${host}`, { headers: H }).then((r) => r.json()).catch(unread);
+  const why = (r) => (r.errors || []).map((e) => `${e.code} ${e.message}`).join("; ").slice(0, 100) || "无响应";
+  if (have.success !== true) return `查不了现有地址，没动（${why(have)}）`;
+  const cur = (have.result || []).find((d) => d.hostname === host);
+  if (cur) return cur.service === "relink-relay" ? `已有 ${host}` : `${host} 已被别的服务占用，没动`;
+  const dns = await fetch(`https://api.cloudflare.com/client/v4/zones/${env.CF_ZONE_ID}/dns_records?name=${host}`, { headers: H }).then((r) => r.json()).catch(unread);
+  if (dns.success !== true) return `查不了 DNS，没动（${why(dns)}）`;
+  if ((dns.result || []).length) return `${host} 已有记录，没动`;
+  const r = await (await fetch(api, { method: "PUT", headers: H, body: JSON.stringify({ hostname: host, service: "relink-relay", zone_id: env.CF_ZONE_ID, environment: "production" }) })).json().catch(() => ({}));
+  if (!r.success) throw new Error(`地址没接上：${JSON.stringify(r.errors || r).slice(0, 120)}`);
+  return `接上了 ${host}`;
+}
+// the draft a live bot was built from (KV onboarding:<handle>, persistOwnerStateIndex), or else the one a site's
+// settings page opens for a bot built elsewhere (/join/api/adopt: one per handle, marked built, starting empty)
 async function ownDraft(env, handle, o = {}) {
   const index = await env.RL.get(`onboarding:${handle}`, "json");
   if (/^[a-f0-9]{16}$/.test(index?.draftId || "")) { const stub = env.DRAFT.get(env.DRAFT.idFromName(index.draftId)); if (await stub.alive()) return { id: index.draftId, stub }; }
-  const status = await handleStatus(env, handle);
-  if (typeof status.live !== "boolean") return { error: "identity_unavailable" };
-  if (!status.live) return { error: "no_draft" };
   const node = /^[a-z0-9-]{2,40}$/.test(String(o.node || "")) ? String(o.node) : "";
+  if (!node && env.INTERCONTEXT_NETWORK !== "off") return { error: "no_draft" };
   const id = (await sha("adopt:" + handle)).slice(0, 16), stub = env.DRAFT.get(env.DRAFT.idFromName(id));
   const r = await stub.adopt({ id, handle, node, name: String(o.name || "").trim().slice(0, 80), lang: langCode(o.lang), aims: [] });
   return r.error ? r : { id, stub };
 }
-// the draft a live bot was built from or adopted, only found: none is made (11-26, im/prefs by handle)
+// the draft a live bot was built from or adopted, only found: none is made (im/prefs by handle)
 async function handleDraft(env, handle) {
-  const index = await env.RL.get(`onboarding:${handle}`, "json");
+  const index = await env.RL.get(`onboarding:${handle}`, "json").catch(() => null);
   for (const id of [/^[a-f0-9]{16}$/.test(index?.draftId || "") ? index.draftId : "", (await sha("adopt:" + handle)).slice(0, 16)].filter(Boolean)) {
     const stub = env.DRAFT.get(env.DRAFT.idFromName(id));
     if (await stub.alive()) return { id, stub };
@@ -880,14 +784,26 @@ async function handleDraft(env, handle) {
 }
 // the settings the review page has (applyReview), as a change of some of them: {patch}, or {field} naming the first value
 // not allowed (nothing is then written); when [] is the page's default, count + breaks
-// Relay can already own a 30-character handle, including prebuilt invitees.
-const EXISTING_RELAY_HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
+const PREF_VALUES = { reach: ["active", "quiet"], mode: ["intro", "like"], notify: ["now", "digest"] };
 function prefsPatch(b) {
-  if (!b || typeof b !== "object" || !("mode" in b)) return { patch: {} };
-  return ["intro", "like"].includes(b.mode) ? { patch: { mode: b.mode } } : { field: "mode" };
+  const patch = {};
+  for (const k of ["reach", "mode", "notify", "when", "hide_co"]) {
+    if (!b || typeof b !== "object" || !(k in b)) continue;
+    const v = b[k];
+    if (k === "when") {
+      if (!Array.isArray(v) || v.some((x) => !["hour", "count", "breaks", "ask"].includes(x))) return { field: k };
+      patch.when = v.length ? [...new Set(v)] : ["count", "breaks"];
+    } else if (k === "hide_co") {
+      if (typeof v !== "boolean") return { field: k };
+      patch.hide_co = v;
+    } else if (PREF_VALUES[k].includes(v)) patch[k] = v;
+    else return { field: k };
+  }
+  return { patch };
 }
+const prefsShown = (p) => ({ reach: p.reach, mode: p.mode || "intro", notify: p.notify, when: p.when, hide_co: p.hide_co === true });
 // this contact's own draft, made on first use and found again through KV imdraft:<contact>; a deleted one (expired
-// unbuilt at KEEP_DAYS, or wiped) keeps a scrubbed meta, so it is passed over and a new draft is made (11-28: the contact
+// unbuilt at KEEP_DAYS, or wiped) keeps a scrubbed meta, so it is passed over and a new draft is made (the contact
 // kept landing on the deleted draft, draft_deleted on every message)
 async function imDraft(env, contact, b, fromUnownedChat = false) {
   let id = await env.RL.get(`imdraft:${contact}`), fresh = false;
@@ -903,13 +819,13 @@ async function imDraft(env, contact, b, fromUnownedChat = false) {
   if (fresh || !(await stub.imStatus()).build) await env.RL.put(`imdraft:${contact}`, id, { expirationTtl: KEEP_DAYS * 86400 });
   return { id, fresh, stub };
 }
-// the draft a chat contact's words, wants, settings and page are (11-30, B1/B2: a contact that owned @shaoxuan by the
-// registry had imdraft:<contact> on an older draft, which "my page" opened, the chat's wants were written into, and its
-// confirm built @qsx). KV imdraft:<contact> while it is that bot's draft (built it, or builds onto it); a contact that
-// owns a bot the draft is not for gets the bot's own draft (onboarding:<handle>, or adopt:<handle>, made only with make
-// and an event, as neu.rip's settings make it), never the old one; imdraft:<contact> itself is left as it is. A contact
-// with no bot, or a relay from before the lookup, is as before (imDraft when make). {id, stub, fresh?, owner?, moved?}
-// or {error: "no_draft" | "identity_unavailable", owner?}
+// the draft a chat contact's words, wants, settings and page are. KV imdraft:<contact> while it is that bot's draft
+// (built it, or builds onto it). A contact can own a bot while imdraft:<contact> still names an older draft; without
+// this check "my page" would open the older draft, the chat's wants would be written into it, and its confirm would
+// build a second bot. So a contact that owns a bot the draft is not for gets the bot's own draft (onboarding:<handle>,
+// or adopt:<handle>, made only with make and an event, as a site's settings page makes it), never the old one;
+// imdraft:<contact> itself is left as it is. A contact with no bot, or a relay from before the lookup, is as before
+// (imDraft when make). {id, stub, fresh?, owner?, moved?} or {error: "no_draft" | "identity_unavailable", owner?}
 async function chatDraft(env, contact, { make = false, b = {} } = {}) {
   if (!/^[\w@.+-]{3,80}$/.test(String(contact || ""))) return { error: "no_draft" };
   const own = await contactOwner(env, contact);
@@ -929,9 +845,8 @@ async function chatDraft(env, contact, { make = false, b = {} } = {}) {
 const hasBot = async (env, d) => ({ error: "contact_has_bot", handle: await shownHandle(env, d.owner) });
 // the lane a thing starts in: public profiles and sites are for everyone; files, notes, docs and screenshots the agents swap
 const OPEN_HOSTS = /(^|\.)(github\.com|linkedin\.com|x\.com|twitter\.com|scholar\.google\.[a-z.]+|arxiv\.org|openreview\.net|huggingface\.co|youtube\.com|bilibili\.com|zhihu\.com|weibo\.com|xiaohongshu\.com|rednote\.com|okjike\.com|bonjour\.bio|medium\.com|substack\.com|xiaoyuzhoufm\.com|mp\.weixin\.qq\.com|weixin\.sogou\.com)$/i;
-// what they said in the chat (11-03, the user: "context 里面不应该有 your chat context，这个肯定绝对不会拿去公开……最多是
-// agent to agent 可以呼唤"): their agent may draw on it when another agent asks, it is never shared on its own, and the
-// review page does not list it among the documents
+// what they said in the chat is never published: their agent may draw on it when another agent asks, it is never
+// shared on its own, and the review page does not list it among the documents
 const CHAT_SAID = /^(聊天里说的|From the chat|自我介绍（)/;
 const fromChat = (it) => it?.kind === "text" && CHAT_SAID.test(String(it.label || it.title || ""));
 const chatLane = (it, lane) => fromChat(it) ? (lane === "off" ? "off" : "ask") : lane;
@@ -942,29 +857,27 @@ function laneOf(it) {
   return OPEN_HOSTS.test(h) || !PLATFORMS.test(h) ? "all" : "ask";
 }
 // why something could not be used: the reader's own reason first (skipCode); a page that isn't theirs is said so even
-// when the note mentions a login or a 404 in passing (10-31 sim: a public repo of someone else's read as "couldn't open it")
+// when the note mentions a login or a 404 in passing (a public repo of someone else's must not read as "couldn't open it")
 const MISSED = new Set(["skipped", "error", "failed", "upload_error"]);
 function missWhy(x) { const n = String(x.note || x.error || ""), c = skipCode(n); if (c === "unrelated" || c === "not_profile") return "not_yours"; if (["refused", "login_wall", "not_found", "short_unresolved"].includes(c)) return "unreachable"; return /关系|不是.{0,8}本人|与.{0,8}无关|not (?:theirs|yours|about)/i.test(n) ? "not_yours" : /HTTP \d|打不开|无法访问|超时|timeout|unreach|not found|登录|login/i.test(n) ? "unreachable" : "unreadable"; }
 // the reader's own words for a miss, both languages when it has them (note-lang.js): the review page shows the one in its
-// language, under the reason above (11-27)
+// language, under the reason above
 const missNote = (x) => x.note ? { note: String(x.note).slice(0, 300), ...x.note_en ? { note_en: String(x.note_en).slice(0, 300) } : {} } : {};
 // the review page's language, from its own header (x-page-lang); none: the draft's
 const pageLang = (req) => { const l = req.headers.get("x-page-lang"); return l ? { lang: langCode(l) } : {}; };
-// where a piece of material came from (11-02), so what they said and what the organizers prepared come before a public
-// page that may be years old (the 11-01 run: a homepage's "research scientist" over the organizers' Head of Models)
-const originRank = (it) => it.kind === "text" && !it.by && !/^(活动方准备的|Prepared by the organizers)/.test(String(it.label || "")) ? 0 : it.by || /^(活动方准备的|Prepared by the organizers)/.test(String(it.label || "")) ? 1 : it.depth ? 3 : 2;
+// where a piece of material came from, so what the person said comes before a public page that may be years old
+const originRank = (it) => it.kind === "text" ? 0 : it.depth ? 3 : 2;
 function originOf(it, zh) {
   const label = String(it.label || ""), day = it.added ? new Date(it.added).toISOString().slice(0, 10) : "";
-  const kind = it.by === "organizers" || /^(活动方准备的|Prepared by the organizers)/.test(label) ? (zh ? "活动方准备的" : "prepared by the organizers")
-    : it.kind === "text" ? (/^(聊天里说的|From the chat)/.test(label) ? (zh ? "本人在聊天里说的" : "said by them in the chat") : /FAQ/.test(label) ? (zh ? "组织者给的 FAQ" : "FAQ from the organizer") : (zh ? "本人写的" : "written by them"))
+  const kind = it.kind === "text" ? (/^(聊天里说的|From the chat)/.test(label) ? (zh ? "本人在聊天里说的" : "said by them in the chat") : (zh ? "本人写的" : "written by them"))
     : it.depth ? (zh ? "从本人的链接里找到的公开页面" : "a public page found through their links")
     : it.kind === "file" ? (zh ? "本人发来的文件" : "a file they sent")
     : (zh ? "本人发来的链接，公开页面" : "a link they sent, a public page");
   return day ? `${kind}${zh ? "，" : ", "}${day} ${zh ? "收到" : "received"}` : kind;
 }
-// a contact's lane from what they said in the chat (a speaker's "只给邮箱，微信先不给"): given out, or not used
+// a contact's lane from what they said in the chat ("email only, not my WeChat for now"): given out, or not used
 const CHAT_KIND = { wxkf: "wechat", imessage: "phone", whatsapp: "phone" };
-const markedLane = (role, kind) => { const k = String(kind || "").toLowerCase(), has = (l) => (l || []).some((x) => String(x).toLowerCase() === k); return !k || !role ? "" : has(role.noshare) ? "off" : ""; };
+const markedLane = (role, kind) => { const k = String(kind || "").toLowerCase(), has = (l) => (l || []).some((x) => String(x).toLowerCase() === k); return !k || !role ? "" : has(role.noshare) ? "off" : has(role.share) ? "all" : ""; };
 // the introduction they wrote themselves on the review page, as a source of their bot (always public: it is how they
 // want to be introduced)
 const DOC_MAX = 120000;
@@ -976,20 +889,6 @@ function digestFields(dg) {
   const lines = String(dg?.summary || "").split("\n"), get = (k) => (lines.find((l) => l.startsWith(k + ": ")) || "").slice(k.length + 2).trim();
   const list = (k) => get(k).split(/;\s*/).map((x) => x.trim()).filter(Boolean);
   return { oneliner: lines[1] && !/^(Themes|Projects|Views|Looking for|Life):/.test(lines[1]) ? lines[1] : "", themes: list("Themes"), projects: list("Projects"), views: list("Views"), looking_for: get("Looking for"), life: get("Life") };
-}
-
-// the cloud desktop (11-01): a normal, headed Chromium on a virtual screen (Xvfb) in a Cloudflare Container
-// (desk/Dockerfile, desk/server.mjs), for the sites the headless browser cannot read well (reader-cf.js DESK_SITES).
-// One instance; it sleeps 5 minutes after its last request, so it costs nothing while idle.
-export class Desk extends Container {
-  defaultPort = 8080;
-  sleepAfter = "5m";
-  // start it and wait for its server; the first start after a deploy pulls the image, so this waits longer than the
-  // class's default 20 seconds
-  async wake() {
-    await this.startAndWaitForPorts({ ports: 8080, cancellationOptions: { instanceGetTimeoutMS: 60000, portReadyTimeoutMS: 90000 } });
-    return { ok: true };
-  }
 }
 
 // what a browser should be told a stored upload is: its own type when it kept one, else by its extension
@@ -1048,9 +947,9 @@ export class Draft extends ReliableDraft {
       return { iid: page.iid, url: page.url };
     });
   }
-  // Reading done, call them (10-31, docs/ONBOARDING-FLOW.md step 4): a draft started from a chat tells that chat once a
-  // batch is read, 90 s after the last thing finished (so a burst of links gets one message), with the review link.
-  // Nobody has to come back and ask; saying "就这些了" first gets the same link and counts as told.
+  // Reading done, call them: a draft started from a chat tells that chat once a batch is read, 90 s after the last
+  // thing finished (so a burst of links gets one message), with the review link. Nobody has to come back and ask;
+  // saying "that's all" first gets the same link and counts as told.
   async alarm(remoteLogContext = undefined) {
     return withService("andbot-join", this.env, () => boundarySpan("rpc.alarm", {}, async () => {
     await super.alarm();
@@ -1087,14 +986,14 @@ export class Draft extends ReliableDraft {
     if (due === Infinity) return;
     const cur = await this.ctx.storage.getAlarm();
     // these waits are seconds to minutes long: one already past (a notice that can no longer go out) is retried in 5 s at
-    // the soonest, never every 25 ms (11-09: about 13 drafts re-armed ~17 times a second each, 820k alarms an hour)
+    // the soonest, never every 25 ms (about 13 drafts re-armed ~17 times a second each, 820k alarms an hour)
     const now = Date.now();
     if (!cur || cur > due) await this.armAt(due <= now ? now + 5e3 : Math.max(now + 25, due));
   }
   async imNoticed(done) { if (done > ((await this.ctx.storage.get("imNoticed")) || 0)) await this.ctx.storage.put("imNoticed", done); await this.ctx.storage.delete("imQuiet"); }
   async imReadyNotice() {
     const st = this.ctx.storage, meta = await st.get("meta");
-    // nothing to tell any more: the quiet wait goes too, or its past due time keeps the alarm firing (11-09)
+    // nothing to tell any more: the quiet wait goes too, or its past due time keeps the alarm firing
     if (!meta?.contact || meta.deleted || meta.build || meta.reviewed) { await st.delete("imQuiet"); return; }
     const live = ((await st.get("items")) || []).filter((x) => !x.removed);
     if (live.some((x) => ACTIVE.has(x.status))) { await st.delete("imQuiet"); return; }
@@ -1103,17 +1002,16 @@ export class Draft extends ReliableDraft {
     const sig = `${live.length}:${done}`, q = await st.get("imQuiet");
     if (!q || q.sig !== sig) { await st.put("imQuiet", { sig, due: Date.now() + 90e3 }); await this.schedule(); return; }
     if (Date.now() < q.due) { await this.schedule(); return; }
-    // someone who told us about themselves goes live without the review page (11-05, the user: "只要他介绍过自己（只要不是
-    // 啥都没说），就把他的 bot 给建好，然后就可以给他匹配、给他推人了"); the live message carries the page and edit.md
+    // someone who told us about themselves (anything at all) goes live without the review page, so matching can start;
+    // the live message carries the page and edit.md
     // a notice that could not go out (the relay down, the build call failing) waits longer each time, a minute then
-    // doubling to an hour: its past due time re-armed the alarm every 5 s until the draft expired (11-18)
+    // doubling to an hour: a past due time would otherwise re-arm the alarm every 5 s until the draft expired
     try { return await this.imReadyTell(st, meta, q, done); }
     catch (e) { const tries = (q.tries || 0) + 1; await st.put("imQuiet", { ...q, tries, due: Date.now() + Math.min(3600e3, 60e3 * 2 ** (tries - 1)) }); throw e; }
   }
   async imReadyTell(st, meta, q, done) {
-    // a node whose own site holds the person's settings sends no review link (12-01, the user on neu.rip: "Check how I
-    // introduce you → 这完全是个错误链接我根本就没让做这种功能"): what was read shows on that site's own page
-    if (String(this.env.NO_REVIEW_NOTICE || "").split(",").map((x) => x.trim()).includes(String(meta.node || ""))) { await this.imNoticed(done); return; }
+    // a node whose own site holds the person's settings sends no review link: what was read shows on that site's own
+    // page
     if ((await this.autoConfirm())?.ok) { await this.imNoticed(done); return; }
     const t = await this.reviewToken();
     // no review link now: tried again in 10 minutes, not on every alarm
@@ -1124,7 +1022,7 @@ export class Draft extends ReliableDraft {
     await this.imNoticed(done);
   }
   // who the person is, for telling whether a page is theirs: their name (often a chat nickname), the names they gave
-  // themselves in what they said, and their handles on their other links (11-01)
+  // themselves in what they said, and their handles on their other links
   async identityCtx(it = {}) {
     const meta = (await this.ctx.storage.get("meta")) || {}, items = (await this.ctx.storage.get("items")) || [], said = [];
     for (const x of items.filter((x) => x.kind === "text" && !x.removed && x.iid !== it.iid).slice(-6)) {
@@ -1215,7 +1113,7 @@ export class Draft extends ReliableDraft {
     for (const item of state.items) item.contentAvailable &&= !!items.find(original => original.iid === item.iid)?.textKey;
     return { ok: true, state };
   }
-  // a draft for a bot that is already built and live; its list starts from their card
+  // see /join/api/adopt: a draft for a bot that is already built and live; its list starts from their card
   async adopt(a) {
     const out = await this.ctx.storage.transaction(async storage => {
       const was = await storage.get("meta");
@@ -1226,7 +1124,7 @@ export class Draft extends ReliableDraft {
         const t = clip(x && x.t, 40), k = ["interest", "taste"].includes(x && x.k) ? x.k : "intent";
         return t ? { id: "a" + (++n).toString(36), k, t, q: clip(x.q || t, 240), note: "", src: "docs", at: now } : null;
       }).filter(Boolean).slice(0, MAX_AIMS);
-      const build = { id: null, handle: a.handle, state: "done", started: now, done: now, node: a.node, adopted: true, steps: { ingest: "done", member: "skipped", owner: "done" }, notes: {} };
+      const build = { id: null, handle: a.handle, state: "done", started: now, done: now, node: a.node, adopted: true, steps: { ingest: "done", member: this.env.INTERCONTEXT_NETWORK === "off" ? "skipped" : "done", owner: "done" }, notes: {} };
       const meta = { id: a.id, name: a.name, nameSource: a.name ? "manual" : undefined, node: a.node, lang: a.lang, handle: a.handle, created: now, status: "built", revision: 0, stateSeq: 0, build };
       await storage.put({ meta, tok: await sha(hex(16)), items: [], n: 0, bytes: 0, aims, an: n, aimsPushed: aimsText(aims, a.lang !== "en") });
       return { ok: true, fresh: true };
@@ -1245,7 +1143,7 @@ export class Draft extends ReliableDraft {
     if (credential.error) return { ok: false, error: credential.error };
     return { ok: true, handle, draftId: meta.id, ...credential };
   }
-  // they said how a link that was not used relates to them (11-02): each such link is read again, once, with their
+  // they said how a link that was not used relates to them: each such link is read again, once, with their
   // words, which the reading then goes by
   async relate(text) {
     const said = String(text || "").replace(/\s+/g, " ").trim().slice(0, 400);
@@ -1271,9 +1169,9 @@ export class Draft extends ReliableDraft {
       return { name: data.meta.name || "" };
     });
   }
-  // their current role (现职 / Current role, 11-03): a title, an organisation or a kind of role, read from how they
-  // introduced themselves in the chat, kept as meta.current_role (the key the review page saves, 24f6070). What they say
-  // later replaces it only while it came from the chat and the page was never saved; an edit on the page stays
+  // their current role: a title, an organisation or a kind of role, read from how they introduced themselves in the
+  // chat, kept as meta.current_role (the key the review page saves). What they say later replaces it only while it came
+  // from the chat and the page was never saved; an edit on the page stays
   async currentRoleFromChat(v) {
     const role = String(v || "").replace(/\s+/g, " ").trim().slice(0, 80);
     if (!role) return { current_role: "" };
@@ -1290,36 +1188,21 @@ export class Draft extends ReliableDraft {
   async imStatus() {
     // the reader's note is written for the page; the chat says it in its own words, in the person's language
     // the reader's own reason first (skipCode); a page that isn't theirs is said so even when the note mentions a login
-    // or a 404 in passing (10-31 sim: a public repo of someone else's read as "couldn't open it")
+    // or a 404 in passing
     const state = await this.state(), b = state.meta?.build;
     if (state.error) return { error: "no_draft" };
-    return { name: state.meta?.name || "", wanted: state.meta?.handleWish || state.meta?.buildWanted?.handle || "", node: state.meta?.node || "", aims: ((await this.ctx.storage.get("aims")) || []).length, reviewed: state.meta?.reviewed || null, items_done: state.activity.done,
+    return { name: state.meta?.name || "", wanted: state.meta?.role?.handle || state.meta?.handleWish || state.meta?.buildWanted?.handle || "", node: state.meta?.node || "", aims: ((await this.ctx.storage.get("aims")) || []).length, reviewed: state.meta?.reviewed || null, items_done: state.activity.done,
       // how many done items the "reading is done" notice already announced (with its link), so "that's all" needn't repeat it
       noticed: (await this.ctx.storage.get("imNoticed")) || 0,
       items_pending: state.activity.queued + state.activity.reading + state.activity.waiting + state.activity.uploading,
-      // what could not be used and why (10-31), so the chat can say which link to fix instead of "nothing yet"; a page
-      // found through their links or prepared by the organizers is not theirs to fix (11-02: noematrix.ai was put to them)
+      // what could not be used and why, so the chat can say which link to fix instead of "nothing yet"; a page
+      // found through their links is not theirs to fix
       items_missed: state.items.filter((x) => MISSED.has(x.status) && !x.depth && !x.by).slice(0, 5).map((x) => ({ name: String(x.url || x.name || x.label || "").slice(0, 120), why: missWhy(x) })),
       phase: state.phase, activity: state.activity, allowedActions: state.allowedActions,
-      // a step that failed carries its error (11-02: the 100-arrival run saw "cards: error" with no reason anywhere it could read)
+      // a step that failed carries its error (the 100-arrival run saw "cards: error" with no reason anywhere it could read)
       build: b ? { handle: b.handle, state: b.state, steps: b.steps, errors: Object.fromEntries(Object.entries(b.steps || {}).filter(([, v]) => v === "error").map(([k]) => [k, (b.notes || {})[k] || ""])) } : null };
   }
-  // what they said about themselves, for the event room (11-05): their words kept from the chat whole (not the
-  // organizers' and not pages found through their links), their aims, their own links that were read
-  async material() {
-    const meta = await this.ctx.storage.get("meta");
-    if (!meta || meta.deleted) return { error: "no_draft" };
-    const items = [];
-    for (const it of ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed)) {
-      let text = it.text || "";
-      if (!text && it.textKey) text = await (await this.env.FILES.get(it.textKey))?.text() || "";
-      if (!text && it.kind === "text" && it.sourceKey) text = await (await this.env.FILES.get(it.sourceKey))?.text() || "";
-      items.push({ kind: it.kind || "", label: String(it.title || it.label || it.path || "").slice(0, 160), url: String(it.url || "").slice(0, 400), status: it.status || "", origin: it.by ? "found" : "given", text: String(text) });
-    }
-    const own = await this.ctx.storage.get("intro");
-    return { name: meta.name || "", current_role: typeof meta.current_role === "string" ? meta.current_role : "", lang: meta.lang || "zh", live: this.liveHandle(meta), status: meta.status || "", aims: (await this.ctx.storage.get("aims")) || [], intro: own?.text || "", items };
-  }
-  // the quiet-setup nudge (relay nudge.js, 11-05): what they gave in 2 to 4 short lines to them, in their language, and the
+  // the quiet-setup nudge (relay nudge.js): what they gave in 2 to 4 short lines to them, in their language, and the
   // handle the confirm would take (theirs if chosen, else one made from their name, not reserved); nothing is changed
   async imNudge(zhIn = null) {
     const meta = await this.ctx.storage.get("meta");
@@ -1329,7 +1212,7 @@ export class Draft extends ReliableDraft {
     const items = all.filter((x) => x.status === "done" && x.textKey), aims = (await this.ctx.storage.get("aims")) || [];
     if (!items.length && !aims.length) return { error: "nothing_read" };
     const pending = all.filter((x) => ACTIVE.has(x.status)).length;
-    const own = meta.buildWanted?.handle || meta.handleWish || "";
+    const own = meta.role?.handle || meta.buildWanted?.handle || meta.handleWish || "";
     let handle = own;
     if (!handle) { const s = await this.freeHandle(meta.name || "").catch(() => null); if (s && !/^p[0-9a-f]{6}$/.test(s)) handle = s; }
     const zh = typeof zhIn === "boolean" ? zhIn : meta.lang !== "en";
@@ -1362,31 +1245,34 @@ ${aimsText(aims, true) || "（没说）"}
     const state = await this.state();
     if (o.late && !state.allowedActions.confirm && !state.activity.queued && !state.activity.reading && !state.activity.uploading && (state.activity.done || ((await this.ctx.storage.get("aims")) || []).length)) { /* only pages waiting on the logged-in reader are left */ }
     else if (!state.allowedActions.confirm) return { error: state.activity.failed ? "materials_failed" : state.activity.done || state.activity.queued || state.activity.reading || state.activity.waiting || state.activity.uploading ? "still_reading" : "nothing_read" };
-    const handle = o.handle || meta.handleWish || await this.freeHandle(meta.name || "");
-    if (!handle || !(await this.isHandleFree(handle))) return { error: "handle_taken" };
+    // a draft that claims a bot already in the directory (meta.role.handle) builds onto it
+    const claim = meta.role && meta.role.handle;
+    const handle = claim || o.handle || meta.handleWish || await this.freeHandle(meta.name || "");
+    if (!handle || (!claim && !(await this.isHandleFree(handle)))) return { error: "handle_taken" };
     const named = await this.chooseName(handle); if (named?.error) return named;
     return this.startBuild({ handle, contact: o.contact, channel: o.channel, node: o.node, by: "im", ...(o.late ? { late: true } : {}) });
   }
   async freeHandle(name) {
-    // Chinese by the pinyin library (11-03); the model only for what it cannot write (another script, under 3 letters)
+    // Chinese by the pinyin library; the model only for what it cannot write (another script, under 3 letters)
     let base = handleBase(name);
-    // no name, no guess (11-05): the model asked to make a handle of nothing invents one that is no one's
+    // no name, no guess: the model asked to make a handle of nothing invents one that is no one's
     if (!base && String(name || "").trim()) {
       try {
         let timeout;
         const r = await Promise.race([this.env.BIO_LLM.chat({ model: TEXT, max_tokens: 30, messages: [{ role: "user", content: `把这个名字写成一个网名 handle：中文名写全拼（每个字的拼音都写全，比如 庞拓 → pangtuo，方既白 → fangjibai），英文名用小写字母，不要连字符，3 到 20 个字符，不要数字，只输出 handle。名字：${String(name).slice(0, 40)}` }] }), new Promise(resolve => { timeout = setTimeout(() => resolve(null), 12000); })]).finally(() => clearTimeout(timeout));
-        // letters only: a digit is never part of a name (11-02: 庞拓 came back as pangtu0); numbers for clashes come below
+        // letters only: a digit is never part of a name (a romanized name must not come back as "pangtu0"); numbers
+        // for clashes come below
         const t = String(r && r.ok && r.text || "").trim().toLowerCase().replace(/[^a-z]/g, "");
         if (/^[a-z]{3,20}$/.test(t)) base = t;
       } catch (e) { /* fall back below */ }
     }
-    // no hyphen in a handle we make (11-05): p + six hex, and a clash takes a number right after the name (mingkeluo2)
+    // no hyphen in a handle we make: p + six hex, and a clash takes a number right after the name (mingkeluo2)
     if (!/^[a-z][a-z0-9]{2,19}$/.test(base)) base = "p" + hex(3);
     base = base.slice(0, 20);
     for (const h of [base, ...[2, 3, 4, 5, 6, 7, 8, 9].map((n) => `${base}${n}`)]) if (await handleFree(this.env, h)) return h;
     return null;
   }
-  /* ---------- this time and interests, and the review (10-31) ---------- */
+  /* ---------- this time and interests, and the review ---------- */
   async aimsSay(text, src, auth, asked = "") {
     if (this._aimTask || this._reviewTask) return { error: "draft_busy" };
     const task = (async () => {
@@ -1396,8 +1282,8 @@ ${aimsText(aims, true) || "（没说）"}
       if (reviewGoalsFrozen(meta, this.env)) return { error: "draft_frozen" };
       const before = (await this.ctx.storage.get("aims")) || [];
       let n = (await this.ctx.storage.get("an")) || 0;
-      // typed on the review page: split into tags by the quick model (11-01); the chat keeps the larger one
-      // who they are (their name and their role at the event) decides how their words are read: an investor's "看 X" is what they invest in
+      // typed on the review page: split into tags by the quick model; the chat keeps the larger one
+      // who they are (their name and role) decides how their words are read: an investor's "looking at X" is what they invest in
       const r = await reviewModel(sayAims(this.env, before, text, { zh: meta.lang !== "en", src, asked, next: () => "a" + (++n).toString(36), who: { name: meta.name || "", role: meta.role?.role || "" }, ...(src === "web" ? { model: TEXT } : {}) }));
       if (r.error) return r;
       if (!await this.reviewAuthorized(auth)) return { error: "forbidden" };
@@ -1407,8 +1293,9 @@ ${aimsText(aims, true) || "（没说）"}
         if (reviewGoalsFrozen(fresh, this.env)) return { error: "draft_frozen" };
         if ((fresh.revision || 0) !== (meta.revision || 0) || JSON.stringify((await storage.get("aims")) || []) !== JSON.stringify(before)) return { error: "revision_conflict" };
         fresh.revision = (fresh.revision || 0) + 1; fresh.stateSeq = (fresh.stateSeq || 0) + 1;
-        // settings said in the chat ("联系方式只用邮箱", "茶歇时汇总给我") become the review page's defaults, not goals
-        const prefs = r.settings ? { ...((await storage.get("prefs")) || {}), ...r.settings, ...(r.settings.mode ? { toneChosen: true } : {}) } : null;
+        // settings said in the chat ("contact me by email only", "send me a digest at the breaks") become the review
+        // page's defaults, not goals
+        const prefs = r.settings ? { ...((await storage.get("prefs")) || {}), ...r.settings } : null;
         await storage.put({ aims: r.aims, an: n, meta: fresh, ...prefs ? { prefs } : {} });
         return r;
       });
@@ -1484,7 +1371,7 @@ ${aimsText(aims, true) || "（没说）"}
     }
     return saved;
   }
-  // the key their agent tool uses (11-01): only for a bot that is built and whose review they submitted
+  // the key their agent tool uses: only for a bot that is built and whose review they submitted
   async reviewToken(expected, owner) {
     const token = hex(16), until = Date.now() + KEEP_DAYS * 86400e3, h = await sha(token);
     return this.ctx.storage.transaction(async storage => {
@@ -1513,17 +1400,18 @@ ${aimsText(aims, true) || "（没说）"}
     if (!meta) return { error: "not_found" };
     const st = await this.imStatus();
     const result = { name: meta.name || "", current_role: meta.current_role || "", lang: meta.lang || "en", node: meta.node || "", channel: meta.channel || "", role: meta.role ? { role: meta.role.role, area: meta.role.area || "" } : null, agent: meta.agent ? { name: meta.agent.name, card: meta.agent.card } : null, aims: (await this.ctx.storage.get("aims")) || [], tiles: await this.tiles(),
-      prefs: await this.personalPrefs(meta), reviewed: meta.reviewed || null, build_wanted: meta.buildWanted && !meta.build ? { at: meta.buildWanted.at, ...(meta.buildWanted.error ? { error: meta.buildWanted.error } : {}) } : null,
+      prefs: reviewPrefs(await this.ctx.storage.get("prefs"), (await this.ctx.storage.get("aims")) || []), reviewed: meta.reviewed || null, build_wanted: meta.buildWanted && !meta.build ? { at: meta.buildWanted.at, ...(meta.buildWanted.error ? { error: meta.buildWanted.error } : {}) } : null,
       items_done: st.items_done, items_pending: st.items_pending, build: st.build, intro: ((await this.ctx.storage.get("intro")) || {}).text || "", intro_manual: !!((await this.ctx.storage.get("intro")) || {}).manual,
-      // a handle they named in the chat (11-05) is shown too, in the field, still theirs to change before the build
+      // a draft that claims a prepared bot builds onto that bot (imBuild's claim): its handle, fixed, before the build
+      // a handle they named in the chat is shown too, in the field, still theirs to change before the build
       // a live bot is shown by the name it goes by now (the relay's handles.js), never its id once renamed
-      handle: (meta.build?.handle && await shownOf(this.env, meta.build.handle)) || meta.handleWish || "",
-      // every document they gave, read or not (11-01, the review page's directory and its Markdown view): what was parsed,
+      handle: (meta.build?.handle && await shownOf(this.env, meta.build.handle)) || meta.role?.handle || meta.handleWish || "", ...!meta.build && meta.role?.handle ? { claimed: meta.role.handle } : {},
+      // every document they gave, read or not (the review page's directory and its Markdown view): what was parsed,
       // what is still being read, and what could not be used and why, so they can see what to add again
       docs: ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed).map((x) => ({ id: x.iid, kind: x.kind, ...fromChat(x) ? { chat: true } : {}, site: x.site || "", url: x.url || "", label: String(x.title || x.label || x.path || x.url || "").slice(0, 80),
         status: x.status === "done" || x.status === "held" ? "done" : MISSED.has(x.status) ? "missed" : "reading", ...x.status === "held" ? { held: true } : {}, ...previewMime(x) ? { image: true } : {}, ...MISSED.has(x.status) ? { why: missWhy(x), ...missNote(x) } : {}, ...x.by ? { by: x.by } : {} })),
       context: await this.liveContext(meta), contacts: await this.contactsWithLanes(), avatar: await this.avatarOf(meta) };
-    result.network = false;
+    if (this.env.INTERCONTEXT_NETWORK === "off") result.network = false;
     return await this.reviewAuthorized(auth) ? result : { error: "forbidden" };
   }
   // once per set of documents: taste tags pulled from them (src "docs"), added to the list; {aims} when any were added
@@ -1534,7 +1422,7 @@ ${aimsText(aims, true) || "（没说）"}
     const items = ((await this.ctx.storage.get("items")) || []).filter((x) => x.status === "done" && x.textKey && !x.removed && x.role !== "about");
     const sig = items.map((x) => x.iid + ":" + (x.version || 1)).join(",");
     if (!items.length || (await this.ctx.storage.get("tasteSig")) === sig) return { aims: null };
-    // (11-30, B2) an older draft of a contact that owns another bot takes no tags: they were that person's wants, put on
+    // an older draft of a contact that owns another bot takes no tags: they were that person's wants, put on
     // a page that is not their bot's. Ownership not read: nothing now, and the signature is not kept, so it is tried again
     if (meta.contact) { const own = await contactOwner(this.env, meta.contact); if (own.error || (own.handle && !draftOfBot(meta, own.handle))) return { aims: null }; }
     await this.ctx.storage.put("tasteSig", sig);
@@ -1543,7 +1431,7 @@ ${aimsText(aims, true) || "（没说）"}
     const aims = (await this.ctx.storage.get("aims")) || [];
     const found = await tasteFromDocs(this.env, material, { zh: meta.lang !== "en", have: aims.map((x) => x.t) });
     // added to the aims as they are now, not as they were before the model was asked: one they removed or changed on
-    // the page while it ran came back (11-18)
+    // the page while it ran came back
     const cur = (await this.ctx.storage.get("aims")) || [];
     const fresh = found.filter((x) => !cur.some((a) => a.t === x.t)).slice(0, Math.max(0, MAX_AIMS - cur.length));
     if (!fresh.length) return { aims: null };
@@ -1553,7 +1441,7 @@ ${aimsText(aims, true) || "（没说）"}
     await this.syncPrefs(await this.ctx.storage.get("meta"));
     return { aims: next };
   }
-  // o.hold (their agent through the relay's MCP tool, 11-26): read and kept as "held", reaching the bot only when they
+  // o.hold (their agent through the relay's MCP tool): read and kept as "held", reaching the bot only when they
   // confirm on their review page (applyReview, releaseHeld); o.via says where it came from
   async lateAdd({ url, file, text: said, label }, auth, o = {}) {
     if (!await this.reviewAuthorized(auth)) return { error: "forbidden" };
@@ -1561,7 +1449,7 @@ ${aimsText(aims, true) || "（没说）"}
     if (!h) return { error: "not_live" };
     // two added in the same millisecond (an agent's links, read at once) each get their own id
     const iid = "l" + Date.now().toString(36).slice(-7) + hex(1);
-    // text they wrote or approved, from their agent after the build (11-03)
+    // text they wrote or approved, from their agent after the build
     if (typeof said === "string") { said = said.trim(); if (!said) return { error: "empty" }; if (said.length > 200000) return { error: "too_long" }; }
     const it = typeof said === "string" ? { iid, kind: "text", text: said, label: (label || said.split("\n")[0]).slice(0, 40), version: 1, added: Date.now(), role: "self" }
       : url ? { iid, kind: "link", url: url.trim().slice(0, 500), version: 1, added: Date.now(), role: "self" }
@@ -1571,8 +1459,6 @@ ${aimsText(aims, true) || "（没说）"}
     let r;
     try { r = await this.read(it); } catch (e) { r = { error: String(e?.message || e).slice(0, 160) }; }
     let text = String(r?.text || "").trim();
-    // a site behind a login is read by the cloud browser's queue, which stops at the build: say so instead of waiting
-    if (r?.wait && !text) r = both("error", "这个网站要登录才读得到：在聊天里发截图或导出文件", "This site needs a login to read: send a screenshot or an export in the chat");
     // held material is never cut: more text than one source holds (composeDoc's limit) is not kept, and says so
     if (o.hold && text && new TextEncoder().encode(text).length > MAX_SOURCE_BYTES) { r = both("error", `文字太多，一份资料放不下（${MAX_SOURCE_BYTES / 1e6} MB）；分开发，或者发短一点的版本`, `more text than one source holds (${MAX_SOURCE_BYTES / 1e6} MB); split it, or send a shorter version`); text = ""; }
     if (text) { it.textKey = `drafts/${meta.id}/text/${iid}-v1.md`; await this.env.FILES.put(it.textKey, text, { httpMetadata: { contentType: "text/markdown; charset=utf-8" } }); it.chars = text.length; if (!o.hold) it.sourceSync = { at: Date.now(), tries: 0, note: String(r?.note || "").slice(0, 200), ...r?.note_en ? { note_en: String(r.note_en).slice(0, 200) } : {} }; }
@@ -1581,7 +1467,7 @@ ${aimsText(aims, true) || "（没说）"}
     it.status = text ? (o.hold ? "held" : "waiting") : r?.skip ? "skipped" : "error"; putNote(it, ...resultNote(r)); it.late = true;
     if (o.hold && text) it.held = Date.now();
     if (r?.title) it.title = String(r.title).slice(0, 120);
-    // and its pictures (11-05: a homepage added after the build brought none to the bot)
+    // and its pictures (a homepage added after the build brought none to the bot)
     if (text && Array.isArray(r?.pics) && r.pics.length) { const keys = await keepPics(this.env.FILES, `drafts/${meta.id}/pics/${iid}-v1`, r.pics); if (keys.length) it.pics = keys; }
     await this.ctx.storage.transaction(async (storage) => { const items = (await storage.get("items")) || []; items.push(it); await storage.put("items", items); });
     // the note in the language of whoever asked (o.lang: the review page's, or the relay's for an MCP call), else the draft's
@@ -1591,7 +1477,7 @@ ${aimsText(aims, true) || "（没说）"}
     const pushed = await this.pushLateSource(iid);
     return { ok: true, id: iid, status: pushed.status, ...pushed.note ? { note: noteIn(pushed, lang) } : {} };
   }
-  // what came of late items added before, by their ids (11-30, neu.rip /context): one still "waiting" when it was added
+  // what came of late items added before, by their ids (a site's settings page): one still "waiting" when it was added
   // goes to the bot on the alarm (pushLateSources) and ends done, or error with why after LATE_SYNC_TRIES; an id that is
   // not a late item of this draft is left out, one taken out since says removed. handle: whose bot asks, as heldRoom
   // checks it (a draft another handle's index still names answers nothing)
@@ -1602,7 +1488,7 @@ ${aimsText(aims, true) || "（没说）"}
     return ((await this.ctx.storage.get("items")) || []).filter((x) => x.late && want.has(x.iid))
       .map((x) => x.removed ? { id: x.iid, status: "removed" } : { id: x.iid, status: x.status, ...x.note ? { note: noteIn(x, ln) } : {} });
   }
-  // room for more of their agent's material (11-26): the page's limits per draft (MAX_FILES files and MAX_DRAFT_BYTES in
+  // room for more of their agent's material: the page's limits per draft (MAX_FILES files and MAX_DRAFT_BYTES in
   // all, MAX_LINKS links) and, for what is held until they confirm, MAX_BUILD_BYTES of text; {ok, node, held} or why not
   async heldRoom(handle, want = {}) {
     const meta = await this.ctx.storage.get("meta"), live = this.liveHandle(meta);
@@ -1630,11 +1516,8 @@ ${aimsText(aims, true) || "（没说）"}
     if (n) await this.pushLateSources();
     return n;
   }
-  async liWho() {
-    const meta = (await this.ctx.storage.get("meta")) || {}, items = (await this.ctx.storage.get("items")) || [];
-    return liWho([...items.filter((x) => x.kind === "link" && !x.removed).map((x) => x.url), ...meta.liFound || []], [meta.name || "", meta.nameAlt || ""]);
-  }
-  async liVerdict(url) { return liVerdict(url, await this.liWho()); }
+  // one uploaded file of this draft, for its owner's bot (/join/api/im/file): the draft must be theirs (built as that handle,
+  // or adopted for it), the item a file with stored bytes, not removed and not set aside ("off")
   async fileFor(iid, handle, path = "") {
     const meta = (await this.ctx.storage.get("meta")) || {};
     if (meta.deleted) return { error: "not_found" };
@@ -1646,13 +1529,13 @@ ${aimsText(aims, true) || "（没说）"}
   }
   async docTexts(auth) {
     if (!await this.reviewAuthorized(auth)) return { error: "forbidden" };
-    // read at once, not one after another (11-06: edit.md never opened for @maggie on WeChat, the page waits 20 s)
+    // read at once, not one after another (one by one, edit.md could take longer than the page's 20 s wait)
     const items = ((await this.ctx.storage.get("items")) || []).filter((x) => (x.status === "done" || x.status === "held") && x.textKey && !x.removed);
     const docs = await Promise.all(items.map(async (it) => { const o = await this.env.FILES.get(it.textKey), t = o ? await o.text() : ""; return { id: it.iid, text: t.slice(0, DOC_MAX), cut: t.length > DOC_MAX }; }));
     return { docs };
   }
-  // the picture itself, for the review page's preview of what was read (11-30, the user: "如果获取到的是图片，需要在后面加个
-  // 预览"): only a picture they uploaded and a browser shows as it is; the worker sends the bytes with the stored type
+  // the picture itself, for the review page's preview after a picture's name: only a picture they uploaded and a
+  // browser shows as it is; the worker sends the bytes with the stored type
   async docPicture(iid, auth) {
     if (!await this.reviewAuthorized(auth)) return { error: "forbidden" };
     const it = ((await this.ctx.storage.get("items")) || []).find((x) => x.iid === iid && !x.removed);
@@ -1661,7 +1544,7 @@ ${aimsText(aims, true) || "（没说）"}
   }
   // the label the bot holds a document under (composeDoc), so a change replaces that one source
   // (with the draft's id, the item's own key "<draft>:<item>": the relay takes text with no url by it and finds the same
-  // source again by it, 11-26, PR #69)
+  // source again by it)
   sourceOf(it, text, lane, draftId) { return { label: String(it.title || it.label || it.path || it.url || "").slice(0, 120), url: it.url || (it.kind === "file" ? `file:${it.path}` : ""), ...draftId ? { source_key: `${draftId}:${it.iid}` } : {}, text, role: it.role === "about" ? "about" : "self", open: lane || "ask" }; }
   liveHandle(meta) { return meta?.build && ["done", "warnings"].includes(meta.build.state) ? meta.build.handle : ""; }
   async docEdit(iid, text, auth) {
@@ -1678,7 +1561,7 @@ ${aimsText(aims, true) || "（没说）"}
       const items = (await storage.get("items")) || [], x = items.find((y) => y.iid === iid);
       if (x) { x.edited = Date.now(); if (!meta.build) x.version = (x.version || 1) + 1; await storage.put("items", items); }
     });
-    // one held until they confirm (their agent's, 11-26) is changed here only; the bot gets it as it is when they confirm
+    // one held until they confirm (their agent's) is changed here only; the bot gets it as it is when they confirm
     const h = it.status === "done" ? this.liveHandle(meta) : "";
     if (h) await admin(this.env, "POST", `/admin/sources/${h}/replace`, { source: this.sourceOf(it, text, (await this.tiles()).find((t) => t.id === iid)?.lane, meta.id) });
     return { ok: true, id: iid, live: !!h };
@@ -1715,13 +1598,14 @@ ${aimsText(aims, true) || "（没说）"}
     if (!HANDLE.test(h) || RESERVED.test(h)) return { handle: h, free: false, valid: false };
     return { handle: h, free: await this.isHandleFree(h), valid: true };
   }
-  // the handle said in the chat (11-05): checked as the review page checks one, kept as theirs until the build, which
+  // the handle said in the chat: checked as the review page checks one, kept as theirs until the build, which
   // takes it (also when the confirm already came and the build waits on reading). Fixed once built or building, and on
+  // a draft that claims a prepared bot, which builds onto that bot
   async setHandleWish(raw) {
     const h = String(raw || "").trim().toLowerCase().replace(/^[@＠]/, "").replace(/\.and\.bot$/, "");
     if (!HANDLE.test(h) || RESERVED.test(h)) return { error: "bad_handle", handle: h };
     const fixed = meta => !meta || meta.deleted ? { error: "not_found" } : meta.build?.state === "running" ? { error: "building", handle: meta.build.handle }
-      : meta.build && meta.build.state !== "failed" ? { error: "live", handle: meta.build.handle } : null;
+      : meta.build && meta.build.state !== "failed" ? { error: "live", handle: meta.build.handle } : meta.role?.handle ? { error: "claimed", handle: meta.role.handle } : null;
     const before = await this.ctx.storage.get("meta"), no = fixed(before);
     if (no) return no;
     if (h !== before.handleWish && !(await this.isHandleFree(h))) return { error: "handle_taken", handle: h };
@@ -1757,14 +1641,11 @@ ${aimsText(aims, true) || "（没说）"}
   }
   async contactsWithLanes() { const lanes = (await this.ctx.storage.get("lanes")) || {}, role = (await this.ctx.storage.get("meta"))?.role; return (await this.contactsFound()).map((c) => ({ ...c, lane: lanes[c.id] || markedLane(role, c.kind) || "ask" })); }
   // their picture: the bot's avatar once live; before that their GitHub one; none, and the page shows the octopus
-  // a bot's pictures (11-03, the user: "至少放个头像"): each kept picture into its figure library (the relay sorts what
-  // each one is and keeps only theirs), the first profile photo as its avatar and photo
-  // 11-05 (the user: "好多人的介绍画面其实都没有头像…我们拿到的东西是不是非常稳，就是真的拿到这些要件了吧？"; of 39 bots built
-  // in the chat none had a picture from its pages): the build never came here (draft-state.js startBuild had no "figs"
-  // step), a profile photo over 200 KB or a homepage's PNG was skipped, and every failure was swallowed. Now what does
-  // not fit is made to fit (pics.js FIT, reader-cf.js shrinkPics: one browser for the lot), each failure is logged with
-  // the handle and why, and the answer says what was set. o.dry: what it would do, nothing sent; o.keepFace: a bot that
-  // already has an avatar keeps it (pages read after the build, the backfill)
+  // a bot's pictures: each kept picture into its figure library (the relay sorts what
+  // each one is and keeps only theirs), the first profile photo as its avatar and photo.
+  // What does not fit is made to fit (pics.js FIT, page-pictures.js shrinkPics: one browser for the lot), each failure
+  // is logged with the handle and why, and the answer says what was set. o.dry: what it would do, nothing sent;
+  // o.keepFace: a bot that already has an avatar keeps it (pages read after the build)
   async givePics(h, items, o = {}) {
     const res = { figs: 0, dup: 0, rejected: 0, face: "", errors: [], plan: [] };
     const fail = (what, key, e) => { const why = String(e?.message || e).slice(0, 200); res.errors.push(`${what} ${key}: ${why}`); projectLog.error("givePics", 1658, h, what, key, why); };
@@ -1809,39 +1690,6 @@ ${aimsText(aims, true) || "（没说）"}
   async picsLater(h, items) {
     const run = this.givePics(h, items, { keepFace: true }).then((r) => { if (r.errors.length) projectLog.error("late pics", 1698, h, r.errors.length, r.errors[0]); return r; }).catch((e) => projectLog.error("late pics", 1698, h, e));
     if (this.ctx.waitUntil) this.ctx.waitUntil(run); else await run;
-  }
-  // the backfill (11-05, POST /join/api/im/pics-backfill): a live bot's kept pictures given again (givePics), dry by
-  // default; a bot with an avatar keeps it unless replace; pages still waiting on the logged-in reader since the build
-  // (the reader would not open them once it was built, until 11-05) are queued again when not dry
-  async picsBackfill({ dry = true, replace = false } = {}) {
-    const meta = await this.ctx.storage.get("meta"), h = this.liveHandle(meta);
-    if (!h) return { error: "not_live" };
-    const all = ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed);
-    const items = all.filter((x) => x.status === "done" && x.pics?.length);
-    const before = { avatar: !!(await this.env.RL.get(`avatar:${h}`, "arrayBuffer").catch(() => null)), figs: ((await this.env.RL.list?.({ prefix: `figimg:${h}:` }).catch(() => null))?.keys || []).length };
-    const waiting = all.filter((x) => x.status === "waiting" && x.kind === "link" && loginSite(x.url));
-    const r = items.length ? await this.givePics(h, items, { dry, keepFace: !replace }) : null;
-    const out = { live: h, items: items.length, pics: items.reduce((n, x) => n + x.pics.length, 0), before, waiting: waiting.length };
-    if (dry) return { ...out, would: r ? { avatar: r.plan.find((x) => x.avatar)?.key || null, from: r.face || null, keptAvatar: !!r.keptFace, figs: r.plan.length, shrink: r.plan.filter((x) => x.shrink.length).length, errors: r.errors, plan: r.plan } : null };
-    let requeued = 0;
-    const retry = [];
-    for (const it of waiting) {
-      const ls = loginSite(it.url);
-      const result = await this.env.DRAFT.get(this.env.DRAFT.idFromName("_reader")).enqueue({ draft: meta.id, iid: it.iid, version: it.version || 1, site: ls.site, url: ls.url, ...ls.page ? { page: true } : {}, ...ls.li ? { li: ls.li } : {}, prio: 2, bulk: true });
-      if (result.ok) requeued++;
-      else if (result.retryable) retry.push({ iid: it.iid, version: it.version || 1, reason: result.error });
-      if (result.retryable || (result.ok && queueFull(it.note))) {
-        await this.ctx.storage.transaction(async (storage) => {
-          const items = (await storage.get("items")) || [];
-          const current = items.find((x) => x.iid === it.iid && (x.version || 1) === (it.version || 1));
-          if (!current || current.removed || current.status !== "waiting") return;
-          if (result.ok && !queueFull(current.note)) return;
-          if (result.ok) putNote(current, "", ""); else putNote(current, ...QUEUE_FULL);
-          await storage.put("items", items);
-        });
-      }
-    }
-    return { ...out, set: r ? { figs: r.figs, dup: r.dup, rejected: r.rejected, face: r.face || null, errors: r.errors } : null, requeued, retry };
   }
   async avatarOf(meta) {
     const h = meta.build && ["done", "warnings"].includes(meta.build.state) ? meta.build.handle : "";
@@ -1908,18 +1756,18 @@ ${aimsText(aims, zh) || "（没说）"}
     return { intro: text };
   }
   // the confirm said in the chat: what the review page shows now, confirmed as it is (the relay vouched for the contact)
-  // their bot built from what they told us, as a confirm in the chat would: only with material of their own read (not only
-  // the organizers'), and a handle they chose or one made from their name (they are told it and that it can change; a
-  // live bot's handle is renamed in the chat). Nothing without a name or a handle
+  // their bot built from what they told us, as a confirm in the chat would: only with material of their own read, and
+  // a handle they chose or one made from their name (they are told it and that it can change; a live bot's handle is
+  // renamed in the chat). Nothing without a name or a handle
   async autoConfirm() {
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted || meta.build || meta.reviewed || !meta.contact) return null;
     const items = ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed);
     if (!items.some((x) => x.status === "done" && !x.by)) return null;
-    let handle = meta.buildWanted?.handle || meta.handleWish || (String(meta.name || "").trim() ? await this.freeHandle(meta.name).catch(() => null) : null);
+    let handle = meta.role?.handle || meta.buildWanted?.handle || meta.handleWish || (String(meta.name || "").trim() ? await this.freeHandle(meta.name).catch(() => null) : null);
     if (!handle || /^p[0-9a-f]{6}$/.test(handle)) return null;
     // meta is read again after the wait for a handle (KV, perhaps a model): a handle they asked for meanwhile is the one
-    // used, and what was written meanwhile is not put back to how it had been (11-18)
+    // used, and what was written meanwhile is not put back to how it had been
     const now = await this.ctx.storage.transaction(async (storage) => {
       const fresh = await storage.get("meta");
       if (!fresh || fresh.deleted || fresh.build || fresh.reviewed) return null;
@@ -1928,32 +1776,31 @@ ${aimsText(aims, zh) || "（没说）"}
       return fresh;
     });
     if (!now) return null;
-    const asked = now.buildWanted?.handle || now.handleWish;
+    const asked = now.role?.handle || now.buildWanted?.handle || now.handleWish;
     if (asked && !/^p[0-9a-f]{6}$/.test(asked)) handle = asked;
     Object.assign(meta, now);
-    const prefs = (await this.ctx.storage.get("prefs")) || {};
-    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle, mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
+    const prefs = (await this.ctx.storage.get("prefs")) || { reach: "active", notify: "now", when: ["count", "breaks"], mode: null };
+    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle, reach: prefs.reach, notify: prefs.notify, when: prefs.when, mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
     projectLog.log("auto confirm", 1824, JSON.stringify({ draft: meta.id, handle, ok: !r.error, error: r.error || null }));
     return r.error ? r : { ...r, ok: true, via: "auto", handle };
   }
   async chatConfirm() {
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted) return { error: "not_found" };
-    // a handle is theirs before it is built (11-05, the user, after a speaker went live as one he never picked and
-    // wrote "我想改handle": "handle 里面不要有这种自己给人家预填的，导致人家改不了"): a confirm said in the chat with no
-    // handle chosen (on the page or in the chat) builds nothing yet; it gives one made from their name for the chat to
-    // put to them, which they take or change (relay set_handle), and the confirm after that builds
-    if (!meta.build && !meta.buildWanted?.handle && !meta.handleWish) {
+    // a handle is theirs before it is built: never prefilled for them in a way they cannot change. A confirm said in
+    // the chat with no handle chosen (on the page or in the chat) builds nothing yet; it gives one made from their name
+    // for the chat to put to them, which they take or change (relay set_handle), and the confirm after that builds
+    if (!meta.build && !meta.role?.handle && !meta.buildWanted?.handle && !meta.handleWish) {
       const suggested = await this.freeHandle(meta.name || "").catch(() => null);
       return { error: "need_handle", ...(suggested && !/^p[0-9a-f]{6}$/.test(suggested) ? { suggested } : {}) };
     }
-    // nothing chosen yet: Immediate, as the review page starts (11-05, the user: "默认应该选实时推送，而不是 digest")
-    // active unless they chose quiet (11-05, the user: "默认本来就应该是主动呀")
-    const prefs = (await this.ctx.storage.get("prefs")) || {};
-    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle: meta.buildWanted?.handle || meta.handleWish || "", mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
+    // nothing chosen yet: Immediate, as the review page starts
+    // active unless they chose quiet
+    const prefs = (await this.ctx.storage.get("prefs")) || { reach: "active", notify: "now", when: ["count", "breaks"], mode: null };
+    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle: meta.buildWanted?.handle || meta.handleWish || "", reach: prefs.reach, notify: prefs.notify, when: prefs.when, mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
     return r.error ? r : { ...r, via: "chat" };
   }
-  // "确认，上线": keep what they set, build the bot if it is not built yet, and mark the contact reviewed
+  // "confirm, go live": keep what they set, build the bot if it is not built yet, and mark the contact reviewed
   async review(b, auth) {
     if (this._reviewTask || this._aimTask) return { error: "draft_busy" };
     const task = this.applyReview(b, auth);
@@ -1965,15 +1812,22 @@ ${aimsText(aims, zh) || "（没说）"}
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted) return { error: "not_found" };
     if (meta.build?.state === "running") return { error: "building", handle: meta.build.handle };
-    // the handle is needed, the name is not: without one they are called by their handle (11-02, the user)
-    const hasHandle = String(b.handle || meta.build?.handle || "").trim().toLowerCase().replace(/^@/, "");
+    const pick = (v, ok, d) => ok.includes(v) ? v : d;
+    // Push Window: immediate, or a digest sent when any chosen condition is met (every hour, 5 waiting, at the
+    // event's breaks and meals); mode is the tone (the bot introduces them, or talks like them)
+    const when = [...new Set((Array.isArray(b.when) ? b.when : []).filter((x) => ["hour", "count", "breaks", "ask"].includes(x)))];
+    // role: who they are in the node (meta.role, set by the link they joined by); the page shows it and cannot change it
+    const prefs = { reach: pick(b.reach, ["active", "quiet"], "active"), notify: pick(b.notify, ["now", "digest"], "now"), when: when.length ? when : ["count", "breaks"], mode: pick(b.mode, ["intro", "like"], "intro"), role: pick(meta.role?.role === "guest" ? "participant" : meta.role?.role, ["speaker", "organizer", "participant"], "participant") };
+    // the handle is needed, the name is not: without one they are called by their handle
+    const hasHandle = String(meta.role?.handle || b.handle || meta.build?.handle || "").trim().toLowerCase().replace(/^@/, "");
     const given = String(b.name || meta.name || "").trim(), name = (given || hasHandle).slice(0, 80);
     if (!name) return { error: "need_handle" };
     // a name changed after the bot is live goes to the bot too (its profile and the directory); the handle stays
     const live = meta.build && ["done", "warnings"].includes(meta.build.state) ? meta.build.handle : "";
     if (meta.build && given && name !== meta.name && !live) return { error: "draft_frozen" };
-    // a handle of their own, before the build: the bot's address (<handle>.and.bot), so it is fixed once built
-    const wish = (!meta.build || meta.build.state === "failed") ? String(b.handle || "").trim().toLowerCase().replace(/^@/, "") : "";
+    // a handle of their own, before the build: the bot's address (<handle>.<HANDLE_DOMAIN>), so it is fixed once built
+    // a draft that claims a prepared bot has its handle already (imBuild builds onto it): no other is asked for
+    const wish = (!meta.build || meta.build.state === "failed") && !meta.role?.handle ? String(b.handle || "").trim().toLowerCase().replace(/^@/, "") : "";
     if (wish && !(await this.isHandleFree(wish))) return { error: "handle_taken" };
     const lanes = {};
     for (const [k, v] of Object.entries(b.lanes || {})) if (/^[a-z0-9]{1,8}$|^contact$|^c[a-f0-9]{6}$/.test(k) && ["all", "ask", "off"].includes(v)) lanes[k] = v;
@@ -1987,13 +1841,12 @@ ${aimsText(aims, zh) || "（没说）"}
       }
       fresh.name = name; fresh.nameSource = "manual";
       if (wish) fresh.handleWish = wish;
-      // 现职 / Current role (11-03): a title, an organisation or a kind of role, optional; the line under their name on cards
+      // current role: a title, an organisation or a kind of role, optional; the line under their name on cards
       if (typeof b.current_role === "string") fresh.current_role = b.current_role.replace(/\s+/g, " ").trim().slice(0, 80);
       fresh.revision = (fresh.revision || 0) + 1; fresh.stateSeq = (fresh.stateSeq || 0) + 1;
-      const saved = await storage.get("prefs");
-      const prefs = { ...reviewPrefs(saved), ...prefsPatch(b).patch };
-      if (saved?.toneChosen || ["like", "intro"].includes(b.mode)) prefs.toneChosen = true;
-      await storage.put({ prefs, lanes, meta: fresh });
+      // hide_co is not on the review page (a site's settings page sets it): a confirm keeps it
+      const was = await storage.get("prefs");
+      await storage.put({ prefs: typeof was?.hide_co === "boolean" ? { ...prefs, hide_co: was.hide_co } : prefs, lanes, meta: fresh });
       return { ok: true };
     });
     if (input.error) return input;
@@ -2001,12 +1854,11 @@ ${aimsText(aims, zh) || "（没说）"}
     let built = null, reading = 0;
     if (!meta.build || meta.build.state === "failed") {
       if (!meta.contact) return { error: "no_contact" };
-      // confirming is their consent (the user, 11-03: "用户的确认更多是一种确认和授权"): with material still being read
-      // it is kept, what is left jumps the reader queue, and the bot is built as soon as it is read (buildWhenRead)
+      // confirming is their consent and authorisation: with material still being read it is kept, and the bot is
+      // built as soon as the rest is read (buildWhenRead)
       reading = ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed && ACTIVE.has(x.status)).length;
       if (reading) {
         await this.ctx.storage.transaction(async storage => { const f = await storage.get("meta"); if (f) { f.buildWanted = { at: Date.now(), ...(wish ? { handle: wish } : {}) }; await storage.put("meta", f); } });
-        await this.env.DRAFT.get(this.env.DRAFT.idFromName("_reader")).prioritize(meta.id).catch(() => null);
         await this.schedule();
       } else {
         built = await this.imBuild({ contact: meta.contact, channel: meta.channel, node: meta.node, ...(wish ? { handle: wish } : {}) });
@@ -2021,6 +1873,11 @@ ${aimsText(aims, zh) || "（没说）"}
       await storage.put("meta", fresh); return fresh;
     });
     if (!m2) return { error: "not_found" };
+    // a bot built before its review is kept out of search until the review is sent
+    if (this.env.INTERCONTEXT_NETWORK !== "off" && m2.build?.unlisted && m2.build.steps?.member === "done") {
+      await admin(this.env, "POST", `/admin/list/${m2.build.handle}?node=${encodeURIComponent(m2.build.node || defaultNode(this.env))}`);
+      await this.ctx.storage.transaction(async storage => { const f = await storage.get("meta"); if (f?.build) { f.build.unlisted = false; await storage.put("meta", f); } });
+    }
     if (live && name !== meta.name) await admin(this.env, "PATCH", `/admin/profile/${live}`, { name }).catch(() => null);
     if (live && typeof b.current_role === "string" && m2.current_role !== (meta.current_role || "")) await admin(this.env, "PATCH", `/admin/profile/${live}`, { current_role: m2.current_role || "" }).catch(() => null);
     if (live) await this.pushIntro(live);
@@ -2050,34 +1907,28 @@ ${aimsText(aims, zh) || "（没说）"}
     try { await admin(this.env, "POST", `/admin/sources/${h}/replace`, { source: introSource(meta, own.text) }); await this.ctx.storage.put("intro", { ...own, pushed: own.text }); } catch (e) { /* tried again on the next confirm */ }
   }
   // what the relay reads: review:<contact> (reviewed, which bot) and prefs:<handle> (how they want to be reached, this time)
-  // some of the review page's settings, changed elsewhere (the chat's set_reach, neu.rip's /context through the relay):
-  // into this draft's prefs, which syncPrefs carries to prefs:<handle>, every other setting kept
-  async personalPrefs(meta) {
-    const stored = await this.ctx.storage.get("prefs");
-    const prefs = reviewPrefs(stored);
-    if (!meta.build?.handle || stored?.toneChosen) return prefs;
-    // Old drafts defaulted to an introduction even when the bot spoke in first person.
-    const legacy = await this.env.RL.get(`tone:${meta.build.handle}`);
-    return { ...prefs, mode: legacy === "intro" ? "intro" : "like" };
-  }
+  async setReach(reach) { return this.setPrefs({ reach: String(reach || "") }); }
+  // some of the review page's settings, changed elsewhere (the chat's set_reach, a site's settings page through the
+  // relay): into this draft's prefs, which syncPrefs carries to prefs:<handle>, every other setting kept
   async setPrefs(b, handle = "") {
     const set = prefsPatch(b);
     if (set.field) return { error: `bad_${set.field}`, field: set.field };
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted) return { error: "not_found" };
     if (handle && meta.build?.handle !== handle) return { error: "no_draft" };
+    const aims = (await this.ctx.storage.get("aims")) || [];
     // nothing to change: a read from the draft itself (the relay's POST {} right after a write; prefs:<h> in KV can lag
-    // a few seconds behind, 11-26)
+    // a few seconds behind)
     if (!Object.keys(set.patch).length) {
-      const cur = await this.personalPrefs(meta);
-      return { ok: true, handle: meta.build?.handle || "", prefs: cur };
+      const cur = reviewPrefs(await this.ctx.storage.get("prefs"), aims);
+      return { ok: true, reach: cur.reach, handle: meta.build?.handle || "", prefs: prefsShown(cur) };
     }
     const prefs = await this.ctx.storage.transaction(async storage => {
-      const next = { ...reviewPrefs(await storage.get("prefs")), ...set.patch };
-      await storage.put("prefs", { ...next, toneChosen: true }); return next;
+      const next = { ...reviewPrefs(await storage.get("prefs"), aims), ...set.patch };
+      await storage.put("prefs", next); return next;
     });
     await this.syncPrefs(meta);
-    return { ok: true, handle: meta.build?.handle || "", prefs };
+    return { ok: true, reach: prefs.reach, handle: meta.build?.handle || "", prefs: prefsShown(prefs) };
   }
   async syncPrefs(meta) {
     const h = meta.build && meta.build.handle;
@@ -2085,13 +1936,13 @@ ${aimsText(aims, zh) || "（没说）"}
     const prefs = (await this.ctx.storage.get("prefs")) || null, aims = (await this.ctx.storage.get("aims")) || [];
     const reading = !h && meta.buildWanted ? ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed && ACTIVE.has(x.status)).length : 0;
     if (meta.reviewed && meta.contact) await this.env.RL.put(`review:${meta.contact.toLowerCase()}`, JSON.stringify({ handle: h || "", at: meta.reviewed, draft: meta.id, ...(reading ? { reading } : {}) }));
-    if (h) await this.env.RL.put(`prefs:${h}`, JSON.stringify({ ...reviewPrefs(prefs), reviewed: meta.reviewed || null, lanes: await this.tiles(), aims: aims.map(({ id, k, t, q, note }) => ({ id, k, t, q, note })), at: Date.now() }));
+    if (h) await this.env.RL.put(`prefs:${h}`, JSON.stringify({ ...prefs && !prefs.reach ? reviewPrefs(prefs, aims) : prefs, reviewed: meta.reviewed || null, lanes: await this.tiles(), aims: aims.map(({ id, k, t, q, note }) => ({ id, k, t, q, note })), at: Date.now() }));
     if (botLive(meta) && aimsText(aims, meta.lang !== "en") !== ((await this.ctx.storage.get("aimsPushed")) ?? "")) {
       await this.ctx.storage.put("aimsDue", { at: Date.now() + 3000, tries: 0 });
       await this.schedule();
     }
   }
-  // the list said in the chat or edited on the review page after the bot was built (11-02): until now it went only to
+  // the list said in the chat or edited on the review page after the bot was built: until now it went only to
   // prefs:<handle> (matching), and the bot kept the passage from build time, so a list changed later never reached it.
   // Once due (a few seconds after the last change), the bot's source is replaced; a failure is tried again later.
   async pushAims() {
@@ -2113,53 +1964,16 @@ ${aimsText(aims, zh) || "（没说）"}
   async read(it) {
     if (it.kind === "text") return { text: it.text || (it.sourceKey ? await (await this.env.FILES.get(it.sourceKey))?.text() : "") || "" };
     if (it.kind === "link") {
-      if (it.by === "organizers") return both("skip", "请本人提交资料链接", "Submit your own material link");
       const url = await expandShort(it.url);
       const ls = loginSite(url);
-      // 即刻's public share page usually carries the profile and recent posts: read it before queueing for the browser
-      // 小宇宙: the plain read first; when Cloudflare's fetch is refused, the cloud browser reads the same page
-      if (ls && ls.site === "xiaoyuzhou") { try { const r = await readSource(new URL(url), { env: this.env }); if (r && r.text) return r; } catch (e) { /* the browser queue */ } }
-      if (ls && ls.site === "jike") { try { const r = await readJike(new URL(url), this.env); if (r && r.text && r.text.length >= THIN) return r; } catch (e) { /* the browser queue */ } }
-      // their own LinkedIn profile through Apify when it is on for this draft (linkedin-apify.js, LINKEDIN_JOIN): read
-      // now, no browser line, so staging (no LinkedIn login) reads it; a profile that is gone is said so; Apify not
-      // usable now goes on to the queue below as before
-      if (ls && ls.site === "linkedin" && !ls.page && !it.depth && !it.by && linkedinJoinOn(this.env, (await this.ctx.storage.get("meta"))?.contact)) {
-        try {
-          const r = await joinSource(await readLinkedInApify(this.env, ls.url), "linkedin");
-          if (r.text) return r;
-        } catch (e) {
-          if (e?.reason === "account_missing") return both("skip", "这个 LinkedIn 主页不存在或没有公开", "This LinkedIn profile does not exist or is not public");
-          logEvent("linkedin_apify.join_failed", { provider: "linkedin", code: e?.code || e?.reason || "other" }, "warn");
-        }
-      }
-      // their own X profile through the official API when it is on (x-api.js): read now, no browser line, so staging reads
-      // it too; an account that is gone is said so; the API not usable now (token, credits, cap) goes on to the queue below
-      if (ls && ls.site === "x" && !it.depth && !it.by && xApiOn(this.env)) {
-        try {
-          const r = await joinSource(await readXApiSource(this.env, ls.url), "x");
-          if (r.text) return r;
-        } catch (e) {
-          if (e?.reason === "account_missing") return both("skip", "这个 X 账号不存在或已停用", "This X account does not exist or is suspended");
-          if (e?.fallback) logXApiFallback(e);
-        }
-      }
-      if (ls && (this.env.READER_COOKIES || this.env.READER_COOKIES_B || this.env.READER_STORAGE_B || this.env.READER_KEY || this.env.READER_FAKE === "1")) {
-        if (!readerSites(this.env).includes(ls.site) && !(this.env.READER_LOCAL_SITES && localSites(this.env).includes(ls.site))) {
-          return both("skip", "尚未配置这个网站的读取账号。可以粘贴正文，或配置后重试。", "No reader account is configured for this site. Paste its text or retry after configuring the reader.");
-        }
-        const items = (await this.ctx.storage.get("items")) || [];
-        // one profile per site per draft: it should be the person's own
-        if (!ls.page && !SITES[ls.site].multi && items.some((x) => x.iid !== it.iid && x.site === ls.site && (x.status === "waiting" || x.waiting))) return both("skip", "每个网站只读一个主页（应该是你自己的那个）", "Only one profile per site is read (it should be your own)");
-        const meta = await this.ctx.storage.get("meta");
-        // a speaker's or organizer's pages are read first (11-02)
-        const queued = await this.env.DRAFT.get(this.env.DRAFT.idFromName("_reader")).enqueue({ draft: meta.id, iid: it.iid, version: it.version || 1, site: ls.site, url: ls.url, ...ls.page ? { page: true } : {}, ...ls.li ? { li: ls.li } : {}, ...it.depth || it.by ? { depth: it.depth || 1 } : {} });
-        if (!queued.ok) return queued.error === "queue_full" ? both("error", ...QUEUE_FULL) : { error: queued.error };
-        let first = {};
-        if (ls.site === "x" && this.env.READER_FAKE !== "1") { try { first = await readLink(this.env, it.url); } catch (e) { first = {}; } }
-        return { wait: { site: ls.site, url: ls.url }, ...first.text ? { text: first.text, title: first.title } : {} };
-      }
+      // Xiaoyuzhou and Jike public pages usually give the profile and recent posts to a plain fetch
+      if (ls && ls.site === "xiaoyuzhou") { try { const r = await readSource(new URL(url), { env: this.env }); if (r && r.text) return r; } catch (e) { /* not readable this way */ } }
+      if (ls && ls.site === "jike") { try { const r = await readJike(new URL(url), this.env); if (r && r.text && r.text.length >= THIN) return r; } catch (e) { /* not readable this way */ } }
+      // Feishu docs render in the browser only: an exported PDF reads reliably
+      if (ls && ls.site === "feishu") return both("skip", "飞书文档要在浏览器里打开才看得到正文，没有读取。可以导出成 PDF 上传，或粘贴正文。", "Feishu docs only render in a browser, so it was not read. Export it as a PDF and upload that, or paste its text.");
+      // a profile on a site that shows it only to signed-in visitors is never scraped: the owner pastes or uploads it
+      if (ls) { const name = SITES[ls.site]?.name || ls.site; return both("skip", `${name}的主页要登录才看得到，没有读取。可以粘贴主页上的文字，或上传导出文件、截图。`, `${siteNameEn(ls.site)} shows profiles only to signed-in visitors, so it was not read. Paste its text, or upload an export or a screenshot.`); }
       let r;
-      // (a link the organizers prepared counts as found, not sent: one that is not theirs is left out, never put to them)
       try { r = await readLink(this.env, url, { ...await this.identityCtx(it), depth: it.depth || (it.by ? 1 : 0), pics: { left: () => this.picLeft(), take: (n) => this.picTake(n), back: (n) => this.picBack(n) } }); }
       catch (e) { if (!it.githubDerived) throw e; const why = errorOf(e, 120); return both("skip", `自动发现的 GitHub 同名主页暂未读到内容：${why.error}`, `The GitHub Pages site found under your account name gave nothing yet: ${why.error_en || why.error}`); }
       if (r && Object.hasOwn(r, "githubPages")) await this.addGitHubPages(it, r.githubPages);
@@ -2171,7 +1985,7 @@ ${aimsText(aims, zh) || "（没说）"}
     if (IMAGES.includes(ext)) {
       const mime = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" }[ext];
       if (!okMime(mime)) return both("skip", `这种图片（.${ext}）暂时看不了，可以转成 JPG 或 PNG 再传`, `Pictures of this kind (.${ext}) can't be looked at yet; convert it to JPG or PNG and send it again`);
-      // every picture counts toward the person's allowance, a screenshot too (ported from PR #5 by QiShaoXuan: "shot"
+      // every picture counts toward the person's allowance, a screenshot too (: "shot"
       // comes from the uploader, so it may change the label and the icon check, never the limit); the slot is taken
       // atomically (picTake) after the R2 read, so parallel uploads cannot pass PER_PERSON
       const full = both("skip", `图片已经看了 ${PER_PERSON} 张，这张先不看`, `${PER_PERSON} pictures have been looked at already, so not this one for now`);
@@ -2199,7 +2013,7 @@ ${aimsText(aims, zh) || "（没说）"}
     return { text: await convert(this.env, baseName(it.path), new Blob([await obj.arrayBuffer()], { type: it.type || "application/octet-stream" })) };
   }
   /* ---------- confirm it is you, then build ---------- */
-  // Build payload for the Relay with the selected personal material.
+  // what goes to the relay: the bot document (handle, name, links, sources S1…)
   async composeDoc(meta) {
     const items = ((await this.ctx.storage.get("items")) || []).filter((x) => x.status === "done" && x.textKey && !x.removed && (!meta.build.sourceItems || meta.build.sourceItems.some((source) => source.iid === x.iid && source.version === (x.version || 1))));
     const sources = [], links = {}, lanes = Object.fromEntries((await this.tiles()).map((t) => [t.id, t.lane]));
@@ -2230,12 +2044,12 @@ ${aimsText(aims, zh) || "（没说）"}
     const aimsNow = aimsText(aims, meta.lang !== "en");
     if (aimsNow) sources.push({ id: "S" + (sources.length + 1), ...aimsSource(meta, aimsNow) });
     await this.ctx.storage.put("aimsPushed", aimsNow); await this.ctx.storage.delete("aimsDue");
-    // draft: which draft built it (11-05: the relay's event room merges this draft's chat copy c_<draft> into the bot)
+    // draft: which draft built it (the relay's event room merges this draft's chat copy c_<draft> into the bot)
     return { handle: meta.build.handle, draft: meta.id, name: meta.name, ...meta.current_role ? { current_role: meta.current_role } : {}, links, sources, prefs: (await this.ctx.storage.get("prefs")) || null, verification: { operationId: meta.build.id, opt_in: meta.build.by === "im" ? `self-submitted in chat${meta.build.channel ? " (" + meta.build.channel + ")" : ""}; built at the person's own request from that chat at ${new Date().toISOString()}` : `self-submitted on lab.and.bot/join; confirmed by ${meta.build.by}${meta.build.channel ? " via " + meta.build.channel : ""} at ${new Date().toISOString()}` } };
   }
   // a build step writes its own part of meta (build, status) onto what is stored now, not the whole of what the alarm
   // read when it began: a step takes seconds, and what was written meanwhile (reviewed by the confirm that started the
-  // build, an agent set on the page) was put back to how it had been (11-18)
+  // build, an agent set on the page) was put back to how it had been
   async saveBuild(meta) {
     await this.ctx.storage.transaction(async (storage) => {
       const fresh = await storage.get("meta");
@@ -2252,8 +2066,11 @@ ${aimsText(aims, zh) || "（没说）"}
     remoteLogContext = meta?.build?.logContext || remoteLogContext;
     return withService("andbot-join", this.env, () => boundarySpan("rpc.buildStep", {}, async () => {
     if (this._building) return;
+    const personal = this.env.INTERCONTEXT_NETWORK === "off";
+    if (personal) {
       meta.build.steps.member = "skipped";
       meta.build.steps.domain = "skipped";
+    }
     const interrupted = STEPS.find((step) => meta.build.steps[step] === "running");
     // an extra cut off mid-way is an error on that step; the build goes on
     if (interrupted && !STEP_RULES[interrupted]?.need) {
@@ -2267,7 +2084,7 @@ ${aimsText(aims, zh) || "（没说）"}
       await this.saveBuild(meta); return;
     }
     const b = meta.build, step = STEPS.find((s) => b.steps[s] === "pending");
-    if (step === "ingest" && b.contact) {
+    if (personal && step === "ingest" && b.contact) {
       const guard = this.env.DRAFT.get(this.env.DRAFT.idFromName("_c:" + b.contact.toLowerCase()));
       const reserved = await guard.reservePersonalBuild(meta.id, b.handle);
       if (!reserved.ok) {
@@ -2283,10 +2100,22 @@ ${aimsText(aims, zh) || "（没说）"}
       await this.syncPrefs(meta);
       // tell the person on the channel that confirmed (the relay's /admin/notify); a web page confirm has no channel
       if (b.contact && (!b.contact.startsWith("web-") || b.by === "im") && !b.notified) {
-        const zh = meta.lang ? langCode(meta.lang) === "zh" : /^\+?86/.test(b.contact);
+        const zh = /^\+?86/.test(b.contact) || /[\u4e00-\u9fff]/.test(meta.name || "") || (b.contact.startsWith("web-") && meta.lang === "zh");
+        // the same last line on every channel, by how they chose to be reached (it does not ask again for what they
+        // already said): active is told the bot has started on it, quiet that it is findable and reaches out for nobody
+        let text;
+        if (personal) {
           const review = await this.reviewToken();
           const url = review.error ? "" : `\n${reviewUrl(this.env, meta.node)}#${meta.id}.${review.token}`;
-          const text = zh ? `你的个人 bot @${b.handle} 已经开启。你可以继续聊天或查看资料。${url}` : `Your personal bot @${b.handle} is ready. Continue chatting or review your material.${url}`;
+          text = zh ? `你的个人 bot @${b.handle} 已经开启。你可以继续聊天或查看资料。${url}` : `Your personal bot @${b.handle} is ready. Continue chatting or review your material.${url}`;
+        } else {
+          const active = reviewPrefs(await this.ctx.storage.get("prefs"), (await this.ctx.storage.get("aims")) || []).reach === "active";
+          text = active
+            ? (zh ? "你的 bot 已经开启，开始帮你找人了，遇到合适的会来告诉你。想认识谁，也可以随时直接说。" : "Your bot is on. I've started looking for people who fit what you told me and will tell you when I find someone. You can also name anyone you want to meet, any time.")
+            : (zh ? "你的 bot 已经开启，别人找相关的人时能找到你，我不会替你主动联系谁。想认识谁，随时直接说。" : "Your bot is on. People looking for someone like you can find you now; I won't reach out to anyone for you. Tell me any time who you want to meet.");
+          // built without their review (autoConfirm): its handle, that it can change, and the page with edit.md
+          if (meta.autoConfirm || !meta.reviewed) { const t = await this.reviewToken(); const url = t.error ? "" : `\n${reviewUrl(this.env, meta.node)}#${meta.id}.${t.token}`; text = zh ? `${text}\n\n你的 bot 是 @${b.handle}，handle 想换随时跟我说。想看看网络怎么理解你、改你说过的话，打开这里，顶上的 edit.md 就是全部内容：${url}` : `${text}\n\nYour bot is @${b.handle}; tell me any time if you want another handle. To see how the network reads you or change what you said, open this; edit.md at the top has all of it:${url}`; }
+        }
         try { await admin(this.env, "POST", "/admin/notify", { contact: b.contact, text }); b.notified = Date.now(); } catch (e) { b.notes.notify = String(e && e.message || e).slice(0, 160); }
       }
       await this.saveBuild(meta);
@@ -2295,33 +2124,46 @@ ${aimsText(aims, zh) || "（没说）"}
     }
     b.steps[step] = "running"; await this.saveBuild(meta);
     this._building = true;
-    const h = b.handle;
+    const h = b.handle, node = b.node || defaultNode(this.env);
+    // no confirming first: someone with context of their own gets a live bot at once, built from what they said, and
+    // listed at once; the review page is only for looking and changing (a bot kept unlisted until the review page was
+    // submitted was, for many people, never listed at all)
+    const role = (meta.role && meta.role.role) || "attendee";
+    const hidden = false;
     let note = "", ok = true, materialError = false;
     const cardsDone = new Set(), rule = STEP_RULES[step] || { tries: 1 };
     for (let attempt = 1; ; attempt++) {
     logEvent("build.step_attempt", { step, attempt, job_id: b.id });
     note = ""; ok = true;
     try {
-      // the relay's answer is checked, not assumed (11-25, PR #70): the step is done only when it says this handle's
+      // the relay's answer is checked, not assumed: the step is done only when it says this handle's
       // pieces all got indexed; anything else throws, so the step is tried again and then shown as failed
       if (step === "ingest") {
         const doc = await this.composeDoc(meta);
         if (!doc.sources.length) throw new Error("没有读好的材料");
-        const r = await admin(this.env, "PUT", `/admin/agent/${h}`, doc);
+        const q = [!personal && b.node ? `node=${encodeURIComponent(b.node)}&role=${role}` : "", hidden ? "listed=0" : ""].filter(Boolean).join("&");
+        const r = await admin(this.env, "PUT", `/admin/agent/${h}${q ? "?" + q : ""}`, doc);
         if (r.ok !== true || r.handle !== h || !Number.isSafeInteger(r.chunks) || r.chunks <= 0 || r.embedded !== r.chunks)
           throw new Error("未确认全部材料分段已完成索引");
         note = `${doc.sources.length} 份材料，${r.chunks} 段`;
       }
+      // a person who opted in themselves is not "simulated"; one who has not reviewed yet is not listed at all
+      if (step === "member") {
+        if (!node) note = "no node (DEFAULT_NODE unset): not added to a member list";
+        else if (hidden) { b.unlisted = true; note = "确认页提交后才能被搜到"; }
+        else if (b.unlisted) { await admin(this.env, "POST", `/admin/list/${h}?node=${encodeURIComponent(node)}`); b.unlisted = false; }
+        else await admin(this.env, "POST", `/admin/node/${node}/members`, { add: [{ handle: h, role, status: "claimed" }], remove: [] });
+      }
       if (step === "catalog") { const r = await admin(this.env, "POST", `/admin/catalog/${h}`); note = `${(r.items || []).length} 条目录`; }
       if (step === "style") await admin(this.env, "POST", `/admin/style/${h}`);
-      // each of the three is tried, and the step's note says which failed and why (11-02: a generic card's error was
+      // each of the three is tried, and the step's note says which failed and why (a generic card's error was
       // read as "the cards step failed" with nothing to go on, and the two after a failed one were never tried)
       if (step === "figs") {
         const items = ((await this.ctx.storage.get("items")) || []).filter((x) => x.status === "done" && !x.removed && x.pics?.length);
         const r = items.length ? await this.givePics(h, items) : null;
         b.face = r?.face || "";
         note = !r ? "页面上没有可用的图" : `图库收下 ${r.figs} 张${r.dup ? `（${r.dup} 张已有）` : ""}${r.rejected ? `，${r.rejected} 张不是 TA 的` : ""}${r.face ? "，头像用了" + r.face + "上的" : ""}${r.errors.length ? `；${r.errors.length} 张没给上：${r.errors[0]}` : ""}`;
-        // nothing given at all: the step says so as an error (11-05: it used to say "图库收下 0 张" and look fine)
+        // nothing given at all: the step says so as an error (rather than reporting zero pictures kept and looking fine)
         if (r && r.errors.length && !r.figs && !r.dup && !r.rejected && !r.face) throw new Error(note);
       }
       if (step === "cards") {
@@ -2335,7 +2177,7 @@ ${aimsText(aims, zh) || "（没说）"}
       }
       if (step === "avatar") {
         const doc = await this.composeDoc(meta), gh = Object.values(doc.links).map((u) => (String(u).match(/github\.com\/([\w-]+)\/?$/i) || [])[1]).find(Boolean);
-        // a profile photo from their pages is already in (figs, b.face); GitHub's only when their pages gave none (11-05:
+        // a profile photo from their pages is already in (figs, b.face); GitHub's only when their pages gave none (
         // it used to replace the one from LinkedIn or X), and a PNG one is made a JPEG (shrinkPics) instead of skipped
         note = b.face ? `用了${b.face}上的头像` : "没有找到头像，以后可以加";
         if (gh && !b.face) {
@@ -2355,25 +2197,25 @@ ${aimsText(aims, zh) || "（没说）"}
         }
       }
       // the number (or email) that confirmed becomes the bot's owner: KV owner:<last 11 digits> / owner:<email>
-      // (11-30, B1) never over another bot this contact owns: startBuild checked, and the registry is asked again here,
-      // just before the binding is written (KV owner:<contact> of the first bot was overwritten by the second)
+      // never over another bot this contact owns: startBuild checked, and the registry is asked again here,
+      // just before the binding is written (otherwise KV owner:<contact> of the first bot would be overwritten)
       if (step === "owner") {
         const owned = await buildOwnerCheck(this.env, b.contact, h);
         if (owned) throw new Error(owned.error === "contact_has_bot" ? `这个聊天账号已经有 @${owned.handle}，没有改它的归属` : "查不到这个聊天账号的归属，没有绑定，稍后重试");
-        if (b.by === "code" && b.channel === "web") {
+        if (personal && b.by === "code" && b.channel === "web") {
           const attached = await admin(this.env, "POST", "/admin/owner/attach", { contact: b.contact, handle: h, draftId: meta.id });
           if (attached.ok !== true || attached.handle !== h) throw new Error("网页账号归属未确认");
         }
         const kind = await persistOwnerBinding(this.env.RL, b.contact, h);
         note = kind === "web" ? "绑定了你的聊天账号" : kind === "email" ? "绑定了你的邮箱" : kind === "phone" ? "绑定了你的号码" : "没有号码，先不绑定";
       }
-      // their own agent, connected over A2A (10-31): the relay asks it first and answers from the snapshot when it is silent
+      // their own agent, connected over A2A: the relay asks it first and answers from the snapshot when it is silent
       if (step === "endpoint") {
         if (meta.agent && meta.agent.url) { await admin(this.env, "PUT", `/admin/endpoint/${h}`, { url: meta.agent.url, protocol: meta.agent.protocol || "a2a" }); note = `接上了 ${meta.agent.name || "自己的 agent"}`; }
         else note = "没有自己的 agent，用托管的 bot";
       }
       // <handle>.and.bot as a Workers custom domain on the relay: an A2A address for agents, not a page for search engines
-
+      if (step === "domain") note = await attachDomain(this.env, h);
     } catch (e) { ok = false; materialError = /^build_material_/.test(e?.code || ""); note = String(e && e.message || e).slice(0, 400) || `${step} failed without a message`; }
     // a busy or broken service is tried again (STEP_RULES); anything else counts at once
     if (ok || attempt >= rule.tries || !TRANSIENT.test(note)) break;
@@ -2391,74 +2233,6 @@ ${aimsText(aims, zh) || "（没说）"}
     }, remoteLogContext, "andbot-join"));
   }
 
-  /* ---------- the reader queue (instance "_reader") ---------- */
-  async enqueue(job, remoteLogContext = undefined) {
-    return withService("andbot-join", this.env, () => boundarySpan("rpc.enqueue", {}, async () => {
-    return enqueueJob(this.ctx.storage, job);
-
-    }, remoteLogContext, "andbot-join"));
-  }
-  // a draft whose owner confirmed while its pages wait: its jobs go first
-  async prioritize(draft) { const q = (await this.ctx.storage.get("q")) || []; let n = 0; for (const j of q) if (j.draft === draft) { j.prio = Math.max(j.prio || 0, 2); n++; } if (n) await this.ctx.storage.put("q", q); return { n }; }
-  // cloud: {sites} it has cookies for, skipping paused sites and the daily cap; local: anything, deferred jobs first
-  async lease(o = {}, remoteLogContext = undefined) {
-    return withService("andbot-join", this.env, () => boundarySpan("rpc.lease", {}, async () => { return leaseJob(this.ctx.storage, this.env, o, (d, i, v) => this.finish(d, i, v));
-    }, remoteLogContext, "andbot-join"));
-  }
-  async noteRun(r) { await this.ctx.storage.put("lastRun", { at: new Date().toISOString(), ...r }); }
-  async unlease(draft, iid, version) { const q = (await this.ctx.storage.get("q")) || [], j = q.find((x) => x.draft === draft && x.iid === iid && (version === undefined || (x.version || 1) === version)); if (j) { delete j.lease; await this.ctx.storage.put("q", q); await this.env.DRAFT.get(this.env.DRAFT.idFromName(draft)).releaseReader(iid, j.version || 1); } }
-  async giveUp(sites) { return giveUpJobs(this.ctx.storage, sites); }
-  async pause(site, ms, line) {
-    const until = Date.now() + ms;
-    const lines = Array.isArray(line) ? line : [line];
-    await this.ctx.storage.put(Object.fromEntries(lines.map((l) => ["pause:" + paceKey(l, site), until])));
-  }
-  // an operator ends a site's rest early (12-01, Qi: "需要支持可解除暂停的接口"): the given line, or every active line
-  async unpause(site, line) {
-    const lines = line ? [line] : activeLines(this.env), now = Date.now(), cleared = {};
-    for (const l of lines) {
-      const k = paceKey(l, site), until = (await this.ctx.storage.get("pause:" + k)) || 0;
-      if (until > now) cleared[k] = new Date(until).toISOString();
-      await this.ctx.storage.delete("pause:" + k);
-    }
-    logEvent("reader.unpaused", { provider: site, count: Object.keys(cleared).length });
-    return { site, cleared };
-  }
-  // the cloud could not read it: leave it for the local reader
-  async defer(draft, iid, version = 1) { const q = (await this.ctx.storage.get("q")) || [], j = q.find((x) => x.draft === draft && x.iid === iid && (x.version || 1) === version); if (j) { j.local = true; j.deferredAt = j.deferredAt || Date.now(); delete j.lease; await this.ctx.storage.put("q", q); } }
-  // jobs waiting longer than ms (since queued, or since deferred to local), each reported once
-  async stale(ms) {
-    const q = (await this.ctx.storage.get("q")) || [], now = Date.now(), out = [];
-    for (const j of q) if (!j.staleNoted && now - (j.deferredAt || j.at || now) > ms) { j.staleNoted = now; out.push({ draft: j.draft, iid: j.iid, site: j.site, local: !!j.local }); }
-    if (out.length) await this.ctx.storage.put("q", q);
-    return out;
-  }
-  async finish(draft, iid, version, remoteLogContext = undefined) {
-    return withService("andbot-join", this.env, () => boundarySpan("rpc.finish", {}, async () => { const q = (await this.ctx.storage.get("q")) || []; await this.ctx.storage.put("q", q.filter((x) => !(x.draft === draft && x.iid === iid && (version === undefined || (x.version || 1) === version))));
-    }, remoteLogContext, "andbot-join"));
-  }
-  async status() {
-    const q = (await this.ctx.storage.get("q")) || [], paused = {};
-    const day = new Date().toISOString().slice(0, 10), today = {}, byLine = {};
-    // line a's pauses and counts under the site's name as before; another line's under "b:<site>" (11-04)
-    const lines = activeLines(this.env);
-    for (const line of lines) for (const s of Object.keys(SITES)) {
-      const k = paceKey(line, s);
-      const u = (await this.ctx.storage.get("pause:" + k)) || 0; if (u > Date.now()) paused[k] = new Date(u).toISOString();
-      const c = (await this.ctx.storage.get(`cnt:${k}:${day}`)) || 0; if (c) { today[k] = c; (byLine[line] ||= {})[s] = c; }
-    }
-    // how long the queue is (11-02): per site how many wait, the oldest of them, and about how long the last will wait
-    // (11-04: every line that reads the site and is not resting on it reads at its own pace, so they add up)
-    const now = Date.now(), waiting = {};
-    for (const x of q) if (!x.local) { const w = waiting[x.site] ||= { n: 0, oldestMin: 0 }; w.n++; w.oldestMin = Math.max(w.oldestMin, Math.round((now - (x.at || now)) / 60e3)); }
-    for (const [site, w] of Object.entries(waiting)) {
-      const pace = paceOf(this.env, site), one = Math.min(pace.hourly, 3600e3 / pace.gap);
-      const n = Math.max(1, lines.filter((l) => lineSites(this.env, l).includes(site) && !paused[paceKey(l, site)]).length);
-      w.etaMin = Math.round(w.n / (one * n) * 60);
-      if (n > 1) w.lines = n;
-    }
-    return { today, ...lines.length > 1 ? { todayByLine: byLine } : {}, queued: q.length, local: q.filter((x) => x.local).length, leased: q.filter((x) => readerLeaseActive(x, now)).length, waiting, dropped: (await this.ctx.storage.get("dropped")) || 0, paused, lastCron: (await this.ctx.storage.get("lastRun")) || null };
-  }
   // late material the relay has not confirmed yet, one at a time on the alarm (see LATE_SYNC_TRIES)
   async pushLateSources() {
     const meta = await this.ctx.storage.get("meta");
@@ -2507,116 +2281,8 @@ ${aimsText(aims, zh) || "（没说）"}
       return { status: updated?.status || "waiting", ...updated?.note ? { note: updated.note, ...updated.note_en ? { note_en: updated.note_en } : {} } : {} };
     } finally { this._lateSourcePush = null; await this.schedule(); }
   }
-  // what the logged-in browser read for one item
-  async readerResult(iid, b, remoteLogContext = undefined) {
-    return withService("andbot-join", this.env, () => boundarySpan("rpc.readerResult", {}, async () => {
-    const items = (await this.ctx.storage.get("items")) || [], it = items.find((item) => item.iid === iid);
-    if (!it || it.removed || !["reading", "waiting"].includes(it.status) || (b.version !== undefined && b.version !== (it.version || 1)) || (b.version === undefined && (it.version || 1) > 1)) return { stale: true };
-    const meta = await this.ctx.storage.get("meta");
-    if (!meta || meta.deleted) return { stale: true };
-    // a LinkedIn feed update, or a post under a vanity that matches nothing of theirs (11-04), is kept only when the
-    // page's author is them; a post confirmed so leaves its author's profile (linkedin.com/in/<vanity>) as found, not
-    // submitted, so their later posts match without a read
-    if (it.site === "linkedin" && String(b.text || "").trim() && !b.error && !b.challenge) {
-      const who = await this.liWho();
-      if (liVerdict(it.url, who) === "check") {
-        if (!liByThem(b.title, b.text, [meta.name, meta.nameAlt])) b = { skip: LI_NOT_THEIRS, version: b.version };
-        else if (liPostVanity(it.url) && !who.vanity.length) await this.ctx.storage.transaction(async (storage) => { const m = await storage.get("meta"); if (m && !(m.liFound || []).length) { m.liFound = [`https://www.linkedin.com/in/${liPostVanity(it.url)}/`]; await storage.put("meta", m); } });
-      }
-    }
-    // a page the reader will not open (a LinkedIn company page), or a post not theirs, says so, built or not
-    // (built while this page waited on the logged-in reader, buildWhenRead: what it reads goes to the live bot below)
-    if ((b.skip === LI_NOT_READ || b.skip === LI_NOT_THEIRS) && !meta.build) return this.applyReadResult(iid, b.version || 1, { skip: b.skip });
-    if (b.skip === LI_NOT_READ || b.skip === LI_NOT_THEIRS) {
-      return this.ctx.storage.transaction(async storage => {
-        const all = (await storage.get("items")) || [], x = all.find(y => y.iid === iid);
-        if (!x || x.removed || (x.version || 1) !== (b.version || 1) || !["reading", "waiting"].includes(x.status) || x.sourceSync) return { stale: true };
-        Object.assign(x, { status: "skipped", note: b.skip });
-        delete x.waiting;
-        await storage.put("items", all);
-        return { ok: true };
-      });
-    }
-    if (meta.build) {
-      const h = this.liveHandle(meta), text = String(b.text || "").trim();
-      if (meta.build.state === "running") return { error: "bot_not_live", retryable: true };
-      if (!h || it.status !== "waiting" || !text || b.error || b.challenge || b.deferred || b.skip || unreadable(text, meta.lang !== "en")) return { stale: true };
-      // already read and on its way to the bot: a second answer for it changes nothing
-      if (it.sourceSync) return { ok: true, late: true, status: "waiting" };
-      const textKey = `drafts/${meta.id}/text/${iid}-v${it.version || 1}.md`;
-      await this.env.FILES.put(textKey, text, { httpMetadata: { contentType: "text/markdown; charset=utf-8" } });
-      // and its pictures, which go to the live bot with it (11-03)
-      const keys = Array.isArray(b.pics) && b.pics.length ? await keepPics(this.env.FILES, `drafts/${meta.id}/pics/${iid}-v${it.version || 1}`, b.pics) : [];
-      // held as waiting until the relay has it (pushLateSource), not done whatever the relay answered (11-26, PR #69)
-      const held = await this.ctx.storage.transaction(async (storage) => { const all = (await storage.get("items")) || [], x = all.find((y) => y.iid === iid); if (!x || x.removed || x.status !== "waiting" || x.sourceSync) return null; Object.assign(x, { textKey, chars: text.length, late: true, sourceSync: { at: Date.now(), tries: 0, note: "" }, ...(b.title ? { title: String(b.title).slice(0, 120) } : {}), ...keys.length ? { pics: keys } : {} }); delete x.waiting; await storage.put("items", all); return x; });
-      if (!held) return { stale: true };
-      return { ok: true, late: true, ...await this.pushLateSource(iid) };
-    }
-    const zh = meta.lang !== "en";
-    // not read, and not going to be (tried twice, or the site asked for verification): what was read before stays (an X
-    // bio from the public page); otherwise it says why and what to send instead
-    if (b.giveUp) {
-      const before = it.textKey ? await this.env.FILES.get(it.textKey) : null, name = SITES[it.site]?.name || it.site || "", nameEn = siteNameEn(it.site);
-      const why = b.giveUp === "resting" ? `${name}这会儿要求人工验证，没读` : `${name}页面试了两次没打开`, whyEn = b.giveUp === "resting" ? `${nameEn} asked for verification, so it was not read` : `${nameEn} would not open after two tries`;
-      if (before) return this.applyReadResult(iid, b.version || 1, { text: await before.text(), ...both("note", `先读到了公开的部分；${why}`, `Read the public part; ${whyEn}`), title: it.title });
-      // not now, later (11-02, the user): it goes into the misses log and is handled there, by hand if need be
-      return this.applyReadResult(iid, b.version || 1, { giveUp: b.giveUp, ...both("error", `${name}这会儿没读出来，我们后面会处理好再补进来`, `${nameEn} could not be read just now; we'll take care of it and add it later`) });
-    }
-    // works a reader handed back as data (links with dates) go into the text in the shared format (quality.js)
-    if (Array.isArray(b.works)) b = withWorks(b, { site: it.site });
-    // a browser's own error page or next to nothing is not a read page (11-01 sim: LinkedIn's "redirected you too many
-    // times" was stored and counted as read); what was read before (an X bio) stays
-    if (!b.error && !b.challenge && !b.deferred && !b.skip && String(b.text || "").trim()) {
-      const bad = unreadable(b.text, zh);
-      if (bad) {
-        const before = it.waiting && it.textKey ? await this.env.FILES.get(it.textKey) : null;
-        b = before ? { ...b, text: "", keep: await before.text(), ...both("note", "先读到了简介；浏览器那次页面没打开", "Read the bio first; the browser could not open the page") } : { ...b, text: "", ...both("error", unreadable(b.text, true), unreadable(b.text, false)) };
-      }
-    }
-    if (b.keep) return this.applyReadResult(iid, b.version || 1, { text: b.keep, note: b.note, note_en: b.note_en, title: it.title });
-    // someone else's words they reposted or quoted are not theirs (11-01): dropped from the post list, quotes marked
-    if (String(b.text || "").trim() && it.site !== "feishu") { const rp = dropReposts(b.text, zh); if (rp.dropped || rp.quoted) b = { ...b, text: rp.text }; }
-    // posts years old say so, so the bot does not present them as current (11-01 sim: a 2022 X profile)
-    if (it.site !== "feishu" && String(b.text || "").trim()) { const stale = staleNote([...(it.site === "x" ? xPostDates(b.text) : []), ...worksDates(b.text)], { zh }); if (stale) b = { ...b, text: `${stale}\n\n${b.text}` }; }
-    if (it.depth && !b.error && String(b.text || "").trim()) {
-      const understood = await understand(this.env, await this.identityCtx(it), it.url, [{ path: it.url, url: it.url, text: String(b.text) }], []);
-      const relation = understood && !understood.failed && Array.isArray(understood.pages) ? understood.pages.find(page => Number(page.n) === 1) : null;
-      if (!relation || !["self", "about"].includes(relation.relation)) b = { ...b, text: "", ...notTheirs(relation, "outlink") };
-      else b = { ...b, text: `${pageHead(relation)}\n\n${b.text}` };
-    }
-    if (b.text && it.waiting && it.textKey) {
-      const previous = await this.env.FILES.get(it.textKey);
-      // the browser's list of works replaces the one read before it (X: the public posts, then the logged-in page)
-      if (previous) { const before = await previous.text(), mine = b.text.includes(WORKS_HEAD) || b.text.includes(OLDER_HEAD); b = { ...b, text: (mine ? dropWorks(before) : before) + "\n\n" + b.text }; }
-    }
-    return this.applyReadResult(iid, b.version || 1, b);
-
-    }, remoteLogContext, "andbot-join"));
-  }
-  /* ---------- Feishu docs read by the cloud browser ---------- */
-  // the Feishu docs this draft already has (read, or queued), other than item `except`
-  async feishuState(except) {
-    const items = ((await this.ctx.storage.get("items")) || []).filter((x) => x.site === "feishu" || feishuToken(x.url));
-    const others = items.filter((x) => x.iid !== except);
-    return { count: items.length, tokens: others.filter((x) => x.status === "done").map((x) => feishuToken(x.url)).filter(Boolean), known: others.map((x) => feishuToken(x.url)).filter(Boolean) };
-  }
-  // a doc of the same wiki space, read by the reader on its way: kept as the person's own
-  async addReadDoc(doc) {
-    const reserved = await this._change("derived-doc", {}, {}, data => {
-      const blocked = this._guard(data, { busy: false }); if (blocked) return blocked;
-      const parent = data.items.find(item => doc.parentIid ? item.iid === doc.parentIid : item.url === doc.via);
-      if (!parent || parent.removed || !["reading", "waiting"].includes(parent.status) || (parent.version || 1) !== (doc.parentVersion || 1)) return { stale: true };
-      const duplicate = data.items.find(item => !item.removed && feishuToken(item.url) === feishuToken(doc.url));
-      if (duplicate) return { duplicate: true, iid: duplicate.iid };
-      const item = this._append(data, { kind: "link", url: doc.url, label: String(doc.title || doc.url).slice(0, 80), site: "feishu", via: doc.via, parentIid: parent.iid, parentVersion: parent.version || 1, batchId: parent.batchId });
-      return { iid: item.iid };
-    });
-    if (reserved.error || reserved.stale || reserved.duplicate) return reserved;
-    const result = doc.capped ? both("skip", "同一知识库里的文档太多，这篇先没读", "Too many docs in the same wiki space; this one was not read for now") : doc.denied ? both("error", FEISHU_HINT, FEISHU_HINT_EN) : doc.error ? { error: doc.error } : { text: doc.text || "", title: doc.title, ...both("note", "同一个知识库里的文档，用云端浏览器读的", "A doc of the same wiki space, read by the cloud browser") };
-    return this.applyReadResult(reserved.iid, 1, result);
-  }
   // Derived work belongs to the parent task version; cancellation cannot resurrect it.
-  // (11-01) more links followed when a page has more: up to OUTER_MAX, OUTER_BATCH at a time, the next batch once the
+  // more links followed when a page has more: up to OUTER_MAX, OUTER_BATCH at a time, the next batch once the
   // one before has been read (nextOuter, after each read); each kept only when it is theirs
   async addOuter(urls, via, parentContext = {}) {
     const list = [...new Set((urls || []).map(String))].slice(0, OUTER_MAX);
@@ -2654,32 +2320,6 @@ ${aimsText(aims, zh) || "（没说）"}
       }
       return { ok: true, added, parentIid: parent.iid, parentVersion: parent.version || 1 };
     });
-  }
-  /* ---------- the misses log (instance "_misses") ---------- */
-  async noteMiss(it, code, reason) {
-    const meta = (await this.ctx.storage.get("meta")) || {}, b = meta.build || {};
-    try {
-      await this.env.DRAFT.get(this.env.DRAFT.idFromName("_misses")).missAdd({ draft: meta.id || "", iid: it.iid || "", name: meta.name || "", contact: meta.contact || b.contact || "", channel: meta.channel || b.channel || "",
-        item: String(it.url || it.path || it.label || "").slice(0, 300), kind: it.kind || "", code, reason: String(reason || "").slice(0, 200) });
-    } catch (e) { /* the log never stops reading */ }
-  }
-  missCodeOf(note) { return skipCode(note); }
-  async missFor(iid, code, reason) { const it = ((await this.ctx.storage.get("items")) || []).find((x) => x.iid === iid); if (it) await this.noteMiss(it, code, reason); return { ok: !!it }; }
-  async missAdd(e) {
-    const list = (await this.ctx.storage.get("m")) || [];
-    const same = list.find((x) => x.status === "open" && x.draft === e.draft && x.iid === e.iid && x.code === e.code && x.item === e.item);
-    if (same) return same;
-    const entry = { id: hex(5), at: new Date().toISOString(), status: "open", ...e };
-    list.push(entry); await this.ctx.storage.put("m", list.slice(-1000));
-    return entry;
-  }
-  async missList(status) { const list = (await this.ctx.storage.get("m")) || []; return { misses: (status === "all" ? list : list.filter((x) => x.status === status)).slice().reverse(), open: list.filter((x) => x.status === "open").length }; }
-  async missGet(id) { return ((await this.ctx.storage.get("m")) || []).find((x) => x.id === id) || null; }
-  async missResolve(id, note, added) {
-    const list = (await this.ctx.storage.get("m")) || [], e = list.find((x) => x.id === id);
-    if (!e) return { error: "not_found" };
-    e.status = "resolved"; e.resolvedAt = new Date().toISOString(); if (note) e.note = note; if (added) e.added = true;
-    await this.ctx.storage.put("m", list); return { ok: true, entry: e };
   }
   async readPic(it, u8, mime) {
     if (u8.length > 5 * 1024 * 1024) return both("error", "图片太大（超过 5 MB），压缩一下或分几张传", "The picture is too large (over 5 MB); compress it or send it in parts");

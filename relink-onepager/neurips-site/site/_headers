@@ -4,8 +4,7 @@
   Cache-Control: public, max-age=3600, stale-while-revalidate=604800
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
-# the scene engine, props and manifest change with each design release and are loaded by a fixed address: kept, but asked
-# again on every load (an ETag, a 304 when unchanged), so a new template draws at once (11-30: yusen's fiesta fell back to an
-# old layout from a cached engine)
+# the scene engine, props and manifest change with each design release and are loaded by a fixed address: cached, but
+# revalidated on every load (an ETag, a 304 when unchanged), so a new template never meets a stale engine
 /scenes/*
   Cache-Control: public, no-cache

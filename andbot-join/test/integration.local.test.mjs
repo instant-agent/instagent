@@ -1,7 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { startReader } from '../../scripts/standalone/reader.mjs';
 
 const direct = process.env.JOIN_TEST_WORKER === '1';
 const origin = direct ? 'http://127.0.0.1' : process.env.JOIN_TEST_ORIGIN;
@@ -22,7 +21,7 @@ const localTest = (name, fn) => test(name, { skip: !origin, timeout: 45000 }, fn
 const id = () => randomUUID();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function call(path, { draft, method = 'GET', body, operationId, revision, raw, headers: extraHeaders } = {}) {
-  const headers = { 'x-reader-key': 'local-fixture-only', ...extraHeaders };
+  const headers = { 'x-operator-key': 'local-fixture-only', ...extraHeaders };
   if (draft) headers['x-join-token'] = draft.token;
   if (operationId) headers['x-operation-id'] = operationId;
   if (revision !== undefined) headers['x-draft-revision'] = String(revision);
@@ -31,20 +30,18 @@ async function call(path, { draft, method = 'GET', body, operationId, revision, 
   const data = await response.json();
   return { status: response.status, data };
 }
-if (direct) localTest('workers.dev exposes only authenticated reader status routes, while the site binding can serve review', async () => {
-  const publicOrigin = 'https://andbot-join-staging.luckily-app.workers.dev';
-  const headers = { 'x-reader-key': 'local-fixture-only', 'x-relay-key': 'local-fixture-only' };
-  for (const path of ['/', '/join/review', '/join/review.mjs', '/join/api/draft', '/join/api/reader/next', '/join/api/reader/status/extra', '/join/api/crawl/run', '/join/api/crawl/merge', '/join/api/crawl/status']) {
-    assert.equal((await request(new URL(path, publicOrigin), { headers })).status, 404, path);
+if (direct) localTest('workers.dev serves nothing, while the site binding can serve review', async () => {
+  const publicOrigin = 'https://join-fixture.example.workers.dev';
+  const publicFetch = (path, options) => request(new URL(path, publicOrigin), options);
+  const headers = { 'x-operator-key': 'local-fixture-only', 'x-relay-key': 'local-fixture-only' };
+  for (const path of ['/', '/join/review', '/join/review.mjs', '/join/api/draft', '/join/api/reader/status', '/join/api/crawl/merge']) {
+    const response = await publicFetch(path, { headers });
+    assert.equal(response.status, 404, path + ' ' + (await response.text()).slice(0, 160));
   }
-  for (const path of ['/join/api/reader/status']) {
-    assert.equal((await request(new URL(path, publicOrigin))).status, 403);
-    assert.equal((await request(new URL(path, publicOrigin), { headers })).status, 200);
-  }
-  const review = await viaBinding(new URL('https://www.neu.rip/join/review'));
+  const review = await viaBinding(new URL('https://www.agents.example/join/review'));
   assert.equal(review.status, 200);
   assert.match(review.headers.get('content-type'), /text\/html/);
-  assert.equal((await viaBinding(new URL('https://www.neu.rip/join/review.mjs'))).status, 200);
+  assert.equal((await viaBinding(new URL('https://www.agents.example/join/review.mjs'))).status, 200);
 });
 
 if (direct) localTest('a fresh Web Chat review build verifies only its original browser and can approve another browser', async () => {
@@ -60,13 +57,13 @@ if (direct) localTest('a fresh Web Chat review build verifies only its original 
   const handle = 'fixture-web-enrollment';
   const chat = (path, options = {}) => call(`/join/api/im/${path}`, {
     method: 'POST', headers: { 'x-claim-key': 'local-fixture-only' },
-    body: { contact, channel: 'web', node: 'neurips-2026', lang: 'en', webEnrollment: true, ...options },
+    body: { contact, channel: 'web', node: 'example-node', lang: 'en', webEnrollment: true, ...options },
   });
   assert.equal((await call('/join/api/web-enrollment-proof', { method: 'POST', body: { contact } })).status, 403);
   const text = await chat('text', { name: 'Enrollment fixture', text: 'I am writing a fictional browser enrollment test. This is synthetic material.' });
   assert.equal(text.status, 200, JSON.stringify(text.data));
   const { data: review } = await chat('review');
-  const token = new URL(review.url, origin).hash.split('.')[1];
+  const token = new URL(review.url).hash.split('.')[1];
   const reviewPath = `/join/api/draft/${review.draft}/review`;
   const reviewGet = () => call(reviewPath, { draft: { token } });
   assert.equal((await reviewGet()).status, 200);
@@ -158,44 +155,6 @@ async function batch(draft, files) {
 }
 const put = (draft, b, f, content) => call(draftPath(draft, `/file?batchId=${encodeURIComponent(b.batchId)}&uploadId=${encodeURIComponent(f.uploadId)}&path=${encodeURIComponent(f.path)}`), { draft, method: 'PUT', body: content, raw: true, operationId: f.uploadId });
 
-localTest('the standalone timer drains a real exhausted reader job and reports the failure on its draft', async () => {
-  const draft = await create();
-  const result = await call(draftPath(draft, '/links'), { draft, method: 'POST', operationId: id(), body: { links: ['https://waiting.example.test/exhausted'] } });
-  assert.equal(result.status, 200);
-  await until(draft, s => s.items[0]?.status === 'waiting');
-  const queued = (await call('/join/api/reader/status')).data.queued;
-  const stop = startReader(origin, 'local-fixture-only', { request, interval: 20 });
-  try {
-    await until(draft, s => s.items[0]?.status === 'error');
-    assert.equal((await call('/join/api/reader/status')).data.queued, queued - 1);
-  } finally { stop(); }
-});
-
-localTest('real workerd: a legacy reader job survives a failed skip and a lost acknowledgement', async () => {
-  const draft = await create();
-  const queueSize = async () => (await call('/join/api/reader/status')).data.queued;
-  const initial = await queueSize();
-  const added = await call(draftPath(draft, '/links'), { draft, method: 'POST', operationId: id(), body: { links: ['https://waiting.example.test/legacy-linkedin'] } });
-  assert.equal(added.status, 200);
-  await until(draft, s => s.items[0]?.status === 'waiting');
-  const poll = async () => {
-    const r = await call('/join/api/reader/next', { method: 'POST', body: { local: true, sites: ['linkedin'] } });
-    assert.equal(r.status, 200);
-    assert.equal(r.data.job, null);
-  };
-  await fault('reader-skip-before-save');
-  await poll();
-  assert.equal(await queueSize(), initial + 1);
-  assert.equal((await state(draft)).items[0].status, 'waiting');
-  await fault('reader-skip-after-save');
-  await poll();
-  assert.equal(await queueSize(), initial + 1);
-  assert.equal((await state(draft)).items[0].status, 'skipped');
-  await poll();
-  assert.equal(await queueSize(), initial);
-  assert.equal((await state(draft)).items[0].status, 'skipped');
-});
-
 localTest('real workerd: optional name falls back safely when the local model fixture cannot choose a name', async () => {
   const draft = await create(''); await readyText(draft);
   const handle = 'optional-' + id().slice(0, 8), operationId = id();
@@ -255,7 +214,7 @@ localTest('real workerd/R2: concurrent same-basename uploads keep independent or
   }
 });
 
-// 11-30, the user: "上下文节点，「已经读到的」模块中如果获取到的是图片，需要在后面加个预览"
+// an item read as a picture gets a preview after it in the "read" list
 localTest('real workerd/R2: an uploaded picture is marked on the review and served only to its review token, as a picture', async () => {
   const draft = await create();
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 7)]);

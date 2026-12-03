@@ -6,7 +6,7 @@ export async function receiveOnce(env, key, ttl, work) {
   if (!key) return checked(await work());
   const kv = env.RL;
   if (await kv.get(key) === "1") return;
-  // Production and staging have RATE. Its SQLite shard serializes claims for
+  // A deployment with RATE: its SQLite shard serializes claims for
   // the same event across Workers. Local harnesses without RATE share one isolate.
   let store, pending;
   const token = crypto.randomUUID();

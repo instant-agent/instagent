@@ -61,7 +61,14 @@
      }
     }
    ],
-   "domain": "optional: the person’s own address at the bottom edge of their card; default <handle>.neu.rip",
+   "rec": {
+    "aff": "place, short",
+    "verdict": "the headline (E3 verdict, <= 44 chars; 20 for Chinese)",
+    "points": [
+     "2-4 plain statements, 10-15 words each"
+    ]
+   },
+   "domain": "optional: the person’s own address as shown on card pictures (the handle on the root they chose); default <handle>.<SITE_DOMAIN>. Small at the bottom edge of ?card, ?rec and the match card (there: the recommended person’s); never on the home page or a node",
    "colour_source": "optional: where bg/palette came from, e.g. \"homepage https://…\" or \"subjects\"",
    "avatar": "optional image URL (their own public picture). Shown small and round above the name on page and card, ringed in the main colour; never in the scene, never in a node. Absent = nothing there",
    "asks": [
@@ -97,20 +104,24 @@
    "COLOUR — own homepage colours first: when the person’s homepage has clear colours (homepage-colours.json: bg, accents, theme_color), bg = their page background and palette = their accent/link colours (fill up to three with tints of the same hue or a neutral). A plain white page with one link colour still counts: bg = their white/off-white, palette[0] = their link colour",
    "COLOUR — the ground families are equals: black (omit bg), tinted dark (deep navy/green/plum/charcoal), light paper, white, bright field, two-tone (bg2). Black is a first choice, not a fallback: pick it when it suits the person or the template (line drawings in neon colour, night, stage, space, code; see each template’s ground), and then put the person’s own homepage accents on it as the palette. Otherwise choose the family from the person’s subjects. Across people the grounds should stay mixed — roughly a third black, the rest spread over the colour families",
    "UNDER THE NAME — institution · role only (affiliation), from their own items (role / institution, the programme’s author record), with the quote; if neither is known leave it empty. Never put there a phrase the scene already shows",
-   "NO REPEATS — nothing is said twice on one page or card (Scenes.repeats). On the home page and the plain card the scene carries the subjects and the line under the name never repeats them.",
-   "TAGS — the processed facets of the five dimensions (intent / interest / taste / skills / tools; in production the bot’s own profile facets {en, zh, g}), 2-4 words each, backed by a quote. They belong in the scene: use them as words[] where the template’s length limit asks for short labels.",
+   "NO REPEATS — nothing is said twice on one page or card (Scenes.repeats). On the home page and the plain card the scene carries the subjects and the line under the name never repeats them. On the rec / match card the headline and the four points always stay: a scene word, a line’s riding text or a tag that a point already says is the one that is left out",
+   "TAGS — the processed facets of the five dimensions (intent / interest / taste / skills / tools; in production the bot’s own profile facets {en, zh, g}), 2-4 words each, backed by a quote. They belong in the scene: use them as words[] where the template’s length limit asks for short labels. Below the picture they appear only on the match / recommendation card, at most 3, as light accents with a small mark for the dimension, and only those the picture does not already show",
+   "REC — the recommendation card (index.html?rec) keeps the IM person card’s fields: name · aff, tags as the badges, verdict as the headline, up to 4 points. Text rules are the relay’s (card-data.js): nothing invented, nothing about the viewer in the other-person form; a point that does not fit is dropped whole, last first",
    "palette[0] is the person’s main colour (send button, avatar ring, daily elements). Give three clearly different colours; the engine moves any colour just far enough towards ink/white to stay legible on the ground (lines >= 2.4:1, text >= 4.5:1), so a palette close to the bg comes out muted — choose colours that already contrast",
    "avatar: only a picture the person published themselves (homepage portrait, profile image); no logos, no group photos, no generated pictures",
    "daily.elements: at most 2; each arrives from the edge and takes a place in the scene; kind connection = linked by a line, event = dashed ring, item = marked by a star",
    "unknown prop ids are skipped; a daily element without a known prop shows as a star with its word",
-   "asks: a pool of up to 12 prompt capsules (the page shows 7 and can shuffle), as on i.and.bot. Pick the densest, highest-quality parts of the person's own material open to visitors and mix kinds when the material allows: works/projects with the hook that makes them interesting (a result, a first, a number, a surprising pairing), personal/life (only if their own material states it), path/identity (a move between fields, a role change). label = the short hooky capsule; q = the full question. Never contacts, money, private matters, or other people as the subject; each carries the quote it rests on.",
+   "asks: a pool of up to 12 prompt capsules (the page shows 7 and can shuffle). Pick the densest, highest-quality parts of the person's own material open to visitors and mix kinds when the material allows: works/projects with the hook that makes them interesting (a result, a first, a number, a surprising pairing), personal/life (only if their own material states it), path/identity (a move between fields, a role change). label = the short hooky capsule; q = the full question. Never contacts, money, private matters, or other people as the subject; each carries the quote it rests on.",
    "TEXT IN OTHER LANGUAGES (t) — the base strings of a spec are English. Another language only swaps the text: words[].t.<lang> / tags[].t.<lang> / line_t.<lang> are strings, asks[].t.<lang> = {label, q}, affiliation.t.<lang> = {institution, role}, name_t.<lang> only where the person's own material writes the name in that script (never translate a name). <lang> is the primary subtag (zh, ja). Scenes.localize(spec, lang) (index.html: navigator.language, ?lang= for preview) uses a language only when the scene has it for every shown string (all words, tags, asks, the affiliation, the line); otherwise the scene stays English. Never two languages in one render; layout, props and animation do not change. A phrase that stays in English on purpose (a talk title) repeats itself in t.<lang>"
   ]
  },
  "modes": {
   "page": "full scene, keeps living; the dialog sheet follows bg (white sheet on light pages, a lifted tone of the page on dark ones)",
   "card": "same scene and ground, a little lighter; edge to edge on its own ground, no rounded corners (the chat app rounds)",
-  "mark": "Scenes.mark(spec, size): the instagent octopus with the person’s first prop as a badge in their main colour, shown in the dialog bar",
+  "rec": "the recommendation card for chat apps, E3’s fields and structure: scene on top, then name · institution · role, the headline and up to 4 points, each point opened by a small drawing of the prop it is about. ?rec = the E3 shape (360 wide, picture 230 high, height by the text; shoot at 3x), ?rec=34 = fixed 3:4 (360 × 480; points that do not fit are dropped whole, last first)",
+  "match": "the match card, about two people (index.html?rec&p=<person>&v=<viewer>, Scenes.renderMatch): picture = the viewer’s props on the left on the viewer’s ground, the person’s on the right on theirs, each shared subject a line joining the two props. Below, E3’s structure unchanged: name · institution · role, ONE headline (verdict) and up to 4 points; the points the two share come first and open with the joining-line mark, the others open with the prop they are about. Data: specs/_matches.json [{viewer, person, verdict, shared:[{a:<viewer prop>, b:<person prop>, text:<2-3 words on the line>, point:<the shared point as a sentence>, viewer_quote, person_quote}]}]; remaining points come from the person’s rec.points. A shared row needs a quote from each side; never invent a shared subject",
+  "set": "what goes out per person: match card + background (page scene) + thumbnail (node)",
+  "mark": "Scenes.mark(spec, size): the agent octopus (black disc, white lines, the same for everyone) with the person’s first prop as a small badge at its edge in their main colour; in the dialog bar and beside the address on rec / match cards",
   "node": "64 px: first prop + the template’s motif + palette on the person’s ground, drawn in once; a star marks a day with new elements; no avatar"
  },
  "templates": [

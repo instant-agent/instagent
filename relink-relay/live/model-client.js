@@ -40,13 +40,12 @@ export async function* modelStreamChunks(opening) {
 }
 // How long an answer is comes from the prompt (the persona card: as long as the question needs), never from
 // max_tokens. Claude 5 models also think (hidden) before they write, and that counts against max_tokens: a small
-// limit cut answers mid-sentence ("场景是 termin"). Every call to them gets at least 8,000 tokens.
+// limit cuts answers mid-sentence. Every call to them gets at least 8,000 tokens.
 function budget(m, n) { return /claude-(sonnet|opus|haiku)-5/.test(String(m || "")) ? Math.max(n, 8e3) : n; }
-// PROMPT_CACHE (11-25, the user: "提示词当然缓存啊"): every call says cache: true, and bio-proxy marks the system prompt
-// as a cache breakpoint on Bedrock, so the fixed instructions of the judgment, the harness and the cards are read from the
-// cache (a tenth of the input price) after the first call in five minutes. Staging first.
-// SONNET_VIA (11-03, OpenRouter restricted the account from Anthropic models): every call to bio-proxy carries it as
-// via, so "bedrock" sends Anthropic models to Amazon Bedrock through the Vercel proxy (11-04; Replicate before), with
+// PROMPT_CACHE: every call says cache: true, and bio-proxy marks the system prompt as a cache breakpoint on Bedrock, so
+// the fixed instructions of the judgment, the harness and the cards are read from the cache after the first call in five
+// minutes.
+// SONNET_VIA: every call to bio-proxy carries it as via, so "bedrock" sends Anthropic models to Amazon Bedrock, with
 // OpenRouter as bio-proxy's fallback; unset leaves bio-proxy's own choice
 const BIO_MODELS = /* @__PURE__ */ new Set(["anthropic/claude-sonnet-4.6", "anthropic/claude-sonnet-5.5", "anthropic/claude-opus-5.5", "anthropic/claude-haiku-5.5", "deepseek/deepseek-v4.1-flash", "deepseek/deepseek-v4-pro", "qwen/qwen3-vl-235b-a22b-instruct", "qwen/qwen3.8-max-0902", "z-ai/glm-5.3"]);
 // Bio can also stream the Qwen4 comparison model. Its non-streaming calls use the existing direct route.
@@ -63,10 +62,10 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
   let why = "";
   if (env.BIO_LLM && viaBio) {
     try {
-      // use "match": the matching's calls, counted apart in bio-proxy's usage log (the live house's cost a person)
+      // use "match": calls counted apart in bio-proxy's usage log
       let r = await withTimeout(env.BIO_LLM.chat({ ...env.SONNET_VIA ? { via: env.SONNET_VIA } : {}, ...env.PROMPT_CACHE === "on" ? { cache: true } : {},  messages: wellFormed(messages), max_tokens: budget(m, maxTokens), model: m, ...rf, ...use ? { use } : {} }), 9e4, "llm");
       if (r.ok && r.text) return r.text;
-      // a busy or flaky upstream (429, 5xx) gets one more try before anything weaker (10-28 load test: bursts failed)
+      // a busy or flaky upstream (429, 5xx) gets one more try before anything weaker
       if (!r.ok && (r.status === 429 || r.status >= 500)) {
         logEvent("model.retry", { model: m, provider: "bio", status: r.status, attempt: 2 }, "warn");
         await new Promise((res) => setTimeout(res, 1500));
@@ -91,9 +90,8 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
   }
   // Answers about a person never fall back to a weaker model: it invents details. Fail instead.
   if (strict && viaBio) throw new Error("llm unavailable (strict)");
-  // the fallback (11-04, the user: "Make GLM the fallback"): GLM 5.3 through bio-proxy, before Workers AI's Llama. In the
-  // blind comparison of 38 answers it tied Sonnet 5 overall (4.24) and was the fastest; Llama was what made answers vague
-  // while Anthropic answered 403. Its reasoning (low) counts against max_tokens, hence the extra room
+  // the fallback: FALLBACK_MODEL (default GLM 5.3) through bio-proxy, before Workers AI's Llama. Its reasoning (low)
+  // counts against max_tokens, hence the extra room
   const fb = env.FALLBACK_MODEL || "z-ai/glm-5.3";
   if (env.BIO_LLM && viaBio && !exact && m !== fb && BIO_MODELS.has(fb)) {
     try {
@@ -139,10 +137,10 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
 // cost); the test relay's rows are marked test. Never waits on or fails the call
 function spendNote(env, row) {
   if (!env.BIO_LLM?.record) return;
-  try { env.BIO_LLM.record({ ...row, src: env.RELAY_ENV === "staging" ? "test" : "relay" }).catch((e) => projectLog.error("spend note", 105, e)); } catch {}
+  try { env.BIO_LLM.record({ ...row, src: "relay" }).catch((e) => projectLog.error("spend note", 105, e)); } catch {}
 }
 // every model call: the model reads each bot by the name it goes by now (wellFormed, showText) and what it writes comes
-// back with those names as the bots' ids (resolveText), so the code around it only ever holds ids (handles.js, 11-05)
+// back with those names as the bots' ids (resolveText), so the code around it only ever holds ids (handles.js)
 export async function llm(env, messages, ...a) {
   return logSpan("model.call", { model: a[2] || textModel(env), stream: false }, () => llmLogged(env, messages, ...a));
 }
@@ -159,12 +157,10 @@ export function wellFormed(messages) {
   const fix = (t) => typeof t === "string" ? showText(t.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")) : t;
   return (messages || []).map((m) => ({ ...m, content: Array.isArray(m.content) ? m.content.map((c) => c?.type === "text" ? { ...c, text: fix(c.text) } : c) : fix(m.content) }));
 }
-// All text generation: Sonnet 5.5 since 10-11 (set the TEXT_MODEL var to go back, e.g. anthropic/claude-sonnet-4.6).
+// All text generation: TEXT_MODEL, default Sonnet 5.5.
 export function textModel(env) { return env.TEXT_MODEL || "anthropic/claude-sonnet-5.5"; }
-// what reads pictures (11-03, the user: "看图…切 qwen vl"): a figure's check, the images someone sends, a photo's look.
-// Kept apart from TEXT_MODEL, which may name a model that cannot see (DeepSeek, while Anthropic answers 403).
-// Haiku 5.5 again from 11-04 (the user: "原本用 Haiku，后来换成了 Qwen-VL，也可以通过这个切回 Haiku"), from Bedrock;
-// VISION_MODEL = "qwen/qwen3-vl-235b-a22b-instruct" goes back to Qwen VL
+// what reads pictures: a figure's check, the images someone sends, a photo's look. Kept apart from TEXT_MODEL, which may
+// name a model that cannot see. VISION_MODEL, default Haiku 5.5 (e.g. "qwen/qwen3-vl-235b-a22b-instruct" for Qwen VL)
 export function visionModel(env) { return env.VISION_MODEL || "anthropic/claude-haiku-5.5"; }
 // The router (who a message goes to, and the judgment fields): the ROUTER_MODEL var, else the text model.
 // POST /admin/routetest runs routing cases on any model, for choosing a faster one.
@@ -191,9 +187,8 @@ export async function llmStream(env, messages, maxTokens = 700, onText, strict =
 }
 async function llmStreamLogged(env, messages, maxTokens, onText0, strict, model) {
   await handlesLoad(env);
-  // what it writes comes back with the names as ids, as llm does (11-27: the streamed people pick wrote the short names
-  // the model read, the code keyed by ids dropped every renamed person it picked, and the answer described someone with
-  // no card)
+  // what it writes comes back with the names as ids, as llm does (otherwise a renamed person the model picks by their shown
+  // name is dropped by code keyed by ids)
   const back = (t) => anyRenamed() ? resolveText(t) : t;
   const onText = onText0 ? (t, done) => onText0(back(t), done) : null;
   if (env.BIO_LLM && BIO_STREAM_MODELS.has(model || textModel(env))) {
@@ -229,6 +224,5 @@ async function llmStreamLogged(env, messages, maxTokens, onText0, strict, model)
   return t;
 }
 
-// A person's bot answering a human: Sonnet 5.5 too since 10-11 (36-answer comparison: fewer invented motives and
-// hobbies than 4.6, more natural Chinese). PERSON_MODEL var to switch back.
+// A person's bot answering a human: PERSON_MODEL, default Sonnet 5.5.
 export function personModel(env) { return env.PERSON_MODEL || "anthropic/claude-sonnet-5.5"; }

@@ -452,11 +452,11 @@ const onboardingState = (phase, state = 'running') => ({ ...readState('done', {
 test('only an actual onboarding completion with verified identity returns home once and preserves the event', async t => {
   let releaseRestore;
   const h = setup({ state: onboardingState('collecting'), respond: url => {
-    if (url.startsWith('/api/code/')) return response({ node: 'aie-shanghai', name_cn: '活动' });
+    if (url.startsWith('/api/code/')) return response({ node: 'example-event', name_cn: '活动' });
     if (url === '/api/identity/session') return response({ ok: true, principal: { handle: null } });
     if (url === '/api/identity/restore') return new Promise(resolve => { releaseRestore = resolve; });
   } });
-  h.window.location.search = '?c=aiesh26';
+  h.window.location.search = '?c=example26';
   t.after(() => h.app.destroy()); await h.app.start();
   for (const phase of ['ready', 'confirming', 'building']) {
     h.state = onboardingState(phase); await h.app.refresh(); await flush();
@@ -465,7 +465,7 @@ test('only an actual onboarding completion with verified identity returns home o
   h.state = onboardingState('completed', 'done'); await h.app.refresh(); await flush();
   assert.equal(typeof releaseRestore, 'function'); assert.deepEqual(h.navigations, []);
   releaseRestore(response({ ok: true, principal: { handle: 'new-bot' } })); await flush();
-  assert.deepEqual(h.navigations, ['/?c=AIESH26']);
+  assert.deepEqual(h.navigations, ['/?c=EXAMPLE26']);
   assert.match(h.el('next-msg').textContent, /正在返回首页/);
   assert.equal(h.el('add-text').disabled, true);
   const requests = h.requests.length; await h.app.refresh();

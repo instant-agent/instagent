@@ -28,7 +28,7 @@ test('links issued by Connect reach their owner’s Vault through the public HTT
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', PUBLIC_ORIGIN: 'https://www.neu.rip' },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', SITE_DOMAIN: 'agents.example' },
       outboundService: () => new Response('Unexpected external call', { status: 503 }),
     },
   ] });
@@ -54,10 +54,10 @@ test('links issued by Connect reach their owner’s Vault through the public HTT
   assert.equal((await connect.fetch(url)).status, 410);
 });
 
-// 11-30, the user: "谷歌连接成功后，当前无法返回页面": a page that sends someone to sign in with ?back= gets them back.
-// Luma stands in for every sign-in here (Google's goes through Composio, which this run cannot reach); the address is kept with
-// the code, carried through the sign-in, and only neu.rip's own addresses are taken
-test('a sign-in started with ?back= offers the way back to neu.rip, and only to neu.rip', async (t) => {
+// a page that sends someone to sign in with ?back= gets them back. Luma stands in for every sign-in here (Google's goes
+// through Composio, which this run cannot reach); the address is kept with the code, carried through the sign-in, and
+// only the site's own addresses (SITE_DOMAIN) are taken
+test('a sign-in started with ?back= offers the way back to the site, and only to the site', async (t) => {
   const runtime = new Miniflare({ workers: [
     {
       name: 'relay-fixture', modules: true, compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
@@ -70,14 +70,14 @@ test('a sign-in started with ?back= offers the way back to neu.rip, and only to 
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', PUBLIC_ORIGIN: 'https://www.neu.rip' },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', SITE_DOMAIN: 'agents.example' },
       outboundService: () => new Response('Unexpected external call', { status: 503 }),
     },
   ] });
   t.after(() => runtime.dispose());
   const connect = await runtime.getWorker('connect');
   const call = async (...args) => (await runtime.dispatchFetch('https://relay.test/', { method: 'POST', body: JSON.stringify(args) })).json();
-  const back = 'https://www.neu.rip/context?conn=luma#context';
+  const back = 'https://www.agents.example/context?conn=luma#context';
   // the sign-in is refused at Luma: the page that says so has the button back
   const signIn = async (link, to) => {
     const go = await connect.fetch(`${link}?back=${encodeURIComponent(to)}`, { redirect: 'manual' });
@@ -87,17 +87,19 @@ test('a sign-in started with ?back= offers the way back to neu.rip, and only to 
   };
   const ok = await (await signIn((await call('link', 'owner-a', 'luma', 'zh')).url, back)).text();
   assert.match(ok, /没有连上/);
-  assert.ok(ok.includes('href="https://www.neu.rip/context?conn=luma#context"'), 'the way back is on the page');
+  assert.ok(ok.includes('href="https://www.agents.example/context?conn=luma#context"'), 'the way back is on the page');
   const evil = await (await signIn((await call('link', 'owner-b', 'luma', 'zh')).url, 'https://evil.example/x')).text();
-  assert.doesNotMatch(evil, /evil\.example|返回 neu\.rip/);
+  assert.doesNotMatch(evil, /evil\.example|返回</);
   // an expired link still offers the way back
-  assert.match(await (await connect.fetch(`https://connect.test/c/doesnotexist?back=${encodeURIComponent(back)}`)).text(), /返回 neu\.rip/);
+  assert.match(await (await connect.fetch(`https://connect.test/c/doesnotexist?back=${encodeURIComponent(back)}`)).text(), /返回</);
 });
 
-// every row of neu.rip's "Add connectors" comes back: the seven Composio sign-ins (Composio stood in for here),
+// every row of the site's "Add connectors" comes back: the seven Composio sign-ins (Composio stood in for here),
 // Apple Calendar's pasted link (a stand-in calendar), and Luma above
-test('every connector on /context ends on a done page that goes back to neu.rip', async (t) => {
+test('every connector on /context ends on a done page that goes back to the site', async (t) => {
   let callback = '', pendingProfile;
+  const authConfigs = Object.fromEntries(['gmail', 'google', 'outlook', 'calendly', 'calcom', 'eventbrite', 'notion']
+    .map(provider => [`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`, `fixture-${provider}`]));
   const outbound = async (req) => {
     const u = new URL(req.url);
     if (u.hostname === 'backend.composio.dev') {
@@ -139,14 +141,14 @@ test('every connector on /context ends on a done page that goes back to neu.rip'
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', PUBLIC_ORIGIN: 'https://www.neu.rip', MAIL_DOMAIN: 'fixture.example', COMPOSIO_API_KEY: 'test-key', ...Object.fromEntries(['gmail', 'google', 'outlook', 'calendly', 'calcom', 'eventbrite', 'zoom', 'googlemeet', 'notion', 'github', 'googledrive', 'googledocs', 'youtube', 'linkedin', 'hubspot'].map(p => ['COMPOSIO_' + p.toUpperCase() + '_AUTH_CONFIG', 'fixture-' + p])) },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', SITE_DOMAIN: 'agents.example', COMPOSIO_API_KEY: 'test-key', ...authConfigs },
       outboundService: outbound,
     },
   ] });
   t.after(() => runtime.dispose());
   const connect = await runtime.getWorker('connect');
   const call = async (...args) => (await runtime.dispatchFetch('https://relay.test/', { method: 'POST', body: JSON.stringify(args) })).json();
-  const backOf = (k) => `https://www.neu.rip/context?conn=${k}#context`;
+  const backOf = (k) => `https://www.agents.example/context?conn=${k}#context`;
   const wentBack = (html, k) => html.includes(`location.replace(${JSON.stringify(backOf(k))})`) && html.includes(`href="${backOf(k)}"`);
   // the rows of context.html's MCPS and the provider each asks the relay for
   for (const [row, provider] of [['gmail', 'gmail'], ['google', 'google'], ['outlook', 'outlook'], ['calendly', 'calendly'], ['calcom', 'calcom'], ['eventbrite', 'eventbrite'], ['notion', 'notion']]) {

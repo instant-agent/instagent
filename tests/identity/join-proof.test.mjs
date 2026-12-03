@@ -86,7 +86,8 @@ test('Web Chat enrollment requires the fresh marker, exact contact, and original
   f.meta.build.steps.owner = 'done';
   assert.deepEqual(await webEnrollmentProof(f.storage, f.env, contact), { ok: true, handle: 'alice', contact, proofId: DRAFT_ID });
   f.meta.build.steps.member = 'skipped';
-
+  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');
+  f.env.INTERCONTEXT_NETWORK = 'off';
   assert.deepEqual(await webEnrollmentProof(f.storage, f.env, contact), { ok: true, handle: 'alice', contact, proofId: DRAFT_ID });
   delete f.meta.build.id;
   assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');
@@ -101,7 +102,7 @@ test('owner build step persists exact contact and the original compatibility key
     const values = new Map();
     const kv = { async get(key) { return values.get(key) || null; }, async put(key, value) { values.set(key, value); } };
     assert.equal(await persistOwnerBinding(kv, contact, 'alice'), kind);
-    // a chat build is also where its owner is reached from the build on (ownerc, 11-11); a phone or email is not a chat
+    // a chat build is also where its owner is reached from then on (ownerc); a phone or email is not a chat
     assert.deepEqual(values, new Map([[exactKey, 'alice'], [legacyKey, 'alice'], ...kind === 'web' ? [['ownerc:alice', contact]] : []]));
   }
 });
