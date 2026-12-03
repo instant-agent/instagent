@@ -180,3 +180,15 @@ test('context: who decides is a two-sided selector; their own phone is typed and
   assert.match(c, /if \(MCPST\[k\] !== 'ok'\) \{ if \(MCPWANT\[k\]\) delete MCPWANT\[k\]; else MCPWANT\[k\] = 1;/);
   assert.doesNotMatch(c, /connIntro\(\) \+ mcpRows\(\)/);
 });
+
+
+test('homepage link previews describe the personal site at its local address', async () => {
+  const response = await worker.fetch(new Request('http://localhost:8884/'), {
+    ASSETS: { fetch: async () => new Response('<html><head></head><body></body></html>') },
+  }, { waitUntil() {} });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /property="og:title" content="Personal Agent"/);
+  assert.ok(html.includes('content="Chat with your personal agent and manage your materials."'));
+  assert.ok(html.includes('property="og:url" content="http://localhost:8884/"'));
+});

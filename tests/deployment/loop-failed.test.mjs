@@ -16,8 +16,19 @@ function kv(init = {}) {
   const m = new Map(Object.entries(init)), puts = [];
   return { m, puts, get: async (k, t) => { const v = m.get(k); return v == null ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => { puts.push(k); m.set(k, v); } };
 }
-function harness({ store = {}, sendOk = true } = {}) {
+function harness({ store = {}, sendOk = true, duringDelay = () => {}, coordinated = true } = {}) {
   const RL = kv(store), sent = [], notes = [], acks = [];
+  const claims = new Set();
+  const rateHit = async (_env, key) => {
+    if (!coordinated) return null;
+    if (claims.has(key)) return false;
+    claims.add(key);
+    return true;
+  };
+  const delay = (resolve) => {
+    duringDelay(RL, claims);
+    resolve();
+  };
   const fetch = async (url, o) => {
     if (String(url).includes('/status/')) return { ok: true, json: async () => ({ contact: '+15550001111' }) };
     sent.push(JSON.parse(o.body));
@@ -25,8 +36,8 @@ function harness({ store = {}, sendOk = true } = {}) {
   };
   const doStub = () => ({ ack: async (id) => acks.push(id), loopFailNote: async (f) => notes.push(f) });
   const env = { RL, LOOP_API_KEY: 'k', CONTACT: {} };
-  const make = new Function('fetch', 'doStub', 'LOOP_SEND', '__name', `${fn('loopKeep')}\n${fn('loopFailed')}\nreturn { loopKeep, loopFailed };`);
-  return { env, RL, sent, notes, acks, ...make(fetch, doStub, 'https://loop/send', () => {}) };
+  const make = new Function('fetch', 'doStub', 'LOOP_SEND', '__name', 'onLoopSent', 'rateHit', 'setTimeout', `${fn('loopKeep')}\n${fn('loopFailed')}\nreturn { loopKeep, loopFailed };`);
+  return { env, RL, sent, notes, acks, ...make(fetch, doStub, 'https://loop/send', () => {}, () => {}, rateHit, delay) };
 }
 
 test('every Loop send is kept by its message id', () => {
@@ -34,7 +45,7 @@ test('every Loop send is kept by its message id', () => {
   // iMessage's rich-text send keeps its id too: tests/deployment/loop-outbox.test.mjs (instant/loop.js, format.keep)
   assert.match(src, /const loopFormat = \{[^}]*keep: loopKeep \};/);
   assert.match(src, /onLoopSent\(loopKeep\);/);
-  assert.match(src, /if \(ev\?\.event === "message_failed" && ev\.message_id\) ctx\.waitUntil\(loopFailed\(env, String\(ev\.message_id\)\)/);
+  assert.match(src, /if \(ev\?\.event === "message_failed" && ev\.message_id\) ctx\.waitUntil\(loopFailed\(env, String\(ev\.message_id\), ev\.error_code\)/);
 });
 
 test('Loop binding retains confirmed media receipts and reports unconfirmed sends', async (t) => {
@@ -110,6 +121,60 @@ test('a failure not kept here finds its contact from Loop', async () => {
   assert.deepEqual(h.acks, ['unknown']);
   assert.equal(h.sent.length, 0);
   assert.match(h.notes[0].why, /not kept/);
+});
+
+test('Loop does not resend an explicitly terminal failure', async () => {
+  const h = harness();
+  const body = { contact: '+15550001111', channel: 'whatsapp', text: 'Fixture message' };
+  await h.loopKeep(h.env, 'failure', body);
+  await h.loopFailed(h.env, 'failure', '500');
+  assert.deepEqual(h.sent, []);
+  assert.deepEqual(h.acks, ['failure']);
+  assert.equal(h.notes[0].why, 'terminal Loop code 500');
+});
+
+test('Loop checks for a newer message after the pause and claims one resend per receipt', async () => {
+  const body = { contact: '+15550001111', channel: 'whatsapp', text: 'Fixture message' };
+  const latestKey = `loopout:${body.contact}`;
+  const newer = harness({ duringDelay: (RL) => RL.m.set(latestKey, String(Number(RL.m.get(latestKey)) + 1)) });
+  await newer.loopKeep(newer.env, 'failure', body);
+  await newer.loopFailed(newer.env, 'failure');
+  assert.deepEqual(newer.sent, []);
+  assert.equal(newer.notes[0].why, 'newer messages went out');
+
+  const missing = harness();
+  await missing.loopKeep(missing.env, 'failure', body);
+  missing.RL.m.delete(latestKey);
+  await missing.loopFailed(missing.env, 'failure');
+  assert.deepEqual(missing.sent, []);
+  assert.equal(missing.notes[0].why, 'latest send unavailable');
+
+  const delivered = harness({ duringDelay: (_rl, claims) => claims.add('loopretry:failure') });
+  await delivered.loopKeep(delivered.env, 'failure', body);
+  await delivered.loopFailed(delivered.env, 'failure');
+  assert.deepEqual(delivered.sent, []);
+
+  const replay = harness({ sendOk: false });
+  await replay.loopKeep(replay.env, 'failure', body);
+  await Promise.all([replay.loopFailed(replay.env, 'failure'), replay.loopFailed(replay.env, 'failure')]);
+  assert.deepEqual(replay.sent, [body]);
+
+  const unavailable = harness({ coordinated: false });
+  await unavailable.loopKeep(unavailable.env, 'failure', body);
+  await unavailable.loopFailed(unavailable.env, 'failure');
+  assert.deepEqual(unavailable.sent, []);
+  assert.equal(unavailable.notes[0].why, 'retry coordination unavailable');
+});
+
+test('an invalid inbound Loop contact cannot enter staging or register a visitor code', async () => {
+  const make = new Function('secretEqual', '__name', `${fn('loopWebhook')}\nreturn loopWebhook;`);
+  const webhook = make(async () => true, () => {});
+  const req = new Request('http://localhost/loop', {
+    method: 'POST',
+    body: JSON.stringify({ event: 'message_inbound', contact: '+0', text: 'fixture #abcd' }),
+  });
+  const unavailable = new Proxy({}, { get() { assert.fail('invalid contact reached storage'); } });
+  assert.equal((await webhook(req, { STAGING: true, RL: unavailable }, {})).status, 200);
 });
 
 test('the note tells the model it did not arrive', () => {

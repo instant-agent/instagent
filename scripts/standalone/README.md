@@ -67,3 +67,5 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 个人授权和材料在 `relink-relay/live/context/`。公开会议目录只用于查询日程、讲座和论文。个人 Agent 可以读取主人提交的资料，按授权回应已知地址的请求。
 
 本开发仓保留上游历史、Bio 语料和团队部署配置。公开分发使用单独审查过的文件清单和候选快照。浏览器读取器使用 Tabbit 时，由部署者配置 `TABBITDANCE_PROJECT_ROOT`。
+
+正式分发从组织仓的 `main` 整理文件，保留个人版界面图标和适用的第三方声明，独立根提交只包含审查后的文件。
