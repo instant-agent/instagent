@@ -23,6 +23,15 @@ const env = (extra = {}) => ({ PC, ASSETS: { fetch: async () => new Response("<h
 const get = (path, e, cookie) => worker.fetch(new Request(`https://www.neu.rip${path}`, { headers: cookie ? { cookie } : {} }), e, { waitUntil() {} });
 const post = (path, e, cookie, body = {}) => worker.fetch(new Request(`https://www.neu.rip${path}`, { method: "POST", headers: { "content-type": "application/json", ...cookie ? { cookie } : {} }, body: JSON.stringify(body) }), e, { waitUntil() {} });
 
+test("the standalone homepage advertises its personal purpose and local address", async () => {
+  const response = await worker.fetch(new Request("http://localhost:8884/"), env({ INTERCONTEXT_NETWORK: "off" }), { waitUntil() {} });
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /property="og:title" content="Personal Agent"/);
+  assert.match(html, /property="og:description" content="Chat with your personal agent and manage your materials\."/);
+  assert.match(html, /property="og:url" content="http:\/\/localhost:8884\/"/);
+});
+
 test("without the key the site is as open as before", async () => {
   assert.deepEqual(await (await get("/me", env())).json(), { gate: false });
   assert.equal((await post("/api/chat", env(), "", { text: "hi" })).status, 200);

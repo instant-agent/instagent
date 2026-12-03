@@ -12378,24 +12378,41 @@ async function loopKeep(env, id, body, tries = 0) {
 }
 __name(loopKeep, "loopKeep");
 onLoopSent(loopKeep);
-async function loopFailed(env, id) {
+async function loopFailed(env, id, errorCode) {
   const kept = await env.RL.get(`loopsent:${id}`, "json").catch(() => null);
-  return logSpan("channel.retry", { channel: "loop", attempt: (kept?.tries || 0) + 2 }, () => loopFailedLogged(env, id, kept), kept?.logContext);
+  return logSpan("channel.retry", { channel: "loop", attempt: (kept?.tries || 0) + 2 }, () => loopFailedLogged(env, id, kept, errorCode), kept?.logContext);
 }
-async function loopFailedLogged(env, id, kept) {
+async function loopFailedLogged(env, id, kept, errorCode) {
   let contact = kept?.body?.contact || null;
   if (!contact && env.LOOP_API_KEY) contact = (await fetch(`https://a.loopmessage.com/api/v1/message/status/${id}/`, { headers: { Authorization: env.LOOP_API_KEY } }).then((r) => r.ok ? r.json() : null).catch(() => null))?.contact || null;
   if (!contact) return projectLog.log("loop failed", 11952, JSON.stringify({ id, why: "no contact" }));
   const thread = doStub(env.CONTACT, contact);
   await thread.ack(String(id)).catch(() => {});
   const pics = kept?.body?.attachments?.length || 0, age = kept ? Date.now() - kept.at : null;
+  const latestKey = `${pics ? "looppic" : "loopout"}:${contact}`;
+  const newer = pics ? "newer pictures went out" : "newer messages went out";
+  const code = Number(errorCode);
   let why = null, resent = null;
   if (!kept) why = "not kept";
+  else if ([340, 500, 510, 520, 1110, 1120, 1130, 1140].includes(code)) why = `terminal Loop code ${code}`;
   else if (kept.tries >= 1) why = "already sent again";
   else if (age > 30 * 60e3) why = "too old";
   else {
-    const later = +(await env.RL.get(`${pics ? "looppic" : "loopout"}:${contact}`).catch(() => 0) || 0);
-    if (later > kept.at) why = pics ? "newer pictures went out" : "newer messages went out";
+    const later = Number(await env.RL.get(latestKey).catch(() => NaN));
+    if (!Number.isFinite(later) || later < kept.at) why = "latest send unavailable";
+    else if (later > kept.at) why = newer;
+  }
+  if (!why) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    // An identical callback can reach another Worker while this one waits.
+    const claimed = await rateHit(env, `loopretry:${id}`, 1);
+    if (claimed === false) return;
+    if (claimed !== true) why = "retry coordination unavailable";
+    else {
+      const later = Number(await env.RL.get(latestKey).catch(() => NaN));
+      if (!Number.isFinite(later) || later < kept.at) why = "latest send unavailable";
+      else if (later > kept.at) why = newer;
+    }
   }
   if (!why) {
     const r = await fetch(LOOP_SEND, { method: "POST", headers: { Authorization: env.LOOP_API_KEY, "Content-Type": "application/json" }, body: JSON.stringify(kept.body) }).catch(() => null);
@@ -12432,6 +12449,16 @@ async function loopWebhook(req, env, ctx) {
   // Loop sends a WhatsApp reaction's contact without the "+" (11-03: "8613…" where messages from the same chat say
   // "+8613…"), so the test-environment check, react-to-start and the contact's thread all missed it
   if (ev && /^\d{10,15}$/.test(String(ev.contact || "").trim())) ev.contact = `+${String(ev.contact).trim()}`;
+  const loopChannel = String(ev?.channel || "").toLowerCase();
+  const rawContact = String(ev?.contact || "").trim();
+  const phone = /^[+()\d .-]+$/.test(rawContact) ? rawContact.replace(/\D/g, "") : "";
+  const subject = phone.length >= 10 && phone.length <= 15 ? `+${phone}` : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawContact) ? rawContact.toLowerCase() : "";
+  const group = ev?.group || ev?.group_id || ev?.is_group;
+  if ((ev?.event === "message_inbound" || ev?.event === "message_reaction" && rawContact) &&
+      (!rawContact || !subject && !(phone.length >= 7 && phone.length <= 15) && !group)) {
+    projectLog.log("loop no contact", 0);
+    return new Response("ok");
+  }
   if (env.STAGING && ev?.contact) {
     const c = String(ev.contact).trim(), t = await testEnv(env, "loop", c, ev.event === "message_inbound" ? ev.text : "");
     if (t.bad) { await sendLoopBinding(env, c, testBadLine(await testEnvZh(env, c, "")), String(ev.channel || "").toLowerCase() === "whatsapp" ? "whatsapp" : "imessage").catch((e) => projectLog.error("testenv line", 11985, e)); return new Response("ok"); }
@@ -12462,10 +12489,6 @@ async function loopWebhook(req, env, ctx) {
   if (ev?.event === "message_reaction" && ev.contact && ev.message_id && !/remov|delet/i.test(String(ev.reaction_event || "")) && /^(love|like|emphasize)$|^[^\w\s-]/.test(String(ev.reaction || ev.reaction_type || ""))) {
     Object.assign(ev, { event: "message_inbound", text: "\u2764\uFE0F", thread: { initial_message_id: String(ev.message_id) }, react: true, react_pic: ev.associated_attachment || null, message_id: `react-${ev.message_id}`, webhook_id: null });
   }
-  const loopChannel = String(ev?.channel || "").toLowerCase();
-  const rawContact = String(ev?.contact || "").trim();
-  const phone = /^[+()\d .-]+$/.test(rawContact) ? rawContact.replace(/\D/g, "") : "";
-  const subject = phone.length >= 10 && phone.length <= 15 ? `+${phone}` : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawContact) ? rawContact.toLowerCase() : "";
   if (env.IDENTITY && ev?.event === "message_inbound" && rawContact) {
     const provider = loopChannel === "whatsapp" ? "whatsapp" : "imessage";
     const privateChannel = ["whatsapp", "imessage", "sms", "rcs"].includes(loopChannel) && !ev.group && !ev.group_id && !ev.is_group && subject;
@@ -12502,10 +12525,11 @@ async function loopWebhook(req, env, ctx) {
   // delivery receipts: the thread waits for each message to land before sending the next (LoopMessage reorders)
   if ((ev?.event === "message_delivered" || ev?.event === "message_failed") && ev.contact && ev.message_id) {
     const record = await env.RL.get(`loopsent:${ev.message_id}`, "json").catch(() => null);
+    if (ev.event === "message_delivered" && record && !record.tries) await rateHit(env, `loopretry:${ev.message_id}`, 1);
     await logSpan("channel.callback", { channel: "loop" }, () => deliveryReceipt("loop", ev.event === "message_delivered" ? "delivered" : "rejected", ev.message_id), record?.logContext);
     ctx.waitUntil(doStub(env.CONTACT, ev.contact).ack(String(ev.message_id)).catch(() => {}));
   }
-  if (ev?.event === "message_failed" && ev.message_id) ctx.waitUntil(loopFailed(env, String(ev.message_id)).catch((e) => projectLog.error("loop failed", 12056, e)));
+  if (ev?.event === "message_failed" && ev.message_id) ctx.waitUntil(loopFailed(env, String(ev.message_id), ev.error_code).catch((e) => projectLog.error("loop failed", 12056, e)));
   if (ev?.event === "message_inbound" && typeof ev.text === "string") {
     const tok = (ev.text.match(/#([a-z0-9]{4,8})\b/i) || [])[1];
     if (tok) await env.RL.put(`optin:tok:${tok.toLowerCase()}`, JSON.stringify({ at: Date.now(), channel: ev.channel || null }), { expirationTtl: 86400 }).catch(() => {});

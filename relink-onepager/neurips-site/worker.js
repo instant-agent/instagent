@@ -103,7 +103,7 @@ async function localSite(req, env, ctx) {
   const headers = new Headers(req.headers);
   if (origin) headers.set("origin", u.origin);
   const adapted = new Request(new Request(u, req), { headers });
-  const result = await siteFetch(adapted, env, ctx);
+  const result = await siteFetch(adapted, env, ctx, local);
   const out = new Headers(result.headers);
   const location = out.get("location");
   if (location) {
@@ -121,7 +121,7 @@ async function localSite(req, env, ctx) {
   return new Response(result.body, { status: result.status, headers: out });
 }
 
-async function siteFetch(req, env, ctx) {
+async function siteFetch(req, env, ctx, local) {
     const u = new URL(req.url);
     if (u.hostname === "neu.rip") { u.hostname = "www.neu.rip"; return Response.redirect(u.toString(), 301); }
     // the wildcard route (*.neu.rip/*) also meets the zone's other names (img.neu.rip, R2's pictures): anything but www and a
@@ -311,7 +311,7 @@ async function siteFetch(req, env, ctx) {
         if (sc) {
           const own = !!inv || await ownerHere(req, env, u, ph, testenv);
           // the owner's own preview of what visitors see (Review & Curate's eye, ?view=visitor; 11-30, the user: "里面预览页是现在做的个人页")
-          if (sc.on && (!own || u.searchParams.get("view") === "visitor")) return scenePage(req, env, u, sc);
+          if (sc.on && (!own || u.searchParams.get("view") === "visitor")) return scenePage(req, env, u, sc, local);
           if (own) introHead = sceneIntro(sc);
         }
       }
@@ -334,7 +334,7 @@ async function siteFetch(req, env, ctx) {
       // compressed): the tag is the asset's own, whether it is drawn as invited, the address and what this Worker writes into
       // the head for it (a profile's name lives in the Worker, not the asset), which is all the page differs by. It is still
       // checked on every visit (no-cache), so a release shows at once; an invite link's own response is never kept
-      const head = await og(env, u) + introHead;
+      const head = await og(env, u, local) + introHead;
       const base = page.ok && !im ? String(page.headers.get("etag") || "").replace(/^W\//, "").replace(/[^A-Za-z0-9_-]/g, "") : "";
       const tag = base ? `W/"${base}.${asInv ? 1 : 0}.${fnv(head)}.${u.host.replace(/[^A-Za-z0-9.:-]/g, "")}"` : "";
       const keep = tag ? { "cache-control": "private, no-cache", etag: tag, vary: "cookie" } : { "cache-control": "no-store" };
@@ -571,10 +571,12 @@ async function person(env, id) {
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36); };
 const attr = (s) => String(s || "").replace(/[&"<>]/g, (c) => ({ "&": "&amp;", '"': "&quot;", "<": "&lt;", ">": "&gt;" })[c]);
 const profileHostOf = (env, url) => profileHost(url.hostname, env.INTERCONTEXT_NETWORK === "off");
-const og = async (env, u) => {
+const og = async (env, u, local) => {
   const h = profileHostOf(env, u), pr = h ? await profileOf(env, h) : null;
-  const title = pr ? u.hostname.toLowerCase() : "neu.rip · unofficial", desc = "Ask about the NeurIPS 2026 programme in Sydney, Atlanta and Paris, and meet the people behind it.";
-  return `<meta property="og:type" content="website"><meta property="og:title" content="${attr(title)}"><meta property="og:description" content="${attr(desc)}"><meta name="description" content="${attr(desc)}"><meta property="og:url" content="${attr(u.origin + "/")}">`;
+  const address = local || u;
+  const title = pr ? address.hostname.toLowerCase() : local ? "Personal Agent" : "neu.rip · unofficial";
+  const desc = local ? "Chat with your personal agent and manage your materials." : "Ask about the NeurIPS 2026 programme in Sydney, Atlanta and Paris, and meet the people behind it.";
+  return `<meta property="og:type" content="website"><meta property="og:title" content="${attr(title)}"><meta property="og:description" content="${attr(desc)}"><meta name="description" content="${attr(desc)}"><meta property="og:url" content="${attr(address.origin + "/")}">`;
 };
 
 
@@ -1289,10 +1291,10 @@ async function ownPageFetch(req, u, origin) {
   if (loc) { try { const l = new URL(loc, origin); if (l.origin === new URL(origin).origin) out.set("location", `${u.origin}${l.pathname}${l.search}${l.hash}`); } catch { /* as sent */ } }
   return new Response(r.body, { status: r.status, statusText: r.statusText, headers: out });
 }
-async function scenePage(req, env, u, sc) {
+async function scenePage(req, env, u, sc, local) {
   const page = await env.ASSETS.fetch(new Request(new URL("/scenes/visit", u)));
   if (!page.ok) return env.ASSETS.fetch(req);
-  const html = (await page.text()).replace("</head>", `${await og(env, u)}${sceneData(sc)}</head>`);
+  const html = (await page.text()).replace("</head>", `${await og(env, u, local)}${sceneData(sc)}</head>`);
   return new Response(req.method === "HEAD" ? null : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", vary: "cookie", "referrer-policy": "no-referrer", ...NOINDEX } });
 }
 async function sceneApi(req, env, u, h, test) {

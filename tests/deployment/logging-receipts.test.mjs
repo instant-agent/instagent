@@ -47,7 +47,7 @@ test('real Loop callback restores the persisted send trace across failure, resen
     modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/logging-relay-worker.mjs',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }],
     compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11', kvNamespaces: ['RL'],
-    durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true } },
+    durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true }, RATE: { className: 'RateCount', useSQLite: true } },
     bindings: { WEBHOOK_SECRET: 'fixture-secret', LOOP_API_KEY: 'fixture-key' },
     outboundService: async request => {
       if (request.url === 'https://a.loopmessage.com/api/v1/message/send/') {
@@ -60,7 +60,9 @@ test('real Loop callback restores the persisted send trace across failure, resen
   const kv = await runtime.getKVNamespace('RL');
   const parent = { trace_id: randomUUID(), span_id: randomUUID() };
   const body = { contact: '+15550001111', text: 'PRIVATE fixture message' };
-  await kv.put('loopsent:fixture-original', JSON.stringify({ at: Date.now(), tries: 0, body, logContext: parent }));
+  const at = Date.now();
+  await kv.put('loopsent:fixture-original', JSON.stringify({ at, tries: 0, body, logContext: parent }));
+  await kv.put('loopout:' + body.contact, String(at));
   async function callback(event, message_id) {
     const response = await runtime.dispatchFetch('https://relay.test/loop', {
       method: 'POST', headers: { 'x-bridge-secret': 'fixture-secret', 'content-type': 'application/json' },

@@ -180,7 +180,7 @@ test('the entry film: act 1 is their scene (the full screen zooms onto it, no re
   assert.match(idx, /e\.data\.nr !== 'save'\) return;/);
   assert.match(ctx, /data-savecard aria-label/);
   assert.match(ctx, /\/\?view=visitor" target/);
-  assert.match(w, /if \(sc\.on && \(!own \|\| u\.searchParams\.get\("view"\) === "visitor"\)\) return scenePage\(req, env, u, sc\);/);
+  assert.match(w, /if \(sc\.on && \(!own \|\| u\.searchParams\.get\("view"\) === "visitor"\)\) return scenePage\(req, env, u, sc, local\);/);
 });
 
 test('the visitor page: the name where the composition leaves room, gone once talking, @handle above each answer', () => {
@@ -225,7 +225,6 @@ test('a person\'s own page is titled and named by the domain it is on (yusen.neu
   const site = (f) => fs.readFileSync(new URL('../../relink-onepager/neurips-site/' + f, import.meta.url), 'utf8');
   const w = site('worker.js'), idx = site('site/index.html'), v = site('site/scenes/visit.html');
   assert.match(w, /<title>\$\{dom\}<\/title>/);
-  assert.match(w, /const title = pr \? u\.hostname\.toLowerCase\(\) : "neu\.rip · unofficial"/);
   assert.match(idx, /var BRAND = PHOST \? location\.hostname\.toLowerCase\(\) : 'neu\.rip';/);
   assert.match(v, /document\.title = location\.hostname;/);
 });
