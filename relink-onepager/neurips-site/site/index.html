@@ -84,6 +84,7 @@ html.hr .log{padding-top:calc(var(--toph,60px) + 12px);scroll-padding-top:calc(v
 .opts > p{margin:0;padding:12px 18px 6px;font-weight:600}
 .o{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;border:0;background:none;padding:10px 16px;text-align:left;cursor:pointer}
 .o + .o{border-top:1px solid var(--hair)}
+.o:disabled{cursor:default;color:var(--muted)}
 .ic{flex:none;width:36px;height:36px;display:grid;place-items:center}
 .ic img{width:36px;height:36px;display:block}
 .ic.here{width:32px;height:32px;border:1px solid var(--line-strong);border-radius:8px;background:var(--inset);font-size:16px}
@@ -122,7 +123,7 @@ html.hr .log{padding-top:calc(var(--toph,60px) + 12px);scroll-padding-top:calc(v
 .field button{flex:none;width:36px;height:36px;margin-left:8px;border-radius:6px;border:0;cursor:pointer;background:var(--accent);color:var(--card);display:flex;align-items:center;justify-content:center;padding:0}
 .field button:disabled{opacity:.35;cursor:default}
 .field button svg{width:16px;height:16px}
-@media(hover:hover) and (pointer:fine){.o:hover{background:var(--inset)}.copy:hover{background:var(--inset)}.field button:not(:disabled):hover{background:var(--accent-hover)}}
+@media(hover:hover) and (pointer:fine){.o:enabled:hover{background:var(--inset)}.copy:hover{background:var(--inset)}.field button:not(:disabled):hover{background:var(--accent-hover)}}
 @media(min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine){html,body{overflow:hidden}.app{position:fixed;left:50%;right:auto;top:24px;margin:0;width:min(880px,calc(100% - 48px));height:calc(100vh - 48px);height:calc(100dvh - 48px);transform:translateX(-50%);border:1px solid var(--hair);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}}
 @media(max-width:639px),(pointer:coarse){:is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=button],[type=submit],[type=color],textarea,select){font-size:16px!important}}
 @media(max-width:639px){.top{padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 6px}.name{font-size:17px}.log{padding:16px}.msg{max-width:92%;padding:12px 14px}.bar{padding:8px 16px max(8px,env(safe-area-inset-bottom,0px))}.field textarea{font-size:16px;max-height:64px}.field button{width:40px;height:40px}}
@@ -524,27 +525,28 @@ a.copy{display:inline-block;text-decoration:none}
 
   /* ---------- the welcome ---------- */
   var SVG = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-  // The chat apps an owner can move to: only those this deployment has set up. iMessage and WhatsApp need the relay's
-  // publicly configured Loop number; Feishu, DingTalk and WeChat use configured links.
+  // Show supported channels; only configured ones can start a handoff.
   function apps(){
     var ch = ME.channels || {};
     return [
-      { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', show: ch.loop && (ios || !phone) },
-      { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', show: ch.loop },
-      { k: 'feishu', icon: 'feishu', t: L('飞书', 'Feishu'), show: !!ch.feishu },
-      { k: 'dingtalk', icon: 'dingtalk', t: L('钉钉', 'DingTalk'), show: !!ch.dingtalk },
-      { k: 'wechat', icon: 'wechat', t: L('微信', 'WeChat'), show: !!ch.wechat },
+      { k: 'imessage', icon: 'imessage', t: 'iMessage', tag: 'iPhone', disabled: !ch.loop, hidden: phone && !ios },
+      { k: 'whatsapp', icon: 'whatsapp', t: 'WhatsApp', disabled: !ch.loop },
+      { k: 'feishu', icon: 'feishu', t: L('飞书', 'Feishu'), disabled: !ch.feishu },
+      { k: 'dingtalk', icon: 'dingtalk', t: L('钉钉', 'DingTalk'), disabled: !ch.dingtalk },
+      { k: 'wechat', icon: 'wechat', t: L('微信', 'WeChat'), disabled: !ch.wechat },
       // the owner's own agents: a coding or work agent reads /agent.md, Claude or ChatGPT gets a connector
-      { k: 'agent', t: L('自带智能体', 'BYO Agents'), tag: 'Desktop', these: ['claude', 'chatgpt', 'qwenwork', 'doubao', 'workbuddy', 'openclaw', 'opencode', 'hermes', 'muse'], goHtml: byoGo(), busy: BYOSTATE === 'busy', show: true },
-      { k: 'here', t: L('就在这里聊', 'Chat right here'), show: true }
-    ].filter(function(x){ return x.show; });
+      { k: 'agent', t: L('自带智能体', 'BYO Agents'), tag: 'Desktop', these: ['claude', 'chatgpt', 'qwenwork', 'doubao', 'workbuddy', 'openclaw', 'opencode', 'hermes', 'muse'], goHtml: byoGo(), busy: BYOSTATE === 'busy' },
+      { k: 'here', t: L('就在这里聊', 'Chat right here') }
+    ].filter(function(x){ return !x.hidden; });
   }
   // a row: the title, its icons and at most a short tag
   function row(x){
     var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/' + x.icon + '.png?v=2" alt="" decoding="async"></span>';
     var names = { claude: 'Claude', chatgpt: 'ChatGPT', qwenwork: L('千问办公', 'QwenWork'), doubao: L('豆包工作', 'Doubao Work'), workbuddy: 'WorkBuddy', openclaw: 'OpenClaw', opencode: 'OpenCode', hermes: 'Hermes', muse: 'Muse' };
     var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<img src="/icons/' + n + '.png?v=2" alt="' + esc(names[n]) + '" title="' + esc(names[n]) + '" loading="lazy" decoding="async">'; }).join('') + '</span>' : '';
-    return '<button type="button" class="o" data-go="' + x.k + '"' + (x.busy ? ' aria-disabled="true"' : '') + '>' + ic + '<span class="t"><b>' + esc(x.t) + (x.tag ? '<i class="otag">' + esc(x.tag) + '</i>' : '') + '</b>' + these + '</span>' + (x.goHtml || '<span class="go">›</span>') + '</button>';
+    var action = x.disabled ? ' disabled' : ' data-go="' + x.k + '"';
+    var end = x.disabled ? '<small>' + L('尚未开通', 'Not connected') + '</small>' : (x.goHtml || '<span class="go">›</span>');
+    return '<button type="button" class="o"' + action + (x.busy ? ' aria-disabled="true"' : '') + '>' + ic + '<span class="t"><b>' + esc(x.t) + (x.tag ? '<i class="otag">' + esc(x.tag) + '</i>' : '') + '</b>' + these + '</span>' + end + '</button>';
   }
   function kitHtml(){ return personalLinks(); }
   var SET = null;

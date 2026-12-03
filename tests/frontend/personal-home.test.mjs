@@ -100,13 +100,25 @@ function page({ clipboard = {}, respond, channels = {} } = {}) {
   };
 }
 
-test('only the chat apps this deployment configured are offered', () => {
-  const none = page();
-  assert.deepEqual([...none.context.apps().map(x => x.k)], ['agent', 'here']);
-  const some = page({ channels: { loop: true, feishu: 'https://feishu.example.invalid/' } });
-  assert.deepEqual([...some.context.apps().map(x => x.k)], ['imessage', 'whatsapp', 'feishu', 'agent', 'here']);
-  delete some.context.ME.channels.loop;
-  assert.deepEqual([...some.context.apps().map(x => x.k)], ['feishu', 'agent', 'here']);
+test('the owner sees supported messengers and can open only configured channels', () => {
+  const { context } = page();
+  const messengers = () => [...context.apps()].filter(x => x.icon);
+  assert.deepEqual(messengers().map(x => x.k), ['imessage', 'whatsapp', 'feishu', 'dingtalk', 'wechat']);
+  for (const app of messengers()) {
+    const markup = context.row(app);
+    assert.match(markup, /Not connected/);
+    assert.equal(button(markup, 'disabled').hasAttribute('data-go'), false);
+  }
+  context.ME.channels = { loop: true, feishu: 'https://feishu.example.invalid/' };
+  const enabled = messengers().filter(app => !app.disabled);
+  assert.deepEqual(enabled.map(x => x.k), ['imessage', 'whatsapp', 'feishu']);
+  for (const app of enabled) {
+    assert.equal(button(context.row(app), 'data-go', app.k).hasAttribute('disabled'), false);
+  }
+  context.phone = true;
+  assert.equal(messengers().some(x => x.k === 'imessage'), false);
+  context.ios = true;
+  assert.equal(messengers().some(x => x.k === 'imessage'), true);
 });
 
 test('a channel handoff shows the configured URL only with a link code', async () => {
