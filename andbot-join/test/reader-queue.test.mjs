@@ -232,7 +232,7 @@ test("expired jobs can only be finalized and one poll reserves a bounded batch",
   assert.equal(new Set([...first, ...second].map(job => job.draft)).size, 35);
 });
 
-// 11-26 (found in PR #69): the queue used to finish a job before the draft had its result, so a failed write lost the read
+
 test("a read leaves the queue only after the draft has taken it; a write that keeps failing is tried a few times and the job stays", async () => {
   const job = { draft: "d", iid: "a", version: 3 }, finished = [], calls = [];
   const answers = [];

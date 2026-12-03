@@ -13,7 +13,7 @@ import { sayAims, aimsText, MAX_AIMS, reviewPrefs } from '../aims.js';
 import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from '../identity-proof.js';
 import { handleBase } from '../handle-base.js';
 
-// 11-26, the user: "现在neu rip 的mode还是不完整啊，aie的时候mode选项没放全吧": neu.rip's /context Mode goes through the
+
 // relay's POST /self to im/prefs, which changes the draft (built from, or adopted) so its syncPrefs keeps it in prefs:<h>
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);

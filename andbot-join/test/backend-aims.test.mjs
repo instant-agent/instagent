@@ -57,7 +57,7 @@ test('a long goal line is cut where a clause ends, never mid-sentence; its own w
   assert.equal(line('找天使投资'), '找天使投资');
 });
 
-// 11-05, the user: "默认本来就应该是主动呀": active for everyone until they choose quiet
+
 test('personal review keeps tone and contact preferences from older records', () => {
   assert.deepEqual(reviewPrefs(null), { mode: 'intro' });
   assert.deepEqual(reviewPrefs({ mode: 'like', contact: 'email', reach: 'quiet' }), { mode: 'like', contact: 'email' });

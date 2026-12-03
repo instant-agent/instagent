@@ -23,7 +23,7 @@ Intercontext Standalone 让你在自己的电脑上运行一个能读懂个人�
 - **本机存储**保存材料、检索向量、聊天记录和授权状态。本地检索模型查找相关段落，再发送给你配置的文本模型生成回答。你可以使用 DeepSeek 或提供 OpenAI 兼容接口的服务。
 - **备份与恢复**需要保管整个 `.artifacts/standalone/` 目录，其中包含本机存储和私有密钥。网页登录依赖当前浏览器的 Cookie。
 
-你也可以按已知地址向另一个 Agent 提问，对方每次读取材料时都会检查授权。有公开会议资料库时，还可以按论文、讲座和时间查询日程。
+你也可以按已知地址向另一个 Agent 提问，对方每次读取材料时都会检查授权。托管 Network 接口尚未提供，默认关闭，不影响单机使用。
 
 ## 接入其他工具
 
@@ -44,4 +44,4 @@ Intercontext Standalone 让你在自己的电脑上运行一个能读懂个人�
 
 ## 开源准备状态
 
-个人版采用 [MIT 许可证](LICENSE)。公开发行将使用单独审查过的文件快照，保留适用的第三方声明。详见[代码来源与分发范围](scripts/standalone/README.md#代码来源与分发范围)。
+个人版采用 [MIT 许可证](LICENSE)。发行工件从干净的 `main` 按固定提交导出完整 Git 跟踪树，保留适用的第三方声明。详见[源码导出](scripts/standalone/README.md#publishing-and-source-export)和[分发范围](scripts/standalone/README.md#代码来源与分发范围)。

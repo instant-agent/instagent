@@ -1,4 +1,4 @@
-// 11-26 (found in PR #69): a read is finished in the queue only after the draft has its result, and a browser or page
+
 // that comes back after its step timed out is closed instead of left open.
 import test from 'node:test';
 import assert from 'node:assert/strict';

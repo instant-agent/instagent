@@ -241,7 +241,7 @@ test('im/text keeps the words said beside links as their own text item', async (
 
 test('the reader checks whether a LinkedIn page was written by the submitting person', async () => {
   const { profileOf, liWho, liVerdict, liByThem, liPostVanity, SITE_GAP, SITE_JITTER, SITE_HOURLY, SITE_DAILY } = await import('../sites.js');
-  // 11-04, the user: a profile is read; a post or article only when theirs; a company page never
+
   const who = liWho(['https://www.linkedin.com/in/sim-person-1a2b/', 'https://github.com/simp'], ['Sim Person']);
   assert.deepEqual(who, { vanity: ['sim-person-1a2b'], names: [['sim', 'person']] });
   assert.equal(liVerdict('https://www.linkedin.com/company/cookiy/', who), 'company');

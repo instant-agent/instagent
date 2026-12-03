@@ -53,7 +53,7 @@ SCENE_PAGES = "on"
 # Preserve the live snapshot and upload the identity modules beside it.
 [[rules]]
 type = "ESModule"
-globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "*-http-routes.js", "mcp-http-routes.js", "roles.js", "personal-domains.js", "node-config.js", "transcripts.js", "llm-json.js", "broadcast.js", "pulse.js", "nudge.js", "service-info.js", "agenda.js", "network-client.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "connector-approval.js", "instant/*.js", "context/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
+globs = ["identity*.js", "identity*.mjs", "handles.js", "agent-api.js", "agent-http-routes.js", "http-routing.js", "*-http-routes.js", "mcp-http-routes.js", "roles.js", "personal-domains.js", "node-config.js", "llm-json.js", "broadcast.js", "pulse.js", "nudge.js", "service-info.js", "agenda.js", "network-client.js", "model-client.js", "embedding.js", "observability.js", "rpc-log-contracts.js", "public-fetch.js", "connector-approval.js", "instant/*.js", "context/*.js", "worker-runtime.js", "scheduled.js", "rpc-limits.js", "mcp-context.js"]
 fallthrough = true
 
 [ai]

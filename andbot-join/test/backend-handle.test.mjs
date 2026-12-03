@@ -10,7 +10,7 @@ import { sayAims, aimsText, MAX_AIMS } from '../aims.js';
 import { handleBase } from '../handle-base.js';
 import * as identity from '../identity-proof.js';
 
-// the handle is the person's own (11-05, the user, after a speaker went live as a handle he never picked and wrote
+
 // "我想改handle"): it can be set in the chat before the build (im/handle -> setHandleWish), a confirm said in the chat
 // with none chosen asks for one instead of making one up, and nothing is guessed from an empty name.
 const clone = value => value === undefined ? undefined : structuredClone(value);

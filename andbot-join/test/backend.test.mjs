@@ -248,7 +248,7 @@ test('refresh state restores code and cancellation allows editing again', async 
   await draft.cancelConfirmation(op()); assert.equal((await draft.state()).allowedActions.submit, true);
 });
 
-// 11-25, PR #70: the ingest step used to note "? 段" and go on whatever the relay answered; a relay that did not index
+
 // every piece (or does not say) now leaves the build failed at ingest, and nothing after it runs
 test('incomplete or missing ingest counts keep the build unfinished', async () => {
   for (const counts of [{ chunks: 2, embedded: 1 }, { chunks: 0, embedded: 0 }, { chunks: 1 }]) {
@@ -294,7 +294,7 @@ test('a failed ingest preserves an agent disconnect made while the import was ru
   assert.equal(saved.agent, undefined);
 });
 
-// 11-06, the user: no confirming first; a bot built from what they said is listed at once, the review page only edits it
+
 test('a bot built from a confirm code is listed at once; the review page is only for looking and changing', async () => {
   const { draft, env } = await setup(); await ready(draft);
   const urls = [], relay = env.RELAY.fetch;
@@ -1060,7 +1060,7 @@ test('a chat draft is told once when reading is done, 90 s after the last item, 
   assert.equal(await other.storage.get('imQuiet'), undefined);
 });
 
-// 11-02, the user: the handle is needed and the name is not; the role comes from the link they joined by, and the
+
 // review page cannot change it
 test('a review without a name is called by its handle, and the role it sends is not taken', async () => {
   const { draft, storage } = await setup(); await ready(draft);
@@ -1093,7 +1093,7 @@ test('what they said in the chat is never shared on its own (11-03), whatever la
   assert.equal((await draft.tiles()).find((t) => t.id === it.iid).lane, 'off', 'set aside stays set aside');
 });
 
-// 11-03, the user: confirming is "可以是本人在里面点了 confirm，也可以是在对话框里表述了，反正就会有一个状态的激活"
+
 test('a confirm said in the chat confirms what the review page holds, as pressing it there does', async () => {
   const { draft, storage, env } = await setup(); await ready(draft);
   const meta = await storage.get('meta'); meta.contact = 'web-abcdef'; meta.channel = 'web'; meta.current_role = 'PM'; await storage.put('meta', meta);
@@ -1110,7 +1110,7 @@ test('a confirm said in the chat confirms what the review page holds, as pressin
   assert.ok(await env.RL.get('review:web-abcdef'));
 });
 
-// 11-05, the user: "好多人的介绍画面其实都没有头像…我们拿到的东西是不是非常稳，就是真的拿到这些要件了吧？" — of 39 bots built in the
+
 // chat none had a picture from its pages: startBuild had no "figs" step, a photo over 200 KB was skipped, the reader would
 // not open a page once its draft was built, and every failure was swallowed
 const jpegBytes = (n) => { const u8 = new Uint8Array(n).fill(7); u8[0] = 0xff; u8[1] = 0xd8; return u8; };
@@ -1282,7 +1282,7 @@ test('owner binding: a chat build is reached in that chat at once, an existing c
   assert.equal(kv.get('ownerc:guestbuilt'), undefined);
 });
 
-// 11-26 (found in PR #69): a selected text gone from FILES, or over the size caps, fails the build with a clear error
+
 // instead of building without it (or cut); nothing goes to the relay, and the build is not left "uncertain"
 test('a selected text missing from storage, or too long, fails the build before anything is sent', async () => {
   const cases = [

@@ -169,12 +169,12 @@ async function siteFetch(req, env, ctx, local, deployment) {
     }
     if (u.pathname.startsWith("/pc/")) return new Response("not found", { status: 404, headers: NOINDEX });
     // an answer's pictures never change once made: kept at the edge near the phone, so the second and later views (and the
-    // viewer after the thumbnails) do not cross to the relay again (11-23, the user: "图片的渲染速度有点慢到非常夸张")
+
     const pic = typeof caches !== "undefined" && req.method === "GET" && /^\/api\/(?:d\/[a-f0-9]{10,24}\/[a-z0-9-]{1,24}|p\/[a-f0-9]{16,32})\.(?:jpg|png|gif)$/.test(u.pathname);
     const picKey = pic ? new Request(`https://pic.cache/personal${u.pathname}`) : null;
     if (pic) { const hit = await caches.default.match(picKey).catch(() => null); if (hit) return hit; }
     // the viewer's copy (m<N>.jpg): the full card scaled to 800 px by Cloudflare Images, about a quarter of the bytes, made here
-    // once and kept at the edge (11-23, the user: "做" to a medium size for the swipe viewer)
+
     const mid = pic && env.IMAGES ? u.pathname.match(/^\/api\/d\/([a-f0-9]{10,24})\/m(\d{1,2})\.jpg$/) : null;
     if (mid) {
         const src = await env.RELAY.fetch(new Request(`https://${RELAY_HOST}/d/${mid[1]}/c${mid[2]}.jpg`));
@@ -283,7 +283,7 @@ async function me(req, env, u, ctx) {
   const priv = { "cache-control": "private, no-store" };
   const handle = await sessionOwner(req, env, u);
   if (!handle) {
-    // someone else on a person's address (11-20, the user: "名片还是指向雨生…如果没有 token 的话，其实出来的就是他的联系方式，还有他的
+
     // interest、skill stack…点击一下应该还是进到我们的对话页面，只不过显示这是雨生的，然后你可以做一个你自己的"): their public
     // card (what they like, can do and use; never what they look for, which is theirs only), to reach them or make one's own
     const h = profileHostOf(env, u), pr = h ? await profileOf(env, h) : null;
@@ -319,7 +319,7 @@ export async function sceneOf(env, h) {
     const d = await fetchRelayProfile(svc, new Request(`https://${host}/a/${h}/profile`, { headers: { accept: "application/json" } }));
     // a relay without the switch (SCENE_PAGES off) or without a scene: no page, the door as before
     if (d?.name && typeof d.scene_page === "boolean" && d.look && typeof d.look === "object") {
-      // the page shows the look's own name when it has one (the user: "统一 yusen"), else the profile's
+
       // (never a name the spec writer made up: only one that is part of the profile's own name, e.g. "Yusen" of "陈宇森 Chen Yusen")
       const ln = d.look && typeof d.look.name === "string" ? d.look.name.trim() : "", pageName = ln && String(d.name || "").toLowerCase().includes(ln.toLowerCase()) ? ln : d.name;
       v = { handle: h, name: String(pageName).slice(0, 80), affiliation: String(d.affiliation || "").slice(0, 120), role: String(d.role || "").slice(0, 60), look: d.look, ask: d.ask === true, on: d.scene_page };

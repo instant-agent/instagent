@@ -198,7 +198,7 @@ test('a file through the upload is kept in R2 under the draft, read and held', a
   assert.equal(sources.length, before);
 });
 
-// 11-27, the user: "中英文版本根据用户系统语言和输入的语言，英文是主导". Each reader note is kept in Chinese (note) and
+
 // English (note_en); an MCP reply is in the language the relay asks for (?lang=, English when it says nothing), the
 // review page gets both and picks, and an item read before has only its Chinese note, given as it is
 test('reader notes: an MCP reply in English by default and Chinese when asked; the item keeps both; an old one keeps its own', async () => {
@@ -226,7 +226,7 @@ test('reader notes: an MCP reply in English by default and Chinese when asked; t
   }
 });
 
-// 11-30 (neu.rip /context, the user: 修复直接开): the owner themself on their settings page (own=1, which only the relay
+
 // sends, after checking the web session owns the bot) — what they add goes to the bot at once, as on their review page
 test('the owner adding on their own settings page: read and given to the bot at once, nothing held', async () => {
   const { env, kv, sources } = network();

@@ -8,7 +8,7 @@ import { loadJoinWorker } from './support/worker-vm.mjs';
 import { PER_PERSON, okMime } from '../vision.js';
 import { profileOf, SITES, SHORT } from '../sites.js';
 
-// ported from PR #5 by QiShaoXuan: the picture allowance (PER_PERSON) holds for screenshots too, and the check and the
+
 // count are one storage transaction, so parallel uploads or site reads cannot pass it
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);

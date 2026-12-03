@@ -122,7 +122,7 @@ test('agent keys are gone; a live bot still takes text, links and files from the
   assert.equal(sources.at(-1).sources[0].text, 'A new paper on agent evals');
   assert.equal(((await d.ctx.storage.get('items')).find(x => x.iid === r.id)).text, undefined);
 });
-// 11-26, found in PR #69 by sakuralFA: text typed after the build has no url, so the relay dropped it while the draft
+
 // marked it done. It now goes under its own key "<draft>:<item>" and stays waiting until the relay has taken it,
 // is tried again on the alarm, given up after a cap, and taken out only if the bot holds it.
 async function liveDraft(n, relay) {

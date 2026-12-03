@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { both, errorOf, failure, langCode, langOfText, noteIn, putNote, resultNote } from '../note-lang.js';
 import { notTheirs, readLink } from '../material-reader.js';
 
-// 11-27, the user: "中英文版本根据用户系统语言和输入的语言，英文是主导". A reader note is kept in Chinese (note, as every older
+
 // item has it) and in English (note_en); the language is picked where it is shown, English unless Chinese is asked for.
 const HAN = /\p{Script=Han}/u;
 
