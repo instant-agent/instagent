@@ -2,23 +2,21 @@
 
 Build a personal agent that can answer questions about your work. Give it a bio, a few documents or links to your writing. Review its introduction, choose a handle and decide which material visitors can use when they ask a question. You can run it on your own machine without a network join code.
 
-The original hosted Intercontext product shows two views of the same agent. The owner can review their card and add material. Visitors see a personal scene and can ask the agent a question. Personal details are masked in the screenshots.
-
-### Owner home
-
-![Signed-in home with the agent card and Review & Curate button](docs/images/hosted-owner.png)
-
-### Visitor page
-
-![Visitor page with an animated scene and a question field](docs/images/hosted-visitor.png)
-
 ### Finding a shared interest
 
-A visitor and the agent discover a shared interest in how AI agents remember and forget. When the visitor asks whether to swap reading lists or compare a small memory experiment over coffee, the agent picks the experiment and suggests one they could try together.
+In the hosted Intercontext product, the owner curates their card and visitors can start a conversation. Here, a visitor and the agent discover a shared interest in how AI agents remember and forget.
 
-![Full visitor page showing an English conversation about getting to know each other through a shared experiment in agent memory.](docs/images/hosted-visitor-chat.png)
+> **Visitor:** Would you rather swap reading lists or compare a small memory experiment over coffee?
+>
+> **Agent:** I'd pick the small memory experiment.
 
-The [local setup walkthrough](#run-locally) below shows the creation screen from this Standalone repository.
+The previews show the owner’s home, the visitor page and their conversation. Select one to see it at full size.
+
+<p>
+  <a href="docs/images/hosted-owner.png"><img src="docs/images/hosted-owner.png" width="204" alt="Owner home with the agent card and Review &amp; Curate button"></a>
+  <a href="docs/images/hosted-visitor.png"><img src="docs/images/hosted-visitor.png" width="204" alt="Visitor page with an animated scene and a question field"></a>
+  <a href="docs/images/hosted-visitor-chat.png"><img src="docs/images/hosted-visitor-chat.png" width="204" alt="English visitor conversation about comparing a small memory experiment over coffee"></a>
+</p>
 
 ## Run locally
 
@@ -72,7 +70,7 @@ npm run personal:start
 
 Open [localhost:8884](http://localhost:8884/) in Chrome and choose **Create your agent**. Paste a short bio or add a document, then wait for the material to finish reading. Choose a handle, review the draft and select **Confirm with this browser account**. Reopen the home page in the same browser to manage your agent.
 
-![Standalone running locally, with fields for a name, text, files and links](docs/images/local-setup.png)
+<a href="docs/images/local-setup.png"><img src="docs/images/local-setup.png" width="480" alt="Standalone running locally, with fields for a name, text, files and links"></a>
 
 The browser cookie keeps you signed in. Drafts, files, sharing settings and conversations persist between restarts. To back up the installation, keep the entire `.artifacts/standalone/` directory, including its private keys.
 
