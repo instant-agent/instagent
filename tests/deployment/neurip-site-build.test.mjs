@@ -29,7 +29,7 @@ test('the built pages are the source pages with only their inline scripts and st
     assert.match(page, /window\.NR_BOOT/);
     assert.match(page, /个人设置/, 'Chinese text stays as it is, not escaped');
     assert.ok((await readFile(join(out, 'context.css'), 'utf8')).length < readFileSync(new URL('site/context.css', SITE)).length);
-    assert.deepEqual(await readFile(join(out, 'icons/feishu.png')), readFileSync(new URL('site/icons/feishu.png', SITE)), 'other files are copied as they are');
+    assert.deepEqual(await readFile(join(out, 'icons/a-network-32.png')), readFileSync(new URL('site/icons/a-network-32.png', SITE)), 'other files are copied as they are');
     assert.equal(await readFile(join(out, '_headers'), 'utf8'), readFileSync(new URL('site/_headers', SITE), 'utf8'));
     const ver = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: SITE, encoding: 'utf8' }).trim();
     const ui = await readFile(join(out, 'ui.js'), 'utf8');

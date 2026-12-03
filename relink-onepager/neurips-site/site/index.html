@@ -742,9 +742,9 @@ a.copy{display:inline-block;text-decoration:none}
   // no explanatory subtitles anywhere (11-21, the user: "desktop 这种一个标签就解决了，禁止用这种解释性的副标题啰嗦"): the title,
   // its icons and at most a short tag
   function row(x){
-    var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'own' ? '<span class="ic here">＋</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/' + x.icon + '.png" alt="" decoding="async"></span>';
+    var ic = x.k === 'here' ? '<span class="ic here">↓</span>' : x.k === 'own' ? '<span class="ic here">＋</span>' : x.k === 'agent' ? '<span class="ic a2a">A2A</span>' : '<span class="ic"><img src="/icons/sites/link.svg" alt=""></span>';
     var names = { claude: 'Claude', chatgpt: 'ChatGPT', qwenwork: L('千问办公', 'QwenWork'), doubao: L('豆包工作', 'Doubao Work'), workbuddy: 'WorkBuddy', openclaw: 'OpenClaw', opencode: 'OpenCode', hermes: 'Hermes', muse: 'Muse' };
-    var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<img src="/icons/' + n + '.png" alt="' + esc(names[n]) + '" title="' + esc(names[n]) + '" loading="lazy" decoding="async">'; }).join('') + '</span>' : '';
+    var these = x.these ? '<span class="these">' + x.these.map(function(n){ return '<small>' + esc(names[n]) + '</small>'; }).join(' · ') + '</span>' : '';
     return '<button type="button" class="o" data-go="' + x.k + '"' + (x.busy ? ' aria-disabled="true"' : '') + '>' + ic + '<span class="t"><b>' + esc(x.t) + (x.tag ? '<i class="otag">' + esc(x.tag) + '</i>' : '') + '</b>' + these + '</span>' + (x.goHtml || '<span class="go">›</span>') + '</button>';
   }
   // the whole profile page is Set instagent (11-19 "my instagent"; 11-20, the user: "my instagent 改为 set instagent")

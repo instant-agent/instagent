@@ -39,8 +39,8 @@ The [converter requirements](scripts/standalone/converter-requirements.txt) pin 
 ## Vendor notices and static assets
 
 - The NeurIPS site retains the historical [MIT notices for qrcode-generator and html-to-image](relink-onepager/neurips-site/site/vendor/LICENSES.md). The tracked `vendor` directory contains only that notice file; neither matching script was identified in the current site source.
-- Existing notices cover the artwork identified as sourced from Simple Icons in the [Join icon documentation](andbot-join/site/join/icons/README.md) and [NeurIPS icon documentation](relink-onepager/neurips-site/site/icons/README.md), including its tool sprite. The original CC0 notices remain with the [Join artwork](andbot-join/site/join/icons/LICENSE.md) and [NeurIPS site icons](relink-onepager/neurips-site/site/icons/sites/LICENSE.md). The Join documentation distinguishes separately sourced site favicons from Simple Icons artwork.
-- Provenance or redistribution terms were not verified for all retained favicons, channel and connector logos, or the [Feishu app setup icon](docs/feishu/app-icon.png). Do not infer MIT or CC0 for artwork from its presence in the tree. Fonts loaded from a CDN are separate from this source inventory.
+- Existing CC0 notices cover Simple Icons artwork used by [Join](andbot-join/site/join/icons/README.md) and the [personal site](relink-onepager/neurips-site/site/icons/README.md), including the tool sprite. See the [Join notice](andbot-join/site/join/icons/LICENSE.md) and [personal site notice](relink-onepager/neurips-site/site/icons/sites/LICENSE.md).
+- First-party generic glyphs and the geometric app mark, including its chat and personal-site PNG exports, are licensed under MIT. Imported favicons, unverified channel and connector logos, and the Feishu setup icon are not bundled. Third-party names and marks retain their trademark status. Fonts fetched by browsers are separate from this source inventory.
 
 ## Installed or downloaded separately
 

@@ -683,13 +683,12 @@ export function wordmark(text = 'a network@aie.sh', width = 7) {
   }
   return `<svg class="wordmark" viewBox="${-width} ${-70 - width} ${x - 11 + width * 2} ${80 + width * 2}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${esc(text)}">${parts.join('')}</svg>`;
 }
-// each site's own mark: simple-icons' SVGs, and the site's own favicon where simple-icons has none (icons/README.md)
 const SITES = [[/(^|\.)github\.com$/, 'github'], [/(^|\.)(x|twitter)\.com$/, 'x'], [/(^|\.)linkedin\.com$/, 'linkedin'], [/(^|\.)instagram\.com$/, 'instagram'],
   [/(^|\.)(youtube\.com|youtu\.be)$/, 'youtube'], [/(^|\.)bilibili\.com$/, 'bilibili'], [/(^|\.)zhihu\.com$/, 'zhihu'], [/(^|\.)(xiaohongshu\.com|xhslink\.com|rednote\.com)$/, 'xiaohongshu'],
   [/(^|\.)weibo\.(com|cn)$/, 'weibo'], [/(^|\.)douban\.com$/, 'douban'], [/(^|\.)douyin\.com$/, 'douyin'], [/(^|\.)tiktok\.com$/, 'tiktok'], [/(^|\.)juejin\.cn$/, 'juejin'],
   [/(^|\.)okjike\.com$/, 'jike'], [/^scholar\.google\./, 'scholar'], [/(^|\.)sspai\.com$/, 'sspai'], [/(^|\.)xueqiu\.com$/, 'xueqiu'], [/(^|\.)xiaoyuzhoufm\.com$/, 'xiaoyuzhou'],
   [/(^|\.)(feishu\.cn|feishu\.net|larksuite\.com)$/, 'feishu'], [/(^|\.)bonjour\.bio$/, 'bonjour'], [/^(weixin\.sogou\.com|mp\.weixin\.qq\.com)$/, 'weixin']];
-const MARK_FILE = { weibo: 'sinaweibo.svg', tiktok: 'douyin.svg', linkedin: 'linkedin.png', jike: 'jike.png', scholar: 'scholar.png', sspai: 'sspai.png', xueqiu: 'xueqiu.png', xiaoyuzhou: 'xiaoyuzhou.png', feishu: 'feishu.png', bonjour: 'bonjour.png', weixin: 'weixin.png', rednote: 'xiaohongshu.svg' };
+const MARK_FILE = { weibo: 'sinaweibo.svg', tiktok: 'douyin.svg', jike: 'link.svg', scholar: 'link.svg', sspai: 'link.svg', xueqiu: 'link.svg', xiaoyuzhou: 'link.svg', feishu: 'link.svg', bonjour: 'link.svg', weixin: 'link.svg', rednote: 'xiaohongshu.svg' };
 const siteMark = site => `<img class="site" src="/join/icons/${MARK_FILE[site] || site + '.svg'}" alt="">`;
 const hostOf = url => { try { return url ? new URL(/^https?:/i.test(url) ? url : 'https://' + url).hostname.toLowerCase() : ''; } catch { return ''; } };
 const siteOf = doc => (SITES.find(([pattern]) => pattern.test(hostOf(doc.url))) || [])[1] || (SITES.find(([, name]) => name === doc.site) || [])[1] || '';

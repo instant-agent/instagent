@@ -378,12 +378,12 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
      sites as boxes, always there, the ID typed after the address; another link or a file at the bottom (the user: "把知名
      link站点加上 以及上传文件那些"). What is typed goes to the chat, where adding is said */
   var SITES = [
-    { k: 'linkedin', n: 'LinkedIn', pre: 'linkedin.com/in/', f: 'linkedin.png', h: /linkedin\.com$/ },
+    { k: 'linkedin', n: 'LinkedIn', pre: 'linkedin.com/in/', f: 'link.svg', h: /linkedin\.com$/ },
     { k: 'x', n: 'X', pre: 'x.com/', f: 'x.svg', h: /(^|\.)(x|twitter)\.com$/ },
     { k: 'github', n: 'GitHub', pre: 'github.com/', f: 'github.svg', h: /github\.com$/ },
-    { k: 'scholar', n: 'Google Scholar', pre: 'scholar.google.com/citations?user=', f: 'scholar.png', h: /^scholar\.google\./, ph: ['12 位', '12 characters'] },
+    { k: 'scholar', n: 'Google Scholar', pre: 'scholar.google.com/citations?user=', f: 'link.svg', h: /^scholar\.google\./, ph: ['12 位', '12 characters'] },
     { k: 'xiaohongshu', n: L('小红书', 'Xiaohongshu'), pre: 'xiaohongshu.com/user/profile/', f: 'xiaohongshu.svg', h: /xiaohongshu\.com$/, cn: 1 },
-    { k: 'jike', n: L('即刻', 'Jike'), pre: 'web.okjike.com/u/', f: 'jike.png', h: /okjike\.com$/, cn: 1 },
+    { k: 'jike', n: L('即刻', 'Jike'), pre: 'web.okjike.com/u/', f: 'link.svg', h: /okjike\.com$/, cn: 1 },
     { k: 'zhihu', n: L('知乎', 'Zhihu'), pre: 'zhihu.com/people/', f: 'zhihu.svg', h: /zhihu\.com$/, cn: 1 },
     { k: 'weibo', n: L('微博', 'Weibo'), pre: 'weibo.com/u/', f: 'sinaweibo.svg', h: /weibo\.(com|cn)$/, cn: 1 },
     { k: 'bilibili', n: L('B站', 'Bilibili'), pre: 'space.bilibili.com/', f: 'bilibili.svg', h: /bilibili\.com$/, cn: 1 },
@@ -515,11 +515,10 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var mcpN = MCPS.filter(function(c){ return MCPST[c.k] === 'ok'; }).length;
     // contact details their agent found in what it read (an email, a phone, a WeChat ID): each one theirs to set like any
     // item, the agent's to weigh by default (11-29)
-    var CIMG = { wechat: 'wechat.png', whatsapp: 'whatsapp.png' };
     // their contacts as a group of their own, each waiting for their yes unless they open it (11-29, the user: "个人联系方式
     // 都默认 问我，分开")
     var contactH = (SHARE ? SHARE.items || [] : []).filter(function(x){ return x.kind === 'contact' && !(x.seed && x.seed.status === 'rejected'); }).map(function(c){
-      var ic = CIMG[c.contact] ? '<img class="site" src="/icons/' + CIMG[c.contact] + '" alt="">' : icon(c.contact === 'email' ? 'mail' : 'phone');
+      var ic = icon(c.contact === 'email' ? 'mail' : 'phone');
       return '<div class="docrow"><span class="doc"><span class="dic">' + ic + '</span><span class="dl" title="' + esc(c.title) + '"><span class="dt">' + esc(c.title) + '</span>' + (c.in && c.in.length ? '<small class="by">' + esc(L('来自', 'From ') + c.in.map(csrcName).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(L('、', ', '))) + '</small>' : '') + '</span></span>' + shareSw(c.key, c.mode || 'ask') + '<span></span></div>' + (c.seed && c.seed.status === 'candidate' ? cAsk('data-cconf="' + esc(c.key) + '"') : '') + shareReqs(c.key);
     }).join('');
     return '<h1 class="step-title">' + esc(L('上下文', 'Context')) + '</h1>' + (got || pendH ? '<section class="card docs one">' + shHead() + got + pendH + '</section>' : '') + (ME.personal ? materialGrantsHtml() : '')
@@ -528,7 +527,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
       + gapsHtml()
       + '<details class="card blk" data-blk="links"' + (BLK.links ? ' open' : '') + '><summary>' + icon('plus') + '<span class="addt">' + esc(L('加链接', 'Add links')) + (nBound ? ' <b class="cnt">' + nBound + '</b>' : '') + '</span><span class="sic">' + order.filter(function(p){ return !bound(p.k); }).slice(0, 5).map(function(p){ return '<img src="/icons/sites/' + p.f + '" alt="">'; }).join('') + '</span></summary>'
       + '<div class="blkb">' + rows + '<div class="srow other"><span class="dic">' + icon('link') + '</span><label class="addr" for="c-other"><input id="c-other" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="' + esc(L('别的链接：主页、文章、项目…', 'Any other link: homepage, post, project…')) + '"></label>' + (others ? '<span class="st">' + esc(L('已有 ' + others + ' 条', others + (others > 1 ? ' links' : ' link'))) + '</span>' : '') + '<button type="button" class="icon-btn solid" data-otheradd aria-label="' + esc(L('加上', 'Add')) + '">' + icon('plus') + '</button></div></div></details>'
-      + '<details class="card blk" data-blk="mcp"' + (BLK.mcp ? ' open' : '') + '><summary>' + icon('plus') + '<span class="addt">' + esc(L('加连接器', 'Add connectors')) + (mcpN ? ' <b class="cnt">' + mcpN + '</b>' : '') + '</span><span class="sic">' + MCPS.map(function(c){ return '<img src="/icons/conn/' + c.ic + '.svg" alt="">'; }).join('') + '</span></summary>'
+      + '<details class="card blk" data-blk="mcp"' + (BLK.mcp ? ' open' : '') + '><summary>' + icon('plus') + '<span class="addt">' + esc(L('加连接器', 'Add connectors')) + (mcpN ? ' <b class="cnt">' + mcpN + '</b>' : '') + '</span></summary>'
       + '<div class="blkb">' + mcpRows() + '</div></details>'
       // links in a sheet over the middle of the page, several at once (11-25, the user: "这个点击出来的输入，不要在那么下面，在界面中间，
       // 半透明背景，而且让人感觉可以贴多条，不用一条条的")
@@ -617,8 +616,8 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function mcpRow(){
     if (MCPST === null) { MCPST = {}; fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/connect', { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify({ op: 'status' }) }); }).then(function(r){ return r.json(); }).then(function(d){ (d && d.connections || []).forEach(function(x){ if (x.ok) MCPST[x.provider === 'google' ? 'gcal' : x.provider] = 1; }); if (cur() === 'context') paint(); }, function(){ /* none shown as connected */ }); }
     var on = CONNS.filter(function(c){ return MCPST[c.k]; }), off = CONNS.filter(function(c){ return !MCPST[c.k]; }), shown = off.slice(0, Math.max(0, 6 - on.length));
-    return '<section class="card mcp"><h2 class="sub">MCP</h2><div class="mchips">' + on.map(function(c){ return '<span class="mc on" title="' + esc(c.n) + '"><img src="/icons/conn/' + c.k + '.svg" alt="">' + esc(c.n) + '</span>'; }).join('')
-      + shown.map(function(c){ return '<span class="mc" title="' + esc(c.n) + '"><img src="/icons/conn/' + c.k + '.svg" alt="">' + esc(c.n) + '</span>'; }).join('')
+    return '<section class="card mcp"><h2 class="sub">MCP</h2><div class="mchips">' + on.map(function(c){ return '<span class="mc on" title="' + esc(c.n) + '">' + esc(c.n) + '</span>'; }).join('')
+      + shown.map(function(c){ return '<span class="mc" title="' + esc(c.n) + '">' + esc(c.n) + '</span>'; }).join('')
       + (off.length > shown.length ? '<span class="mc more">+' + (off.length - shown.length) + '</span>' : '') + '</div></section>';
   }
   var ADDOPEN = false, BLK = { links: false, mcp: false };
@@ -780,7 +779,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function selfConnect(b){ return fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/connect', { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(b) }); }).then(function(r){ return r.json(); }); }
   // connecting reads differently from connected (11-30, the user: "连接成功后，对应开关一直处在闪烁状态…是 loading 还是打开"): a busy
   // switch keeps its track grey with the knob in the middle, pulsing, and says 连接中 in place of what it reads
-  function mcpRows(){ return '<div class="conns">' + MCPS.map(function(c){ var st = MCPST[c.k]; return '<button type="button" class="mrow2 mtog" data-mcpgo="' + c.k + '" aria-pressed="' + (st === 'ok' || !!MCPWANT[c.k]) + '"' + (st === 'busy' || st === 'off' ? ' data-busy aria-busy="true"' : '') + '><img src="/icons/conn/' + c.ic + '.svg" alt=""><span><b>' + esc(c.n) + '</b>' + (st === 'busy' ? '<small>' + esc(L('连接中…', 'Connecting…')) + '</small>' : st === 'off' ? '<small>' + esc(L('断开中…', 'Disconnecting…')) + '</small>' : MCPWANT[c.k] && st !== 'ok' ? '<small class="mwant">' + esc(L('配置链接会在对话中发出，请点击', 'The setup link comes in the chat; tap it there')) + '</small>' : '<span class="mtags">' + (c.t || [c.d]).map(function(x){ return '<i>' + esc(L(x[0], x[1])) + '</i>'; }).join('') + '</span>') + '</span><i class="msw" aria-hidden="true"></i></button>'; }).join('') + '</div>' + (MCPLUMA ? '<p class="mnote">' + esc(L('这是 Luma 的日历链接，已经连到上面的 Luma', 'That was a Luma calendar link: it is connected as Luma above')) + '</p>' : '') + (MCPNOTE ? '<p class="mnote">' + esc(L('这里打不开登录页。请在浏览器里打开 neu.rip 再连接', 'Sign-in can\u2019t open here. Open neu.rip in your browser to connect')) + '</p>' : ''); }
+  function mcpRows(){ return '<div class="conns">' + MCPS.map(function(c){ var st = MCPST[c.k]; return '<button type="button" class="mrow2 mtog" data-mcpgo="' + c.k + '" aria-pressed="' + (st === 'ok' || !!MCPWANT[c.k]) + '"' + (st === 'busy' || st === 'off' ? ' data-busy aria-busy="true"' : '') + '><img src="/icons/sites/link.svg" alt=""><span><b>' + esc(c.n) + '</b>' + (st === 'busy' ? '<small>' + esc(L('连接中…', 'Connecting…')) + '</small>' : st === 'off' ? '<small>' + esc(L('断开中…', 'Disconnecting…')) + '</small>' : MCPWANT[c.k] && st !== 'ok' ? '<small class="mwant">' + esc(L('配置链接会在对话中发出，请点击', 'The setup link comes in the chat; tap it there')) + '</small>' : '<span class="mtags">' + (c.t || [c.d]).map(function(x){ return '<i>' + esc(L(x[0], x[1])) + '</i>'; }).join('') + '</span>') + '</span><i class="msw" aria-hidden="true"></i></button>'; }).join('') + '</div>' + (MCPLUMA ? '<p class="mnote">' + esc(L('这是 Luma 的日历链接，已经连到上面的 Luma', 'That was a Luma calendar link: it is connected as Luma above')) + '</p>' : '') + (MCPNOTE ? '<p class="mnote">' + esc(L('请在浏览器里打开本站再连接', 'Open this site in your browser to connect')) + '</p>' : ''); }
   /* what connecting does and who decides, said shortly above the list, also with nothing connected (11-29, the user: "要说清楚：
      接入…连接器，主要是方便存到自己的系统、方便逻辑安排，或者通过邮件给对方发信息…讲清楚连进来具体是什么效果…就算是空的，上面也应该放
      一些示意文本，以及 approval 和 agency side 的相关说明"); true to relay agenda.js: it reads calendars and sign-ups, finds and holds
@@ -841,7 +840,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     // in Context, called MCP, no line under it (11-25, the user: "还是要放在context里 不是connect 叫 mcp吧")
     var all = CONNMORE || on.some(function(k){ return CONNS.map(function(c){ return c.k; }).indexOf(k) >= 3; }), list = all ? CONNS : CONNS.slice(0, 3);
     return '<section class="card prefs"><div class="pref"><h3>' + esc(L('加连接器', 'Add connectors')) + '</h3><div class="conns" role="group">'
-      + list.map(function(c){ var p = on.indexOf(c.k) >= 0; return '<button type="button" class="conn" data-conn="' + c.k + '" aria-pressed="' + p + '"><img src="/icons/conn/' + c.k + '.svg" alt=""><span><b>' + esc(c.n) + '</b><small>' + esc(L(c.d[0], c.d[1])) + '</small></span><i class="ck" aria-hidden="true"></i></button>'; }).join('') + '</div>'
+      + list.map(function(c){ var p = on.indexOf(c.k) >= 0; return '<button type="button" class="conn" data-conn="' + c.k + '" aria-pressed="' + p + '"><img src="/icons/sites/link.svg" alt=""><span><b>' + esc(c.n) + '</b><small>' + esc(L(c.d[0], c.d[1])) + '</small></span><i class="ck" aria-hidden="true"></i></button>'; }).join('') + '</div>'
       + (all ? '' : '<button type="button" class="linkish connmore" data-connmore>' + esc(L('更多 ' + (CONNS.length - 3) + ' 个', (CONNS.length - 3) + ' more')) + '</button>') + '</div></section>';
   }
   function modeStep(){

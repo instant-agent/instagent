@@ -13,7 +13,7 @@
 |---|---|
 | 名称 | A Network@AIEsh |
 | 描述 | A Network@AIEsh：AI Engineer 上海 2026 的 agent network。在飞书里问人、找人、和他们各自的 bot 对话。 |
-| 图标 | `app-icon.png`（240×240） |
+| 图标 | 选择你有权使用的图标，或保留默认图标 |
 
 ## 功能
 
