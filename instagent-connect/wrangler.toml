@@ -27,8 +27,6 @@ bucket_name = "personal-materials"
 [observability]
 enabled = true
 
-# after a sign-in, the agenda card goes into their chat through the relay they came from (11-17); the relay's
-# AgendaHook entrypoint (relink-relay/live/index.js) pushes it like any other message (connSend)
 [[services]]
 binding = "HOOK"
 service = "relink-relay"

@@ -7,18 +7,9 @@ no_bundle = true
 find_additional_modules = true
 keep_vars = true
 
-# 11-04: the chat and each person's answers are back on Sonnet, through Replicate (OpenRouter still refuses Anthropic
-# models for this account; Replicate has no 5.5, so bio-proxy maps sonnet-5.5 to its claude-sonnet-5). DeepSeek V4 Pro had
-# run them since 11-03; in a blind comparison of 38 person and archive answers it won 9 to Sonnet's 25 and made up people's
-# lives and work. The models are named here, not removed: keep_vars would leave the old DeepSeek values on the worker.
-# 11-04: Anthropic models from Amazon Bedrock instead (Replicate dropped: no Sonnet 5.5 there, and Bedrock's first words
-# come in about 0.85 s); OpenRouter stays bio-proxy's fallback. Pictures go to Haiku 5.5 on Bedrock again (VISION_MODEL).
 [vars]
-# 11-30, the user ("主要是发生产吧"): the chat's page context (#439/#431) and hidden figures (#450) in production
 BARE_SUBJECT = "on"
 OPENED_CTX = "on"
-# production takes the features staging has proven (11-30, the user: "把生产环境应该承接的功能都承接，并进行测试…准备发版";
-# "都加上啊。只是有的我会加下开关。"): the same values as wrangler.staging.toml, for everyone
 A2A_CONTEXT = "on"
 CARDS_FLASH = "off"
 HAND_EVENT_ONLY = "on"
@@ -32,35 +23,21 @@ FEISHU_APP_NAME_INSTAGENT = "a network"
 # Set the production route explicitly because keep_vars retains a previously deployed staging value if omitted.
 # Contacts with an individual test marker still use staging.
 FEISHU_APP_ENV_INSTAGENT = "production"
-# DingTalk apps beside the default (AIE Shanghai's): their secrets DINGTALK_APP_KEY_INSTAGENT / _SECRET_INSTAGENT
-# (instant/dingtalk.js), its Stream connection held here; its chats live here, in production (11-30: "生产是干净的新的",
-# neu.rip's hand-over codes are minted here), with imcfg:dingtalk:instagent; a test contact goes on to staging by its mark
 DINGTALK_APPS = "instagent"
 # The additional app receives callbacks at /wxkf/anetwork using its own token and key.
 WXKF_APPS = "anetwork"
 # WeChat Customer Service delivers all current accounts to /wxkf.
 # Overwrite the old account assignment explicitly because keep_vars retains omitted variables.
 WXKF_KFIDS_ANETWORK = ""
-# the one robot that greets someone who joins the organisation (instant/dingtalk-webhook.js dingtalkGreet; 11-30, the user:
-# AIE Shanghai's robot no longer greets, a network's does)
 DINGTALK_GREETER = "instagent"
 LOG_ENV = "production"
 SONNET_VIA = "bedrock"
 VISION_MODEL = "anthropic/claude-haiku-5.5"
 TEXT_MODEL = "anthropic/claude-sonnet-5.5"
 PERSON_MODEL = "anthropic/claude-sonnet-5.5"
-# every chat through the harness (11-04, the user: "为什么还有那么多OB 话术硬配置？…昨天不是就改到harness里模型判断了么"):
-# one model per turn reads the state and the record and calls the tools (HON in ContactThread); without it the old
-# router and the fixed setup lines answered everyone but the contacts switched on one by one (/admin/harness)
 HARNESS = "on"
-# 👀 on an iMessage / WhatsApp message the moment it arrives, off when the turn ends (index.js loopReact; 11-29, the user: "生产也同步吧")
 LOOP_REACT = "on"
-# chat apps get the page's person card E3 as their people pictures and cards (instant/card-e3.js; 11-29, the user: "生产也同步吧")
 CARDS_IM_E3 = "on"
-# the conversation as staging runs it (11-25, the user, after the staging runs: "生产上同步现在这套啊，测试看明显好了。之后同步更新"):
-# several exits per turn, receipts, the session record and its read-back, do/don't rules asked about on a conflict, the
-# line about a person, requests only to the person named, the full record and the memory graph. From here on a
-# conversation flag that passes its staging run is switched on here too.
 EXITS_LOOP = "on"
 RECEIPTS = "on"
 SESSION_REC = "on"
@@ -68,14 +45,9 @@ STANDING_ASK = "on"
 ABOUT_LINE = "on"
 NAMED_TARGET = "on"
 RECORD_FULL = "on"
-# one log of each person's own behaviour across devices and channels (instant/person-log.js); production on the user's
-# word after the staging checks (11-25, the user: "日志同步")
 PERSON_LOG = "on"
-# prompt caching on Bedrock (11-25, the user: "提示词当然缓存啊"); staging showed cache reads on 35 of 53 Sonnet calls
 PROMPT_CACHE = "on"
-# E3 person cards as data in web chat (instant/card-data.js; 11-25, the user: "同步啊" after the staging checks)
 CARDS_DATA = "on"
-# a person's own page for visitors (context/scene-page.js, 11-30): on in staging first; written out so keep_vars keeps nothing
 SCENE_PAGES = "on"
 
 # Preserve the live snapshot and upload the identity modules beside it.
@@ -106,7 +78,6 @@ entrypoint = "LLM"
 binding = "JOIN"
 service = "andbot-join"
 
-# their own calendars, Luma and Luma's emails → one agenda (instagent-connect, 11-17); agenda.js uses it, absent = not offered
 [[services]]
 binding = "CONNECT"
 service = "instagent-connect"
@@ -124,13 +95,10 @@ class_name = "PersonAgent"
 name = "IDENTITY"
 class_name = "IdentityRegistry"
 
-# exact hourly counts (rateHit, 11-23 security audit 4.1)
 [[durable_objects.bindings]]
 name = "RATE"
 class_name = "RateCount"
 
-# Existing production migration tag, verified against Cloudflare on 2026-10-31.
-# Keep the history on subsequent deployments; do not rename or recreate the DOs.
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["PersonAgent", "ContactThread"]
@@ -151,17 +119,14 @@ new_sqlite_classes = ["RateCount"]
 binding = "RL"
 id = "00000000000000000000000000000001"
 
-# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]
 enabled = true
 head_sampling_rate = 1
 
-# invocation logs off (ported from PR #4 by QiShaoXuan): they keep every request URL, and some carry credentials
-# (/mcp/mk_<key>); console logs stay on, X-Request-Id ties a failure to them
+# Invocation logs are disabled because request URLs can contain credentials.
 [observability.logs]
 enabled = true
 invocation_logs = false
 
-# card thumbnails (/d/<id>/t<N>.jpg, 11-23)
 [images]
 binding = "IMAGES"

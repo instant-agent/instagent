@@ -1,11 +1,3 @@
-# The harness version (11-03, the user: "另外放一套 harness 版的 proxy……回头用测试来对比效果"): the same code with
-# HARNESS=on, beside the test environment and on its data: the bots (PERSON) and identities are the test environment's own
-# objects, the KV and the join worker are its; only the conversations (CONTACT) are this worker's. No cron: matching runs
-# in the test environment only. Deploy by hand: wrangler deploy -c wrangler.harness.toml.
-# Was: the test environment (11-01): the same relay code as relink-relay, with its own KV and Durable Objects, no and.bot
-# routes, and one cron: the matching job every 5 minutes (11-02). Nobody reaches it directly: production hands it the messages of contacts who entered test
-# (test:<code> in any channel, aie.and.bot/t/<code> on the web), through the STAGING service binding.
-# Deploy by hand: wrangler deploy -c wrangler.staging.toml. CI never deploys it (scripts/cloudflare/targets.json).
 name = "relink-relay-harness"
 main = "index.js"
 compatibility_flags = ["nodejs_als"]
@@ -25,7 +17,6 @@ binding = "AI"
 
 
 [vars]
-# Sonnet through Replicate (11-03: OpenRouter restricted the account from Anthropic models; 7c4575b)
 SONNET_VIA = "replicate"
 RELAY_ENV = "staging"
 # people cards are shot from this worker's own /d/ pages and kept in its own KV (card-render, renderCards)

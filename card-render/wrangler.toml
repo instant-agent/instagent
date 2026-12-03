@@ -12,7 +12,6 @@ binding = "BROWSER"
 binding = "RL"
 id = "00000000000000000000000000000001"
 
-# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]
 enabled = true
 head_sampling_rate = 1

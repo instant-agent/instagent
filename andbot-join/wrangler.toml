@@ -9,7 +9,6 @@ main = "worker.js"
 directory = "./site"
 binding = "ASSETS"
 
-# the review page too (11-30): the worker writes its site's title and preview tags into it (lab.and.bot: and.bot's)
 run_worker_first = ["/join/api/*", "/join/review", "/join/review/", "/join/review.html"]
 
 [ai]
@@ -27,11 +26,6 @@ class_name = "Draft"
 tag = "v1"
 new_sqlite_classes = ["Draft"]
 
-# the cloud desktop (11-01): a headed Chromium on Xvfb in a Container (desk/Dockerfile, class Desk in worker.js), for the
-# sites the headless browser below cannot read well (reader-cf.js DESK_SITES: TikTok). One instance per reader line
-# (11-04, reader-lines.js: "reader" for line a, "reader-b" for line b), each 1 vCPU / 4 GiB, that sleeps 5 minutes
-# after its last read (Desk.sleepAfter). wrangler deploy builds the image (Docker on the CI runner) and
-# pushes it to Cloudflare's registry; the root .dockerignore limits the repository build context to image inputs.
 [[containers]]
 class_name = "Desk"
 image = "./desk/Dockerfile"
@@ -71,18 +65,15 @@ service = "relink-relay"
 
 [vars]
 LOG_ENV = "production"
-# no "Done reading … check how I introduce you" link for these nodes: their own site holds the settings (12-01)
 NO_REVIEW_NOTICE = "neurips-2026"
 # "1" once the relay hands confirmation codes back (POST /join/api/claim); until then the page does not ask for one
 CONFIRM_LIVE = "1"
 
-# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]
 enabled = true
 head_sampling_rate = 1
 
-# invocation logs off (ported from PR #4 by QiShaoXuan): they keep every request URL, and some carry credentials
-# (?contact=<phone> on the IM routes, draft ids in paths); console logs stay on, X-Request-Id ties a failure to them
+# Invocation logs are disabled because request URLs can contain credentials.
 [observability.logs]
 enabled = true
 invocation_logs = false

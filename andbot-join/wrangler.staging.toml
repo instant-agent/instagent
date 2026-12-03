@@ -1,5 +1,3 @@
-# The test environment's join (11-01): andbot-join with its own R2, Durable Objects and the staging relay's KV.
-# The Cloudflare release workflow deploys this target. Without CF_API_TOKEN, test builds cannot take <handle>.and.bot addresses.
 name = "andbot-join-staging"
 keep_vars = true
 compatibility_date = "2026-09-01"
@@ -24,8 +22,6 @@ bucket_name = "personal-materials-staging"
 name = "DRAFT"
 class_name = "Draft"
 
-# no [[migrations]]: andbot-join-staging was first deployed without a migration tag, so declaring v1 here makes every
-# deploy fail with error 10074; the Draft class already exists there (11-23, staging now deploys from main with the release)
 
 # the model that reads profile screenshots (Claude through bio-proxy, the same entrypoint the relay uses)
 [[services]]
@@ -51,24 +47,16 @@ service = "relink-relay-staging"
 
 [vars]
 LOG_ENV = "staging"
-# review links go to aie.and.bot/review?env=test, which sends the page and its drafts to this worker
-# no "Done reading … check how I introduce you" link for these nodes: their own site holds the settings (12-01)
 NO_REVIEW_NOTICE = "neurips-2026"
 # "1" once the relay hands confirmation codes back (POST /join/api/claim); until then the page does not ask for one
 CONFIRM_LIVE = "1"
-# the load test's reader (11-02: no site opened, made-up pages, reader-cf.js fakeRead) is off: NeurIPS's real users are
-# here (neu.rip, NR_DEFAULT_ENV), and their LinkedIn / X links were read as "（压测假页面）…不是真人资料" (11-29). "0" and
-# not left out: keep_vars keeps a value missing from this file, so only an explicit one replaces the "1" deployed.
-# A load test sets "1" for its run and back after
 READER_FAKE = "0"
 
-# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]
 enabled = true
 head_sampling_rate = 1
 
-# invocation logs off (ported from PR #4 by QiShaoXuan): they keep every request URL, and some carry credentials
-# (?contact=<phone> on the IM routes, draft ids in paths); console logs stay on, X-Request-Id ties a failure to them
+# Invocation logs are disabled because request URLs can contain credentials.
 [observability.logs]
 enabled = true
 invocation_logs = false

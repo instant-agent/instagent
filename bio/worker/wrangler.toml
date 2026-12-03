@@ -21,7 +21,6 @@ index_name = "personal-bio-chunks"
 [ai]
 binding = "AI"
 
-# one line for Replicate's Sonnet (RepGate): a limit on calls at once, the rest in order of arrival (11-03)
 [[durable_objects.bindings]]
 name = "REP_GATE"
 class_name = "RepGate"
@@ -30,9 +29,6 @@ class_name = "RepGate"
 tag = "v1-repgate"
 new_sqlite_classes = ["RepGate"]
 
-# /ask abuse limits (src/abuse.ts, ported from PR #5 by QiShaoXuan, 11-26): exact hourly + daily counts per client and
-# relay-signature nonces, the same shape as the relay's RateCount but bio's own class (no cross-script dependency).
-# The migration only adds a class. If the object is missing or fails, /ask keeps its in-memory per-minute limit.
 [[durable_objects.bindings]]
 name = "RATE"
 class_name = "RateCount"
@@ -42,7 +38,6 @@ tag = "v2-ratecount"
 new_sqlite_classes = ["RateCount"]
 
 
-# Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]
 enabled = true
 head_sampling_rate = 1
