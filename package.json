@@ -3,6 +3,7 @@
   "license": "MIT",
   "scripts": {
     "personal:start": "node --env-file-if-exists=.env scripts/standalone/start.mjs",
+    "cloudflare:prepare": "node scripts/standalone/cloudflare.mjs",
     "check:build": "node scripts/standalone/start.mjs --check",
     "test": "node --test instagent-connect/test/standalone-calendar.test.mjs && node --test --test-name-pattern='standalone channel' tests/identity/runtime.test.mjs",
     "test:identity": "node --test tests/identity/*.test.mjs",

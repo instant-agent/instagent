@@ -3314,7 +3314,7 @@ async function fileReader(req, env) {
   return actor?.contact ? personOf(env, actor.contact) : null;
 }
 async function connectorOwner(req, env, contact) {
-  if (!validIdentityWrite(req)) return json({ error: "forbidden_origin" }, 403);
+  if (!validIdentityWrite(req, env)) return json({ error: "forbidden_origin" }, 403);
   const session = await webPrincipal(req, env);
   if (!session) return json({ error: "session_required" }, 401);
   const handle = await personOf(env, session.contact);
@@ -4299,7 +4299,7 @@ async function publicHandoff(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", ...CHAT_CORS } });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
-  if (!validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const principal = await webPrincipal(req, env);
   if (!/^web-[a-z0-9]{6,16}$/.test(String(principal?.contact || ""))) return out({ error: "session_required" }, 401);
   const b = await req.json().catch(() => ({}));
@@ -4322,7 +4322,7 @@ async function publicConnect(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CHAT_CORS } });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
-  if (!validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   let contact = String((await webPrincipal(req, env))?.contact || "");
   if (!/^web-[a-z0-9]{6,16}$/.test(contact)) return out({ error: "session_required" }, 401);
   if (!env.CONNECT) return out({ error: "not_available" }, 503);
@@ -4361,7 +4361,7 @@ async function publicSelf(req, env, ctx = null) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CHAT_CORS } });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
-  if (!validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const session = String((await webPrincipal(req, env))?.contact || "");
   if (!/^web-[a-z0-9]{6,16}$/.test(session)) return out({ error: "session_required" }, 401);
   // the owner, or the person a page of ours vouches for (vouchedHandle, AGENT_VOUCH_KEY): a browser opened from their
@@ -4531,7 +4531,7 @@ async function publicSelfFile(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CHAT_CORS } });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
-  if (!validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const session = String((await webPrincipal(req, env))?.contact || "");
   if (!/^web-[a-z0-9]{6,16}$/.test(session)) return out({ error: "session_required" }, 401);
   const h = await ownerOf(env, session).catch(() => null);
@@ -4558,7 +4558,7 @@ async function publicHeld(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(showDeep(d)), { status, headers: { "content-type": "application/json; charset=utf-8", ...CHAT_CORS } });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
-  if (!validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const principal = await webPrincipal(req, env);
   const contact = String(principal?.contact || "");
   if (!/^web-[a-z0-9]{6,16}$/.test(contact)) return out({ error: "session_required" }, 401);
@@ -4590,7 +4590,7 @@ async function publicSettings(req, env) {
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", ...CHAT_CORS } });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
-  if (!validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const principal = await webPrincipal(req, env);
   if (!principal) return out({ error: "session_required" }, 401);
   const contact = String(principal.contact || "");
@@ -4643,7 +4643,7 @@ async function publicChat(req, env, ctx) {
   const out = (d, status = 200) => new Response(JSON.stringify(showDeep(d)), { status, headers: { "content-type": "application/json; charset=utf-8", ...CHAT_CORS } });
   if (req.method !== "POST") return out({ error: "method_not_allowed" }, 405);
   const bridge = await secretEqual(req.headers.get("x-bridge-key"), env.BRIDGE_KEY);
-  if (!bridge && !validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (!bridge && !validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const principal = bridge ? null : await webPrincipal(req, env);
   if (!bridge && !principal) return out({ error: "session_required" }, 401);
   // how long a message may be: someone with a bot of their own may paste up to 20,000 characters (a CV, their
@@ -4771,7 +4771,7 @@ __name(publicChat, "publicChat");
 async function publicWhoami(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CHAT_CORS } });
-  if (req.method !== "POST" || !validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (req.method !== "POST" || !validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const session = String((await webPrincipal(req, env))?.contact || "");
   if (!/^web-[a-z0-9]{6,16}$/.test(session)) return out({ handle: null });
   // with the page's invitation (its vouch): whether this session is someone else's, so the page never shows one person
@@ -4784,7 +4784,7 @@ __name(publicWhoami, "publicWhoami");
 async function publicShown(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CHAT_CORS } });
-  if (req.method !== "POST" || !validIdentityWrite(req)) return out({ error: "forbidden" }, 403);
+  if (req.method !== "POST" || !validIdentityWrite(req, env)) return out({ error: "forbidden" }, 403);
   const b = await req.json().catch(() => ({})), hs = (Array.isArray(b?.handles) ? b.handles : []).map((h) => String(h || "").trim().replace(/^@/, "").toLowerCase()).filter((h) => /^[a-z][a-z0-9-]{1,63}$/.test(h)).slice(0, 200);
   const m = await handlesLoad(env);
   return out({ shown: Object.fromEntries(hs.map((h) => [h, shownHandle(h, m)]).filter(([h, s]) => s !== h)) });

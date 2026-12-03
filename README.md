@@ -18,6 +18,8 @@ The previews show the owner’s home, the visitor page and their conversation. S
   <a href="docs/images/hosted-visitor-chat.png"><img src="docs/images/hosted-visitor-chat.png" width="204" alt="English visitor conversation about comparing a small memory experiment over coffee"></a>
 </p>
 
+For Cloudflare hosting with an existing model service, see [Deploy on Cloudflare](scripts/standalone/README.md#deploy-on-cloudflare).
+
 ## Run locally
 
 Start from the repository root. You need Node.js 22.15 or newer (24 recommended), npm, Python 3, Chrome, and `llama-server` from llama.cpp. You also need a text-model API key to build an agent and generate answers.

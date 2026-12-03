@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { localDocuments } from "./documents.mjs";
 import { startPublicFetch } from "./public-fetch.mjs";
+import { DEFAULT_JOIN_ORIGIN } from "../../relink-relay/live/hosts.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const { MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY } = process.env;
@@ -84,7 +85,8 @@ function worker(name, main, config, vars = {}, secrets = {}) {
       throw new Error(`Reserved local binding in .env.${name}: ${field}`);
     }
   }
-  const bindings = { ...secrets, ...supplied };
+  // The local lab forwards its virtual HTTPS origin to the relay.
+  const bindings = { ...(name === "relay" ? { JOIN_ORIGIN: DEFAULT_JOIN_ORIGIN } : {}), ...secrets, ...supplied };
   writeFileSync(join(dirname(path), ".dev.vars"), Object.entries(bindings).map(([k,v]) => k + "=" + JSON.stringify(v)).join("\n") + "\n", { mode: 0o600 });
 }
 worker("site", "relink-onepager/neurips-site/worker.js", {

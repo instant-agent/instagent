@@ -92,6 +92,33 @@ Provider callbacks need an HTTPS address the provider can reach; the local servi
 
 When the model drafts an email or a write to an external service, it shows the details first. The owner confirms in the signed-in web chat with the confirmation command shown. A confirmation works once and expires after 10 minutes. Read-only calendar and mail queries run directly.
 
+## Deploy on Cloudflare
+
+Use a Cloudflare account with an existing model Worker that exposes the same `LLM` entrypoint as `bio/worker/src/model-gateway.ts`. Intercontext's service is called `bio-proxy`. Join and relay send model requests to it over a service binding. Model credentials, provider billing and usage accounting stay with that service. The installation needs its own KV namespace, private R2 bucket and Worker names. The relay and join also use Workers AI for embeddings and file conversion. Join and cards use Browser Rendering.
+
+Install the locked npm dependencies from “Prepare a new computer”. For this deployment you only need Node and the npm packages. Set `CLOUDFLARE_ACCOUNT_ID` to the account that owns both the domains and the model Worker. Set `STANDALONE_PREFIX` to an unused Worker name prefix. Create a dedicated KV namespace and R2 bucket in that account. Set `STANDALONE_KV_ID` to the namespace ID and `STANDALONE_BUCKET` to the bucket name. Preserve the namespace, bucket, prefix and encryption keys between releases.
+
+`SITE_DOMAIN` selects the zone for the site and personal pages (default `neu.rip`). `SERVICE_DOMAIN` selects the zone for the lab, relay and connect hosts (default `and.bot`). Both may name the same hosted zone. `LLM_SERVICE` defaults to `bio-proxy`. The default text model is DeepSeek Flash. To select the gateway's Bedrock Sonnet route, set `TEXT_MODEL`, `PERSON_MODEL` and `SONNET_VIA` to the model IDs and route supported by your gateway.
+
+Generate configs and check the bundles before publishing:
+
+```sh
+config_root=$(node scripts/standalone/cloudflare.mjs)
+wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+for worker in cards connect join relay lab site; do
+  "$wrangler" deploy --dry-run --config "$config_root/public/$worker/wrangler.json" || exit 1
+done
+```
+
+On a new installation, deploy `first/relay` privately to register its RPC entrypoint for Connect and Join. Then deploy the complete `private` configs in order: cards, connect, join, relay, lab, site. Each deploy uses `"$wrangler" deploy --config "$config_root/<stage>/<worker>/wrangler.json"`. For secrets, add `--secrets-file /private/path/to/worker-secrets.json` to that Worker’s deploy. Use fresh random 32-byte secrets for the installation, kept in protected files outside the repository:
+
+- Use one shared `OPS_KEY` on site, join and relay. Set join's `CLAIM_KEY` and relay's `JOIN_CLAIM_KEY` to a second shared secret.
+- Give join separate `ADOPT_KEY` and `OPERATOR_KEY` secrets. Give connect a permanent `VAULT_KEY` containing 32 random bytes encoded in base64.
+
+Before attaching public routes, check existing DNS records, custom domains and Worker routes for the selected zones. The public site config claims the apex, `www` and the personal-page wildcard. For an unused zone, add a proxied wildcard DNS record for personal pages. Deploy the `public` configs for connect, lab and relay, then site. Keep join and cards private. On later releases use the same public configs for those four Workers. Reapplying the private or first-install config to a live Worker can detach routes or service bindings.
+
+Check HTTPS at the apex (redirects to `www`), the home page, and `/join/`. Complete onboarding and a chat with fictional material to verify the model service, storage and routing together.
+
 ## Checks
 
 - With the local services running, `node --test --test-name-pattern='standalone channel' tests/identity/runtime.test.mjs` sends fictional inbound messages through each channel with provider stand-ins and checks the replies and stored conversations.

@@ -342,6 +342,7 @@ relink-relay/live/worker-runtime.js
 scripts/standalone/Open Agent.command
 scripts/standalone/README.md
 scripts/standalone/check-distribution.mjs
+scripts/standalone/cloudflare.mjs
 scripts/standalone/convert.py
 scripts/standalone/converter-requirements.txt
 scripts/standalone/documents.mjs

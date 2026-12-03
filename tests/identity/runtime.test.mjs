@@ -1446,6 +1446,20 @@ test('localhost gateway preserves the browser origin for relay sessions and auth
   assert.equal(JSON.parse((await chat.json()).reply).contact, session.principal.contact);
 });
 
+test('a hosted standalone domain can check ownership and chat with its own session', async (t) => {
+  const base = 'https://www.agents.example';
+  const f = await fixture(t, { bindings: { SITE_DOMAIN: 'agents.example', JOIN_ORIGIN: 'https://lab.agents.example' } });
+  const session = await f.http('/__test/gateway/api/identity/session', { method: 'POST', base, body: {} });
+  assert.equal(session.status, 200);
+  const cookie = session.headers.get('set-cookie').split(';', 1)[0];
+  const who = await f.http('/__test/relay/whoami', { method: 'POST', base, cookie, body: {} });
+  assert.equal(who.status, 200);
+  assert.equal((await who.json()).handle, null);
+  const chat = await f.http('/__test/gateway/api/chat', { method: 'POST', base, cookie, body: { text: 'hello from the hosted site' } });
+  assert.equal(chat.status, 200);
+  assert.equal(JSON.parse((await chat.json()).reply).contact, (await session.json()).principal.contact);
+});
+
 test('admin deletion retires bot ownership and prevents reuse of the deleted handle', async (t) => {
   const f = await fixture(t);
   const source = await owner(f, 'alice');
