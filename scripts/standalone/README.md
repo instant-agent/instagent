@@ -73,10 +73,12 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 独立版最初基于 `instant-agent/Intercontext@6191e18977e22f7aa892a76de0a85c19a49cae56` 的文件快照。组织仓的默认分支为 `main`，本地使用和日常开发从该分支开始。
 
-组织私有仓 `instant-agent/Intercontext-Standalone` 的增量同步点和 PR 取舍见[上游同步记录](UPSTREAM-SYNC.md)。
+个人授权和材料在 `relink-relay/live/context/`。个人 Agent 可以读取主人提交的资料，按授权回应已知地址的请求。
 
-个人授权和材料在 `relink-relay/live/context/`。公开会议目录只用于查询日程、讲座和论文。个人 Agent 可以读取主人提交的资料，按授权回应已知地址的请求。
+Optional Network questions: redeem an invitation on the hosted service while signed in as the owner. Configure only `INTERCONTEXT_NETWORK_ORIGIN` and `INTERCONTEXT_NETWORK_ACCESS_TOKEN` in the launcher's private environment. Never copy hosted cookies or owner connectors. After validation, sign in to the local web chat as the same handle and use `/network @handle your question`. This only shares the question. Keep both variables unset for personal-only use.
 
-本开发仓保留上游历史、Bio 语料和团队部署配置。公开分发使用单独审查过的文件清单和候选快照。浏览器读取器使用 Tabbit 时，由部署者配置 `TABBITDANCE_PROJECT_ROOT`。
+## Publishing and source export
 
-正式分发从组织仓的 `main` 整理文件，保留个人版界面图标和适用的第三方声明，独立根提交只包含审查后的文件。
+Local checks do not publish. GitHub Actions deploys only when an operator manually runs the deployment workflow on `main`. In your own repository, commit a Wrangler config under `deploy/` for infrastructure you own. In the `standalone-deployment` environment, set `STANDALONE_WRANGLER_CONFIG` to that file and set `CLOUDFLARE_ACCOUNT_ID` and the `CLOUDFLARE_API_TOKEN` secret. Repeat for each Worker configuration you intend to deploy. Do not use a team configuration or credentials from another installation.
+
+After reviewing the entire tracked tree on clean `main`, run `node scripts/standalone/export-public.mjs FULL_MAIN_SHA NEW_OUTPUT_DIRECTORY`. Use a new path outside the checkout whose parent already exists. The output includes `source.tar`, a `source/` repository with one root commit and no remote, and `manifest.json` with hashes. The tool does not publish. It refuses unsupported entries rather than omitting any tracked content. It does not certify that the source is safe to publish; review that separately.

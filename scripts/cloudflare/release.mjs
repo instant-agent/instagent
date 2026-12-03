@@ -344,9 +344,10 @@ export async function runRelease({ command, commit, names, workDirectory }, depe
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { commit: { type: 'string' }, targets: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
-  if (values.help) return console.log('Usage: release.mjs list | check [--commit SHA] [--targets name,name] | publish [--commit SHA] [--targets name,name]');
+  if (values.help) return console.log('Usage: release.mjs list | check [--commit SHA] [--targets name,name]');
   if (positionals.length !== 1) throw new Error('Choose exactly one command (use --help)');
   if (positionals[0] === 'list') return console.log(JSON.stringify(SETTINGS, null, 2));
+  if (positionals[0] !== 'check') throw new Error('Use a deployment configuration you own and explicitly trigger the standalone workflow');
   const commit = values.commit || process.env.GITHUB_SHA || (await exec('git', ['rev-parse', 'HEAD'], { cwd: ROOT })).stdout.trim();
   await runRelease({ command: positionals[0], commit, names: values.targets });
 }

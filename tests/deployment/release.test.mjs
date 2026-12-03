@@ -370,32 +370,23 @@ test('a failed health check still preserves the newly active and rollback versio
 
 test('workflow is main-only for publishing, read-only by default and never cancels production', async () => {
   const yaml = await readFile(new URL('../../.github/workflows/cloudflare.yml', import.meta.url), 'utf8');
-  assert.match(yaml, /branches: \[main\]/);
+  assert.match(yaml, /^on:\n  workflow_dispatch:\n/m);
+  assert.doesNotMatch(yaml, /^  (push|pull_request):/m);
   assert.match(yaml, /contents: read/);
   assert.match(yaml, /cancel-in-progress: false/);
   assert.match(yaml, /github\.ref == 'refs\/heads\/main'/);
   assert.doesNotMatch(yaml, /^\s*(pull_request_target|workflow_run):|pull-requests: write/m);
-  const artifacts = [...yaml.matchAll(/uses: actions\/upload-artifact@[\da-f]+[^\n]*\n((?: +[^\n]+\n?)+)/g)];
-  assert.equal(artifacts.length, 1);
-  assert.deepEqual(artifacts[0][1].split('\n').filter(line => line.trim().startsWith('path:')).map(line => line.trim()),
-    ['path: ${{ runner.temp }}/release-status.json']);
   const uses = [...yaml.matchAll(/uses: ([^\s#]+)/g)].map((match) => match[1]);
   assert.ok(uses.length > 0 && uses.every((value) => /@[0-9a-f]{40}$/.test(value)));
   assert.equal((yaml.match(/secrets\.CLOUDFLARE_API_TOKEN/g) || []).length, 1);
 });
 
-// 11-24: a push that only touches neu.rip's site deploys only its Worker, so staging's objects are not reset mid-test
-test('a front-end-only push publishes only instagent-neurips-agent; anything unclear publishes every target', async () => {
+test('deployment requires a config and account supplied by the operator', async () => {
   const yaml = await readFile(new URL('../../.github/workflows/cloudflare.yml', import.meta.url), 'utf8');
-  assert.match(yaml, /grep -qv '\^relink-onepager\/neurips-site\/'; then targets=instagent-neurips-agent; fi/);
-  assert.match(yaml, /git merge-base --is-ancestor "\$last" HEAD/);
-  assert.match(yaml, /if \[ -n "\$RELEASE_TARGETS" \]; then npm run cloudflare:publish -- --targets "\$RELEASE_TARGETS"; else npm run cloudflare:publish; fi/);
-  assert.ok(SETTINGS.targets.some(({ name }) => name === 'instagent-neurips-agent'));
-  assert.match(yaml, /grep -qv '\\\.md\$'; then targets=none; fi/);
-  const deploy = yaml.split('\n  deploy:\n')[1];
-  assert.match(deploy, /- name: Install locked dependencies without deployment credentials\n +if: steps\.scope\.outputs\.targets != 'none'/);
-  assert.match(deploy, /- name: Build the andbot-join cloud desktop image\n +if: steps\.scope\.outputs\.targets == ''/);
-  assert.match(deploy, /- name: Publish the verified main revision\n +if: steps\.scope\.outputs\.targets != 'none'/);
+  assert.ok(yaml.includes('${{ vars.STANDALONE_WRANGLER_CONFIG }}'));
+  assert.ok(yaml.includes('${{ vars.CLOUDFLARE_ACCOUNT_ID }}'));
+  assert.ok(yaml.includes('wrangler deploy --config "$CONFIG"'));
+  assert.doesNotMatch(yaml, /targets\.json|cloudflare:publish|\b[0-9a-f]{32}\b/);
 });
 
 // 11-06: a version just uploaded read as 404 for a few seconds and failed three releases
@@ -456,16 +447,4 @@ test('a deployment that never shows up still fails the release', async (t) => {
   const api = f.dependencies.api;
   f.dependencies.api = async (path) => path.endsWith('/bio-proxy/deployments') ? { deployments: [{ id: 'never-changes', versions: [{ version_id: 'version-0', percentage: 100 }] }] } : api(path);
   await assert.rejects(runRelease({ command: 'publish', commit: COMMIT, names: 'bio-proxy', workDirectory: f.directory }, f.dependencies), /No new active deployment recorded for bio-proxy/);
-});
-
-test('a merge to main ships what its pull request tested: the suites run on pull requests, not again on the push (12-01)', async () => {
-  const w = await readFile(new URL('../../.github/workflows/cloudflare.yml', import.meta.url), 'utf8');
-  assert.match(w, /  tests:\n[^]*?    if: github\.event_name != 'push'/);
-  assert.match(w, /if \[\[ "\$EVENT" == push \]\]; then \[\[ "\$TEST_RESULT" == skipped \|\| "\$TEST_RESULT" == success \]\] && \[\[ "\$BUILD_RESULT" == success \]\]; exit; fi/);
-});
-
-test('with the suites skipped on a push, release-current and deploy still run (always() + validate success)', async () => {
-  const w = await readFile(new URL('../../.github/workflows/cloudflare.yml', import.meta.url), 'utf8');
-  assert.match(w, /  release-current:\n[^]*?    if: always\(\) && needs\.validate\.result == 'success' && github\.ref == 'refs\/heads\/main'/);
-  assert.match(w, /  deploy:\n    if: always\(\) && needs\.validate\.result == 'success' && needs\.release-current\.result == 'success' && needs\.release-current\.outputs\.current == 'true'/);
 });

@@ -1,4 +1,6 @@
 {
+  "name": "intercontext-standalone",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "personal:start": "node --env-file-if-exists=.env scripts/standalone/start.mjs",
@@ -8,7 +10,6 @@
     "test:security": "node --test tests/standalone/*.test.mjs instagent-connect/test/*.test.mjs bio/worker/scripts/personal-model.test.mjs",
     "typecheck:bio": "node bio/worker/scripts/file-texts.mjs generate && node bio/worker/node_modules/typescript/bin/tsc --project bio/worker/tsconfig.json",
     "cloudflare:check": "node scripts/cloudflare/release.mjs check",
-    "cloudflare:publish": "node scripts/cloudflare/release.mjs publish",
     "cloudflare:targets": "node scripts/cloudflare/release.mjs list",
     "test:web": "node --test andbot-join/test/backend*.test.mjs andbot-join/test/frontend-*.test.mjs andbot-join/test/presentation.test.mjs andbot-join/test/reader-quality.test.mjs andbot-join/test/relate.test.mjs andbot-join/test/public-page.test.mjs tests/frontend/*.test.mjs"
   },
