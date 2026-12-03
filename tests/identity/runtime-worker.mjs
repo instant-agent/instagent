@@ -121,7 +121,7 @@ export default {
       const context = { waitUntil(promise) { pending.push(promise); } };
       const response = await gateway.fetch(new Request(url, request), {
         ...env,
-        RELAY: { fetch(forwarded) { return relay.fetch(forwarded, { ...env, CONTACT: contactProbe }, context); } },
+        RELAY: { fetch(forwarded) { return relay.fetch(forwarded, { ...env, CONTACT: contactProbe, PERSON: env.PERSON_REAL }, context); } },
       });
       await Promise.all(pending);
       return response;
