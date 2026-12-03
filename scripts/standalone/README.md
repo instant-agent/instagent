@@ -69,3 +69,5 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 私有主干已移除 `relink-relay/pool/agents*/` 下的已提交人物资料。旧提交仍可访问，Bio 原始语料和部署配置也留在私有主干。浏览器读取器使用 Tabbit 时，由部署者配置 `TABBITDANCE_PROJECT_ROOT`。
 
 发布前从 `main` 整理分发文件，核对内容和许可证，再用审查通过的文件生成独立的根提交，作为新仓库的起点。
+
+公开分发包沿用 `main` 的原始界面图标。第三方品牌素材按各自的使用与分发条款核对，并随包保留适用的声明。
