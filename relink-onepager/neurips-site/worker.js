@@ -24,6 +24,42 @@ const isLocal = (host) => host === "localhost" || host === "127.0.0.1" || host =
 
 class ProfileUnavailable extends Error {}
 
+// Local development has one site Worker. A restart drops these temporary references
+// and the next visit checks the original browser session again.
+const localOwners = new Map();
+const ownerCookie = "__Host-local-owner";
+function localOwnerKey() { return crypto.randomUUID(); }
+function sweepLocalOwners() {
+  const now = Date.now();
+  for (const [key, entry] of localOwners) if (entry.until <= now) localOwners.delete(key);
+}
+
+async function localOwnerNavigation(req, env, url, personal, main) {
+  const headers = { "cache-control": "no-store", "referrer-policy": "origin", ...NOINDEX };
+  const check = url.pathname.match(/^\/local-owner\/([a-z][a-z0-9-]{1,39})$/);
+  if (check && url.origin === main.origin && req.method === "GET") {
+    const handle = check[1], target = new URL(main.origin);
+    target.hostname = handle + ".localhost";
+    const who = await whoami(req, env, new URL("https://www." + siteDomain(env)));
+    if (who?.handle !== handle) return new Response(null, { status: 303, headers: { ...headers, location: target.origin + "/#local-visitor" } });
+    const session = (req.headers.get("cookie") || "").match(/(?:^|;\s*)(__Host-andbot_session=[a-f0-9]{64})(?:;|$)/);
+    if (!session) throw new ProfileUnavailable();
+    const ticket = localOwnerKey();
+    localOwners.set(ticket, { origin: target.origin, session: session[1], until: Date.now() + 30000, ticket: true });
+    headers["content-security-policy"] = "default-src 'none'; script-src 'unsafe-inline'; frame-ancestors 'none'; form-action " + target.origin;
+    return new Response('<form method="post" action="' + target.origin + '/local-owner"><input type="hidden" name="ticket" value="' + ticket + '"></form><script>document.forms[0].submit()</script>', { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+  }
+  if (personal && url.pathname === "/local-owner" && req.method === "POST") {
+    if (req.headers.get("origin") !== main.origin) return new Response(null, { status: 403, headers });
+    const ticket = (await req.formData()).get("ticket"), entry = localOwners.get(ticket);
+    if (!entry?.ticket || entry.origin !== url.origin) return new Response("Open your personal address again.", { status: 403, headers });
+    localOwners.delete(ticket);
+    const key = localOwnerKey();
+    localOwners.set(key, { origin: url.origin, session: entry.session, until: Date.now() + 3600000 });
+    return new Response(null, { status: 303, headers: { ...headers, location: "/", "set-cookie": ownerCookie + "=" + key + "; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax" } });
+  }
+}
+
 export default observeWorker("personal-agent-site", {
   async fetch(req, env, ctx) {
     try {
@@ -51,6 +87,24 @@ async function localSite(req, env, ctx) {
   const local = new URL(req.url);
   const personal = local.hostname.match(/^([a-z][a-z0-9-]{1,39})\.localhost$/);
   if (!personal && !["localhost", "127.0.0.1", "[::1]"].includes(local.hostname)) return new Response("Unknown local site", { status: 404 });
+  if (env.LOG_ENV === "local" && env.PERSONAL_ORIGIN) {
+    const main = new URL(env.PERSONAL_ORIGIN);
+    if (main.hostname === "localhost" && main.port === local.port && main.protocol === local.protocol) {
+      if (local.pathname === "/local-owner" || local.pathname.startsWith("/local-owner/")) {
+        sweepLocalOwners();
+        const navigation = await localOwnerNavigation(req, env, local, personal, main);
+        if (navigation) return navigation;
+      }
+      const key = (req.headers.get("cookie") || "").match(/(?:^|;\s*)__Host-local-owner=([a-f0-9-]{36})(?:;|$)/)?.[1];
+      const owner = localOwners.get(key);
+      if (personal && owner && !owner.ticket && owner.until > Date.now() && owner.origin === local.origin) {
+        const headers = new Headers(req.headers);
+        const rest = (headers.get("cookie") || "").split(";").map(v => v.trim()).filter(v => v && !v.startsWith("__Host-andbot_session=") && !v.startsWith(ownerCookie + "="));
+        headers.set("cookie", [...rest, owner.session].join("; "));
+        req = new Request(req, { headers });
+      }
+    }
+  }
   const origin = req.headers.get("origin");
   if (origin && origin !== local.origin) return new Response("Unexpected origin", { status: 403 });
   if (req.method === "POST" && local.pathname.startsWith("/api/identity/") && origin !== local.origin) {
@@ -168,7 +222,12 @@ async function homePage(req, env, u, ph, browserUrl) {
     if (sc?.moved) return new Response(null, { status: 301, headers: { location: `https://${sc.moved}.${u.hostname.slice(ph.length + 1)}${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
     const preview = u.searchParams.get("view") === "visitor";
     const own = !preview && await ownerHere(req, env, u, ph);
-    if (!preview && !own) introHead = ownerFrameLoader(browserUrl, ph);
+    if (!preview && !own) {
+      if (env.LOG_ENV === "local" && browserUrl.hostname === ph + ".localhost" && env.PERSONAL_ORIGIN) {
+        const check = new URL("/local-owner/" + ph, env.PERSONAL_ORIGIN);
+        introHead = `<script>if (window === top) { if (location.hash === '#local-visitor') history.replaceState(null, '', location.pathname + location.search); else location.replace(${JSON.stringify(check.href)}); }</script>`;
+      } else introHead = ownerFrameLoader(browserUrl, ph);
+    }
     if (sc?.on && !own) return scenePage(req, env, u, sc, introHead);
     if (sc && own) introHead = sceneIntro(sc);
   }
