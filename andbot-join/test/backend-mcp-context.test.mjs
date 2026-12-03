@@ -6,15 +6,14 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import { sayAims, aimsText, MAX_AIMS, reviewPrefs } from '../aims.js';
 import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from '../identity-proof.js';
 import { handleBase } from '../handle-base.js';
 import { readLink } from '../material-reader.js';
 
-// 11-26, the relay's MCP tool and_bot_add_context: a person's own agent adds text, links and files to the draft their
-// bot was built from (or the one neu.rip's settings adopt), through the relay's claim key. What it adds is read at once
-// and held: nothing reaches the bot until they confirm on their review page. Nothing over a limit is cut or kept.
+// the relay's MCP tool and_bot_add_context: a person's own agent adds text, links and files to the draft their
+// bot was built from (or the one the site's settings adopt), through the relay's claim key. What it adds is read at
+// once and held: nothing reaches the bot until they confirm on their review page. Nothing over a limit is cut or kept.
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);
 class MemoryStorage {
@@ -34,9 +33,9 @@ class Files {
   async get(key) { const body = this.records.get(key); return body === undefined ? null : { text: async () => body, arrayBuffer: async () => new TextEncoder().encode(body).buffer }; }
   async delete(key) { this.deleted.push(key); this.records.delete(key); }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, URLSearchParams, Request, Response, Blob, FormData, File, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes),
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
@@ -58,7 +57,7 @@ function network() {
 // a live bot built from a draft on the page, found by its handle (KV onboarding:<handle>) as the owner pages find it
 async function liveBot(env, kv, n, handle) {
   const d = env.DRAFT.get(ids(n));
-  await d.init({ id: ids(n), name: 'Tester', lang: 'en', node: 'aie-shanghai-2026' }, 'hash');
+  await d.init({ id: ids(n), name: 'Tester', lang: 'en', node: 'example-event' }, 'hash');
   await d.addText('Material for a real bot'); await d.alarm();
   await d.ctx.storage.put('tok', await hash('tok'));
   await d.startBuild({ handle, contact: `+86138000000${n}`, by: 'code' });
@@ -118,16 +117,16 @@ test('text and links from their agent are read and held: nothing reaches the bot
   assert.equal((await d.ctx.storage.get('items')).find(x => x.iid === text.id).status, 'done');
 });
 
-test('a bot built elsewhere (no page draft) gets the draft neu.rip settings would open, in its event', async () => {
+test('a bot built elsewhere (no page draft) gets the draft the site settings would open, in its event', async () => {
   const { env } = network();
-  const r = await (await mcp(env, 'context?handle=prebuilt&node=neurips-2026', { text: 'Notes on my poster' })).json();
+  const r = await (await mcp(env, 'context?handle=prebuilt&node=example-event', { text: 'Notes on my poster' })).json();
   const id = (await hash('adopt:prebuilt')).slice(0, 16);
   assert.equal(r.draft, id);
   assert.equal(r.added[0].status, 'held');
   const meta = (await env.DRAFT.get(id).state()).meta;
-  assert.deepEqual([meta.handle, meta.node, meta.build.adopted], ['prebuilt', 'neurips-2026', true]);
+  assert.deepEqual([meta.handle, meta.node, meta.build.adopted], ['prebuilt', 'example-event', true]);
   // files alone: an empty call only says where it stands
-  const empty = await (await mcp(env, 'context?handle=prebuilt&node=neurips-2026', {})).json();
+  const empty = await (await mcp(env, 'context?handle=prebuilt&node=example-event', {})).json();
   assert.deepEqual([empty.draft, empty.added.length, empty.held], [id, 0, 1]);
   assert.ok(empty.review);
 });
@@ -168,9 +167,9 @@ test('a file through the upload is kept in R2 under the draft, read and held', a
   assert.equal(sources.length, before);
 });
 
-// 11-27, the user: "中英文版本根据用户系统语言和输入的语言，英文是主导". Each reader note is kept in Chinese (note) and
-// English (note_en); an MCP reply is in the language the relay asks for (?lang=, English when it says nothing), the
-// review page gets both and picks, and an item read before has only its Chinese note, given as it is
+// Each reader note is kept in Chinese (note) and English (note_en); an MCP reply is in the language the relay asks
+// for (?lang=, English when it says nothing), the review page gets both and picks, and an item read before has only
+// its Chinese note, given as it is
 test('reader notes: an MCP reply in English by default and Chinese when asked; the item keeps both; an old one keeps its own', async () => {
   const { env, kv } = network();
   const d = await liveBot(env, kv, 41, 'notes-one');
@@ -196,8 +195,8 @@ test('reader notes: an MCP reply in English by default and Chinese when asked; t
   }
 });
 
-// 11-30 (neu.rip /context, the user: 修复直接开): the owner themself on their settings page (own=1, which only the relay
-// sends, after checking the web session owns the bot) — what they add goes to the bot at once, as on their review page
+// the owner themself on their settings page (own=1, which only the relay sends, after checking the web session owns
+// the bot): what they add goes to the bot at once, as on their review page
 test('the owner adding on their own settings page: read and given to the bot at once, nothing held', async () => {
   const { env, kv, sources } = network();
   const d = await liveBot(env, kv, 41, 'own-one');
@@ -220,7 +219,7 @@ test('the owner adding on their own settings page: read and given to the bot at 
   assert.equal(sources.slice(before).flatMap(x => x.sources).length, 1);
 });
 
-// 11-30, neu.rip /context: material the owner added whose hand-over to the bot is still being retried comes back
+// material the owner added on the settings page whose hand-over to the bot is still being retried comes back
 // "waiting"; the page asks later what came of it by its id (mcp/items): done, or error with why once Join gives up
 test('mcp/items: what came of the owner\'s late material, by id; only found, never opened', async () => {
   const { env, kv } = network();

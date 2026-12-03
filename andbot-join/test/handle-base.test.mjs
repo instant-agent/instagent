@@ -1,4 +1,4 @@
-// A name as the start of a handle (11-03): Chinese by the pinyin library, never p-xxxxxx for a Chinese name.
+// A name as the start of a handle: Chinese by the pinyin library, never p-xxxxxx for a Chinese name.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleBase } from '../handle-base.js';
@@ -21,7 +21,7 @@ test('mixed and Latin names; what it cannot write is left to the model', () => {
   assert.equal(handleBase('王 Alex'), 'wangalex');
   assert.equal(handleBase('陈🎉'), 'chen');
   assert.equal(handleBase('José Núñez'), 'josenunez');
-  // no hyphen in a handle we make (11-05, the user)
+  // no hyphen in a handle we make
   assert.equal(handleBase('Mingke Luo'), 'mingkeluo');
   assert.equal(handleBase('欧阳娜娜诸葛亮亮亮亮亮亮').length, 20);
   for (const name of ['吴', 'Li', '김민수', '', null]) assert.equal(handleBase(name), '', String(name));

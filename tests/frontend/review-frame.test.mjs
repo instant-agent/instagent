@@ -8,7 +8,7 @@ const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve()
 const data = { name: 'Alice', lang: 'zh', aims: [], tiles: [], prefs: {}, build: null };
 const fetchImpl = async url => url.endsWith('/review') ? Response.json(data) : url.endsWith('/taste') ? Response.json({ aims: null }) : url.endsWith('/intro') ? Response.json({ intro: '' }) : Response.json({ error: 'not_found' }, { status: 404 });
 
-// 11-30, the user: "点击输入框后，弹出的键盘会让页面上移，需要保持不变"
+// the on-screen keyboard must not move the page when an input is focused
 test('the review page is a frame on the visible viewport: it follows the keyboard, the dock steps aside, a redraw puts the field back without scrolling', async () => {
   const listeners = {}, on = (name, fn) => { (listeners[name] ||= []).push(fn); };
   const props = {}, classes = new Set();

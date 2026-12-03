@@ -50,7 +50,7 @@ ${body}` });
 ${para}` : para;
     }
     if (buf.trim().length >= 40 || buf && !out.length) push(sec.heading, buf);
-    // a short tail (under 40 characters) joins the piece before it instead of being dropped (11-04): nothing a source
+    // a short tail (under 40 characters) joins the piece before it instead of being dropped: nothing a source
     // says is lost, and that piece is at most a heading and 40 characters over its size
     else if (buf.trim()) { const last = out[out.length - 1], same = !sec.heading || last.text.split("\n", 1)[0].endsWith(` ${sec.heading}`); last.text += same ? `\n\n${buf}` : `\n\n## ${sec.heading}\n${buf}`; }
   }
@@ -60,9 +60,9 @@ ${para}` : para;
 // a source's whole text, kept (or replaced) beside its chunks
 export function keepSourceText(sql, id, text) { if (id && text) sql.exec("INSERT OR REPLACE INTO srctext (source_id, text) VALUES (?, ?)", String(id), String(text)); }
 
-// older bots (built before 11-04) have no whole texts: the ones their builder still holds are put back here without
-// touching the chunks (POST /admin/srctext/<h>, scripts relink-relay/pool/backfill_srctext.py); each matched to a
-// source of this bot by id, else label, else url, and only where none is kept yet unless force
+// older bots (built before whole texts were kept) have none: the ones their builder still holds are put back here without
+// touching the chunks (POST /admin/srctext/<h>); each is matched to a source of this bot by id, else label, else url,
+// and only where none is kept yet unless force
 export function fillSourceText(sql, profile, sources, force = false) {
   const idx = profile.sourceIndex || [], have = new Set(sql.exec("SELECT source_id FROM srctext").toArray().map((r) => r.source_id));
   const out = { kept: [], skipped: [], unmatched: [] };
@@ -75,7 +75,7 @@ export function fillSourceText(sql, profile, sources, force = false) {
   return out;
 }
 
-// the material this bot holds, as whole texts again (11-04, a prepared speaker's or organizer's review page: every
+// the material this bot holds, as whole texts again (for a review page: every
 // source listed as read, each theirs to take out or correct): each source's chunks in order, the tag line taken off,
 // the section headings back as "## …", the 150-character overlap of a long paragraph's pieces removed
 export function wholeSources(sql, profile) {
@@ -85,7 +85,7 @@ export function wholeSources(sql, profile) {
   return (profile.sourceIndex || []).map((s) => {
     const cs = (by.get(s.id) || []).sort((a, b) => a.idx - b.idx);
     if (kept.get(s.id)) return { id: s.id, label: s.label || "", url: s.url || "", role: cs[0]?.role || "self", text: String(kept.get(s.id)).trim() };
-    // stitched from the chunks (a bot from before 11-04 with no kept text): a short tail may be missing, so it says so
+    // stitched from the chunks (an older bot with no kept text): a short tail may be missing, so it says so
     let out = "", head = "", prev = "";
     for (const c of cs) {
       const t = String(c.text || ""), nl = t.indexOf("\n"), first = nl < 0 ? t : t.slice(0, nl), body = nl < 0 ? "" : t.slice(nl + 1);

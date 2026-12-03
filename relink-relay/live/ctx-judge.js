@@ -1,5 +1,5 @@
-// The context judgment of a chat turn (11-23, the user, after the first 30 conversation tests scored 54%: the system
-// read only the newest sentence, never what the screen had just given them; "分头优化后再测"). Three layers:
+// The context judgment of a chat turn: the newest sentence is read together with what the screen just gave them.
+// Three layers:
 //   1. STATE, written by code when a turn ends (ctxAfter): what was given last (the ordered people of a grid, an agenda
 //      or paper answer, a request sent), the conditions in force (city, seniority, topic, who is excluded), the parts
 //      of the last message, the node. Never guessed by a model.
@@ -9,23 +9,22 @@
 //   3. RULES the harness then holds to (judgeLines, judgeBlocks, mergeFilters, needOf): a pick is that person, a refine
 //      keeps every earlier condition, the waiting-suggestions queue answers only someone who asked for it, and a message
 //      with several things in it is answered in full in the same turn.
-// This file is pure (no env, no storage), so the same code runs in the relay and in the offline scoring script
-// (tests/eval/ctx-judge-eval.mjs).
+// This file is pure (no env, no storage), so the same code runs in the relay and in an offline scoring script.
 
 export const REFERS = ["last_people", "last_agenda", "last_paper", "last_knock", "last_person", "last_card", "earlier_people", "none"];
 export const ACTIONS = ["select", "refine", "more", "new_find", "ask_fact", "agenda", "papers", "knock", "knock_status", "settings", "queue", "cards", "chitchat", "recall"];
 export const CTX_TTL = 12 * 3600e3;
-// the session record outlives the screen state: the conference week, not one sitting (11-24)
+// the session record outlives the screen state: a week, not one sitting
 export const HIST_TTL = 7 * 24 * 3600e3;
 const KINDS = ["people", "agenda", "paper", "knock", "person", "text", "none"];
 
 const s = (x, n = 200) => String(x ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const arr = (x) => Array.isArray(x) ? x : x == null || x === "" ? [] : [x];
 const uniq = (a) => [...new Set(a.map((x) => s(x, 120)).filter(Boolean))];
-// a condition in words: a model sometimes writes {} or {key: value} where a list of phrases is meant (11-24, the long
-// run: other: {} reached the search as the condition "[object Object]", and 66 of 80 people could not be told on it)
+// a condition in words: a model sometimes writes {} or {key: value} where a list of phrases is meant, which would reach
+// the search as "[object Object]"
 const plain = (v) => v != null && typeof v !== "object" && String(v) !== "";
-// ({key, value} is one condition, "key: value": 11-25, f003, other: [{key: "students_only", value: "yes"}])
+// ({key, value} is one condition, "key: value", e.g. other: [{key: "students_only", value: "yes"}])
 const pairOf = (x) => plain(x.key ?? x.name) && plain(x.value) && Object.keys(x).every((k) => ["key", "name", "value"].includes(k)) ? [`${String(x.key ?? x.name).replace(/_/g, " ")}: ${x.value}`] : null;
 const words = (v) => arr(v).flatMap((x) => x && typeof x === "object" ? (Array.isArray(x) ? x.filter(plain) : pairOf(x) || Object.entries(x).filter(([, y]) => plain(y)).map(([k, y]) => `${k.replace(/_/g, " ")}: ${y}`)) : plain(x) ? [x] : []);
 const worded = (v) => Array.isArray(v) ? v.filter(plain).join(", ") : plain(v) ? String(v) : "";
@@ -33,20 +32,19 @@ const worded = (v) => Array.isArray(v) ? v.filter(plain).join(", ") : plain(v) ?
 export const emptyFilters = () => ({ topic: "", city: "", seniority: "", exclude: [], other: [] });
 export function normFilters(f) {
   const o = f && typeof f === "object" ? f : {};
-  // other: every further condition in words (job seeking, real-robot experience, industry not academia): the first
-  // end-to-end run lost "只要在找工作的" because only four named conditions had a place (11-23)
+  // other: every further condition in words (job seeking, real-robot experience, industry not academia), so a condition
+  // without a named field is not lost
   const extra = Object.entries(o).filter(([k, v]) => !["topic", "city", "seniority", "exclude", "other", "student", "no_own_org"].includes(k) && worded(v)).map(([k, v]) => `${k.replace(/_/g, " ")}: ${worded(v)}`);
   // student: "yes" (students only) | "no" (no students) | "": held by the search from each person's own stage, not by a
-  // model (11-24, networking: "UCSD PhD candidate" passed "no students"); an exclude that is just the word is that field
-  // (and a seniority that is just the word is "students only": 11-25, networking on f003, "Only students" came back as
-  // seniority "students", which a model checks per person, so the search's own student filter never ran)
+  // model; an exclude that is just the word is that field (and a seniority that is just the word is "students only", so
+  // the search's own student filter runs instead of a per-person model check)
   // (and a further condition that is the student question under another name, "students only: yes")
   const all = [...words(o.other), ...extra], otherStu = all.map(stuCond).find(Boolean) || "";
   const exStu = arr(o.exclude).some(isStudentWord), senStu = isStudentWord(o.seniority), student = studentOf(o.student) || (exStu ? "no" : senStu ? "yes" : otherStu);
   return { topic: s(o.topic, 300), city: s(o.city, 60), seniority: senStu ? "" : s(o.seniority, 120), exclude: uniq(arr(o.exclude).filter((x) => !isStudentWord(x))), other: uniq(all.filter((x) => !stuCond(x))).slice(0, 8), ...student ? { student } : {}, ...ownOrgOf(o.no_own_org) ? { no_own_org: true } : {} };
 }
-// leaving out people of their own organisation (11-28 walk 2.2, the user: "排除自己单位这个能力后端要支持" "是用检索字段去控制的。
-// 而且是双向的"): a field the search holds from the affiliation, never a condition a model checks person by person
+// leaving out people of their own organisation: a field the search holds from the affiliation, applied both ways, never
+// a condition a model checks person by person
 const ownOrgOf = (v) => v === true || ["yes", "true"].includes(String(v ?? "").trim().toLowerCase());
 
 const studentOf = (v) => { const t = String(v ?? "").trim().toLowerCase(); return t === "yes" || t === "true" ? "yes" : t === "no" || t === "false" ? "no" : ""; };
@@ -83,8 +81,8 @@ export function mergeFilters(filters, delta) {
   const os = f.other.map(stuCond).find(Boolean);
   if (os) { if (!studentOf(add.student)) f.student = os; f.other = f.other.filter((x) => !stuCond(x)); }
   for (const k of dropKeys) if (!["topic", "city", "seniority", "exclude", "other", "student", "no_own_org"].includes(k)) f.other = f.other.filter((x) => !x.startsWith(`${k.replace(/_/g, " ")}: `));
-  // a drop that names a condition by its value instead of its key ("drop": ["faculty"] for seniority "faculty";
-  // 11-24, the conditions set: the condition stayed) lifts the condition that holds that value
+  // a drop that names a condition by its value instead of its key ("drop": ["faculty"] for seniority "faculty") lifts the
+  // condition that holds that value
   for (const k of dropKeys) if (!["topic", "city", "seniority", "exclude", "other", "student", "no_own_org"].includes(k) && k.length >= 3) {
     if (f.seniority && f.seniority.toLowerCase().includes(k) && !s(add.seniority)) f.seniority = "";
     if (f.city && f.city.toLowerCase() === k && !s(add.city)) f.city = "";
@@ -102,13 +100,13 @@ export function needOf(filters) {
 }
 
 // Conditions set for every later search of people ("no students from here on"), kept apart from the conditions of one
-// search (11-24, the long run: 0 of 5; a rule set at turn 10 was gone at the next new search, because a new search
-// starts from what its own message states). Same form as filters, no topic.
+// search, so a rule set earlier survives a new search that starts from what its own message states. Same form as
+// filters, no topic.
 const hasConds = (f) => !!(f && (f.city || f.seniority || f.student || f.no_own_org || f.exclude?.length || f.other?.length));
 export function standingOf(st) { const f = normFilters({ ...st && typeof st === "object" ? st : {}, topic: "" }); return hasConds(f) ? f : null; }
 // after this message: what it adds is added, what it lifts is lifted
 // a person's rules as their own log has them (instant/person-log.js rules(), in order), over a chat's state: the rules
-// and their words become theirs on every device (11-25, "换设备的应该按用户归一"); the chat's other state is untouched
+// and their words become theirs on every device; the chat's other state is untouched
 export function personRules(ctx, rows) {
   let st = null; const said = {};
   for (const r of Array.isArray(rows) ? rows : []) {
@@ -147,18 +145,14 @@ export function sessionOf(h, screen) {
   const nm = (i) => s(i?.label || i?.handle, 90), knocked = (h.knocked || []).map(nm).filter(Boolean);
   const opened = (h.opened || []).map((i) => nm(i) && `${nm(i)}${i.from ? ` (number ${i.n} of the list for "${s(i.from, 80)}")` : ""}`).filter(Boolean);
   // (searches_back: how many searches back from the screen a list is, counted here and not by the model; the cards of
-  // people named in an answer are no search and get none. 11-24, the long run: "回到两次搜索之前" was counted over those
-  // rows too, and landed on one)
-  // (11-25, the long run on Sonnet, against a corrected gold: counting back starts at their latest search, wherever it
-  // stands. With an agenda answer's cards on the screen, the latest search had left it and was counted as "one back",
-  // so "回到两次搜索之前" landed one search short; and a further page of a search ("more") was counted as a search of its
-  // own. A page keeps its search's number, and searches_back = the latest search's number minus this one's: 0 is the
-  // latest search itself, when that is no longer what the screen shows)
+  // people named in an answer are no search and get none.
+  // Counting back starts at their latest search, wherever it stands: with an agenda answer's cards on the screen the
+  // latest search is no longer on screen but is still number 0. A further page of a search ("more") keeps its search's
+  // number, and searches_back = the latest search's number minus this one's)
   const onScreen = screen?.items?.length && !screen.named ? (screen.first > 1 ? "page" : "search") : "", latest = (+h.searches || 0) + (onScreen === "search" ? 1 : 0);
   const earlier = [...h.lists || []].reverse().map((l, k) => ({ list: k + 1, ...l.b ? { batch_no: l.b } : {}, ...l.n ? { search_no: l.n, ...l.page ? { further_page_of_that_search: true } : {} } : {}, ...l.named || !l.n || l.page ? {} : { searches_back: latest - l.n }, searched: l.named ? "people named in an answer about the programme, not a search" : s(l.query, 120), people: (l.items || []).map(nm) })).filter((l) => l.people.length);
-  // (every search by its number and words, also once its people left the six lists kept here: 11-25, the multi-hop
-  // run: "my first search", 27 turns in, was no longer among them, and was searched again or answered "I only have the
-  // card images". Its people are in the conversation's memory, and the record says so)
+  // (every search by its number and words, also once its people left the six lists kept here, so "my first search" long
+  // after it is still found; its people are in the conversation's memory, and the record says so)
   const listedB = new Set((h.lists || []).map((l) => l.b).filter(Boolean)), listedN = new Set((h.lists || []).map((l) => l.n).filter(Boolean)), older = (h.qs || []).filter((x) => x && (x.b ? !listedB.has(x.b) : x.n && !listedN.has(x.n))).map((x) => ({ ...x.b ? { batch_no: x.b } : {}, ...x.n ? { search_no: x.n, searched: s(x.q, 120) } : { searched: "people shown with an answer about the programme, not a search" }, ...x.t ? { row: x.t } : {} }));
   const chose = (h.chose || []).map((c) => `${c.kind === "paper" ? "paper" : "session"}: ${s(c.label, 160)}${c.said ? ` (their words: "${s(c.said, 120)}")` : ""}`);
   if (!opened.length && !knocked.length && !earlier.length && !chose.length && !older.length) return null;
@@ -187,7 +181,7 @@ export function normState(st) {
     ...Array.isArray(o.asked) && o.asked.length > 1 ? { last_message_parts: o.asked.map((c) => s(c, 120)).slice(0, 4) } : {},
     ...Array.isArray(o.recent) && o.recent.length ? { recent: o.recent.map((c) => s(c, 300)).slice(-6) } : {},
     ...sessionOf(o.hist, o.people) ? { session: sessionOf(o.hist, o.people) } : {},
-    // what they opened on their page and the list they write from (POST /opened, 11-30): facts, read with the rest
+    // what they opened on their page and the list they write from (POST /opened): facts, read with the rest
     ...Array.isArray(o.opened_items) && o.opened_items.length ? { opened_items: o.opened_items.slice(0, 4).map((x) => ({ kind: s(x.kind, 10), title: s(x.title, 200), ...x.abstract ? { abstract: s(x.abstract, 300) } : {}, minutes_ago: +x.minutes_ago || 0 })) } : {},
     ...["papers", "posters", "agenda"].includes(o.in_sheet) ? { in_sheet: o.in_sheet } : {}
   };
@@ -233,8 +227,8 @@ subtasks: when the message holds several separate things to do (add this to my s
 
 Judge by meaning in the conversation, in any language. Never decide by a single word. Write the JSON only, with no words before or after it.`;
 
-// the session record (11-24, the long run: 263 questions about the asker's own session, most sent to a person's agent or
-// read onto the last grid): added to the judgment only when the state carries one (SESSION_REC)
+// the session record: added to the judgment only when the state carries one (SESSION_REC), for questions about the
+// asker's own session
 const SESSION_SYS = `
 
 STATE.session is the record of this conversation so far. Two counts run through it, and their words pick one: batch_no numbers every grid of people cards they were shown, in the order shown, whatever brought it (a search, a refine, more, or the people shown with an answer about the programme), so "the seventh batch", "第 3 批", "two grids ago" go by batch_no, and the grid on their screen now is batch batches_before_screen + 1; search_no and searches_back number their people searches only, so "my second search", "两次搜索之前" go by those and skip the grids that came with a programme answer. older_searches = the earlier grids whose people are no longer listed here: who was in them is kept in the conversation's memory under its row, so a question about one of them (who was in it, whom they opened from it, whether anyone in it does X) gives recall_terms with that search's words and is never a new search; opened = the people they opened or asked about, in order (1 = first), each with the list and place it was opened from, opened_times = how many opens in all, opened_count = how many different people that is; chose = the sessions or papers they picked from a list, with their words; knocked = the people a request to meet was sent to, in order; earlier_people = lists of people shown BEFORE the one now on their screen, numbered backwards (list 1 = the one right before the current one, 2 = the one before that), each with what was searched and its people in screen order. searches_back is given for every list that came from a search: how many searches back from their latest search it is (1 = the search before the latest; 0 = the latest search itself, when the screen now shows something else or a further page of it); a further page of a search (\"more\") carries its search's number and is not a search of its own, and rows of people named in an answer are not searches and have none. When two lists share a searches_back they are pages of one search: the first page unless they speak of the later one. Words that count back in searches ("go back 2 searches", "回到两次搜索之前", "three searches ago") give "back": that number, exactly as they said it, also when the record holds no such search; the list is then found from it and you need not count. Words that count batches or grids ("the batch before this one", "上一批", "two grids ago") go by batch_no and give "list": that entry's list number, with no back. search_no is the same list counted from the START of the conversation (1 = their very first search), and searches_before_screen says how many searches came before the list now on screen (so that one is search searches_before_screen + 1). Words that count from the start ("my first search", "the second search I did", "第二次搜的", "最开始那批") mean the list with that search_no, whatever its number counted backwards; when that is the list on screen it is last_people.
@@ -249,21 +243,19 @@ Two keys go with ANY action, whenever they apply:
 - "standing": when THIS message sets a condition for every later search of people and not only for one search ("from here on", "for the rest of the week", "以后找人都不要学生", "之后都只看学术界的"), or lifts one that was set that way: {"add": {…}, "drop": […]} in the form of filter_delta, without topic. STATE.standing holds the ones in force. A condition stated for one search is filter_delta alone and never standing; a new_find's filter_delta still holds only what its own message states, the standing ones are added to it afterwards and never by you. When people are on screen and the new rule changes who fits, the action is still refine with the same condition in filter_delta.
 For recall_terms, give the distinctive ones of what they ask about (a name, a topic, a title, a number, the word they used), written as they would stand in the conversation then; give a term in both languages when the conversation may hold either.
 The JSON gets two more keys when refers_to is earlier_people: "list": number, "list_words": "…". A message with no such words is never earlier_people.`;
-// The ask rewritten for the people search (11-27, the user on the find evals: "评测个 20 条连 Rewrite 都没有，这是在搞啥呀？"):
-// each search's facets of one person, for find's keyword recall, the people index and the rerank (networking, FIND_STACK).
-// Asked only where FIND_STACK is on for this person (o.dims given): elsewhere the judgment is as before.
+// The ask rewritten for the people search: each search's facets of one person, for find's keyword recall, the people
+// index and the rerank (FIND_STACK). Asked only where FIND_STACK is on for this person (o.dims given): elsewhere the
+// judgment is as before.
 const PARTS_SYS = (dims) => `
 
 parts (only for new_find, refine or more; else leave it out): the people search rewritten as the facets of ONE person that it asks for (a topic, a role, a place, a school, a hobby, a score), at most 4, each {"text": a short English search line written the way a profile would say it ("forward deployed engineer, solutions engineer working with customers"), "dims": which of these kinds of profile item it would show up in: ${dims.join(", ")}, "keywords": up to 6, first the words they used exactly as written (an acronym or a name stays as it is: "JEV", "FDE", "QwenWork"), then the expanded or translated forms beside them, never replacing them; only words that tell this ask apart, never a word that fits nearly everyone at a research conference (machine learning, AI, deep learning, research, LLM, model) unless that word is the whole ask (11-27, networking: "machine learning" beside "JAX" matched 64 people and swamped it), "must": true when it is a hard condition they set (a school, a city, a hobby asked for, a score), false when it is the subject to rank on, "side": "life" when the facet is about life outside work (a meal, drinks, a run or sport, a hobby, travel, a social plan, food), "work" when it is about research, a job, a role, a paper or a skill; a social ask (dinner, a run, drinks) is ranked on life only, and research fit never stands in for it}. A condition on the people they want that sets them apart (a language they speak, a school, a city they are in: "会说粤语的人") is a part of its own with must true and keywords = their exact words then plain translations. A career stage that thousands share (student, PhD student, postdoc, professor, 博士生) is never a part of its own: it is held by filter_delta (student, seniority), and said in the topic part's text ("PhD student working on diffusion models"), since a part ranks on its own and a stage alone picks an arbitrary slice of everyone at that stage. Food or drink is never a part: what the meal or the place is, or the asker's own diet ("清真餐", "我吃素", "no alcohol for me", "vegetarian-friendly", "火锅，不吃猪肉"), goes in "meal" beside parts, never as a condition on the people (someone who eats meat can join a vegetarian dinner); "meal": the food and drink in their own words then plain translations ("清真 halal", "吃素 vegetarian; no alcohol"), only when they said some, else leave it out; "cuisine": only the cuisine or dish in it, their words then translations ("炸猪排 tonkatsu", "火锅 hot pot", "早茶 dim sum"), and left out when the meal holds only needs (清真, 吃素, vegan, no pork, no alcohol, an allergy, 不吃辣): a need is never a cuisine; with subtasks, each new_find subtask carries its own "meal" and "cuisine" when it has them. Everything stays what they said: never turn it into a religion, an origin or anything they did not say ("halal" is never "Muslim"). A refine's parts hold every condition still in force. With subtasks, each new_find subtask carries its own "parts" for that search, and the top-level parts are the first one's.`;
-// a message that is only a subject (11-30, neu.rip: "3d graph" typed alone was answered "I'm not sure what you mean";
-// the user: "为什么从poster paper出来要搜索个3d graph直接就傻了"): no action said what a bare subject is, so it was read as
-// settings or asked back. Behind BARE_SUBJECT (staging first)
+// a message that is only a subject ("3d graph" typed alone): read as a search on that subject, not as settings or a
+// question back. Behind BARE_SUBJECT
 const BARE_SYS = `
 
 One more reading of action:
 - A message that is only a subject, a few words naming a topic with no verb and nothing asked about it ("3d graph", "diffusion for robots", "多模态 agent"), is a search on that subject and never a reason to ask back what they mean: new_find with filter_delta topic = that subject, and three subtasks in this order: new_find with "text" "people working on <the subject>", papers with "text" "papers on <the subject>", agenda with "text" "sessions on <the subject>", so they get the people, papers and sessions on it at once. When a session, paper or list is on the screen and the subject narrows it, it is refine or papers on that instead; when STATE.in_sheet says they write from the papers, posters or agenda list, it is papers (or agenda) on the subject only, no people.`;
-// what they did on their page (11-30, the user: the open goes into context and routing decides, "应该是去路由"; "我明明是在
-// 论文里搜，为什么还搜出了一些人？"): facts beside the rest, never a default
+// what they did on their page (an item opened, a list searched): facts beside the rest that routing reads, never a default
 const PAGE_SYS = `
 
 STATE.opened_items: papers, posters or sessions they opened on their page recently (newest first, minutes_ago, title and abstract). STATE.in_sheet: the list of their page they are writing from (papers, posters or agenda). Read them with everything else, by meaning: a subject typed from a list most likely asks for that list (papers for papers or posters, agenda for agenda), not for people; a message that fits something they just opened most likely asks about it (name it in the subtask text, e.g. "papers like <its title>"); a message that plainly means something else is that. They are facts about what they were doing, not a rule.`;
@@ -298,19 +290,17 @@ export function parseJudge(o, state, text = null, opts = {}) {
   // conditions changed on a search that was never shown are a first search with those conditions
   if (action === "refine" && st.last.kind !== "people" && !st.people) action = "new_find";
   let refers_to = REFERS.includes(o.refers_to) ? o.refers_to : "none";
-  // an earlier list is meant only when their own words say so (11-24, smoke on 1124c: "第六个" with four cards on screen was
-  // read onto an old list that had a sixth): the judgment quotes those words (list_words), and they must stand in the
-  // message; without them a position is on the list on screen
+  // an earlier list is meant only when their own words say so: the judgment quotes those words (list_words), and they must
+  // stand in the message; without them a position is on the list on screen
   if (refers_to === "earlier_people" && state?.hist) {
     const flat = (x) => String(x ?? "").toLowerCase().replace(/\s+/g, " ").trim(), w = flat(o.list_words);
     if (!w || (text != null && !flat(text).includes(w))) refers_to = st.last.kind === "people" || st.people ? "last_people" : "none";
   }
   const listOf = (r) => r === "last_people" ? (st.last.kind === "people" ? st.last : st.people) : r === "last_agenda" ? (st.last.kind === "agenda" ? st.last : st.agenda) : r === "last_paper" ? (st.last.kind === "paper" ? st.last : st.paper) : null;
-  // an earlier list of people (the session record): its number counts back from the one on screen
-  // (counting back in searches is done here, from the number they said: 11-25, testing's check of the count: with three
-  // searches run, "回到三次搜索之前" and "两次搜索之前" both landed on the oldest, and "that batch" of a search with a
-  // further page was taken as the page. The judgment gives the number (back); the list is the first page of the
-  // search that many before their latest, and when there is none, that is said, never the nearest one)
+  // an earlier list of people (the session record): its number counts back from the one on screen.
+  // Counting back in searches is done here, from the number they said: the judgment gives the number (back); the list is
+  // the first page of the search that many before their latest, and when there is none, that is said, never the nearest
+  // one
   const hl = state?.hist?.lists || [], scr = state?.people, latestN = (+state?.hist?.searches || 0) + (scr?.items?.length && !scr.named && !(scr.first > 1) ? 1 : 0);
   const backN = Number.isInteger(o.back) && o.back >= 0 && o.back <= 99 ? o.back : null, backAt = backN == null ? -1 : hl.findIndex((l) => l.n && !l.page && !l.named && latestN - l.n === backN);
   let noback = null;
@@ -325,8 +315,8 @@ export function parseJudge(o, state, text = null, opts = {}) {
   if (["last_people", "last_agenda", "last_paper"].includes(refers_to) && !list) refers_to = "none";
   if (refers_to === "last_card" && !st.cards) refers_to = "none";
   const n = list?.items?.length || 0, first = +(state?.last?.kind === "people" ? state.last.first : state?.people?.first) || 1;
-  // (against: what the one in focus is compared with; the pick becomes subject first, then those. 11-25, the rerun of
-  // c009: told in the pick rule alone, the judgment still answered [1] for "how does it compare to the first?")
+  // (against: what the one in focus is compared with; the pick becomes subject first, then those, so "how does it compare
+  // to the first?" keeps the one in focus)
   const against = Array.isArray(o.against) ? o.against.map((x) => Math.trunc(+x)).filter((x) => Number.isInteger(x) && x > 0).slice(0, 4) : [];
   let pick = null, over = null;
   if (o.pick === "all") pick = "all";
@@ -344,8 +334,8 @@ export function parseJudge(o, state, text = null, opts = {}) {
     const own = Array.isArray(pick) ? pick.filter((x) => !against.includes(x)) : [], subj = own.length ? own : fp.filter((x) => !against.includes(x));
     if (subj.length) pick = [...new Set([...subj, ...against.filter((x) => !n || x <= n)])];
   }
-  // (the conditions written flat, {"topic": …, "city": …}, are the add: 11-24, the conditions set, a new search's
-  // filter_delta came back without the add wrapper and was read as empty, so nothing reached the search)
+  // (the conditions written flat, {"topic": …, "city": …}, are the add: a filter_delta without the add wrapper would
+  // otherwise read as empty)
   const fd0 = o.filter_delta && typeof o.filter_delta === "object" && !Array.isArray(o.filter_delta) ? o.filter_delta : null;
   const fd = fd0 && !("add" in fd0) && !("drop" in fd0) && Object.keys(fd0).length ? { add: fd0 } : fd0;
   const filter_delta = (action === "refine" || action === "new_find") && fd ? { add: fd.add && typeof fd.add === "object" ? fd.add : {}, drop: arr(fd.drop && typeof fd.drop === "object" && !Array.isArray(fd.drop) ? Object.keys(fd.drop) : fd.drop).map((k) => s(k, 40)).filter(Boolean) } : null;
@@ -353,16 +343,16 @@ export function parseJudge(o, state, text = null, opts = {}) {
   const sd0 = o.standing && typeof o.standing === "object" && !Array.isArray(o.standing) ? o.standing : null, sd1 = sd0 && !("add" in sd0) && !("drop" in sd0) && Object.keys(sd0).length ? { add: sd0 } : sd0;
   const sdAdd = sd1?.add && typeof sd1.add === "object" && !Array.isArray(sd1.add) ? sd1.add : {}, sdDrop = sd1 ? (sd1.drop && typeof sd1.drop === "object" && !Array.isArray(sd1.drop) ? sd1.drop : arr(sd1.drop).map((k) => s(k, 40)).filter(Boolean)) : [];
   const standing = sd1 && (hasConds(normFilters({ ...sdAdd, topic: "" })) || (Array.isArray(sdDrop) ? sdDrop.length : Object.keys(sdDrop).length)) ? { add: sdAdd, drop: sdDrop } : null;
-  // (asking about a conflict stops a search and waits for an answer: behind STANDING_ASK, staging first; without it the
-  // field is dropped and nothing is held)
+  // (asking about a conflict stops a search and waits for an answer: behind STANDING_ASK; without it the field is dropped
+  // and nothing is held)
   const sk = opts.ask ? standingOf(state?.standing) : null, standing_conflict = sk ? arr(o.standing_conflict).map((k) => s(k, 30)).filter((k) => { const v = sk[k]; return Array.isArray(v) ? v.length : !!v; }).slice(0, 4) : [];
   const recall_terms = [...new Set(arr(o.recall_terms).map((x) => s(x, 40)).filter((x) => x.length >= 2))].slice(0, 6), self_note = s(typeof o.self_note === "string" ? o.self_note : "", 240);
   const names = arr(o.names).map((x) => s(x, 60).replace(/^@/, "")).filter((x) => x.length >= 2).slice(0, 4);
   // the search rewritten into parts (FIND_STACK only: opts.dims), the top level's and each new_find subtask's
   const parts = opts.dims && ["new_find", "refine", "more"].includes(action) ? normParts(o.parts, opts.dims) : [];
   if (opts.dims) subtasks.forEach((t, i) => { const ps = t.action === "new_find" ? normParts(o.subtasks[i]?.parts, opts.dims) : []; if (ps.length) t.parts = ps; const ml = t.action === "new_find" ? s(o.subtasks[i]?.meal, 160) : ""; if (ml) t.meal = ml; const cu = t.action === "new_find" ? s(o.subtasks[i]?.cuisine, 120) : ""; if (cu) t.cuisine = cu; });
-  // the meal's or the place's food and drink, or the asker's own diet (11-27, main: a condition of the meal, read by the
-  // meal check against what each person states, never a condition on the people)
+  // the meal's or the place's food and drink, or the asker's own diet: a condition of the meal, read by the meal check
+  // against what each person states, never a condition on the people
   const meal = opts.dims && ["new_find", "refine", "more"].includes(action) ? s(typeof o.meal === "string" ? o.meal : "", 160) : "";
   // its cuisine or dish only (never a need), for the taste lift (networking, q/meal-taste)
   const cuisine = meal && typeof o.cuisine === "string" ? s(o.cuisine, 120) : "";
@@ -403,11 +393,10 @@ export function judgeLines(j, raw, opts = {}) {
   if (j.over) lines.push(`They pointed at number ${j.over.asked.join(", ")}, but the list they mean has only ${j.over.n}${j.over.rest ? ` (${j.over.rest} more fit the same search and were not shown yet: offer to show them)` : ""}: say so and ask which one they mean, in one line; open or reach nobody.`);
   // the conditions they set for every search: the search holds them (findArgs); the answer says they were applied
   const sf = standingAfter(raw?.standing, j);
-  // (a request that runs against a rule set earlier: one short question, the search waits. 11-25, the user: "学会找用户
-  // 澄清 … 但如果用户松口，再继续推")
+  // (a request that runs against a rule set earlier: one short question, the search waits; if they say go on, it runs)
   if (j.standing_conflict?.length && sf) { const said = raw?.standing_said || {}; lines.push(`What they ask for now runs against a rule they set earlier for every search: ${j.standing_conflict.map((k) => `${k}${said[k]?.words ? ` (their words: "${s(said[k].words, 120)}")` : ""}`).join("; ")}. Ask them in one short line whether it still holds for this search, naming the rule; run no search this turn. Their answer runs it.`); }
-  // (each named with their own words and when they were said, never "your rules": 11-28 walk 2.2, the user was told
-  // "under your rules (not your own organisation)" for a condition they did not remember setting)
+  // (each rule named with their own words and when they were said, never "your rules", so they recognise a condition
+  // they set long ago)
   if (sf && (j.action === "new_find" || j.subtasks.some((t) => t.action === "new_find"))) { const said = raw?.standing_said || {}, when = (t) => t ? new Date(t).toISOString().slice(0, 10) : "", words = Object.entries(said).filter(([, v]) => v?.words).map(([k, v]) => `${k}: "${s(v.words, 120)}"${v.at ? ` (${when(v.at)})` : ""}`); lines.push(`Conditions kept on this account for every search of people, still in force: ${needOf(sf)}.${words.length ? ` Where they came from, their own words: ${words.join("; ")}.` : " Their words for them are not on record."} This search is run with them (find_people adds them, no need to write them into need). When the answer mentions them, name each one as what it is, with their words and the day when on record (e.g. leaving out your own organisation, as you said on 11-25: "…"), or else as a condition kept on this account that they can lift; never "your rules" or "the rules you set" without saying which.`); }
   switch (j.action) {
     case "recall":
@@ -456,21 +445,19 @@ export function judgeLines(j, raw, opts = {}) {
   const sentTo = raw?.last?.kind === "knock" ? (raw.last.items || []).map((i) => typeof i === "object" && i?.handle ? `@${i.handle} (${s(i.label, 80)})` : s(typeof i === "string" ? i : i?.label, 80)).filter(Boolean) : [];
   if (j.action === "knock_status" && j.refers_to === "last_knock") lines.push(`It is about the request to meet that was just sent${sent.length ? ` to ${sent.join(", ")}` : ""}: say, naming ${sent.length > 1 ? "them" : "the person"}, that it is sent and waiting for their yes, and that you will tell them the moment the person answers. No tool is needed; never answer it with what is waiting for them.`);
   else if (j.action === "knock_status") lines.push("It is about requests to meet: one sent earlier (say where it stands from STATE and the record, and that they are told when the other person answers), or who asked to meet them (show_waiting only for that).");
-  // more words for the person a request went to (11-23, end to end: "tell her I'm free Tuesday afternoon" was answered
-  // "I passed that on to Antonia", a name from nowhere and no call made)
+  // more words for the person a request went to ("tell her I'm free Tuesday afternoon") go to that person, never to a name
+  // from nowhere
   else if (j.action === "knock" && j.refers_to === "last_knock") lines.push(sentTo.length ? `They have more words for the person the request just went to, ${sentTo.join(", ")}: send them with knock {to, note: their words} (tell when STATE says they are connected). Say it was passed on only when the tool's result says so.` : "They have words for someone a request went to, but which person is not known from what was shown: ask who in one short line. Never name anyone who is not in STATE or the record.");
   else if (j.action !== "queue" && j.action !== "cards") lines.push("They did not ask for the suggestions waiting for them: no show_more, show_waiting or answer_cards this turn.");
   if (j.subtasks.length > 1) lines.push(opts.exits ? `Their message holds ${j.subtasks.length} separate things: ${j.subtasks.map((t, i) => `(${i + 1}) ${t.text}`).join(" ")} Do every one of them in this turn, in that order. One call for each: the calls that answer them directly (ask_person, ask_people, find_people) may stand several in one JSON and run in the order written; a part that needs your own words gets its call first and its answer in say.` : `Their message holds ${j.subtasks.length} separate things: ${j.subtasks.map((t, i) => `(${i + 1}) ${t.text}`).join(" ")} Do every one of them in this turn, in that order. A call that hands the turn over (ask_person, ask_people, find_people) comes last: first run the other calls, then in the next JSON write in say what the other parts need, and make the hand-over call in that same JSON.`);
   return lines;
 }
 
-// Jev's part (11-23, the user: "jev不就是预判断么"): one typed question added to the intent call it already makes, so no
-// second model and no wait: which thing on their screen does the newest message point at? Asked only when a list is
-// on their screen. pointsRead turns a sure answer into the STATE line that names the item; an unsure one says nothing.
-// Asked about ONE list: the one shown last (else the people shown earlier). Measured on the labelled set through
-// bio-proxy's Jev (11-23, 532 turns with a list on screen, about 170 ms a call): asking about every list on the screen
-// made it name the wrong list (81% right when it named an item); the last one only: 93% right, 79% of the turns that
-// name an item found. Which of two lists is meant stays with the judgment that runs beside the harness.
+// Jev's part: one typed question added to the intent call it already makes, so no second model and no wait: which thing
+// on their screen does the newest message point at? Asked only when a list is on their screen. pointsRead turns a sure
+// answer into the STATE line that names the item; an unsure one says nothing.
+// Asked about ONE list: the one shown last (else the people shown earlier). Asking about every list on the screen made
+// it name the wrong list more often; which of two lists is meant stays with the judgment that runs beside the harness.
 export function pointsQuestions(raw) {
   const q = pointsQuestion(raw);
   return q ? [q] : [];
@@ -511,10 +498,9 @@ export function pointsRead(pq, probabilities) {
 
 // What the code knows without any model, as STATE lines for the harness: the lists on their screen in order, who is in
 // focus, the conditions in force, and the standing rules. These go in every turn at no wait; the judgment itself runs
-// beside the harness and is used when a tool is about to run (11-23, the user: "我不需要变慢").
+// beside the harness and is used when a tool is about to run.
 export function stateLines(raw, opts = {}) {
-  // every session or paper on their screen is written with its id (opts.ids; 11-24, the graph set: the id of a single
-  // session shown was in the state but not in these lines, so the model passed its title as id and spent two steps)
+  // every session or paper on their screen is written with its id (opts.ids), so the model passes the id and not the title
   const idOf = (k, i) => { const src = raw?.last?.kind === k ? raw.last : raw?.[k], it = src?.items?.[i]; return opts.ids && it && typeof it === "object" && it.id && !it.handle ? `[id ${it.id}] ` : ""; };
   const st = normState(raw), out = [], num = (l, k) => l.items.map((x, i) => `${i + 1}. ${k ? idOf(k, i) : ""}${x}`).join("; ");
   const lists = [["people", "people"], ["agenda", "sessions"], ["paper", "papers"]].map(([k, w]) => [k, w, st.last.kind === k ? st.last : st[k]]).filter((x) => x[2]?.items?.length);
@@ -528,9 +514,8 @@ export function stateLines(raw, opts = {}) {
   const ses = sessionOf(raw?.hist, raw?.people);
   if (ses) out.push(`Session record (this conversation so far)${ses.opened ? `: people they opened, in order: ${ses.opened.map((x, i) => `${i + 1}. ${x}`).join("; ")} (opened ${ses.opened_times} times in all, ${ses.opened_count} different people${ses.opened_times > ses.opened.length ? `; only the last ${ses.opened.length} are listed` : ""})` : ""}${ses.chose ? `; sessions or papers they chose: ${ses.chose.join("; ")}` : ""}${ses.knocked ? `; requests to meet sent, in order: ${ses.knocked.map((x, i) => `${i + 1}. ${x}`).join("; ")}` : ""}${ses.earlier_people ? `; earlier lists of people, counted back from the one on screen: ${ses.earlier_people.map((l) => `list ${l.list}${l.search_no ? `, their search no. ${l.search_no} from the start` : ""}${l.searched ? ` (${l.searched})` : ""}: ${l.people.map((x, i) => `${i + 1}. ${x}`).join(", ")}`).join(" | ")}` : ""}. A question about the conversation itself (who was first, how many, whom did I ask to meet, the list before this one) is answered from this, by you, never by a person's agent.`.slice(0, 5000));
   out.push("Never say you sent, passed on or told someone something, or that a request went out, unless a tool result in this very turn says so; and never name a person who is not in STATE, the people in reach or the record. When their words are for someone (\"tell her …\") and it is not clear who, ask who in one short line.");
-  // (two questions, kept apart: 11-25, the graph run on e5829e6. "组织者里有网络里的人吗？" after an agenda answer, no people
-  // on screen: this line spoke only of "the people shown" and their handles, so the call carried the handles the model
-  // could see, the preset agents and archives or the whole roster, and everyone behind the session was filtered out)
+  // (two questions, kept apart: a question about the people behind what is on screen, with no people on screen, must not
+  // filter by the handles the model happens to see)
   const hasPeople = lists.some((x) => x[0] === "people");
   if (hasPeople || [raw?.last, raw?.agenda, raw?.paper].some((l) => (l?.items || []).some((i) => i && typeof i === "object" && i.id))) out.push(`Who behind a session or paper they name (its organisers, speakers, authors) is in the network: find it first when its id is not in STATE (programme {q: its name}), then programme {related: "people", id} with no handles (role: "organiser", "speaker" or "author" when they ask about only one of these); say who with their role, or plainly that none is.${hasPeople ? ` Only when they ask which of the people shown to them is behind it: the same call with handles: the handles of those people, and say who, or plainly that none of them is.` : ""} `);
   if ([raw?.last, raw?.agenda, raw?.paper].some((l) => (l?.items || []).some((i) => i && typeof i === "object" && i.id))) out.push("The people of a session or paper that was shown (its speakers, organisers or authors; who of them is in this network; who of a grid of people is in it) are read from the programme by the item's id: programme {related: \"people\", id: that id, handles?: the grid's handles}. A session's or paper's facts are never asked of a person's own agent.");
@@ -541,10 +526,9 @@ export function stateLines(raw, opts = {}) {
 
 // the harness answered in words where the judgment says something was to be done with what is on their screen: the
 // words it is told once, to act (null: its answer stands)
-// The original turns a question about the conversation is about (11-24, the user: "压缩有没有以保留重要行动和网络节点的方式，
-// 能够再次连接到完整上下文加强recall的表现"): the session record is the index, the transcript (table items) the full
-// context. want: which rows to read for a judgment (the rows its record entries point at, and its search words);
-// render: those rows as the model reads them, whole when short, the passages around the words when long.
+// The original turns a question about the conversation is about: the session record is the index, the transcript (table
+// items) the full context. want: which rows to read for a judgment (the rows its record entries point at, and its search
+// words); render: those rows as the model reads them, whole when short, the passages around the words when long.
 export function recallWant(j, raw) {
   if (!j || !raw?.hist) return null;
   const h = raw.hist, ids = new Set();
@@ -581,9 +565,8 @@ export function nudgeOf(j, raw, opts = {}) {
   return `Before this goes out: read against what was last shown to them, their message asks for something to be done.\n${judgeLines(j, raw, opts).join("\n")}\nDo it now with the tools; say something only if a tool cannot do it.`;
 }
 
-// The session record's own counts, for the read-back of a question about the conversation (11-24, the long run: "how many
-// people have I opened?" was answered rightly from the record in the first step, then the read-back's 14 turns about
-// "opened" were put in front of the model and it answered about two of them instead). Exact, kept by the code.
+// The session record's own counts, for the read-back of a question about the conversation ("how many people have I
+// opened?"): exact, kept by the code, so the read-back's turns do not replace the count.
 export function sessionCounts(h) {
   const ses = sessionOf(h);
   if (!ses) return "";
@@ -593,8 +576,7 @@ export function sessionCounts(h) {
 
 // An open of a person of an earlier list that the first step aimed at someone else (it runs beside the judgment and
 // reads the number on the screen): not run, and said back, so the next step asks the person meant with a question
-// written for them. (Swapping the handle under the question left the other person's question, or their bare words:
-// 11-24, "回到两次搜索之前那批人里的第四个" reached a person's agent as its question and came back as one character.)
+// written for them. (Swapping the handle under the question would leave the other person's question.)
 export function retarget(j, raw, tool, args = {}) {
   if (!j || tool !== "ask_person" || j.refers_to !== "earlier_people" || !["select", "papers", "agenda"].includes(j.action)) return null;
   const who = picked(j, raw).filter((p) => p.handle);
@@ -605,11 +587,8 @@ export function retarget(j, raw, tool, args = {}) {
   return `not run: that is not who they pointed at. They mean number ${who[0].n} of an earlier list${l?.query ? ` (the search for "${s(l.query, 120)}")` : ""}, not of the one on screen: @${who[0].handle} (${who[0].label}). Call ask_person {handle: "${who[0].handle}"} with what they ask about that person (who they are and their work when they ask nothing more).`;
 }
 
-// "How am I connected to X?" (11-25, testing's graph runs, own voice: 4 of 24). The first step read the tie from the
-// programme (between) and, beside it, handed the question to a person's agent: the asker's own (it answered "I'm also in
-// Montreal…" as the asker), the other person's ("Jianing 和我…") or both. A person's agent does not hold the graph and
-// speaks as itself, and its answer took the place of the programme's. So in a step that reads a tie, a hand-over to a
-// person's agent is not run; the next step says the tie from the result.
+// "How am I connected to X?": a person's agent does not hold the graph and speaks as itself, so in a step that reads a
+// tie, a hand-over to a person's agent is not run; the next step says the tie from the result.
 export const TIE_HELD = "not run: how these two are tied (papers together, who links them, what they share) is what the programme's between result in this same step says. Say it yourself in say, from that result: the asker is \"you\", the other person is named, and nothing is said in anyone's own voice. A person's agent does not know the graph. Only if their message also asks something that person alone can answer, ask them after the tie has been said.";
 export function holdForTie(calls, tool) {
   return ["ask_person", "ask_people"].includes(tool) && (calls || []).some((c) => c?.tool === "programme" && Array.isArray(c.args?.between));
@@ -635,10 +614,7 @@ export function fixTarget(j, raw, tool, args = {}, opts = {}) {
   const key = tool === "knock" ? "to" : "handle", named = String(args[key] || "").replace(/^@/, "").toLowerCase();
   // a person of an earlier list. An earlier list is read only when their own words say so and stand in the message
   // (list_words, parseJudge), so the judged person is who they pointed at. The first step runs beside the judgment and
-  // has not read it: it mostly opens that number on the list on screen (11-24, the long run: 9 of 15 "go back 2
-  // searches, the fourth" opened the fourth on screen while the judgment had the right list and person). Until
-  // list_words there were two rules here that kept a named person who stood at that position on screen; they were for
-  // judgments that read an old list where none was meant, which no longer reach this point.
+  // has not read it: it mostly opens that number on the list on screen.
   if (j.refers_to === "earlier_people") {
     const want = String(who[0].handle).toLowerCase();
     if (!named) return { ...args, [key]: who[0].handle };
@@ -650,9 +626,8 @@ export function fixTarget(j, raw, tool, args = {}, opts = {}) {
   return inList && named !== String(who[0].handle).toLowerCase() ? { ...args, [key]: who[0].handle } : args;
 }
 
-// A person named in the message comes first (11-23, a long-conversation test: "knock 一下 simmira" went to the person
-// in focus on the last grid): named = the handles the message names, matched against the directory by the caller.
-// Someone named who is on the list is that item; someone named who is not on it takes the pick off the list.
+// A person named in the message comes first: named = the handles the message names, matched against the directory by the
+// caller. Someone named who is on the list is that item; someone named who is not on it takes the pick off the list.
 export function namedFirst(j, raw, named = []) {
   if (!j || !named.length || !["last_people"].includes(j.refers_to) && j.pick == null) return j;
   const src = raw?.last?.kind === "people" ? raw.last : raw?.people, hs = (src?.items || []).map((i) => typeof i === "object" && i?.handle ? String(i.handle).toLowerCase() : "");
@@ -668,9 +643,8 @@ export function pointsNamed(pts, raw, named = []) {
 }
 
 // a tool the judgment rules out this turn: the words the harness gets back instead of running it (null: run it)
-// A request to meet goes only when the judgment says this message asks for one ("not run: they did not ask to meet anyone"
-// below). Without a judgment (it timed out) nothing said so, and a request went anyway: now none goes, and they are asked
-// to confirm whom (11-27, main on Summon: "the agent proposes and the owner confirms")
+// A request to meet goes only when the judgment says this message asks for one. Without a judgment (it timed out)
+// none goes, and they are asked to confirm whom: the agent proposes and the owner confirms
 export const KNOCK_UNCHOSEN = "not run: in this message they did not ask to meet anyone they chose (looking for people, asking around or planning something is not a request to meet). Show or name the people you would suggest in say, and ask which of them, if any, they want a request sent to; a request goes only to people they name, pick or confirm.";
 export function judgeBlocks(j, tool, args = {}, opts = {}) {
   if (tool === "knock" && !j) return KNOCK_UNCHOSEN;
@@ -678,12 +652,11 @@ export function judgeBlocks(j, tool, args = {}, opts = {}) {
   // words about a request just sent are not a question for what waits for them, nor for their own agent
   if (tool === "show_waiting" && j.refers_to === "last_knock") return "not run: they speak about the request to meet that was just sent, not about what waits for them.";
   if (tool === "ask_person" && opts.me && String(args.handle || "").replace(/^@/, "").toLowerCase() === String(opts.me).toLowerCase() && ["knock", "knock_status", "queue", "cards", "chitchat", "ask_fact"].includes(j.action)) return "not run: this is not a question for their own agent.";
-  // a number the list does not have picks nobody (11-24, smoke: "第六个" with four cards on screen opened number 4)
+  // a number the list does not have picks nobody
   if (j.standing_conflict?.length && tool === "find_people") return `not run: this search runs against a rule they set earlier (${j.standing_conflict.join(", ")}). Ask them in one short line whether it still holds; their answer runs the search.`;
   if (j.noback && !j.noback.searched && ["ask_person", "ask_people", "knock", "find_people"].includes(tool)) return `not run: they counted back ${j.noback.asked} searches and only ${j.noback.before} came before their latest one. Say that and ask which they mean; never take the oldest or the nearest one for it.`;
   if (j.over && ["ask_person", "ask_people", "knock"].includes(tool)) return `not run: they pointed at number ${j.over.asked.join(", ")}, and the list they mean has only ${j.over.n}. Say that only ${j.over.n} were shown${j.over.rest ? `, that ${j.over.rest} more fit the same search and were not shown yet, and offer to show those` : ""}, and ask which one they mean; never pick one for them.`;
-  // a call that reaches a person goes to the person they named, or to nobody (11-24, the long run: "帮我 knock 一下 simmira",
-  // nobody of that name in reach, and the request went to another, real person): when the message names people and the
+  // a call that reaches a person goes to the person they named, or to nobody: when the message names people and the
   // call's target is none of them, it does not run
   // A typed @handle matches that exact account.
   if (opts.wrote?.length && ["knock", "tell", "share_contact", "withdraw", "block"].includes(tool)) {
@@ -704,13 +677,12 @@ export function judgeBlocks(j, tool, args = {}, opts = {}) {
   if (queueTool && j.action !== "queue" && j.action !== "cards") return "not run: they did not ask for waiting suggestions. Their message is about what was last shown to them (see the context reading in STATE); do that instead.";
   if (tool === "answer_cards" && j.action !== "cards" && j.refers_to !== "last_card") return "not run: their message is not an answer to a suggestion card. It is about what was last shown to them (see the context reading in STATE); do that instead.";
   const parts = new Set([j.action, ...j.subtasks.map((t) => t.action)]);
-  // further people of the same search only when that is what they asked (11-23, end to end: "the second one" and
-  // "都想认识" were answered with the next page of an old search)
+  // further people of the same search only when that is what they asked
   // (a new or refined search called with more is simply run without it: findArgs)
   if (tool === "find_people" && args.more === true && !parts.has("more") && !parts.has("new_find") && !parts.has("refine")) return "not run: they did not ask for further people of the same search.";
   // no people search for a message that is about something else (remove karaoke, a venue fact, thanks, one person)
   if (tool === "find_people" && !["new_find", "refine", "more"].some((a) => parts.has(a)) && ["select", "knock", "settings", "chitchat", "queue", "cards"].includes(j.action)) return "not run: their message does not ask to look for people.";
-  // a request to meet goes out only when they asked to meet (11-23, end to end: "第一个" and "teh 2nd one" sent one)
+  // a request to meet goes out only when they asked to meet
   if (tool === "knock" && !parts.has("knock")) return "not run: they did not ask to meet anyone with this message; a request to meet goes out only when they say so.";
   return null;
 }
@@ -734,7 +706,7 @@ export function withSaid(calls, say) { const c = [...calls]; c.said = !!String(s
 export const HELD = "not run yet: their message holds several things. First deal with the other part(s): run the calls they need (about_service for a question about the service or their data, setup_add for something about themselves, welcome for a venue fact) and write their answer in say; then repeat this call in that same JSON.";
 
 // A question for a preset agent that leans on a list it gave: the items are written out for it in facts, the picked
-// ones named (11-23, end to end: "the third one" reached the papers agent as words only, and it looked for "paper:1")
+// ones named, since it reads only words
 export function listFacts(j, raw, kindOf) {
   const k = kindOf === "papers" ? "paper" : kindOf === "agenda" ? "agenda" : null;
   if (!k) return "";
@@ -748,18 +720,15 @@ export function listFacts(j, raw, kindOf) {
 // the conditions a first search states in its own message: its subject and whatever else it names; null when it names none
 export function firstFilters(j, need = "") {
   if (!j?.filter_delta) return null;
-  // the topic only as the judgment states it: with none (a social plan, "会说粤语的人去喝早茶" = language only), the search's
-  // own words rank but are never checked as what everyone's work is about (11-27 live check: the whole sentence became
-  // "their own work is about: 会说粤语的人,想一起去喝早茶" and nobody passed)
+  // the topic only as the judgment states it: with none (a social plan, "Cantonese speakers for dim sum" = language only),
+  // the search's own words rank but are never checked as what everyone's work is about
   const f = mergeFilters({ ...emptyFilters(), topic: "" }, { add: j.filter_delta.add || {}, drop: [] });
   return f.city || f.seniority || f.student || f.no_own_org || f.exclude.length || f.other.length ? f : null;
 }
 
 // o {at, of}: this call's place among the step's people searches (several when the message asks for different kinds of
-// people at once). Each search takes the judgment's part in the same place; when the judgment holds fewer searches than the
-// step makes, none of its topic is laid on these calls: each keeps its own need, under the standing rules only (11-27
-// walk: "做 memory for agents 的研究者，还有在美洲做 forward deployed engineer 的人" made two calls, the judgment one topic,
-// and both searched memory)
+// people at once). Each search takes the judgment's part in the same place; when the judgment holds fewer searches than
+// the step makes, none of its topic is laid on these calls: each keeps its own need, under the standing rules only
 export function findArgs(j, raw, args = {}, o = {}) {
   if (!j) return args;
   if (o.of > 1) {
@@ -776,8 +745,8 @@ export function findArgs(j, raw, args = {}, o = {}) {
   const cuisine = j.cuisine || j.subtasks.find((t) => t.action === "new_find" && t.cuisine)?.cuisine;
   if (cuisine) args = { ...args, cuisine };
   const a0 = findArgs0(j, raw, args), st = standingAfter(raw?.standing, j);
-  // (11-25, the user: "学会在回复中带上此前的限制": the rules set earlier that this search runs under go with it by name,
-  // so the line above the cards says they still apply; a search with none carries nothing)
+  // (the rules set earlier that this search runs under go with it by name, so the line above the cards says they still
+  // apply; a search with none carries nothing)
   const kept = st && a0.filters ? needOf({ ...emptyFilters(), ...st, topic: "" }) : "";
   return kept ? { ...a0, kept: s(kept, 240) } : a0;
 }
@@ -791,18 +760,15 @@ function findArgs0(j, raw, args = {}) {
     const merged = underStanding(refined(base, j), st);
     return { ...args, need: needOf(merged), more: false, filters: merged };
   }
-  // a new search carries the conditions its own message states (11-23, the conditions test set: "PhD students in Sydney
-  // on X" as a first message reached the search as words only, so nothing was checked), and never shows the page an
-  // older search held back, even when it is on the same subject as before
+  // a new search carries the conditions its own message states, and never shows the page an older search held back, even
+  // when it is on the same subject as before
   // (its need is then what the message states, topic and conditions; whatever else the model wrote into need, mostly the
-  // asker's own card, rides as background that widens the ranking and is never checked: 11-24, "亚特兰大做 coding agent 的"
-  // was searched as "人机协作写作合作者、信任校准研究伙伴，…亚特兰大做 coding agent")
+  // asker's own card, rides as background that widens the ranking and is never checked)
   const stated = (t, mine) => mine && s(t?.filter_delta?.add?.topic, 300) ? { need: needOf(mine), ...!args.background && s(args.need, 800) && s(args.need, 800) !== needOf(mine) && s(args.need, 800) !== s(mine.topic, 800) ? { background: s(args.need, 800) } : {} } : {};
   // (a search that states no condition of its own still runs under the standing ones)
   const first = (t) => { const own = firstFilters(t, args.need); return st ? underStanding(own || { ...emptyFilters(), topic: s(t?.filter_delta?.add?.topic || args.need, 300) }, st) : own; };
   // (a new search that states no condition and runs under no rule carries none: the model's own filters and need words
-  // are not passed on as conditions. 11-25, testing's SV-A t6: after a students-only search, "now find people working
-  // on AI safety" went out as "students only" with student "yes", copied from the conditions on screen)
+  // are not passed on as conditions, so conditions on screen are not copied into an unrelated search)
   const bare = (t) => { const topic = s(t?.filter_delta?.add?.topic, 300); return topic ? { need: topic, filters: undefined, ...s(args.need, 800) && s(args.need, 800) !== topic ? { background: s(args.need, 800) } : {} } : { filters: undefined }; };
   if (j.action === "new_find") { const mine = first(j); return { ...args, more: false, ...mine ? { filters: mine, ...stated(j, mine) } : bare(j) }; }
   // (a search that is one part of a several-part message: the conditions that part states)
@@ -847,8 +813,7 @@ export function ctxAfter(prev, ev) {
   // whom or what they picked this turn stays in focus for "her", "that one", "ok, knock"; a new list of that kind ends it
   next.focus = p.focus || null;
   const jl = j && Array.isArray(j.pick) && j.pick.length ? { last_people: "people", last_agenda: "agenda", last_paper: "paper" }[j.refers_to] : null;
-  // (a comparison keeps its subject: the one in focus set beside another stays the one in focus. 11-25: after "how
-  // does it compare to the first?" the focus moved to the first, and "who's the senior author?" was answered for it)
+  // (a comparison keeps its subject: the one in focus set beside another stays the one in focus)
   if (jl) next.focus = p.focus?.list === jl && p.focus.pick?.length === 1 && j.pick.length > 1 && j.pick[0] === p.focus.pick[0] ? p.focus : { list: jl, pick: j.pick };
   const item = (x) => ({ handle: x.handle || null, label: s(x.name || x.label || x.handle, 160) });
   // what an exit found nothing for this turn is kept one turn, so the next turn does not point at an empty list
@@ -905,7 +870,7 @@ export function ctxAfter(prev, ev) {
 
 // The items an exit returned (outcome.items: {id, kind, title, attrs}), as they stand on the screen: in the order the
 // answer names them (those it does not name come after, still reachable by a description), each with its id, so a later
-// "the third one" is that object and not a line of text (11-23: the lists were cut out of the answer's lines)
+// "the third one" is that object and not a line of text
 export function typedItems(items, reply, kinds = null, order = null) {
   const text = String(reply || "").toLowerCase();
   const xs = (Array.isArray(items) ? items : []).filter((i) => i && i.id && i.title && (!kinds || kinds.includes(i.kind)));
@@ -938,9 +903,8 @@ export function judgeState(ctx, opts = {}) {
   const { node = "", now = Date.now(), cards = [], talkingTo = "", recent = [] } = opts;
   const c = ctx && typeof ctx === "object" && now - (ctx.at || 0) < CTX_TTL ? ctx : {};
   return { node: node || c.node || "", last: c.last || { kind: "none", items: [] }, filters: c.filters || emptyFilters(), people: c.people || null, agenda: c.agenda || null, paper: c.paper || null, focus: c.focus || null, asked: c.asked || [], cards, talking_to: talkingTo, recent, ...opts.session && ctx?.hist && now - (ctx.at || 0) < HIST_TTL ? { hist: ctx.hist } : {},
-    // (the conditions set for every search ride with it: 11-25, testing's SR-1: "from now on skip students" held for
-    // its own turn and was gone at the next search. The stored state kept the rule; this copy, which the judgment, the
-    // search's arguments and the trace all read, listed its keys and did not carry it)
+    // (the conditions set for every search ride with it, in the copy that the judgment, the search's arguments and the
+    // trace all read)
     ...ctx?.standing && now - (ctx.at || 0) < HIST_TTL ? { standing: ctx.standing, ...ctx.standing_said ? { standing_said: ctx.standing_said } : {} } : {},
     ...ctx?.standing_ask && now - (+ctx.standing_ask.at || 0) < 36e5 ? { standing_ask: ctx.standing_ask } : {} };
 }

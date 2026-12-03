@@ -18,8 +18,8 @@ export function recordRoute(route) {
   });
 }
 
-// Called once, before handle aliases are resolved. Keep the request body and
-// credentials intact; this is an entry alias, not a redirect.
+// Called once, before handle aliases are resolved. The hosted service also answers on api.and.bot/relay/<path>; on any
+// other host this does nothing. Keep the request body and credentials intact; this is an entry alias, not a redirect.
 export function normalizeRelayRequest(request) {
   const url = new URL(request.url);
   if (url.hostname !== 'api.and.bot' || (url.pathname !== '/relay' && !url.pathname.startsWith('/relay/'))) return request;
@@ -42,9 +42,6 @@ export function resolveRoute(routes, request, url, context = {}) {
 export async function runRoute(match, request, url, dependencies, guards) {
   const { route, params } = match;
   recordRoute(route);
-  if (dependencies.env?.INTERCONTEXT_NETWORK === 'off' && networkRoute(route.id)) {
-    return Response.json({ error: 'network_unavailable' }, { status: 404 });
-  }
   // No implicit allow policy, including for public routes.
   const guard = guards?.[route.auth];
   if (!guard) throw new Error('Missing HTTP route guard');
@@ -52,12 +49,4 @@ export async function runRoute(match, request, url, dependencies, guards) {
   if (result instanceof Response) return result;
   routePhase('handler');
   return route.handle({ request, url, params, dependencies, authorization: result });
-}
-
-// These routes operate on the directory, event membership, matches, introductions or groups.
-// Personal identity, sharing policy, direct agent calls, event programme and calendar routes stay live.
-function networkRoute(id) {
-  if (id === 'network.policy') return false;
-  if (id.startsWith('d.m.')) return true;
-  return /^(network\.|event-room\.|sim\.|web\.(connections|gathers|hf\.|sim$|viewed$|opened$)|ops\.(wanted|groups|links|neurips\.page)|admin\.(pairs|wanted|knock|conncard|conn\.|fold|graph-pid|index-check|presets|dir-|people-|matchpics|find-compare|life-clean|rewant|judge-parts|routetest)|registry\.any$|find\.post$)/.test(id);
 }

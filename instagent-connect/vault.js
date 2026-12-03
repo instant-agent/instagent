@@ -22,7 +22,7 @@ const RUNS_A_DAY = 200;               // a person's runs of services' own tools 
 const MAIL_DOMAIN = "instagent.network";
 const MAILS_A_DAY = 100;              // forwarded mails one person's address takes in a day
 const MAIL_TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
-const SENDS_A_DAY = 10;               // mails sent for one person in a day (11-23: sent on their word, no review step)
+const SENDS_A_DAY = 10;               // mails sent for one person in a day (sent on their word, no review step)
 const RESEND = 3 * DAY;               // the same address again only when they insist (force)                // meet_times + holds one person may ask about others in a day (spec 4.3b)
 
 async function saveReceipts(storage, incoming) {
@@ -237,11 +237,11 @@ export class Vault extends DurableObject {
         if (c.kind === "ics") { const pr = parseIcs(await fetchIcs(sec.url), { from, to }); next = { events: pr.events, tz: pr.tz }; }
         else if (c.kind === "luma") next = await this.readLuma(owner, c, sec);
         else if (prov === "google") { const ev = await cp.googleEvents(this.env, sec.uid, sec.account, { from, to }); next = { events: ev, tz: ev.tz }; }
-        else if (prov === "outlook") next = { events: await cp.outlookEvents(this.env, sec.uid, sec.account, { from, to }), mails: await cp.outlookLuma(this.env, sec.uid, sec.account).catch(() => null), nmail: await cp.outlookNeurips(this.env, sec.uid, sec.account).catch(() => null) };
+        else if (prov === "outlook") next = { events: await cp.outlookEvents(this.env, sec.uid, sec.account, { from, to }), mails: await cp.outlookLuma(this.env, sec.uid, sec.account).catch(() => null), nmail: await cp.outlookTopic(this.env, sec.uid, sec.account).catch(() => null) };
         else if (c.kind === "composio" && prov !== "google" && prov !== "outlook" && prov !== "gmail") next = { events: [] }; // reached through its own tools only
-        else if (prov === "gmail") next = { events: [], mails: await cp.gmailLuma(this.env, sec.uid, sec.account), nmail: await cp.gmailNeurips(this.env, sec.uid, sec.account, { known: Object.fromEntries(((await this.s.get("nmail:gmail")) || []).map((x) => [x.id, x])) }).catch(() => null) };
+        else if (prov === "gmail") next = { events: [], mails: await cp.gmailLuma(this.env, sec.uid, sec.account), nmail: await cp.gmailTopic(this.env, sec.uid, sec.account, { known: Object.fromEntries(((await this.s.get("nmail:gmail")) || []).map((x) => [x.id, x])) }).catch(() => null) };
         if (next.mails) { await this.foldReceipts(next.mails); delete next.mails; }
-        // NeurIPS mail is kept apart from the agenda data (headers + preview only); what was not there before is news
+        // topic mail is kept apart from the agenda data (headers + preview only); what was not there before is news
         if ("nmail" in next) {
           if (next.nmail) {
             const seen = new Set((await this.s.get("nmail:seen")) || []), first = !seen.size;
@@ -269,7 +269,7 @@ export class Vault extends DurableObject {
       }
     }
     if (Object.entries(done).some(([p, v]) => v === "ok" && p !== "gmail")) news.free = await this.watchFree().catch((e) => (projectLog.error("watch free", 237, String(e && e.message || e).slice(0, 160)), null));
-    // polled, not waited for (11-23, the user: "真实环境下，应该是轮询和主动去读更好。而不是被动等用户指令"): what is new goes to their
+    // polled, not waited for: what is new goes to their
     // relay, whose model tells them if it matters
     if (news.mails.length || news.free) await tellNews(this.env, owner, m.relay, { ...news, tz: (await this.s.get("settings") || {}).tz || m.tz || "UTC" });
     return done;
@@ -277,7 +277,7 @@ export class Vault extends DurableObject {
     }, remoteLogContext, "instagent-connect"));
   }
 
-  // ---- their free time, as it changes (11-23, the user: "agent和calender的mcp接通后，应该也要能够掌握用户的可用时间更新变化") ----
+  // ---- their free time, as it changes ----
   // after each calendar read, the busy times of the next two weeks are compared with the last read: what became busy, what
   // became free, and which booked or held meetings now clash. Kept (last 3 days) until the agent has read them; the relay
   // puts the unread ones in its STATE line, and my_free gives them with the free slots
@@ -337,9 +337,9 @@ export class Vault extends DurableObject {
     }, remoteLogContext, "instagent-connect"));
   }
 
-  // ---- their mail about NeurIPS (11-23, the user: "gmail接通后，我们instagent怎么去读取真的和neurips有关的邮件"; "outlook同理") ----
-  async neuripsMail(owner, { days = 60, max = 40 } = {}, remoteLogContext = undefined) {
-    return withService("instagent-connect", this.env, () => boundarySpan("rpc.neuripsMail", {}, async () => {
+  // ---- their topic mail (composio.js topicQuery), from the connected Gmail and Outlook ----
+  async topicMail(owner, { days = 60, max = 40 } = {}, remoteLogContext = undefined) {
+    return withService("instagent-connect", this.env, () => boundarySpan("rpc.topicMail", {}, async () => {
     await this.meta(owner);
     const conns = await this.conns();
     const have = ["gmail", "outlook"].filter((p) => conns[p] && conns[p].status === "ok");
@@ -348,7 +348,7 @@ export class Vault extends DurableObject {
     const all = [];
     for (const p of have) for (const m of (await this.s.get(`nmail:${p}`)) || []) if (m.at >= since) all.push({ ...m, via: p });
     all.sort((a, b) => b.at - a.at);
-    await this.audit({ by: "owner", action: "read neurips mail", n: all.length });
+    await this.audit({ by: "owner", action: "read topic mail", n: all.length });
     const read = {}; for (const p of have) read[p] = ((await this.s.get(`data:${p}`)) || {}).updated || null;
     return { has: true, read, mails: all.slice(0, max) };
 
@@ -410,7 +410,7 @@ export class Vault extends DurableObject {
 
     }, remoteLogContext, "instagent-connect"));
   }
-  // ---- a session's box folded into the person's (11-23: one box per person, agent:<handle>) ----
+  // ---- a session's box folded into the person's (one box per person, agent:<handle>) ----
   // everything a session connected and what was read from it leaves here whole (secrets opened for the move, sealed again
   // under the new owner); the provider's own connection is not touched. Requests to meet stay: they name the session.
   async moveOut(owner, remoteLogContext = undefined) {
@@ -655,7 +655,7 @@ export class Vault extends DurableObject {
     }, remoteLogContext, "instagent-connect"));
   }
 
-  // an event as andbot-join last read it (hourly, NeurIPS side events); else its public page, kept here for 6 hours
+  // an event as stored in R2 (JOIN_FILES events/ev/<slug>.json) when a deployment fills it; else its public page, kept here for 6 hours
   async eventInfo(slug, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.eventInfo", {}, async () => {
     if (!slug || !/^[A-Za-z0-9_-]{3,64}$/.test(slug)) return null;

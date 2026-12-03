@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync } from 'node:fs';
-import { NODE_DEFAULT, nodeMembersEditNow, ownBotIn } from '../../relink-relay/live/network/scope.js';
+import { NODE_DEFAULT, nodeMembersEditNow, ownBotIn } from '../../relink-relay/live/context/scope.js';
 
 test('the public tree excludes real profile data and private corpus', () => {
   for (const path of [

@@ -1,11 +1,10 @@
 import * as logging from '../../relink-relay/live/observability.js';
-// Reading quality (11-01): browser error pages, own words beside links, stale material, identity and role checks,
+// Reading quality: browser error pages, own words beside links, stale material, identity and role checks,
 // list pages and recent posts, JSON-LD without contact details, the body of table-layout pages, reposts, link batches.
 import test, { after, before, mock } from 'node:test';
 import { relayWithOwners } from './support/relay-owner.mjs';
 import { loadJoinWorker } from './support/worker-vm.mjs';
 import * as reader from '../material-reader.js';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -46,10 +45,10 @@ const fetchMock = async (url) => {
   const [body, type] = typeof hit === 'string' ? [hit, 'text/html; charset=utf-8'] : [JSON.stringify(hit), 'application/json'];
   return new Response(body, { status: 200, headers: { 'content-type': type } });
 };
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   ...quality, sayAims, aimsText, MAX_AIMS, ...identity, PER_DOC, PER_PERSON, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, clearTimeout,
   setTimeout: (fn, ms) => setTimeout(fn, ms === 300 ? 0 : ms), fetch: (...a) => fetchMock(...a),
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: value => String(value || '').match(/\/(?:wiki|docx)\/(\w+)/)?.[1], SITES: {}, SHORT: /^$/, strFromU8: bytes => new TextDecoder().decode(bytes),
   readPublicPage: async (_env, url) => {
     const html = renderedPages.get(url);
@@ -98,118 +97,17 @@ test('Chrome error pages and near-empty reads are not content', () => {
   assert.match(browserError(CHROME), /重定向次数过多.*ERR_TOO_MANY_REDIRECTS/);
   assert.ok(browserError("This site can’t be reached\nexample.dev’s server IP address could not be found.\nDNS_PROBE_FINISHED_NXDOMAIN"));
   assert.match(unreadable(CHROME), /打不开/);
-  assert.match(unreadable('Jun Lv'), /只读到几个字/);
+  assert.match(unreadable('Sam Lin'), /只读到几个字/);
   // a real article that mentions a redirect error is content
   assert.equal(unreadable('I debugged ERR_TOO_MANY_REDIRECTS for a week. '.repeat(60)), '');
   assert.equal(unreadable('Example Vector Lab 的工程师，做开源数据基础设施，维护 OpenDAL 和 lance，写 Rust，住在上海。'), '');
 });
 
-test('reader/done marks a browser error page unreachable and does not count it as read', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env, { contact: 'web-tester01' });
-  await draft.addLinks(['https://www.linkedin.com/in/exampletrailwriter/']);
-  draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-  const iid = (await draft.state()).items[0].iid;
-  await draft.readerResult(iid, { version: 1, text: CHROME, title: 'LinkedIn' });
-  const item = (await draft.state()).items[0];
-  assert.equal(item.status, 'error');
-  assert.match(item.note, /打不开/);
-  const st = await draft.imStatus();
-  assert.equal(st.items_done, 0);
-  assert.equal(st.items_missed[0].why, 'unreachable');
-});
-
-test('a LinkedIn company page the reader will not open ends skipped, built draft or not (11-04)', async () => {
-  for (const built of [false, true]) {
-    const env = makeEnv(() => ({}));
-    const draft = await draftWith(env, { contact: 'web-tester02' });
-    await draft.addLinks(['https://www.linkedin.com/company/sim-labs/']);
-    draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-    const iid = (await draft.state()).items[0].iid;
-    if (built) { const meta = await draft.ctx.storage.get('meta'); meta.build = { handle: 'simbuilt' }; await draft.ctx.storage.put('meta', meta); }
-    await draft.readerResult(iid, { version: 1, skip: '公司页不读 / company pages are not read' });
-    const item = (await draft.ctx.storage.get('items'))[0];
-    assert.equal(item.status, 'skipped', built ? 'built' : 'not built');
-    assert.equal(item.note, '公司页不读 / company pages are not read');
-  }
-});
-
-test('a LinkedIn feed update is kept only when its page names them; otherwise it ends skipped (11-04)', async () => {
-  for (const [title, kept] of [['Sim Person on LinkedIn: agents in production', true], ['Other One on LinkedIn: agents in production', false]]) {
-    const env = makeEnv(() => ({}));
-    const draft = await draftWith(env, { contact: 'web-tester03' });
-    const meta = await draft.ctx.storage.get('meta'); meta.name = 'Sim Person'; await draft.ctx.storage.put('meta', meta);
-    await draft.addLinks(['https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/']);
-    draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-    const items = await draft.ctx.storage.get('items'); items[0].site = 'linkedin'; await draft.ctx.storage.put('items', items);
-    await draft.readerResult(items[0].iid, { version: 1, title, text: 'Agents in production: what broke and what held. '.repeat(20) });
-    const item = (await draft.ctx.storage.get('items'))[0];
-    if (kept) assert.equal(item.status, 'done');
-    else { assert.equal(item.status, 'skipped'); assert.equal(item.note, '不是本人写的 / not written by them'); }
-  }
-});
-
-test('a Chinese-only name with no /in/ link: their post is kept by its title author and leaves their profile found; another\'s or a company\'s post is skipped (11-04)', async () => {
-  const cases = [
-    ['https://www.linkedin.com/posts/zhangsan-ai_agents-activity-7000000000000000003-AbCd', '张三 on LinkedIn: 智能体在生产里的三个坑', 'done', ['https://www.linkedin.com/in/zhangsan-ai/']],
-    ['https://www.linkedin.com/posts/lisi-ml_agents-activity-7000000000000000004-EfGh', '李四 on LinkedIn: 和张三聊智能体', 'skipped', undefined],
-    ['https://www.linkedin.com/posts/simulated-labs_launch-activity-7000000000000000005-IjKl', 'Simulated Labs on LinkedIn: 张三 joins us', 'skipped', undefined],
-  ];
-  for (const [url, title, status, found] of cases) {
-    const env = makeEnv(() => ({}));
-    const draft = await draftWith(env, { contact: 'web-tester04' });
-    const meta = await draft.ctx.storage.get('meta'); meta.name = '张三'; await draft.ctx.storage.put('meta', meta);
-    await draft.addLinks([url], { by: 'organizers' });
-    draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-    const items = await draft.ctx.storage.get('items'); items[0].site = 'linkedin'; await draft.ctx.storage.put('items', items);
-    assert.equal(await draft.liVerdict(url), 'check');
-    await draft.readerResult(items[0].iid, { version: 1, title, text: '智能体在生产里：哪里坏了，哪里撑住了。'.repeat(30) });
-    const item = (await draft.ctx.storage.get('items'))[0];
-    assert.equal(item.status, status, title);
-    if (status === 'skipped') assert.equal(item.note, '不是本人写的 / not written by them');
-    assert.deepEqual((await draft.ctx.storage.get('meta')).liFound, found);
-    // the found profile: their next post matches by vanity, without a read
-    if (found) assert.equal(await draft.liVerdict('https://www.linkedin.com/posts/zhangsan-ai_next-activity-7000000000000000009-ZzZz'), 'read');
-    if (found) assert.deepEqual((await draft.prepTexts()).found, found);
-  }
-});
-
-test('a failed browser read keeps the bio read before it', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env);
-  await draft.addLinks(['https://x.com/JunLv98']);
-  draft.read = async () => ({ wait: { site: 'x' }, text: 'X: @JunLv98 (Jun Lv)\nCS PhD student at SJTU, hand reconstruction', title: 'X · @JunLv98' }); await draft.alarm();
-  const iid = (await draft.state()).items[0].iid;
-  await draft.readerResult(iid, { version: 1, text: 'ERR_CONNECTION_RESET' });
-  const item = (await draft.state()).items[0];
-  assert.equal(item.status, 'done');
-  const stored = (await draft.ctx.storage.get('items'))[0];
-  assert.match(await (await env.FILES.get(stored.textKey)).text(), /CS PhD student/);
-});
-
-test('reader/done folds works handed as data into the text, and the browser\'s works replace the public ones', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env);
-  await draft.addLinks(['https://x.com/ann']);
-  const day = (n) => new Date(Date.now() - n * 86400e3).toISOString();
-  draft.read = async () => ({ wait: { site: 'x' }, text: 'X: @ann (Ann)\nbuilds search engines for a living\n\n## 最近的作品（近 6 个月）\n- 2026-10-01 · public post · https://x.com/ann/status/1', title: 'X · @ann' }); await draft.alarm();
-  const iid = (await draft.state()).items[0].iid;
-  await draft.readerResult(iid, { version: 1, text: 'Builds search engines; ex-Bing, now on her own.', works: [
-    { url: 'https://x.com/ann/status/2', date: day(1), text: 'Logged-in post, the newest one' },
-    { url: 'https://x.com/bob/status/3', date: day(2), text: 'Bob says hi', repost: true }] });
-  const stored = (await draft.ctx.storage.get('items'))[0];
-  const text = await (await env.FILES.get(stored.textKey)).text();
-  assert.match(text, /builds search engines for a living/);
-  assert.doesNotMatch(text, /public post|Bob says hi/);
-  assert.match(text, /## 最近的作品（近 6 个月）\n- \d{4}-\d{2}-\d{2} · Logged-in post, the newest one · https:\/\/x\.com\/ann\/status\/2/);
-  assert.equal((text.match(/## 最近的作品/g) || []).length, 1);
-});
-
 /* ---------- 2. own words beside links ---------- */
 test('stripping links leaves no label fragments', () => {
   assert.equal(cleanSaid('Example Vector Lab 的工程师，网名 ExampleTrailWriter，做开源数据基础设施。博客 ，GitHub ，LinkedIn'), 'Example Vector Lab 的工程师，网名 ExampleTrailWriter，做开源数据基础设施。');
-  assert.equal(cleanSaid('AI engineer at AICET, NUS. Site: https://www.satviksinha.dev/ and my paper: https://arxiv.org/abs/1706.03762'), 'AI engineer at AICET, NUS.');
-  assert.equal(cleanSaid('穹彻智能做模型。https://github.com/LyuJ1998 https://twitter.com/JunLv98'), '穹彻智能做模型。');
+  assert.equal(cleanSaid('AI engineer at Example Lab. Site: https://www.averyexample.dev/ and my paper: https://arxiv.org/abs/1706.03762'), 'AI engineer at Example Lab.');
+  assert.equal(cleanSaid('示例智能做模型。https://github.com/SamLin01 https://twitter.com/SamLin98'), '示例智能做模型。');
   assert.equal(cleanSaid('林示例，做 SketchNest https://sketchnest.example/ ，量子位写过我们 https://www.qbitai.com/2024/06/159195.html 。这次想认识做 AI 创作工具的人'), '林示例，做 SketchNest，量子位写过我们。这次想认识做 AI 创作工具的人');
   const s = splitSaid('博客 https://exampletrailwriter.io ，GitHub https://github.com/ExampleTrailWriter');
   assert.deepEqual(s.links, ['https://exampletrailwriter.io', 'https://github.com/ExampleTrailWriter']);
@@ -224,143 +122,19 @@ test('im/text keeps the words said beside links as their own text item', async (
   env.CLAIM_KEY = 'claim'; env.DRAFT.get = () => draft;
   await env.RL.put('imdraft:web-tester02', '0123456789abcdef');
   const res = await W.worker.fetch(new Request('https://join/join/api/im/text', { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' },
-    body: JSON.stringify({ contact: 'web-tester02', label: '聊天里说的', text: '穹彻智能做模型。https://github.com/LyuJ1998 https://twitter.com/JunLv98', links: ['https://github.com/LyuJ1998'] }) }), env);
+    body: JSON.stringify({ contact: 'web-tester02', label: '聊天里说的', text: '示例智能做模型。https://github.com/SamLin01 https://twitter.com/SamLin98', links: ['https://github.com/SamLin01'] }) }), env);
   const body = await res.json();
   assert.equal(body.added.length, 2);
   assert.ok(body.text && body.text.iid);
   const items = (await draft.state()).items;
-  assert.deepEqual(items.filter(x => x.kind === 'link').map(x => x.url), ['https://github.com/LyuJ1998', 'https://twitter.com/JunLv98']);
+  assert.deepEqual(items.filter(x => x.kind === 'link').map(x => x.url), ['https://github.com/SamLin01', 'https://twitter.com/SamLin98']);
   const text = items.find(x => x.kind === 'text');
-  assert.equal(await (await env.FILES.get(`drafts/0123456789abcdef/source/${text.iid}-v1.txt`)).text(), '穹彻智能做模型。');
+  assert.equal(await (await env.FILES.get(`drafts/0123456789abcdef/source/${text.iid}-v1.txt`)).text(), '示例智能做模型。');
   // a document's text is kept as it is
   const doc = await W.worker.fetch(new Request('https://join/join/api/im/text', { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' },
     body: JSON.stringify({ contact: 'web-tester02', label: '我的飞书文档', text: '博客 https://a.example ，GitHub\n' + '正文'.repeat(900) }) }), env);
   assert.ok((await doc.json()).iid);
   assert.equal((await draft.state()).items.filter(x => x.kind === 'link').length, 2);
-});
-
-test('im/prepared brings a prepared bot in whole: every source read, the organizers\' mark, no reread, no duplicate link', async () => {
-  // 11-04, the user: a speaker's prepared links all on the review page, already read, each one theirs to take out or correct
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env, { contact: 'web-tester03' });
-  env.CLAIM_KEY = 'claim'; env.DRAFT.get = () => draft;
-  await env.RL.put('imdraft:web-tester03', '0123456789abcdef');
-  const post = (path, body) => W.worker.fetch(new Request('https://join/join/api/' + path, { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' }, body: JSON.stringify({ contact: 'web-tester03', ...body }) }), env).then(r => r.json());
-  await post('im/text', { links: ['https://github.com/simspeaker'], text: '', label: 'x' });
-  const items = [1, 2, 3, 4, 5, 6, 7].map(i => ({ label: 'page ' + i, url: 'https://example.org/p' + i, text: 'text of page ' + i }));
-  const r = await post('im/prepared', { items: [...items, { label: 'GitHub', url: 'https://github.com/SimSpeaker/', text: 'repos' }, { label: 'Paper: Sim Agents', url: '', text: '## Abstract\nWe study sims.' }, { label: 'empty', url: 'https://example.org/e', text: '  ' }] });
-  assert.equal(r.added.length, 8, 'seven pages and the paper; the GitHub link already there and the empty one are left out');
-  const all = await draft.ctx.storage.get('items'), prep = all.filter(x => x.by === 'organizers');
-  assert.equal(prep.length, 8);
-  assert.ok(prep.every(x => x.status === 'done' && x.textKey), 'read at once, nothing for the reader');
-  const paper = prep.find(x => x.kind === 'text');
-  assert.equal(paper.title, 'Paper: Sim Agents');
-  assert.equal(await (await env.FILES.get(paper.textKey)).text(), '## Abstract\nWe study sims.');
-  assert.equal(all.filter(x => x.url && /github\.com\/simspeaker/i.test(x.url)).length, 1);
-  // the organizers' links that need reading come all of them, not five
-  const many = Array.from({ length: 9 }, (_, i) => 'https://example.net/q' + i);
-  await post('im/text', { links: many, text: '', label: '活动方准备的', by: 'organizers' });
-  assert.equal((await draft.state()).items.filter(x => x.kind === 'link' && /example\.net/.test(x.url)).length, 9);
-});
-
-test('prep/read reads a standby record\'s links in a draft of its own, with no contact; prep/texts gives back what was read', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = new W.Draft({ storage: new MemoryStorage() }, env);
-  env.CLAIM_KEY = 'claim'; env.DRAFT.get = () => draft;
-  const post = (path, body) => W.worker.fetch(new Request('https://join/join/api/' + path, { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
-  assert.equal((await post('prep/texts', { key: 'simprep2' })).status, 404, 'nothing read yet');
-  const r = await (await post('prep/read', { key: 'simprep2', name: 'SIM Prep Two', links: ['https://github.com/simprep2', 'https://x.com/simprep2'] })).json();
-  assert.equal(r.added.length, 2);
-  const meta = await draft.ctx.storage.get('meta');
-  assert.equal(meta.contact, '', 'nothing is ever sent from it');
-  assert.equal(await env.RL.get('prepdraft:simprep2'), r.draft);
-  const items = await draft.ctx.storage.get('items');
-  assert.ok(items.every((x) => x.by === 'organizers' && x.kind === 'link'));
-  // one read, one still being read
-  items[0].status = 'done'; items[0].textKey = 'drafts/x/text/1.md'; items[0].title = 'GitHub · simprep2';
-  await draft.ctx.storage.put('items', items); await env.FILES.put('drafts/x/text/1.md', 'repos sim-agents');
-  const t = await (await post('prep/texts', { key: 'simprep2' })).json();
-  assert.equal(t.pending, 1);
-  assert.deepEqual(t.items[0], { url: 'https://github.com/simprep2', label: 'GitHub · simprep2', status: 'done', text: 'repos sim-agents' });
-  // a link that ended missed is read again on the next prep/read
-  const it2 = await draft.ctx.storage.get('items'); it2[1].status = 'skipped'; it2[1].note = '没看到你的名字'; await draft.ctx.storage.put('items', it2);
-  const again = await (await post('prep/read', { key: 'simprep2', name: 'SIM Prep Two', links: [] })).json();
-  assert.equal(again.again, 1);
-  const it3 = (await draft.ctx.storage.get('items'))[1];
-  assert.equal(it3.status, 'queued'); assert.equal(it3.version, 2);
-  assert.equal((await post('prep/read', { key: 'bad key!' })).status, 400);
-});
-
-test('an organizer can vouch for a project, but not for a repost or the links found on that project', async () => {
-  const url = 'https://project.example/projects/material';
-  const body = 'A synthetic project description for this material reader test.';
-  routes = new Map([[url, '<article>' + body + '</article>']]);
-  let relation = 'unclear';
-  const env = makeEnv(() => ({ pages: [{ n: 1, what: 'A project', relation }] }));
-  const draft = await draftWith(env, { lang: 'en' });
-  const item = { kind: 'link', iid: 'released', url, by: 'organizers' };
-  const read = async (it) => W.readLink(env, url, await draft.identityCtx(it));
-  const prepared = await read(item);
-  assert.match(prepared.text, /prepared by the organizers as their project/);
-  assert.ok(prepared.text.includes(body));
-  const outer = await read({ ...item, depth: 1 });
-  assert.ok(outer.skip);
-  assert.equal(outer.text, undefined);
-  relation = 'repost';
-  const repost = await read(item);
-  assert.ok(repost.skip);
-  assert.equal(repost.text, undefined);
-});
-
-test('the logged-in reader opens a Zhihu article or answer the organizers prepared, and on LinkedIn only what the person wrote', async () => {
-  const { preparedPage, profileOf, liWho, liVerdict, liByThem, liPostVanity, SITE_GAP, SITE_JITTER, SITE_HOURLY, SITE_DAILY } = await import('../sites.js');
-  // 11-04, the user: a profile is read; a post or article only when theirs; a company page never
-  const who = liWho(['https://www.linkedin.com/in/sim-person-1a2b/', 'https://github.com/simp'], ['Sim Person']);
-  assert.deepEqual(who, { vanity: ['sim-person-1a2b'], names: [['sim', 'person']] });
-  assert.equal(preparedPage('https://www.linkedin.com/company/cookiy/about/', who), null);
-  assert.equal(liVerdict('https://www.linkedin.com/company/cookiy/', who), 'company');
-  assert.equal(liVerdict('https://www.linkedin.com/in/someone/', who), null, 'a profile goes the usual way');
-  assert.equal(liVerdict('https://example.org/company/x', who), null);
-  // posts: under their vanity, or clearly their name
-  assert.deepEqual(preparedPage('linkedin.com/posts/sim-person-1a2b_agents-activity-123-abcd', who), { site: 'linkedin', url: 'https://www.linkedin.com/posts/sim-person-1a2b_agents-activity-123-abcd/', page: true, li: 'read' });
-  assert.equal(liVerdict('https://www.linkedin.com/posts/simperson_x-activity-1', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/posts/person-sim_x-activity-1', who), 'read');
-  // a vanity that matches nothing of theirs (someone else, a company, a name only in Chinese): read once, author checked
-  assert.equal(liVerdict('https://cn.linkedin.com/posts/other-one_x-activity-1', who), 'check');
-  assert.deepEqual(preparedPage('https://www.linkedin.com/posts/other-one_x-activity-1', who), { site: 'linkedin', url: 'https://www.linkedin.com/posts/other-one_x-activity-1/', page: true, li: 'check' });
-  assert.equal(liVerdict('https://www.linkedin.com/posts/sim-person_x-activity-1', {}), 'check');
-  // articles: LinkedIn appends the author to the slug
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person-1a2b', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person-x9k2c', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-other-one', who), 'notTheirs');
-  // a feed update has no author in it: read, then checked on the page
-  assert.deepEqual(preparedPage('https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/', who), { site: 'linkedin', url: 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/', page: true, li: 'check' });
-  // the author as LinkedIn titles the page
-  assert.equal(liByThem('Sim Person on LinkedIn: agents in production', '', ['Sim Person']), true);
-  assert.equal(liByThem('Other One on LinkedIn: Sim Person and I on agents', '', ['Sim Person']), false, 'named in the post is not the author');
-  assert.equal(liByThem('张三的动态 | 领英', '', ['张三', '']), true);
-  assert.equal(liByThem('张三 on LinkedIn: 智能体落地', '', ['张三']), true);
-  assert.equal(liByThem('李四 on LinkedIn: 和张三聊智能体', '', ['张三']), false);
-  assert.equal(liByThem('Agents in production | LinkedIn', 'Sim Person on LinkedIn: x', ['Sim Person']), true, 'the first line when the title is not of that form');
-  assert.equal(liByThem('Agents in production', 'no author here', ['Sim Person']), false);
-  assert.deepEqual(preparedPage('https://zhuanlan.zhihu.com/p/123456789?utm=x'), { site: 'zhihu', url: 'https://zhuanlan.zhihu.com/p/123456789', page: true });
-  assert.deepEqual(preparedPage('https://www.zhihu.com/question/12345/answer/67890'), { site: 'zhihu', url: 'https://www.zhihu.com/question/12345/answer/67890', page: true });
-  assert.equal(preparedPage('https://www.linkedin.com/in/someone/'), null, 'a profile goes the usual way');
-  assert.equal(preparedPage('https://example.org/company/x'), null);
-  assert.equal(profileOf('https://zhuanlan.zhihu.com/p/123456789'), null, 'not a profile: only the organizers\' items open it');
-  assert.equal(profileOf('https://www.linkedin.com/company/cookiy/'), null);
-  // LinkedIn's pace, per line: 75 s + up to 15 s, 30 an hour, 150 a day
-  assert.deepEqual([SITE_GAP.linkedin, SITE_JITTER.linkedin, SITE_HOURLY.linkedin, SITE_DAILY.linkedin], [75000, 15000, 30, 150]);
-  const src = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
-  assert.ok(src.includes('const ls = loginSite(url) || (who ? preparedPage(url, who) : null);'));
-  assert.ok(src.includes('if (liNo) return { skip: liNo };'), 'a company page or someone else\'s post is skipped before anything opens it');
-  assert.ok(src.includes('...ls.li ? { li: ls.li } : {}'));
-  assert.match(src, /\.\.\.ls\.page \? \{ page: true \} : \{\}/);
-  const rp = await readFile(new URL('../read-page.js', import.meta.url), 'utf8');
-  assert.match(rp, /let first = job\.page \? await page\.evaluate\(GENERIC, \{\}\)/);
-  // the wall check still comes first: a login wall or verification stops the read as before
-  assert.ok(rp.indexOf('if (await walled(page, job.site)) return { challenge: true };') < rp.indexOf('let first = job.page'));
 });
 
 /* ---------- 3. stale material ---------- */
@@ -370,10 +144,10 @@ test('material whose newest date is over a year old says so', () => {
   assert.equal(staleNote(['2026-09-01'], { now }), '');
   assert.equal(staleNote([], { now }), '');
   assert.match(staleNote(['2021-01-01'], { now, zh: false }), /from 2021/);
-  const posts = '## 帖子 Posts\n- Jun Lv @JunLv98 · Mar 5, 2023 Our paper on hand reconstruction\n- Jun Lv @JunLv98 · Nov 2, 2022 New repo';
+  const posts = '## 帖子 Posts\n- Sam Lin @SamLin98 · Mar 5, 2023 Our paper on hand reconstruction\n- Sam Lin @SamLin98 · Nov 2, 2022 New repo';
   assert.match(staleNote(xPostDates(posts, now), { now }), /2023 年/);
-  assert.equal(staleNote(xPostDates('- Jun Lv @JunLv98 · Oct 12 shipped it', now), { now }), '');
-  assert.equal(staleNote(xPostDates('- Jun Lv @JunLv98 · 3h shipped it', now), { now }), '');
+  assert.equal(staleNote(xPostDates('- Sam Lin @SamLin98 · Oct 12 shipped it', now), { now }), '');
+  assert.equal(staleNote(xPostDates('- Sam Lin @SamLin98 · 3h shipped it', now), { now }), '');
 });
 
 /* ---------- 4 and 5. identity and roles ---------- */
@@ -409,7 +183,7 @@ test('a generic page without their name is skipped with a clear note', async () 
   const env = makeEnv(() => ({ who: 'Morgan Example 是 SketchNest 的创始人', pages: [{ n: 1, what: 'SketchNest 的定价页', role: '创始人', relation: 'self', evidence: 'Your AI studio' }] }));
   const r = await W.readLink(env, 'https://sketchnest.example/pricing', { name: 'Morgan Example', lang: 'zh', marks: ['Morgan Example'] });
   assert.match(r.skip, /没看到你的名字或账号/);
-  // a question that asks them how it relates, not a verdict (11-02)
+  // a question that asks them how it relates, not a verdict
   assert.match(r.skip, /还没理解它和你的关系[\s\S]*讲讲它和你有什么关联/);
   assert.doesNotMatch(r.skip, /没用/);
 });
@@ -531,42 +305,22 @@ test('a GitHub Pages redirect does not transfer account association to a differe
   assert.match(result.skip, /没理解它和你的关系/);
 });
 
-/* ---------- arXiv (11-02): the record, then the text; someone else's paper is asked about ---------- */
+/* ---------- arXiv: the record, then the text; someone else's paper is asked about ---------- */
 const ATOM = (authors) => `<feed><entry><title>Agents that Read</title><published>2025-03-04T00:00:00Z</published><summary>We study agents that read papers.</summary>${authors.map((a) => `<author><name>${a}</name></author>`).join('')}</entry></feed>`;
 test('an arXiv paper: title, authors and abstract even when the full text cannot be had', async () => {
-  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Jun Lv', 'Ada Chen'])]]);
-  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/2503.01234v2', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(r.text, /Agents that Read[\s\S]*作者：Jun Lv, Ada Chen[\s\S]*发表：2025-03-04[\s\S]*摘要：We study agents/);
+  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Sam Lin', 'Ada Chen'])]]);
+  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/2503.01234v2', { name: 'Sam Lin', lang: 'zh', marks: ['Sam Lin'] });
+  assert.match(r.text, /Agents that Read[\s\S]*作者：Sam Lin, Ada Chen[\s\S]*发表：2025-03-04[\s\S]*摘要：We study agents/);
   assert.match(r.note, /标题、作者和摘要/);
 });
 test('an arXiv paper with its HTML version is read in full', async () => {
-  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Jun Lv'])], ['https://arxiv.org/html/2503.01234', '<html><body><main><p>Section 1. We build a reader for agents.</p></main></body></html>']]);
-  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/pdf/2503.01234.pdf', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
+  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Sam Lin'])], ['https://arxiv.org/html/2503.01234', '<html><body><main><p>Section 1. We build a reader for agents.</p></main></body></html>']]);
+  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/pdf/2503.01234.pdf', { name: 'Sam Lin', lang: 'zh', marks: ['Sam Lin'] });
   assert.match(r.text, /## 全文[\s\S]*We build a reader for agents/);
   assert.equal(r.note, undefined);
 });
 const BIG_PDF = () => new Response('%PDF-', { status: 200, headers: { 'content-type': 'application/pdf', 'content-length': String(30 * 1024 * 1024) } });
 const deskWith = (answer) => { const calls = []; return { calls, getByName: () => ({ wake: async () => calls.push('wake'), fetch: async (request) => { calls.push((await request.json()).url); return new Response(JSON.stringify(answer)); } }) }; };
-test('an arXiv PDF over 8 MB is turned into text on the cloud desktop', async () => {
-  routes = new Map([['https://export.arxiv.org/api/query?id_list=2308.04079', ATOM(['Jun Lv'])], ['https://arxiv.org/pdf/2308.04079', BIG_PDF]]);
-  const DESK = deskWith({ text: 'Gaussian splatting, section 1', pages: 14, bytes: 30 * 1024 * 1024 });
-  const r = await W.readLink({ ...makeEnv(() => ({})), DESK }, 'https://arxiv.org/abs/2308.04079', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(r.text, /## 全文[\s\S]*Gaussian splatting/);
-  assert.match(r.note, /30 MB，读了文字（14 页）/);
-  assert.deepEqual(DESK.calls, ['wake', 'https://arxiv.org/pdf/2308.04079']);
-  // without the desk the abstract stays
-  const bare = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/2308.04079', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(bare.text, /摘要：We study agents/);
-  assert.match(bare.note, /PDF 太大/);
-});
-test('any PDF link over 8 MB goes to the cloud desktop', async () => {
-  routes = new Map([['https://lab.example/cv.pdf', BIG_PDF]]);
-  const DESK = deskWith({ text: 'Jun Lv, curriculum vitae. Robotics data.', pages: 3, bytes: 30 * 1024 * 1024 });
-  const env = { ...makeEnv(() => ({ who: '', pages: [{ n: 1, what: '简历', role: '本人', relation: 'self', evidence: 'Jun Lv, curriculum vitae' }] })), DESK };
-  const r = await W.readLink(env, 'https://lab.example/cv.pdf', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(r.text, /curriculum vitae/);
-  assert.deepEqual(DESK.calls, ['wake', 'https://lab.example/cv.pdf']);
-});
 test('someone else\'s paper is asked about, and taken once they say how it is theirs', async () => {
   routes = new Map([['https://export.arxiv.org/api/query?id_list=1706.03762', ATOM(['Ashish Vaswani', 'Noam Shazeer'])]]);
   const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/1706.03762', { name: 'Avery Example', lang: 'zh', marks: ['Avery Example'] });
@@ -586,7 +340,7 @@ test('the relation prompt separates reposts, and a repost is not kept', async ()
 
 /* ---------- reposts in post lists ---------- */
 test('reposts are dropped from post lists and quotes are marked', () => {
-  const t = ['bio', '## 帖子 Posts', '- Jun Lv reposted Someone @someone · Mar 1 their launch', '- RT @other: big news', '- Jun Lv @JunLv98 · Mar 2 our own work', '- Jun Lv @JunLv98 · Mar 3 nice! Quote Other @other · Mar 1 their thing', '- 今天发布了新模型//@别人:转发的内容', '- 转发微博'].join('\n');
+  const t = ['bio', '## 帖子 Posts', '- Sam Lin reposted Someone @someone · Mar 1 their launch', '- RT @other: big news', '- Sam Lin @SamLin98 · Mar 2 our own work', '- Sam Lin @SamLin98 · Mar 3 nice! Quote Other @other · Mar 1 their thing', '- 今天发布了新模型//@别人:转发的内容', '- 转发微博'].join('\n');
   const r = dropReposts(t);
   assert.equal(r.dropped, 3);
   assert.equal(r.quoted, 1);
@@ -669,22 +423,22 @@ test('X without a login: the bio and the person\'s own posts with links and date
 });
 
 /* ---------- 7 and 8. JSON-LD and the body of a page ---------- */
-const LD = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Avery Example","jobTitle":"Software Engineer","worksFor":{"@type":"Organization","name":"AI Centre for Educational Technologies"},"email":"satvik@example.com","telephone":"+65 8274 6863","sameAs":["https://linkedin.com/in/satviksinha02","https://github.com/satviksinha","https://stackoverflow.com/users/satvik"]}</script>`;
+const LD = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Avery Example","jobTitle":"Software Engineer","worksFor":{"@type":"Organization","name":"Example Learning Lab"},"email":"sam@example.com","telephone":"+65 5550 0100","sameAs":["https://linkedin.com/in/averyexample02","https://github.com/averyexample","https://stackoverflow.com/users/sam"]}</script>`;
 test('JSON-LD gives who and their profiles, never their email or phone', () => {
   const ld = jsonLd(`<head>${LD}</head>`);
-  assert.ok(ld.lines.includes('Name: Avery Example') && ld.lines.includes('Works for: AI Centre for Educational Technologies'));
-  assert.ok(!ld.lines.join('\n').includes('satvik@example.com'));
-  assert.deepEqual(sameAsLinks(ld.sameAs), ['https://linkedin.com/in/satviksinha02', 'https://github.com/satviksinha']);
-  assert.equal(scrubContacts('mail satvik@example.com or +6582746863', ld.secrets), 'mail  or ');
+  assert.ok(ld.lines.includes('Name: Avery Example') && ld.lines.includes('Works for: Example Learning Lab'));
+  assert.ok(!ld.lines.join('\n').includes('sam@example.com'));
+  assert.deepEqual(sameAsLinks(ld.sameAs), ['https://linkedin.com/in/averyexample02', 'https://github.com/averyexample']);
+  assert.equal(scrubContacts('mail sam@example.com or +6555500100', ld.secrets), 'mail  or ');
 });
 
 test('a script-drawn site keeps JSON-LD facts, drops contact details and follows its profiles', async () => {
-  routes = new Map([['https://www.satviksinha.dev/', `<html><head><title>Avery Example</title><meta name="contact" content="satvik@example.com"><meta name="description" content="Software engineer in Singapore">${LD}</head><body><div id="root"></div></body></html>`]]);
+  routes = new Map([['https://www.averyexample.dev/', `<html><head><title>Avery Example</title><meta name="contact" content="sam@example.com"><meta name="description" content="Software engineer in Singapore">${LD}</head><body><div id="root"></div></body></html>`]]);
   const env = makeEnv(() => ({ who: 'Avery Example is a software engineer.', pages: [{ n: 1, what: 'personal site', role: 'Software Engineer', relation: 'self', evidence: 'Job title: Software Engineer' }] }));
-  const r = await W.readSite(env, new URL('https://www.satviksinha.dev/'), { name: 'Satvik', lang: 'en', marks: ['Avery Example'] });
-  assert.match(r.text, /Works for: AI Centre for Educational Technologies/);
-  assert.doesNotMatch(r.text, /satvik@example\.com|8274|6863/);
-  assert.deepEqual(r.outer, ['https://linkedin.com/in/satviksinha02', 'https://github.com/satviksinha']);
+  const r = await W.readSite(env, new URL('https://www.averyexample.dev/'), { name: 'Sam', lang: 'en', marks: ['Avery Example'] });
+  assert.match(r.text, /Works for: Example Learning Lab/);
+  assert.doesNotMatch(r.text, /sam@example\.com|8274|6863/);
+  assert.deepEqual(r.outer, ['https://linkedin.com/in/averyexample02', 'https://github.com/averyexample']);
 });
 
 test('a table-layout WordPress post keeps its body and drops header, sidebar and comments', () => {

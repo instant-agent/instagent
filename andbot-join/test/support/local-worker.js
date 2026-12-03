@@ -59,12 +59,6 @@ function fixtureEnv(env) {
           return json({ contact, handle: (await env.RL.get(`owner:${contact}`)) || null });
         }
         await delay(400);
-        const sources = path.match(/^\/admin\/sources\/(fixture-crawl-(?:live|new))$/);
-        if (sources) {
-          if (request.method === 'GET') return json({ crawl_merge: 1 });
-          await env.RL.put(`local:crawl:${sources[1]}`, JSON.stringify(await request.json()));
-          return json({ added: 1 });
-        }
         if (path.startsWith('/admin/catalog/') && consumeFault('build')) return json({ error: 'local_catalog_failure' }, 503);
         const match = path.match(/^\/admin\/agent\/([^/]+)$/);
         if (match && request.method === 'PUT') {
@@ -123,13 +117,6 @@ export class LocalProvenancePerson extends PersonAgent {
 export class LocalDraft extends Draft {
   constructor(ctx, env) { super(ctx, fixtureEnv(env)); }
 
-  async readerResult(iid, result) {
-    if (result.skip && consumeFault('reader-skip-before-save')) throw new Error('Local fixture: draft unavailable');
-    const saved = await super.readerResult(iid, result);
-    if (result.skip && consumeFault('reader-skip-after-save')) throw new Error('Local fixture: lost draft acknowledgement');
-    return saved;
-  }
-
   async finishUpload(...args) {
     const result = await super.finishUpload(...args);
     if (consumeFault('finish-response')) throw new Error('Local fixture: upload committed but its RPC response was lost');
@@ -146,18 +133,6 @@ export class LocalDraft extends Draft {
   async read(item) {
     await delay(1100);
     if (item.kind === 'link') {
-      if (item.url === 'https://waiting.example.test/exhausted') {
-        const wait = { site: 'x', url: item.url };
-        const meta = await this.ctx.storage.get('meta');
-        await this.env.DRAFT.get(this.env.DRAFT.idFromName('_reader')).enqueue({ ...wait, draft: meta.id, iid: item.iid, version: item.version || 1, tries: 2 });
-        return { wait };
-      }
-      if (item.url === 'https://waiting.example.test/legacy-linkedin') {
-        const wait = { site: 'linkedin', url: 'https://www.linkedin.com/company/fixture-garden/' };
-        const meta = await this.ctx.storage.get('meta');
-        await this.env.DRAFT.get(this.env.DRAFT.idFromName('_reader')).enqueue({ ...wait, draft: meta.id, iid: item.iid, version: item.version || 1 });
-        return { wait };
-      }
       if (String(item.url).includes('waiting.example.test')) {
         return { wait: { site: 'local-demo', url: item.url } };
       }
@@ -182,8 +157,7 @@ export default {
       }
       return relay.fetch(request, env, ctx);
     }
-    if (url.hostname === 'prod.join.example.test') return worker.fetch(request, { ...fixtureEnv(env), LOG_ENV: 'production', CRAWL_PLATFORMS: 'linkedin,x' }, ctx);
-    if (['join-fixture.example.workers.dev', 'www.neu.rip'].includes(url.hostname)) return worker.fetch(request, fixtureEnv(env), ctx);
+    if (['join-fixture.example.workers.dev', 'www.agents.example'].includes(url.hostname)) return worker.fetch(request, fixtureEnv(env), ctx);
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return new Response('Local development only', { status: 403 });
     const local = fixtureEnv(env);
     if (url.pathname === '/bind') return Response.redirect(new URL('/bind/', url), 302);
@@ -224,7 +198,7 @@ export default {
     }
     if (url.pathname === '/__local/fault' && request.method === 'POST') {
       const { kind, times } = await request.json();
-      if (!['poll', 'upload', 'build', 'slow-upload', 'ingest-response', 'lookup-missing', 'lookup-old-relay', 'finish-response', 'reader-skip-before-save', 'reader-skip-after-save'].includes(kind)) return json({ error: 'bad_fault' }, 400);
+      if (!['poll', 'upload', 'build', 'slow-upload', 'ingest-response', 'lookup-missing', 'lookup-old-relay', 'finish-response'].includes(kind)) return json({ error: 'bad_fault' }, 400);
       faults.set(kind, Math.max(1, Number(times) || 1)); return json({ ok: true });
     }
     if (url.pathname === '/__local/claim' && request.method === 'POST') {
@@ -235,19 +209,15 @@ export default {
       return worker.fetch(new Request(new URL('/join/api/claim', url), { method: 'POST', headers: { 'content-type': 'application/json', 'x-claim-key': 'local-fixture-only' }, body: JSON.stringify({ code, contact, channel: 'local' }) }), local);
     }
     if (['/__local/file', '/__local/files'].includes(url.pathname)) {
-      if (request.headers.get('x-reader-key') !== 'local-fixture-only') return json({ error: 'forbidden' }, 403);
+      if (request.headers.get('x-operator-key') !== 'local-fixture-only') return json({ error: 'forbidden' }, 403);
       const draft = url.searchParams.get('draft');
       if (!/^[a-f0-9]{16}$/.test(draft || '')) return json({ error: 'bad_draft' }, 400);
       if (url.pathname === '/__local/file') return json({ text: await env.DRAFT.get(env.DRAFT.idFromName(draft)).localRawFile(url.searchParams.get('iid')) });
       const listed = await env.FILES.list({ prefix: `drafts/${draft}/` });
       return json({ objects: listed.objects.map(({ key }) => key) });
     }
-    if (url.pathname === '/__local/crawl') {
-      const kind = url.searchParams.get('kind') === 'new' ? 'new' : 'live';
-      return json(await env.RL.get(`local:crawl:fixture-crawl-${kind}`, 'json'));
-    }
     if (url.pathname === '/__local/agent') {
-      if (request.headers.get('x-reader-key') !== 'local-fixture-only') return json({ error: 'forbidden' }, 403);
+      if (request.headers.get('x-operator-key') !== 'local-fixture-only') return json({ error: 'forbidden' }, 403);
       const handle = url.searchParams.get('handle');
       return json({ ingestCount: Number(await env.RL.get(`local:ingest-count:${handle}`)) || 0 });
     }

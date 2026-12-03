@@ -3,14 +3,12 @@ import { fetchPublic } from "../public-fetch.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/wxkf.js");
 // WeChat Customer Service API, cached media and per-conversation delivery window.
 import { handlesLoad, showDeep, imHide } from "../handles.js";
-import { wxkfTransport } from "./test-env-keys.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-// More than one WeChat customer-service app in the corp (12-01, the user: the "a network" 客服 under its own self-built app
-// "a network", as Feishu's and DingTalk's): the default app is WXKF_SECRET / WXKF_TOKEN / WXKF_AESKEY as before (key "");
+// More than one WeChat customer-service (kf) app in the corp, each a self-built app as with Feishu and DingTalk: the default app is WXKF_SECRET / WXKF_TOKEN / WXKF_AESKEY as before (key "");
 // each other app has a key in WXKF_APPS ("anetwork") with WXKF_SECRET_<KEY>, WXKF_TOKEN_<KEY>, WXKF_AESKEY_<KEY> (the same
 // WXKF_CORPID) and WXKF_KFIDS_<KEY>, the open_kfids it manages. Its callbacks come to /wxkf/<key>; a call is made with the
-// app of the 客服 account it is for: the one the pull or turn runs in (withWxkfApp), else the body's open_kfid. Media ids
+// app of the kf account it is for: the one the pull or turn runs in (withWxkfApp), else the body's open_kfid. Media ids
 // are shared by every app of a corp, so an upload may use any.
 const WX_APP = new AsyncLocalStorage();
 const envKey = (key) => String(key || "").toUpperCase().replace(/[^A-Z0-9]/g, "_");
@@ -24,7 +22,7 @@ export function wxkfApp(env, key = "") {
   const K = envKey(key);
   return { key, secret: env[`WXKF_SECRET_${K}`], token: env[`WXKF_TOKEN_${K}`], aeskey: env[`WXKF_AESKEY_${K}`] };
 }
-// the app that manages a 客服 account (open_kfid): the one whose WXKF_KFIDS_<KEY> lists it, else the default
+// the app that manages a kf account (open_kfid): the one whose WXKF_KFIDS_<KEY> lists it, else the default
 export function wxkfAppOfKf(env, kf) {
   const k = String(kf || "");
   return k && wxkfAppKeys(env).find((key) => String(env[`WXKF_KFIDS_${envKey(key)}`] || "").split(",").map((x) => x.trim()).includes(k)) || "";
@@ -48,7 +46,7 @@ export function wxkfPending(items, now = Date.now()) {
 const queueOptions = items => ({ expiration: Math.ceil(Math.max(Date.now() + 60e3, ...items.map(x => x.at + PENDING_LIFETIME)) / 1000) });
 
 async function wxkfFetch(env, path, init = {}) {
-  const { base, proxyKey } = await wxkfTransport(env);
+  const base = env.WXKF_API_BASE || "https://qyapi.weixin.qq.com", proxyKey = env.WXKF_PROXY_KEY;
   const headers = { ...init.headers };
   if (proxyKey) headers["x-proxy-key"] = proxyKey;
   return fetch(`${base}/cgi-bin/${path}`, { ...init, headers });
@@ -110,11 +108,11 @@ export async function wxkfSendMsg(env, chat, msgtype, body, o = {}) {
   await handlesLoad(env);
   body = imHide(showDeep(body));
   // the count here is only an estimate (KV: the reset on their message and the counts from sends race and read stale
-  // values; 11-01 it blocked a reply WeChat would have taken): WeChat itself refuses what is over its limit
+  // values, so it must not block a reply WeChat would take): WeChat itself refuses what is over its limit
   const [open_kfid, touser] = String(chat).split("|"), qk = `wxkf:q:${touser}`, q = await env.RL.get(qk, "json") || { n: 0, at: 0 };
-  // the fifth is always a 继续 (11-06, the user: "我们不是永远会保持不要用完的吗？然后再上一条就让它点、有一个交互嘛，就是'继续
-  // 发送'"): what would have used it, and anything after it, waits (wxkf:pend:<touser>) and goes when they tap (wxkfCont);
-  // their tap is a message of theirs, so WeChat opens five more
+  // the fifth is always a "continue" button, so the window is never used up: what would have used it, and anything after
+  // it, waits (wxkf:pend:<touser>) and goes when they tap (wxkfCont); their tap is a message of theirs, so WeChat opens
+  // five more
   if (!o.cont && q.at && Date.now() - q.at <= WXKF_WINDOW && q.n >= 4) {
     if (o.replay) { await wxkfTease(env, chat); return false; }
     const pk = `wxkf:pend:${touser}`, pend = wxkfPending(await env.RL.get(pk, "json") || []);
@@ -132,12 +130,10 @@ export async function wxkfSendMsg(env, chat, msgtype, body, o = {}) {
     const receipt = await wxkfApi(env, "kf/send_msg", { touser, open_kfid, msgtype, [msgtype]: body });
     await deliveryReceipt("wxkf", "accepted", receipt.msgid);
   } catch (e) {
-    // 95018: the conversation is in a state the API may not send in (only 0 未处理 / 1 智能助手 may). 11-04 a
-    // conversation from before the switch to the 企业微信 app sat with a human (3) and every reply was refused, with no
-    // way for the user to find it: 0 is moved to 1 and the reply goes out; 2 (queue) and 3 (human) are ended (4), so the
+    // 95018: the conversation is in a state the API may not send in (only 0 unhandled / 1 assistant may). A
+    // conversation can sit with a human (3), and then every reply is refused with no way for the person to tell: 0 is moved to 1 and the reply goes out; 2 (queue) and 3 (human) are ended (4), so the
     // person's next message opens a new conversation the bot answers (this one reply is lost)
-    // 95001: WeChat says the five are used up though the count here said otherwise (11-06 09:55: two of six pictures
-    // refused, the count at 4 of 5): the count takes WeChat's word, so nothing more is tried until they write
+    // 95001: WeChat says the five are used up though the count here said otherwise: the count takes WeChat's word, so nothing more is tried until they write
     if (/ 95001 /.test(String(e?.message))) { await env.RL.put(qk, JSON.stringify({ ...q, n: 5 }), { expirationTtl: 3 * 86400 }).catch(() => {}); throw e; }
     if (!/ 95018 /.test(String(e?.message))) throw e;
     const st = (await wxkfApi(env, "kf/service_state/get", { open_kfid, external_userid: touser }).catch(() => ({}))).service_state;
@@ -157,8 +153,9 @@ export async function wxkfSendMsg(env, chat, msgtype, body, o = {}) {
 
   }, true);
 }
-// their tap on 继续: what waited goes out in order, the fifth again a 继续 when more is left; nothing waiting here
-// (it was held on their thread instead), false: the tap goes on as 有人找我吗, which shows what was held
+// their tap on "continue": what waited goes out in order, the fifth again a continue button when more is left;
+// nothing waiting here (it was held on their thread instead), false: the tap goes on as an ordinary message, which shows
+// what was held
 export async function wxkfCont(env, chat) {
   const touser = String(chat).split("|")[1], pk = `wxkf:pend:${touser}`, pend = wxkfPending(await env.RL.get(pk, "json") || []);
   if (!pend.length) { await env.RL.delete(pk); return false; }
@@ -192,11 +189,11 @@ export async function wxkfCont(env, chat) {
   }
   return true;
 }
-// the button and the line above it (11-06, the user: "ok 继续在线 吧…在最后一条消息中也告诉他，点击一下…这样才能收到消息？因为微信客服的
-// 消息数有时候会受限"): why they tap, said every time
+// the button and the line above it ("stay online"): the last message says why they tap (WeChat customer service limits
+// how many messages can be sent), every time
 const WX_CONT = { zh: "继续在线", en: "Stay online" };
 const WX_CONT_LINE = { zh: "微信客服能发的消息条数有限，点一下「继续在线」，后面的消息才能收到。", en: "WeChat limits how many messages we can send you: tap Stay online to keep getting them." };
-// something held on their thread for want of room while one message is left: that one is the 继续在线, once per window
+// something held on their thread for want of room while one message is left: that one is the stay-online button, once per window
 export async function wxkfTease(env, chat) {
   const touser = String(chat).split("|")[1], q = await env.RL.get(`wxkf:q:${touser}`, "json").catch(() => null);
   if (!q?.at || Date.now() - q.at > WXKF_WINDOW || q.n !== 4) return;

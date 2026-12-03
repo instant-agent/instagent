@@ -1,20 +1,18 @@
 import { resolveRoute, runRoute } from './http-routing.js';
 import { logEvent } from './observability.js';
 import { fetchPublic, publicHttpUrl, readPublicText } from './public-fetch.js';
-// 11-03, the user: "只能创建和设置，不能进行后续沟通" — an agent tool creates and sets up a person's bot (andbot-join) and
-// connects their own service; it no longer reads an inbox or asks the network. /agent/inbox, /agent/ask and minting a key
-// answer 410 gone; keys already given out stop working with them, and agentNote writes nothing. The code below them stays
-// for the service check, which still runs.
-const GONE = { error: "gone", note: "Agents create and set up only. The person talks to the network in their own chat (iMessage, WhatsApp, WeChat, Feishu, DingTalk) or at https://aie.and.bot." };
-// A person's own agent tools (Claude Code, Codex, WorkBuddy, Qwen Work, Doubao Work ...) as one more channel (11-01).
+import { webOrigin, serviceName } from "./hosts.js";
+// An agent tool creates and sets up a person's bot (andbot-join) and connects their own service; it does not read an
+// inbox or ask on the person's behalf. /agent/inbox, /agent/ask and minting a key answer 410 gone, and agentNote
+// writes nothing. The service check below still runs.
+const gone = (env) => ({ error: "gone", note: `Agents create and set up only. The person talks to the network in their own chat (iMessage, WhatsApp, WeChat, Feishu, DingTalk) or at ${webOrigin(env)}.` });
+// A person's own agent tools (Claude Code, Codex and the like) as one more channel.
 // - Their self-hosted service is checked once (a one-time code, signed like every relay call) and then answers for them.
-// - The agent tool gets a key after the person submitted their review: it asks the network as the person and reads an
-//   inbox of what the network sent them. It never receives pushes; it checks on a schedule.
-// Limits are the relay's, not the agent's good manners: how often it may look, how much one question returns, a daily
-// cap shared with nothing else, no paging through the network, and a pause the person is told about.
+// - Limits are the relay's: how often it may look, how much one question returns, a daily cap, and a pause the person
+//   is told about.
 //
 // KV: agentkey:<key> {handle, contact, at, min_s?}, agentkeyof:<handle> = key, owner:<contact> = handle (the agent's own
-// web-g contact, so its turns are the owner's but pushes stay on the channel the person uses), agentbox:<handle> [items].
+// web-g contact, so its turns are the owner's), agentbox:<handle> [items].
 
 const KEY = /^ak_[a-f0-9]{32}$/;
 const BOX_MAX = 100;
@@ -36,9 +34,9 @@ async function count(env, key, cap, seconds) {
   return true;
 }
 
-// one line the network sent the person (a knock, a message, an answer given for them): kept for their agent to read
+// one line sent to the person on their behalf (a message, an answer given for them): kept for their agent to read
 export async function agentNote(env, handle, item) {
-  if (!env.AGENT_INBOX) return; // off since 11-03 (no inbox to read)
+  if (!env.AGENT_INBOX) return; // no inbox to read unless AGENT_INBOX is set
   if (!handle || !await env.RL.get(`agentkeyof:${handle}`)) return;
   const k = `agentbox:${handle}`, box = await env.RL.get(k, "json") || [];
   box.push({ id: `${Date.now()}-${hex(3)}`, at: new Date().toISOString(), ...item });
@@ -78,7 +76,7 @@ async function endpointCheck(env, b, d) {
     let u; try { u = agentUrl(env, cardUrl); } catch { return { error: "bad_url" }; }
     let card;
     try {
-      const r = await fetchAgentUrl(env, u, { headers: { accept: "application/json", "user-agent": "and.bot relay (agent check)" } });
+      const r = await fetchAgentUrl(env, u, { headers: { accept: "application/json", "user-agent": "relay (agent check)" } });
       if (!r.ok) return { error: "card_unreachable", status: r.status };
       const t = await readPublicText(r, 65536);
       if (t === null) return { error: "card_too_big" };
@@ -93,7 +91,7 @@ async function endpointCheck(env, b, d) {
   if (!d.protocols.includes(protocol)) return { error: "bad_protocol", protocols: d.protocols };
   try { agentUrl(env, url); } catch { return { error: "bad_url" }; }
   const nonce = "AB-" + hex(4).toUpperCase();
-  const q = { question: `and.bot is connecting this service to its owner's profile. Reply with exactly this code and nothing else: ${nonce}`, history: [], via: "verify" };
+  const q = { question: `${serviceName(env)} is connecting this service to its owner's profile. Reply with exactly this code and nothing else: ${nonce}`, history: [], via: "verify" };
   let said = "";
   try { said = (await d.channelAsk(env, String(b.handle || "verify"), { url, protocol, timeout_ms: 2e4 }, q)).answer || ""; }
   catch (e) { return { error: "agent_unreachable", detail: String(e?.message || e).slice(0, 160) }; }
@@ -201,7 +199,7 @@ export const agentToolRouteDefinitions = [
   { id: 'agent-tool.key', path: '/admin/agent-key/:handle', methods: null, auth: 'admin',
     match: url => { const m = url.pathname.match(/^\/admin\/agent-key\/([\w-]+)$/); return m && { handle: m[1].toLowerCase() }; },
     handle: async ({ request, params: { handle }, dependencies: { env } }) => {
-      if (request.method === 'POST') return inboxEnabled(env) ? json(await mint(env, handle, await request.json().catch(() => ({})))) : json(GONE, 410);
+      if (request.method === 'POST') return inboxEnabled(env) ? json(await mint(env, handle, await request.json().catch(() => ({})))) : json(gone(env), 410);
       if (request.method === 'DELETE') return json(await revoke(env, handle));
       return null;
     } },
@@ -215,7 +213,7 @@ export const agentToolRouteDefinitions = [
 export const agentToolRouteGuards = {
   admin: ({ request, url, dependencies: { env, d } }) => d.authed(request, url, env) ? null : json({ error: 'unauthorized' }, 401),
   'agent-bearer': async ({ request, dependencies: { env } }) => {
-    if (!inboxEnabled(env)) return json(GONE, 410);
+    if (!inboxEnabled(env)) return json(gone(env), 410);
     return await bearer(request, env) || json({ error: 'unauthorized', note: 'Send Authorization: Bearer <agent key>.' }, 401);
   },
 };

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
 
-// From the web to an IM (11-02): a web chat shows a code (offer, asked by the relay inside the bot's own web thread),
-// the IM entry that sends it is bound to the same bot (accept).
+// From the web to an IM: a web chat shows a code (offer, asked by the relay inside the bot's own web thread),
+// and the IM entry that sends it is bound to the same bot (accept).
 class MemoryStorage {
   constructor() { this.data = new Map(); this.queue = Promise.resolve(); }
   async get(key) { return structuredClone(this.data.get(key)); }

@@ -1063,7 +1063,7 @@
     if (c.daily.length) c.el("path", { d: starD(338, 62, 46), fill: c.fg }, c.svg);
   }
 
-  // life templates (12-01): scenes of one kind of life, drawn by Fable from members' own words
+  // life templates: scenes of one kind of life, drawn from members' own words
   // roots — the hometown they grew up in: a grown figure with a suitcase waving back down the road at the town's skyline (pagoda, dome, spire, windmill or lighthouse, chosen from their words), the childhood house and old tree, a child's kite, and the tree's roots running under the ground to their feet; the place name in script in the sky
   TEMPLATES.roots = (c) => {
     const [c1, c2, c3] = c.pal, ex = c.spec.palette || [], bg = c.theme.bg, light = c.theme.light, hi = c.accent;
@@ -8404,8 +8404,7 @@
     if (w2) { const t = label(c, wordsG, w2, X(288), B - (c.card ? 26 : 12), { size: 10.5, fill: ink, opacity: 0.95, delay: 3100, maxW: 200 }); if (t) t.setAttribute("stroke", floorC); }
   };
 
-  // stealth (11-30, networking's cards before opening, the user: names hidden until the two-way reveal): only what cannot
-  // point to the person — template, palette, ground, tone, props and the seed's layout. Words, tags, asks, daily words, the
+  // stealth: for cards shown before a two-way reveal, keep only what cannot point to the person — template, palette, ground, tone, props and the seed's layout. Words, tags, asks, daily words, the
   // name, affiliation, line, domain, brand and avatar are dropped (their words are quotes from their own papers and pages)
   function stealth(spec) {
     const s = {}, keep = ["template", "palette", "bg", "bg2", "tone", "props"];
@@ -8418,8 +8417,8 @@
   }
   function renderScene(svg, spec, opts) {
     opts = opts || {};
-    // hidden figure (11-30, the user: "他的身份可以在没有相互加之前是隐的"): the caller passes hidden:true while the viewer and
-    // this person have not added each other (stealth is the older name of the same thing)
+    // hidden figure: the caller passes hidden:true while the viewer and this person have not added each other (stealth is
+    // the older name of the same option)
     if (opts.hidden || opts.stealth) spec = stealth(spec);
     if (svg.__scene) svg.__scene.stop();
     while (svg.firstChild) svg.removeChild(svg.firstChild);
@@ -8481,16 +8480,15 @@
   const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim();
   function says(spec, extra) { return (spec.words || []).map((w) => (typeof w === "string" ? w : w && w.text)).concat(((spec.daily && spec.daily.elements) || []).map((d) => d.word), extra || []).filter(Boolean); }
   function repeats(text, list) { const a = norm(text); if (!a) return false; return (list || []).some((x) => { const b = norm(x); return b && (a === b || (" " + a + " ").indexOf(" " + b + " ") >= 0 || (" " + b + " ").indexOf(" " + a + " ") >= 0); }); }
-  /* The instagent mark, one per person: the same black octopus for everyone, with one small accent of their own —
+  /* The agent mark, one per person: the same black octopus for everyone, with one small accent of their own —
      their first prop as a tiny badge at its edge, in their main colour. Returns SVG markup; reads at 30 px. */
   function mark(spec, size, opts) {
-    // 11-30, the user: "这个章鱼不应该强制黑色背景 而应该融入背景": by default the octopus is drawn in currentColor on no
-    // disc, so it takes the colour of whatever bar or page it sits on; opts.solid keeps the old black disc
+    // by default the octopus is drawn in currentColor on no disc, so it takes the colour of whatever bar or page it sits on; opts.solid keeps the old black disc
     const solid = !!(opts && opts.solid), fg = solid ? "#fff" : "currentColor";
     const P = (root.PROPS || {})[(spec.props || [])[0]], main = pal3(spec)[0], badge = contrast(main, "#000000") < 2.2 ? mix(main, "#ffffff", 0.45) : main, ink = contrast(badge, "#000000") > contrast(badge, "#ffffff") ? "#000000" : "#ffffff";
     const acc = P ? `<circle cx="21.6" cy="21.4" r="6.6" fill="${badge}"${solid ? ' stroke="#000" stroke-width="1.3"' : ""}/><g transform="translate(17.1 16.9) scale(.09)" fill="none" stroke="${ink}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">${P.paths.map((d) => `<path d="${d}"/>`).join("")}</g>` : "";
     const disc = solid ? `<circle cx="12" cy="13" r="15" fill="#000"/><circle cx="12" cy="13" r="14.6" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/>` : "";
-    return `<svg class="mark" width="${size || 30}" height="${size || 30}" viewBox="-3 -2 31 31" role="img" aria-label="instagent">${disc}<g fill="none" stroke="${fg}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="${fg}"/><circle cx="14" cy="10" r=".75" fill="${fg}"/>${acc}</svg>`;
+    return `<svg class="mark" width="${size || 30}" height="${size || 30}" viewBox="-3 -2 31 31" role="img" aria-label="agent">${disc}<g fill="none" stroke="${fg}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="${fg}"/><circle cx="14" cy="10" r=".75" fill="${fg}"/>${acc}</svg>`;
   }
 
   /* What opens a point on the recommendation / match card: glyph = one of the person's props, small, in their colour;

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
 
-// A name a live bot goes by after a rename (relink-relay handles.js, 11-05): held for that bot, the way a retired handle
+// A name a live bot goes by after a rename (relink-relay handles.js): held for that bot, the way a retired handle
 // is kept, so no claim, import or new bot takes it. The bot's principal and every bound account stay on its id.
 class MemoryStorage {
   constructor() { this.data = new Map(); this.queue = Promise.resolve(); }

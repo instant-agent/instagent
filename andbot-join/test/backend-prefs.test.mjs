@@ -6,13 +6,12 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import { sayAims, aimsText, MAX_AIMS, reviewPrefs } from '../aims.js';
 import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from '../identity-proof.js';
 import { handleBase } from '../handle-base.js';
 
-// 11-26, the user: "现在neu rip 的mode还是不完整啊，aie的时候mode选项没放全吧": neu.rip's /context Mode goes through the
-// relay's POST /self to im/prefs, which changes the draft (built from, or adopted) so its syncPrefs keeps it in prefs:<h>
+// the site's settings Mode goes through the relay's POST /self to im/prefs, which changes the draft (built from, or
+// adopted) so its syncPrefs keeps it in prefs:<h>
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);
 class MemoryStorage {
@@ -32,9 +31,9 @@ class Files {
   async get(key) { const body = this.records.get(key); return body === undefined ? null : { text: async () => body, arrayBuffer: async () => new TextEncoder().encode(body).buffer }; }
   async delete(key) { this.records.delete(key); }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, URLSearchParams, Request, Response, Blob, FormData, File, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes),
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
@@ -55,7 +54,7 @@ function network() {
 }
 async function liveBot(env, kv, n, handle) {
   const d = env.DRAFT.get(ids(n));
-  await d.init({ id: ids(n), name: 'Tester', lang: 'en', node: 'aie-shanghai-2026' }, 'hash');
+  await d.init({ id: ids(n), name: 'Tester', lang: 'en', node: 'example-event' }, 'hash');
   await d.addText('Material for a real bot'); await d.alarm();
   await d.ctx.storage.put('tok', await hash('tok'));
   await d.startBuild({ handle, contact: `+86138000000${n}`, by: 'code' });
@@ -80,10 +79,10 @@ test('a live bot by handle: the draft changes, prefs:<h> follows from it, every 
   assert.equal(JSON.parse(kv.get('prefs:tester')).mode, 'like');
 });
 
-test('an adopted neu.rip draft is found by handle; none is made for a handle without one', async () => {
+test('an adopted site draft is found by handle; none is made for a handle without one', async () => {
   const { env, kv, objects } = network();
   const id = (await hash('adopt:prebuilt')).slice(0, 16);
-  await env.DRAFT.get(id).adopt({ id, handle: 'prebuilt', node: 'neurips-2026', name: 'P', lang: 'en', aims: [] });
+  await env.DRAFT.get(id).adopt({ id, handle: 'prebuilt', node: 'example-event', name: 'P', lang: 'en', aims: [] });
   const [st, r] = await prefs(env, { handle: 'prebuilt', reach: 'quiet', notify: 'digest' });
   assert.equal(st, 200);
   assert.deepEqual(r.prefs, { reach: 'quiet', mode: 'intro', notify: 'digest', when: ['count', 'breaks'], hide_co: false });

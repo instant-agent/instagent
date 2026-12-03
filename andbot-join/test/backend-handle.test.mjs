@@ -5,14 +5,12 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import { sayAims, aimsText, MAX_AIMS } from '../aims.js';
 import { handleBase } from '../handle-base.js';
 import * as identity from '../identity-proof.js';
 
-// the handle is the person's own (11-05, the user, after a speaker went live as a handle he never picked and wrote
-// "我想改handle"): it can be set in the chat before the build (im/handle -> setHandleWish), a confirm said in the chat
-// with none chosen asks for one instead of making one up, and nothing is guessed from an empty name.
+// the handle is the person's own: it can be set in the chat before the build (im/handle -> setHandleWish), a confirm
+// said in the chat with none chosen asks for one instead of making one up, and nothing is guessed from an empty name.
 const clone = value => value === undefined ? undefined : structuredClone(value);
 class Storage {
   records = new Map(); tail = Promise.resolve();
@@ -25,8 +23,8 @@ class Storage {
   async deleteAlarm() { this.alarm = null; }
   async transaction(fn) { const task = this.tail.then(() => fn(this)); this.tail = task.catch(() => {}); return task; }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, ...identity, sayAims, aimsText, MAX_AIMS, handleBase, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), ...identity, sayAims, aimsText, MAX_AIMS, handleBase, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
 const state = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 context.ReliableDraft = vm.runInContext(`(() => { ${state.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const Draft = loadJoinWorker(context, 'Draft');

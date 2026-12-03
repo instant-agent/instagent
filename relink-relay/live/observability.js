@@ -75,7 +75,7 @@ function errorKind(error) {
 }
 
 export function withService(service, env, operation) {
-  return context.run({ ...context.getStore(), service, environment: env?.RELAY_ENV === 'staging' || env?.ENVIRONMENT === 'staging' ? 'staging' : env?.LOG_ENV || 'unknown' }, operation);
+  return context.run({ ...context.getStore(), service, environment: (env?.ENVIRONMENT === 'staging') ? 'staging' : env?.LOG_ENV || 'unknown' }, operation);
 }
 
 export function requestTrace(request) {

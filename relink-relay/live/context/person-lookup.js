@@ -1,4 +1,4 @@
-// Looking something up while answering (11-29, split from person-agent.js): an item of their own by id, a search in their
+// Looking something up while answering: an item of their own by id, a search in their
 // material, a page or a repository, another member's passages. Every look keeps the asker's gate: contacts held from
 // them stay withheld. PersonAgent.lookup calls this with itself.
 import { doStub } from "../worker-runtime.js";
@@ -25,8 +25,8 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
   const allowed = (id, url) => !allow || allow.has(`${id}|${url || ""}`);
   const pm = t.match(/^person:\s*@?([^|]+?)\s*(?:\|\s*(.+))?$/i);
   if (pm) {
-    // a visitor on the person's own page (scene "visit", 11-30) is told about this person only: never another member
-    if (gate.solo || !gate.reach || agent.env.INTERCONTEXT_NETWORK === "off") return null;
+    // a visitor on the person's own page (scene "visit") is told about this person only: never another member
+    if (gate.solo || !gate.reach || true) return null;
     // another member of the network: their own material, searched with the same retrieval as their own bot's,
     // for what agent bot asked (else the question)
     const pool = await agent.env.RL.get("dir", "json") || [];

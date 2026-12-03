@@ -1,7 +1,7 @@
-// More places a person keeps what they made (10-28): YouTube, Spotify, 小宇宙, 即刻, Bonjour. Each is read as a visitor
+// More places a person keeps what they made: YouTube, Spotify, Xiaoyuzhou, Jike, Bonjour. Each is read as a visitor
 // sees it, from public endpoints and the data the page itself carries (oEmbed, RSS, JSON-LD, __NEXT_DATA__), with a
 // plain fetch: no keys, no browser, no login. A page that does not give its data this way returns null, and the
-// caller falls back to its usual path (the reader queue for 即刻, the plain page reader for the rest).
+// caller falls back to its usual path (the plain page reader).
 
 import { recentWorks, workDate, FULL_MS, OLDER_HEAD } from "./quality.js";
 import { both } from "./note-lang.js";
@@ -126,14 +126,14 @@ async function readSpotify(u, env) {
   return null;
 }
 
-/* ---------- 小宇宙: a podcast (hosts, description, 15 latest episodes with shownotes), an episode, a user ---------- */
+/* ---------- Xiaoyuzhou: a podcast (hosts, description, 15 latest episodes with shownotes), an episode, a user ---------- */
 async function readXiaoyuzhou(u, env) {
   if (!/(^|\.)xiaoyuzhoufm\.com$/.test(u.hostname)) return null;
   const [kind, id] = u.pathname.split("/").filter(Boolean);
   if (!/^(podcast|episode|user)$/.test(kind || "") || !/^[a-f0-9]{24}$/.test(id || "")) return null;
   return parseXiaoyuzhou(u, await getText(env, `https://www.xiaoyuzhoufm.com/${kind}/${id}`));
 }
-// the page's own server data; also used on the HTML the cloud browser got (小宇宙 refuses a plain fetch from Cloudflare)
+// the page's own server data; also used on HTML a browser rendered (Xiaoyuzhou may refuse a plain fetch from Cloudflare)
 export function parseXiaoyuzhou(u, html) {
   const [kind] = u.pathname.split("/").filter(Boolean);
   const nd = nextData(html), pp = nd && nd.props && nd.props.pageProps;
@@ -158,7 +158,7 @@ export function parseXiaoyuzhou(u, html) {
   return null;
 }
 
-/* ---------- 即刻: the public share page m.okjike.com/users/<id> carries the profile and the latest posts ---------- */
+/* ---------- Jike: the public share page m.okjike.com/users/<id> carries the profile and the latest posts ---------- */
 export function jikeId(u) {
   if (!/(^|\.)okjike\.com$/.test(u.hostname)) return "";
   const seg = u.pathname.split("/").filter(Boolean);
@@ -210,7 +210,7 @@ async function readBonjour(u, convert, env) {
 }
 
 // one of these sources, or null when the address is not one of them (or its page gave nothing this way)
-/* ---------- 公众号 by name (11-01): Sogou's WeChat article search, the account's own articles only, up to three read
+/* ---------- WeChat Official Account by name: Sogou's WeChat article search, the account's own articles only, up to three read
    in full. Sogou's account search lists only verified accounts now, so the name is searched as articles and each
    result's source account is compared with it. A verification page from Sogou is a miss, never worked around. ---------- */
 const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
@@ -242,7 +242,7 @@ async function readWeixinName(u, env) {
   if (!r.ok || /antispider/.test(landed) || !/txt-box|noresult/.test(html) && /antispider|验证码/.test(html)) return both("skip", `搜狗微信搜索没给结果（${r.ok ? "要求人工验证" : "HTTP " + r.status}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search gave no results (${r.ok ? "it asked for human verification" : "HTTP " + r.status}); send links to a few of the account's articles instead`);
   const cookie = (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""]).map((c) => c.split(";")[0]).filter(Boolean).join("; ");
   const norm = (x) => String(x || "").replace(/\s+/g, "").toLowerCase();
-  // only the account's own articles (11-01, the user): what others wrote about it is not theirs, so it is never kept
+  // only the account's own articles: what others wrote about it is not theirs, so it is never kept
   const all = parseSogou(html), own = all.filter((x) => norm(x.source) === norm(name));
   if (!own.length) return both("skip", `搜狗微信搜索里没找到「${name}」这个公众号自己发的文章，可以直接发几篇公众号文章的链接`, `Sogou's WeChat search found no articles posted by the account "${name}"; send links to a few of its articles instead`);
   // their own articles of the last 60 days are read in full at the mp.weixin address (Sogou's own links expire)

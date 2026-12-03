@@ -5,38 +5,25 @@ const TOKEN = /^([a-f0-9]{16})\.([a-f0-9]{32})$/;
 const HANDLE = /^[a-z][a-z0-9-]{2,23}$/;
 const validDraft = value => value && /^[a-f0-9]{16}$/.test(value.id || '') && /^[a-f0-9]{32}$/.test(value.token || '');
 const clone = value => JSON.parse(JSON.stringify(value));
-// where a draft's review lives (11-03, the user: "lab.and 后面就放 neurips 那套，aie 的都在新的这个专门域名"): a draft of
-// another event (neurips-2026) on lab.and.bot/join/review; an AIE draft, or one without an event (built into AIE
-// Shanghai), on aie.and.bot/review; each site keeps its own links (bind is on both) and its own mark
-export const reviewHome = node => !node || /^aie-/.test(node) ? 'https://aie.and.bot/review' : 'https://lab.and.bot/join/review';
-// localhost is the page's local preview, shown as aie.and.bot
-const onAie = host => host === 'aie.and.bot' || host === 'localhost';
-const onNeurips = host => /(^|\.)neu\.rip$/.test(String(host || ''));
-export function reviewLinks(search = '', host = '') {
+// the page's own links. On the personal-agent site (SITE_DOMAIN, which the Join worker writes into the page as
+// data-site-domain) the terms are the site's own and bots get <handle>.<site> addresses; anywhere else the hosted
+// join's terms and the handle domain (HANDLE_DOMAIN, data-handle-domain) apply
+const onSite = (host, site) => !!site && (host === site || String(host || '').endsWith('.' + site));
+export function reviewLinks(search = '', host = '', domains = {}) {
   const event = new URLSearchParams(search).get('c') || '';
   const query = /^[a-zA-Z0-9_-]{2,40}$/.test(event) ? '?c=' + encodeURIComponent(event) : '';
-  // on neu.rip (NeurIPS 2026) the terms are the site's own and a bot's address is <handle>.neu.rip (11-29: the page showed
-  // AIE Shanghai's terms and a <handle>.and.bot address that is never made there)
-  const nr = onNeurips(host);
-  return { home: '/' + query, join: '/join/' + query, bind: '/bind/' + query, review: (onAie(host) ? '/review' : '/join/review') + query,
-    terms: nr ? '/terms' : '/join/terms', domain: nr ? 'neu.rip' : 'and.bot' };
+  const site = String(domains.site || ''), own = onSite(String(host || '').toLowerCase(), site);
+  return { home: '/' + query, join: '/join/' + query, bind: '/bind/' + query, review: '/join/review' + query,
+    terms: own ? '/terms' : '/join/terms', domain: own ? site : String(domains.handle || 'and.bot') };
 }
-// a link opened on the other site (an old lab.and.bot link of an AIE draft, or the reverse) moves to the draft's own,
-// once the draft says which event it is in; the test environment's review (?env=test) and other hosts stay
-export function reviewMove(loc, node) {
-  if (!['lab.and.bot', 'aie.and.bot'].includes(loc?.hostname) || /(?:^|[?&])env=test\b/.test(loc.search || '') || !TOKEN.test((loc.hash || '').slice(1))) return '';
-  const home = reviewHome(node);
-  return new URL(home).hostname === loc.hostname ? '' : home + (loc.search || '') + loc.hash;
-}
-// the tag kinds (11-01): what they want this time, what they are into, and what they like to eat, drink and play
+// the tag kinds: what they want this time, what they are into, and what they like to eat, drink and play
 export const KINDS = ['intent', 'interest', 'taste'];
-// what they said in the chat, and the chat contact itself, are not documents (11-03, the user: "context 里面不应该有 your
-// chat context，这个肯定绝对不会拿去公开……最多是 agent to agent 可以呼唤"): the Context card and edit.md leave them out, and
-// their agent keeps using what they said when another agent asks
+// what they said in the chat, and the chat contact itself, are not documents and are never published: the Context
+// card and edit.md leave them out, and their agent keeps using what they said when another agent asks
 export const chatSaid = x => !!x && (x.chat === true || (x.kind === 'text' && /^(聊天里说的|From the chat|自我介绍（)/.test(String(x.label || ''))));
 // Notification: immediate, or a digest sent when any chosen condition is met
 export const WHEN = ['hour', 'count', 'breaks'];
-// who they are at this event, as they say it (11-01): not checked, so it changes nothing the event decides
+// who they are at this event, as they say it: not checked, so it changes nothing the event decides
 export const ROLES = ['speaker', 'organizer', 'participant'];
 
 export function createReviewController({ fetchImpl = globalThis.fetch, storage = globalThis.localStorage, location = globalThis.location,
@@ -46,9 +33,8 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     currentRole: '', message: '', messageN: 0, messageName: '', fresh: [], tagReads: [], refreshing: false, dirty: false, settingsDirty: false, uncertain: false, say: '', source: '', done: null, docTexts: null };
   const controllers = new Set();
   // tasteAsked: the documents (read ones) the taste pass last looked at, so a document read later is looked at too
-  // tagReads: files uploaded on Knock, followed until read, so the page can say what came of them (11-30, the user: the
-  // upload there spun and then nothing happened)
-  let credential, generation = 0, introGeneration = 0, destroyed = false, loadingTask, poll, tasteAsked = null, acceptingInvite = false, inviteAccepted = false, tagReads = [];
+  // tagReads: files uploaded on Knock, followed until read, so the page can say what came of them
+  let credential, generation = 0, introGeneration = 0, destroyed = false, loadingTask, poll, tasteAsked = null, tagReads = [];
   const emit = () => { if (!destroyed) onChange(clone(state)); };
   async function request(url, options = {}, validate = () => true) {
     const controller = new AbortController(); controllers.add(controller);
@@ -80,12 +66,10 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     state.aims = clone(data.aims);
     state.lanes = Object.fromEntries([...data.tiles, ...(data.contacts || [])].map(item => [item.id, item.lane || 'ask']));
     state.settingsDirty = false;
-    // Notification starts at Immediate (11-03, the user: "notification 默认是选 immediate")
+    // Notification starts at Immediate
     const prefs = { reach: 'active', notify: 'now', when: ['count', 'breaks'], role: 'participant', ...data.prefs };
     if (!prefs.mode) prefs.mode = 'intro';
     if (prefs.role === 'guest') prefs.role = 'participant';
-    // a speaker's or organizer's own link (11-01) marks them; that is where the choice starts until they pick another
-    if (!data.prefs?.role && ROLES.includes(data.role?.role)) prefs.role = data.role.role;
     if (!Array.isArray(prefs.when)) prefs.when = ['count', 'breaks'];
     state.prefs = prefs;
     state.intro = data.intro || ''; state.introManual = !!data.intro_manual; state.introEdited = false; state.handle = data.handle || data.build?.handle || ''; state.dirty = false; state.uncertain = false; state.error = ''; state.errorRequestId = ''; state.errorStatus = 0; state.phase = 'ready';
@@ -127,8 +111,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     const quiet = state.phase === 'ready';
     const wasBuilding = quiet && state.data?.build?.state === 'running';
     if (!quiet) { state.phase = 'loading'; }
-    // a refresh they asked for shows on its button while it runs, and says what it found (11-30, the user: "点击同步最新
-    // 状态后无反应")
+    // a refresh they asked for shows on its button while it runs, and says what it found
     state.refreshing = quiet && say;
     state.error = ''; state.errorRequestId = ''; state.errorStatus = 0; state.message = ''; emit();
     const task = (async () => {
@@ -152,9 +135,9 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
         const reads = settleTagReads();
         emit(); void loadIntro(); void afterRead(reads);
         // documents still being read: look again in a few seconds
-        // (11-04, the user: a GitHub link stayed on 读取中 for good) a look that lands while something is being saved
+        // a look that lands while something is being saved
         // waits two seconds and looks then, instead of never looking again; a live bot's late reads count too
-        // a bot being built is looked at too, so the notice saying so goes once it is built (11-30, the user)
+        // a bot being built is looked at too, so the notice saying so goes once it is built
         if (building || data.items_pending || (data.docs || []).some(x => x.status === 'reading')) { const look = () => { if (destroyed) return; if (state.busy) { poll = setTimeout(look, 2000); poll?.unref?.(); return; } void load({ say: false }); }; poll = setTimeout(look, building ? 5000 : 4000); poll?.unref?.(); }
         return true;
       } catch (error) {
@@ -249,14 +232,14 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
       if (destroyed || current !== generation) return false;
       state.error = error.code || 'network'; state.errorRequestId = error.requestId || ''; state.errorStatus = error.status || 0; state.errorHandle = error.handle || '';
       clearUnauthorized(error);
-      // the model not answering changed nothing on the server: the page stays editable (11-03, the user: nothing could be tapped)
+      // the model not answering changed nothing on the server: the page stays editable
       state.uncertain = !state.error.startsWith('model_') && (['timeout', 'network', 'invalid_response'].includes(state.error) || error.status >= 500);
       return false;
     } finally {
       if (!destroyed && current === generation) { state.busy = ''; emit(); }
     }
   }
-  // a passing note (saved, refreshed, the model did not answer) goes away by itself (11-03, the user)
+  // a passing note (saved, refreshed, the model did not answer) goes away by itself
   function clearNote() { if (state.busy || !(state.message || state.error.startsWith('model_'))) return; state.message = ''; state.fresh = []; if (state.error.startsWith('model_')) { state.error = ''; state.errorRequestId = ''; state.errorStatus = 0; } emit(); }
   function setAim(index, text) {
     if (!editable() || !state.aims[index]) return false;
@@ -284,12 +267,13 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     if (state.dirty && !(await saveAims())) return false;
     if (!editable()) return false;
     const text = state.say, had = new Set(state.aims.map(aim => aim.id));
-    // what came of it is said (11-30, the user: "输入后点击+号按钮会有 loading，但是loading 结束后没有任何反应"): the tags it
+    // what came of it is said: the tags it
     // added (and they light up), an edit, a setting; when nothing came of it their words stay in the field, to say again
     const result = await perform('say', () => api('/say', 'POST', { text }, data => Array.isArray(data?.aims)), data => {
       const fresh = data.aims.filter(aim => !had.has(aim.id)).map(aim => aim.id);
       const edited = Array.isArray(data.changed) ? data.changed.some(c => c?.op === 'edit' || c?.op === 'remove') : JSON.stringify(data.aims) !== JSON.stringify(state.aims);
-      // a setting said here ("茶歇时汇总给我") is saved by the server; the page shows it, and its own confirm keeps it
+      // a setting said here ("send me a digest at the breaks") is saved by the server; the page shows it, and its own
+      // confirm keeps it
       const set = data.settings && typeof data.settings === 'object' ? Object.entries(data.settings).filter(([k, v]) => k === 'when' ? Array.isArray(v) && v.length && v.every(x => WHEN.includes(x)) : CHOICES[k]?.includes(v)) : [];
       for (const [k, v] of set) state.prefs[k] = v;
       state.aims = data.aims; state.dirty = false; state.fresh = fresh; state.messageN = fresh.length;
@@ -300,9 +284,9 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     return result;
   }
   function setName(name) { if (editable()) { state.name = String(name).slice(0, 80); state.settingsDirty = true; emit(); } }
-  // 现职 / Current role (11-03): a title, an organisation or a kind of role; optional, the line under the name on cards
+  // current role: a title, an organisation or a kind of role; optional, the line under the name on cards
   function setCurrentRole(text) { if (editable()) { state.currentRole = String(text).slice(0, 80); state.settingsDirty = true; emit(); } }
-  // the handle is the bot's address (<handle>.and.bot): theirs to pick until it is built, fixed after
+  // the handle is the bot's address (<handle>.<handle domain>): theirs to pick until it is built, fixed after
   const handleOpen = () => !state.data?.build || state.data.build.state === 'failed';
   function setHandle(handle) {
     if (!editable() || !handleOpen()) return;
@@ -398,19 +382,9 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     if (ok) await load();
     return ok;
   }
-  async function decideCrawl(candidate, decision) {
-    const ok = await perform('crawl', () => api('/crawl-candidates', 'POST', {
-      id: candidate.id, sha256: candidate.sha256, decision,
-    }, data => !!data?.ok), () => {
-      state.data.crawl_candidates = state.data.crawl_candidates.filter(row => row.id !== candidate.id);
-    });
-    if (ok) await load({ say: false });
-    return ok;
-  }
   // edit.md: every document's parsed text, to read and correct
-  // (11-06, @maggie on WeChat: "为什么我点击这个edit.md显示不出来") a failed load is tried again by itself, a little later
-  // each time, while the page keeps its loading line; it never tells them it failed (11-06, the user: "不要谈任何这种处理
-  // 不了的东西")
+  // a failed load is tried again by itself, a little later each time, while the page keeps its loading line; it never
+  // tells them it failed
   let docsTry = 0, docsTimer;
   async function loadDocs(again = false) {
     if (destroyed || !credential) return false;
@@ -467,38 +441,20 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
       if (status === 'taken') { state.error = 'handle_taken'; emit(); return false; }
     }
     if (state.introEdited && !(await saveIntro())) return false;
-    // still reading is fine: confirming is their consent, and the bot is built once the rest is read (11-03)
+    // still reading is fine: confirming is their consent, and the bot is built once the rest is read
     if (state.source === 'local' && !state.data.build) { state.error = 'no_contact'; emit(); return false; }
-    void acceptInvite();
     return perform('review', () => api('/review', 'POST', { name: state.name, current_role: state.currentRole.trim(), ...(handleOpen() && state.handle ? { handle: state.handle } : {}), aims: clone(state.aims), lanes: clone(state.lanes), ...state.prefs }, data => !!data?.ok), data => {
       state.done = data; state.dirty = false; state.settingsDirty = false; state.phase = 'success'; clearTimeout(poll);
     });
   }
-  async function acceptInvite() {
-    if (state.data?.network === false || acceptingInvite || inviteAccepted || !credential || !onNeurips(location.hostname) || state.data?.node !== 'neurips-2026') return;
-    const key = `andbot-invite-accepted:${credential.id}`;
-    try { if (storage?.getItem(key) === '1') return; } catch { /* Storage can be disabled. */ }
-    acceptingInvite = true;
-    try {
-      const response = await fetchImpl('/api/invitee/accept', {
-        method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'content-type': 'application/json', 'x-andbot-request': '1', 'x-join-token': credential.token },
-        body: JSON.stringify({ draft: credential.id }),
-      });
-      if (response.ok && (await response.json())?.invitee?.accepted) {
-        inviteAccepted = true;
-        storage?.setItem(key, '1');
-      }
-    } catch { /* The invitation may be unavailable for a regular Join draft. */ }
-    finally { acceptingInvite = false; }
-  }
   function destroy() { destroyed = true; clearTimeout(poll); clearTimeout(docsTimer); ++generation; ++introGeneration; for (const controller of controllers) controller.abort(); controllers.clear(); }
-  // a new language: the server writes their introduction and tags in it, so the page loads them again (11-03)
+  // a new language: the server writes their introduction and tags in it, so the page loads them again
   function setLanguage(lang) { if (destroyed) return; const was = state.lang; state.lang = lang === 'en' ? 'en' : 'zh'; emit(); if (was !== state.lang && credential && state.phase === 'ready' && !state.busy) load(); }
   return { clearNote, load, loadIntro, loadTaste, setLanguage, setAim, saveAims, changeAim, setSay, say, setName, setCurrentRole, setHandle, checkHandle, setIntroText, saveIntro, setPreference, toggleWhen,
-    setLane, restoreLane, toggleLane, addLink, uploadFile, picture, removeDoc, decideCrawl, loadDocs, saveMarkdown, confirm, destroy, getState: () => clone(state) };
+    setLane, restoreLane, toggleLane, addLink, uploadFile, picture, removeDoc, loadDocs, saveMarkdown, confirm, destroy, getState: () => clone(state) };
 }
 
-/* ---------- edit.md (11-01): everything the network holds about them, as one Markdown page to correct ---------- */
+/* ---------- edit.md: everything the network holds about them, as one Markdown page to correct ---------- */
 // One vocabulary per language for what can be edited; the parser takes either, whatever the page language.
 const MD = {
   zh: { intent: '意向', interest: '兴趣', taste: '口味', all: '自动', ask: '经我同意', off: '不用', role: '身份', reach: '找人', notify: '通知', when: '汇总条件', mode: 'Bot 语气',
@@ -507,7 +463,7 @@ const MD = {
     v: { active: 'active', quiet: 'quiet', now: 'immediate', digest: 'digest', hour: 'hourly', count: '5 waiting', breaks: 'breaks', intro: 'introduces me', like: 'speaks like me', speaker: 'speaker', organizer: 'organizer', participant: 'participant' } },
 };
 const WHY = { not_yours: ['看起来不是你的页面', 'does not look like yours'], unreachable: ['打不开（可能要登录）', 'could not open it (maybe behind a login)'], unreadable: ['读不出内容', 'nothing readable in it'] };
-// the reader's own words for a document it missed (11-27), in the page's language: the server sends note (Chinese) and
+// the reader's own words for a document it missed, in the page's language: the server sends note (Chinese) and
 // note_en; a document read before has only note, shown on a Chinese page, and on an English page only when it is not
 // Chinese (the reason above says it in English)
 export const readerNote = (x, lang) => {
@@ -521,7 +477,7 @@ export function reviewMarkdown(view, docTexts = {}) {
   const zh = view.lang !== 'en', w = zh ? MD.zh : MD.en, d = view.data || {}, ctx = d.context || null, dg = ctx?.digest, c = zh ? '：' : ': ';
   const docs = (Array.isArray(d.docs) ? d.docs : (d.tiles || []).filter(tile => tile.kind !== 'contact').map(tile => ({ ...tile, status: 'done' }))).filter(x => !chatSaid(x));
   const out = [`# ${view.handle ? '@' + view.handle : (zh ? '@（你的 handle）' : '@(your handle)')}${view.name ? (zh ? `（${one(view.name)}）` : ` (${one(view.name)})`) : ''}`, '',
-    // what the page is (11-03, the user): their context's table of contents in the network, not "the page others read";
+    // what the page is: their context's table of contents in the network, not "the page others read";
     // not every document is shown in full below, and they add what to stress and drop what to leave unsaid
     d.network === false ? (zh ? '<!-- 这是你的个人资料目录。可编辑介绍、资料和使用权限，然后保存。 -->' : '<!-- Your personal material. Edit your introduction, documents and access settings, then save. -->')
       : zh ? '<!-- 这是你在 network 里的上下文目录：有哪些东西大概都列在这里，下面的资料不一定每份都完整展开。\n想重点说的加上，不想说的删掉，改完点「保存」。标签、Touch Mode、[自动]/[经我同意]/[不用] 直接改；\n整份资料不要了，就连同它的 ### 那行一起删掉。Digest 和索引是 network 生成的，只读。 -->'
@@ -592,8 +548,8 @@ export function parseReviewMarkdown(text, view) {
     if (/^~{4,}$/.test(line)) { fence = line; continue; }
     if (!line) continue;
     if (/^#\s/.test(line)) {
-      // the heading's stand-in for a handle not picked yet is no handle and no part of the name (11-05: saved back, it
-      // read as the name "你的 handle）（Mingke Luo")
+      // the heading's stand-in for a handle not picked yet is no handle and no part of the name (saved back, it would
+      // read as part of the name)
       const m = line.slice(2).trim().replace(/^@?[（(]\s*(你的 handle|your handle)\s*[)）]/i, '@').match(/^@?([a-z0-9-]*)\s*(?:[（(](.*)[)）])?$/i);
       if (m) { result.handle = /^[a-z]/i.test(m[1]) ? m[1].toLowerCase() : ''; result.name = one(m[2] || ''); }
       continue;
@@ -648,7 +604,7 @@ const messages = {
   nothing_read: ['还没有读取成功的资料，请先补充录入内容。', 'No material has been read yet. Add your information first.'],
   no_contact: ['这份草稿尚未完成身份确认，请返回录入页完成确认。', 'This draft still needs identity confirmation. Complete it on the onboarding page.'],
   handle_taken: ['这个 handle 已经有人用了，换一个。', 'This handle is taken. Pick another.'],
-  // (11-30, B1) the chat account that opened this draft has a bot already: no second one is built from it
+  // the chat account that opened this draft has a bot already: no second one is built from it
   contact_has_bot: handle => handle
     ? [`你已经有 @${handle} 了，这份草稿不会再建一个 bot。要看或改 @${handle}，在聊天里跟它说「我的个人页」。`, `You already have @${handle}; no second bot is built from this draft. To see or change @${handle}, ask for "my page" in your chat.`]
     : ['你已经有自己的 bot 了，这份草稿不会再建一个。要看或改它，在聊天里说「我的个人页」。', 'You already have a bot; no second one is built from this draft. To see or change it, ask for "my page" in your chat.'],
@@ -716,13 +672,13 @@ const PATHS = {
 };
 const icon = (name, cls = 'i') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${PATHS[name] || ''}</svg>`;
 const KIND_ICON = { intent: 'target', interest: 'heart', taste: 'cup' };
-// the octopus (the a network mark, 11-03): a round head, two eyes, four arms, in currentColor lines; for a person
-// without a picture of their own, and as lab.and.bot's mark
+// the octopus (the a network mark): a round head, two eyes, four arms, in currentColor lines; for a person without a
+// picture of their own, and as the hosted join's mark
 const OCTO_HEAD = 'M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4';
 const OCTO_ARMS = 'M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3';
 const octoLines = cls => `<svg class="${cls}" viewBox="3 3 18 19" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="${OCTO_HEAD}"/><path d="${OCTO_ARMS}"/></g><circle cx="10" cy="10" r=".75" fill="currentColor"/><circle cx="14" cy="10" r=".75" fill="currentColor"/></svg>`;
-// "a network@aie.sh" in the official logo's monoline letters (aie-shanghai/a-network-logo): x-height 50, ascender 70,
-// bowls as 20x25 ellipses, 11 between letters; @ i s h . drawn here in the same construction
+// a wordmark in monoline letters: x-height 50, ascender 70, bowls as 20x25 ellipses, 11 between letters; @ i s h .
+// drawn in the same construction
 const GLYPHS = {
   a: [40, ['M40 -25 A20 25 0 1 0 0 -25 A20 25 0 1 0 40 -25', 'M40 -50 L40 0']], n: [40, ['M0 0 L0 -50', 'M0 -25 A20 25 0 0 1 40 -25 L40 0']],
   e: [40, ['M1 -25 L39 -25 A20 25 0 1 0 36 -8']], t: [22, ['M8 -70 L8 -12 A12 12 0 0 0 20 0 L22 0', 'M0 -50 L20 -50']], w: [56, ['M0 -50 L13 0 L28 -44 L43 0 L56 -50']],
@@ -731,7 +687,7 @@ const GLYPHS = {
   s: [32, ['M31 -43 C28 -48 23 -50 16 -50 C8 -50 2 -46 2 -38 C2 -22 32 -29 32 -12 C32 -4 26 0 16 0 C9 0 3 -2 0 -7']],
   '@': [62, ['M45 -25 A14 17 0 1 0 17 -25 A14 17 0 1 0 45 -25', 'M45 -42 L45 -17 C45 -10 49 -6 54 -6 C59 -6 62 -12 62 -25 A31 33 0 1 0 47 4']],
 };
-export function wordmark(text = 'a network@aie.sh', width = 7) {
+export function wordmark(text = 'a network', width = 7) {
   let x = 0; const parts = [];
   for (const ch of text) {
     if (ch === ' ') { x += 33; continue; }
@@ -753,7 +709,7 @@ function docMark(doc) {
   if (doc.kind === 'contact') return icon('chat');
   const site = siteOf(doc);
   if (site) return siteMark(site);
-  // and.bot's own pages (i.and.bot, a bot's <handle>.and.bot) carry the octopus
+  // the hosted service's own pages (a bot's <handle>.<handle domain>) carry the octopus
   if (/(^|\.)and\.bot$/.test(hostOf(doc.url))) return octoLines('octo');
   return icon(doc.image ? 'image' : doc.kind === 'file' ? 'file' : doc.kind === 'text' ? 'text' : /image|shot/.test(doc.kind || '') ? 'image' : 'link');
 }
@@ -764,8 +720,8 @@ const SHARE = ['贴分享链接', 'paste the share link'], NUM = ['数字 ID', '
 export const PROFILES = [
   { k: 'xiaohongshu', n: ['小红书', 'Xiaohongshu'], pre: 'xiaohongshu.com/user/profile/', ph: SHARE, cn: 1, main: 1 },
   { k: 'jike', n: ['即刻', 'Jike'], pre: 'web.okjike.com/u/', cn: 1, main: 1 },
-  // (11-04, the user: Bonjour, 小红书海外版 and 公众号 were missing) Bonjour's card, RedNote (the same accounts as
-  // Xiaohongshu, so the reader takes it as one) and a 公众号 by its name (found through Sogou's WeChat search)
+  // Bonjour's card, RedNote (the same accounts as Xiaohongshu, so the reader takes it as one) and a WeChat Official
+  // Account by its name (found through Sogou's WeChat search)
   { k: 'bonjour', n: ['Bonjour', 'Bonjour'], pre: 'bonjour.bio/', cn: 1, main: 1 },
   { k: 'weixin', n: ['公众号', 'WeChat Official Account'], pre: '', q: 'weixin.sogou.com/weixin?type=2&query=', ph: ['公众号名称', 'WeChat Official Account name'], cn: 1, main: 1 },
   { k: 'zhihu', n: ['知乎', 'Zhihu'], pre: 'zhihu.com/people/', cn: 1, main: 1 },
@@ -786,17 +742,16 @@ export const PROFILES = [
   { k: 'instagram', n: ['Instagram', 'Instagram'], pre: 'instagram.com/' },
   { k: 'tiktok', n: ['TikTok', 'TikTok'], pre: 'tiktok.com/@' },
 ];
-// (11-04, the user: "如果系统语言是英文，应该把英文的、链接去的那些站点排在更前面，什么极客啊什么的就应该往后面排了"):
-// in English every site outside China comes before any in China; in Chinese the main ones of each first
-// at NeurIPS (11-30, iPhone test O7: Scholar, GitHub and X sat under a screen of Chinese sites) the academic and
-// international ones come first, in either language; AIE Shanghai's order is as above
+// in English every site outside China comes before any in China; in Chinese the main ones of each first.
+// academic: the academic and international ones come first, in either language (for a draft in a node, or on the
+// personal-agent site)
 const ACADEMIC_FIRST = ['scholar', 'github', 'x', 'linkedin'];
 export const profileOrder = (lang, academic = false) => { if (academic) { const rest = profileOrder(lang); return [...ACADEMIC_FIRST.map(k => rest.find(p => p.k === k)), ...rest.filter(p => !ACADEMIC_FIRST.includes(p.k))]; } const pick = (cn, main) => PROFILES.filter(p => !!p.cn === cn && (main == null || !!p.main === main)); return lang === 'en' ? [...pick(false, true), ...pick(false, false), ...pick(true, true), ...pick(true, false)] : [...pick(true, true), ...pick(false, true), ...pick(true, false), ...pick(false, false)]; };
 // what was typed after a site's address -> the link to add: the ID alone, or a whole link pasted in (its ID kept)
 export function profileLink(profile, typed) {
   let v = String(typed || '').trim();
   if (!v) return '';
-  // a 公众号 is its name, searched; a link pasted in is added as it is
+  // a WeChat Official Account is its name, searched; a link pasted in is added as it is
   if (profile.q) return /^https?:\/\//i.test(v) ? v : 'https://' + profile.q + encodeURIComponent(v.replace(/\s+/g, ' '));
   if (!profile.pre) return /^https?:\/\//i.test(v) ? v : 'https://' + v;
   const rest = v.replace(/^https?:\/\//i, '').replace(/^(www\.|web\.|m\.)/i, ''), pre = profile.pre.replace(/^(www\.|web\.)/, '');
@@ -805,26 +760,24 @@ export function profileLink(profile, typed) {
   v = v.replace(/^@/, '').replace(/\s+/g, '');
   return v ? 'https://' + profile.pre + encodeURIComponent(v) : '';
 }
-// the page's language (11-01): what they picked here or on the aie.and.bot chat (the same key), else their system's
+// the page's language: what they picked here (join-lang), else their system's
 export function pageLanguage(win = globalThis.window, storage) {
-  try { const saved = storage?.getItem('aie-lang'); if (saved === 'zh' || saved === 'en') return saved; } catch { /* no storage */ }
+  try { const saved = storage?.getItem('join-lang'); if (saved === 'zh' || saved === 'en') return saved; } catch { /* no storage */ }
   const langs = [...(win?.navigator?.languages || []), win?.navigator?.language || ''].filter(Boolean);
-  // English when the system says nothing (11-27, the user: English first)
+  // English when the system says nothing
   return langs.length && /^zh\b/i.test(langs[0]) ? 'zh' : 'en';
 }
-// four steps (11-03, the user): handle, knock, context, mode. Each step's button confirms that step; the last one
+// four steps: handle, knock, context, mode. Each step's button confirms that step; the last one
 // confirms and builds (saying so in the chat does the same). One screen at a time, the buttons in a dock at the bottom
 export const STEPS = ['handle', 'knock', 'context', 'mode'];
 const GOT = '<span class="pill ok">Get</span>';
 export function mountReview({ document: doc = globalThis.document, window: win = globalThis.window } = {}) {
-  const host = doc.documentElement?.dataset?.personalBrand || win.location.hostname;
-  const app = doc.getElementById('app'), links = reviewLinks(win.location.search, host), brand = pageBrand(host), aie = brand.key === 'aie';
-  // lab.and.bot is and.bot's own (NeurIPS): its name and the octopus, not the AIE mark; neu.rip its own name and icon
-  // (the worker sends the same title and icon in the HTML, for link previews)
-  if (!aie) {
-    try { doc.title = brand.title; const fav = doc.querySelector?.('link[rel="icon"]'); if (fav) fav.href = brand.icon; } catch { /* a document without them */ }
-  }
-  let moved = false, noteTimer;
+  const data = doc.documentElement?.dataset || {}, host = data.personalBrand || win.location.hostname;
+  const domains = { site: data.siteDomain || '', handle: data.handleDomain || '' };
+  const app = doc.getElementById('app'), links = reviewLinks(win.location.search, host, domains), brand = pageBrand(host, domains.site);
+  // the worker sends the same title and icon in the HTML, for link previews
+  try { doc.title = brand.title; const fav = doc.querySelector?.('link[rel="icon"]'); if (fav) fav.href = brand.icon; } catch { /* a document without them */ }
+  let noteTimer;
   // edit.md is a page of its own (the same width), not a pop-up
   let view, controller, page = 'main', step = 0, mdText = '', mdBase = '', mdNote = '', fixedNote = false, linkOpen = false, langOpen = false, quoteAt = -1, typing = false, entered = '', siteOrder = null, siteLang = '';
   const pendingSites = {};
@@ -832,11 +785,11 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   const pictureUrls = new Map();
   let storage;
   try { storage = win.localStorage; } catch { storage = null; }
-  // the terms of use (11-04, the user): a box to tick before the first confirm, kept in this browser once ticked
+  // the terms of use: a box to tick before the first confirm, kept in this browser once ticked
   let agreed = false;
-  // ticked from the start (11-05, the user: "默认选中用户的那个使用协议"); unticking it is kept in this browser
+  // ticked from the start; unticking it is kept in this browser
   agreed = true;
-  try { agreed = storage?.getItem('aie-terms') !== '0'; } catch { /* not kept */ }
+  try { agreed = storage?.getItem('join-terms') !== '0'; } catch { /* not kept */ }
   const t = (zh, en) => view?.lang === 'en' ? en : zh;
   const tw = pair => pair[view?.lang === 'en' ? 1 : 0];
   const attr = value => esc(value);
@@ -845,14 +798,13 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   function option(key, values, disabled) {
     return `<div class="opts" role="group">${values.map(([value, mark, title, description]) => `<button type="button" class="opt" data-set="${attr(key + ':' + value)}" aria-pressed="${view.prefs[key] === value}"${disabled}><span class="opt-ic">${icon(mark)}</span><b>${esc(title)}</b><small>${esc(description)}</small></button>`).join('')}</div>`;
   }
-  // the top: the mark and the wordmark; edit.md; the language as a globe and a short menu, as on the aie.and.bot chat
-  // (11-03, the user: "这个语言选择也换成那个国际化球 icon 吧")
+  // the top: the mark and the wordmark; edit.md; the language as a globe and a short menu
   function header() {
     const pick = (lang, word, label) => `<button type="button" role="menuitemradio" data-lang="${lang}" aria-label="${label}" aria-checked="${(view.lang === 'en') === (lang === 'en')}">${word}</button>`;
     const lang = `<div class="langwrap"><button type="button" class="lang" data-langmenu aria-haspopup="true" aria-expanded="${langOpen}" aria-label="${t('语言', 'Language')}" title="${t('语言', 'Language')}">${icon('globe')}</button><div class="langmenu" role="menu"${langOpen ? '' : ' hidden'}>${pick('en', 'EN', 'English')}${pick('zh', '简', '简体中文')}</div></div>`;
-    return `<header class="top"><a class="brand" href="${attr(links.home)}" title="${t('返回聊天', 'Back to chat')}">${aie ? `<img class="logo" src="/join/icons/a-network-black.svg" alt=""><span class="wordtext net">a network@aie.sh</span>` : brand.key === 'neurips' ? `<img class="logo" src="${attr(brand.icon)}" alt=""><span class="wordtext">${esc(brand.word)}</span>` : `<span class="logo tile" aria-hidden="true">${octoLines('octo')}</span><span class="wordtext">and.bot</span>`}</a><nav>${view.phase === 'ready' && page === 'main' ? `<button class="btn small mdbtn" type="button" data-md title="${view.data?.network === false ? t('编辑个人资料', 'Edit your material') : t('network 读到的全部内容，直接改', 'Everything the network reads about you, to edit')}">edit.md</button>` : ''}${lang}</nav></header>`;
+    return `<header class="top"><a class="brand" href="${attr(links.home)}" title="${t('返回聊天', 'Back to chat')}">${brand.key === 'site' ? `<img class="logo" src="${attr(brand.icon)}" alt=""><span class="wordtext">${esc(brand.word)}</span>` : `<span class="logo tile" aria-hidden="true">${octoLines('octo')}</span><span class="wordtext">and.bot</span>`}</a><nav>${view.phase === 'ready' && page === 'main' ? `<button class="btn small mdbtn" type="button" data-md title="${view.data?.network === false ? t('编辑个人资料', 'Edit your material') : t('network 读到的全部内容，直接改', 'Everything the network reads about you, to edit')}">edit.md</button>` : ''}${lang}</nav></header>`;
   }
-  // a passing note: what a sentence, an upload or a refresh came to (11-30, the user: each of them "没有任何反应")
+  // a passing note: what a sentence, an upload or a refresh came to
   function note(message) {
     const n = view.messageN, name = view.messageName || t('文件', 'the file');
     return ({
@@ -893,8 +845,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       : `<div class="field"><label class="field-label" for="review-handle">${t('称号', 'Handle')} <span class="req">${t('必填', 'required')}</span></label><div class="handle-box"><span class="at" aria-hidden="true">@</span><input id="review-handle" class="handle-input" maxlength="24" value="${attr(view.handle)}" placeholder="${t('比如 alice', 'e.g. alice')}" required aria-required="true" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"${disabled}><span class="sfx" aria-hidden="true">${suffix}</span></div>${handleNote}</div>`;
     const name = `<div class="field"><label class="field-label" for="review-name">${t('名字', 'Preferred Name')} <span class="opt-tag">${t('可以不填', 'optional')}</span></label><input id="review-name" class="name-input" maxlength="80" value="${attr(view.name)}" placeholder="${t('别人怎么称呼你，不填就用称号', 'What people call you; your handle if empty')}"${disabled}></div>`;
     const current = `<div class="field"><label class="field-label" for="review-current">${t('现职', 'Current role')} <span class="opt-tag">${t('可以不填', 'optional')}</span></label><input id="review-current" class="name-input" maxlength="80" value="${attr(view.currentRole)}" placeholder="${t('职务、机构或岗位类型，可不填', 'Title, organisation or kind of role (optional)')}"${disabled}></div>`;
-    const role = `<div class="role"><span>${t('身份', 'Role')}</span><a class="role-link" href="${attr(links.home)}" title="${t('身份由你进入的入口决定；讲者、组织者请用收到的专属链接进入', 'Your role comes from the link you joined by; speakers and organizers use the link they were sent')}">${esc({ speaker: t('讲者', 'Speaker'), organizer: t('组织者', 'Organizer') }[view.prefs.role] || t('参会者', 'Participant'))}</a></div>`;
-    return `<h1 class="step-title">${built ? t('你的称号', 'Your handle') : t('先定个称号', 'Pick your handle')}</h1><section class="card who"><div class="who-top">${face}${domain}</div>${handle}${name}${current}${d.network === false ? '' : role}</section>`;
+    return `<h1 class="step-title">${built ? t('你的称号', 'Your handle') : t('先定个称号', 'Pick your handle')}</h1><section class="card who"><div class="who-top">${face}${domain}</div>${handle}${name}${current}</section>`;
   }
   // step 2, Knock: intent (target), interest (heart), taste (cup) in one flow of small chips; the mark changes the
   // kind, the words are the input, × drops it; the words they came from show under the chips while one is in focus
@@ -904,59 +855,47 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const chips = view.aims.map((aim, index) => { const k = KINDS.includes(aim.k) ? aim.k : 'intent'; return `<span class="chip ${k}${index === quoteAt ? ' on' : ''}${fresh.has(aim.id) ? ' new' : ''}"><button type="button" class="kind" data-kind="${index}" title="${t('换类型：意向 → 兴趣 → 口味', 'Change kind: intent → interest → taste')}" aria-label="${kindName(k)}"${disabled}>${icon(KIND_ICON[k])}</button><label class="sr" for="aim-${index}">${kindName(k)}</label><input id="aim-${index}" data-aim="${index}" maxlength="40" size="${Math.max(3, Math.min(22, [...String(aim.t)].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 2 : 1), 0)))}" value="${attr(aim.t)}"${disabled}>${aim.note ? `<sup class="fn">※ ${esc(aim.note)}</sup>` : ''}<button class="remove" type="button" data-remove="${index}" aria-label="${t('删除这一条', 'Remove this item')}"${disabled}>${icon('close')}</button></span>`; }).join('');
     const at = view.aims[quoteAt], quote = at?.q && at.q !== at.t ? `<p class="quote">${esc((at.src === 'docs' ? t('资料原文：', 'From your documents: ') : t('原话：', 'Your words: ')) + at.q)}</p>` : '';
     const legend = `<div class="legend">${KINDS.map(k => `<span class="${k}">${icon(KIND_ICON[k])}${kindName(k)}</span>`).join('')}</div>`;
-    // what is under way shows among the chips: the words being split, a file going up, a file being read (11-30)
+    // what is under way shows among the chips: the words being split, a file going up, a file being read
     const ghost = text => `<span class="chip ghost"><span class="spin" aria-hidden="true"></span>${esc(text)}</span>`;
     const pending = (view.busy === 'say' ? ghost(t('拆分中…', 'Splitting…')) : '') + (view.busy === 'upload' && STEPS[step] === 'knock' ? ghost(t('正在上传…', 'Uploading…')) : '')
       + (view.tagReads || []).map(name => ghost(t(`正在读 ${name}…`, `Reading ${name}…`))).join('');
     return `<h1 class="step-title">${t('触点', 'Knock')}</h1><section class="card drop-zone" data-zone="tags">${legend}<div class="chips">${chips || (pending ? '' : `<span class="empty">${t('还没有', 'Nothing yet')}</span>`)}${pending}</div>${quote}<div class="say"><label class="sr" for="review-say">${t('再说一句', 'Say one more thing')}</label><input id="review-say" maxlength="1500" value="${attr(view.say)}" placeholder="${t('再说一句，比如：想找做评测的人', 'Say one more thing, e.g. looking for people who do evals')}" enterkeyhint="send"${disabled}><label class="icon-btn upload${disabled ? ' off' : ''}" title="${t('传一张图或一个文件，从里面读', 'Upload a picture or a file to read from')}">${view.busy === 'upload' ? '<span class="spin" aria-hidden="true"></span>' : icon('image')}<span class="sr">${t('上传', 'Upload')}</span><input type="file" id="review-tag-file" hidden${disabled}></label><button class="icon-btn solid" type="button" data-say title="${t('加上', 'Add')}" aria-label="${t('加上', 'Add')}"${disabled}>${view.busy === 'say' ? '<span class="spin" aria-hidden="true"></span>' : icon('plus')}</button></div></section>`;
   }
-  function crawlSection(candidates, disabled) {
-    if (!candidates?.length) return '';
-    const rows = candidates.map(candidate => {
-      const profile = PROFILES.find(p => p.k === candidate.platform);
-      const platform = profile ? tw(profile.n) : candidate.platform === 'homepage' ? t('个人网站', 'Personal website') : candidate.platform;
-      const title = candidate.preview || (candidate.kind === 'avatar' ? t('头像', 'Profile picture') : candidate.kind === 'photo' ? t('照片', 'Photo') : t('资料', 'Material'));
-      const source = /^https?:\/\//i.test(candidate.url) ? `<a class="back" href="${attr(candidate.url)}" target="_blank" rel="noopener noreferrer">${t('查看来源', 'View source')}</a>` : '';
-      const action = (decision, label) => `<button type="button" class="btn small" data-candidate="${attr(candidate.id)}" data-decision="${decision}"${disabled}>${label}</button>`;
-      return `<div class="doc"><span class="dic" aria-hidden="true">${siteMark(candidate.platform)}</span><span class="dl"><b>${esc(platform)}</b><small>${esc(title)}</small>${source}</span>${action('add', t('加入', 'Add'))}${action('reject', t('不要', 'Skip'))}</div>`;
-    }).join('');
-    return `<section class="card docs crawl-candidates"><h2>${t('新找到的资料', 'Newly found material')}</h2>${rows}</section>`;
-  }
   // step 3, Context: what is read on top (a site's own mark, its state, × to set it aside); then each site the reader
   // handles as its mark and address, the ID typed right after it; a whole link or a local file at the bottom
   function contextStep(d, disabled) {
-    // what they said in the chat and their chat contact are not documents (11-03): never listed here
+    // what they said in the chat and their chat contact are not documents: never listed here
     const docs = (Array.isArray(d.docs) ? d.docs : d.tiles.filter(tile => tile.kind !== 'contact').map(tile => ({ ...tile, status: 'done' }))).filter(x => !chatSaid(x));
     const drop = id => view.lanes[id] === 'off' ? `<button type="button" class="drop back" data-restore="${attr(id)}" title="${t('加回来', 'Bring it back')}" aria-label="${t('加回来', 'Bring it back')}"${disabled}>${icon('undo')}</button>` : `<button type="button" class="drop" data-lane="${attr(id)}:off" title="${t('先不用', 'Set aside')}" aria-label="${t('先不用', 'Set aside')}"${disabled}>${icon('close')}</button>`;
     // what they entered is got at once: reading and read are both Get, only a page that could not be read says so
-    // (11-06, the user: "把 read 标签和 reading 标签都改成 get。只要用户输入了，你能取到数据，就直接 get")
-    // added by their own agent (MCP add_context, 11-26): read, but held until this page is saved
+    //
+    // added by their own agent (MCP add_context): read, but held until this page is saved
     const state = x => x.status === 'missed' ? `<span class="pill bad" title="${attr(readerNote(x, view.lang) || tw(WHY[x.why] || WHY.unreadable))}">${t('没读到', 'Missed')}</span>` : x.held ? `<span class="pill wait held">${t('待确认', 'To confirm')}</span>` : GOT;
     // a site's link stays on that site's row with its state beside it, so nothing moves while they go down the list
-    // filling in IDs (11-04, the user: "点到一个东西之后，肯定希望输入是非常稳定的…一个个往下输"); other links and files
+    // filling in IDs; other links and files
     // are listed above
     const siteDocs = {};
     for (const x of docs) { const k = siteOf(x); if (k && PROFILES.some(p => p.k === k) && !siteDocs[k]) siteDocs[k] = x; }
     for (const k of Object.keys(pendingSites)) if (siteDocs[k]) delete pendingSites[k];
     const onRow = new Set(Object.values(siteDocs).map(x => x.id));
-    // a picture they uploaded has a preview after its name, to tap for the whole picture (11-30, the user)
+    // a picture they uploaded has a preview after its name, to tap for the whole picture
     const thumb = x => { const src = pictureUrls.get(x.id); return x.image ? `<button type="button" class="thumb" data-preview="${attr(x.id)}" title="${t('预览', 'Preview')}" aria-label="${attr(t('预览', 'Preview') + ' ' + x.label)}"${src === '' ? ' hidden' : ''}><img data-pic="${attr(x.id)}" alt=""${src ? ` src="${attr(src)}"` : ''}></button>` : ''; };
     const got = docs.filter(x => !onRow.has(x.id)).map(x => `<div class="doc${view.lanes[x.id] === 'off' ? ' aside' : ''}${x.status === 'missed' ? ' missed' : ''}"><span class="dic${/(^|\.)and\.bot$/.test(hostOf(x.url)) ? ' octo-mark' : ''}">${docMark(x)}</span><span class="dl" title="${attr(x.label)}">${esc(x.label)}${x.status === 'missed' ? `<small${readerNote(x, view.lang) ? ` title="${attr(readerNote(x, view.lang))}"` : ''}>${esc(tw(WHY[x.why] || WHY.unreadable))}</small>` : x.by === 'organizers' ? `<small class="by">${t('活动方准备的', 'Prepared by the organizers')}</small>` : ''}</span>${thumb(x)}${state(x)}${drop(x.id)}</div>`).join('');
     const have = new Set(docs.map(siteOf).filter(Boolean));
     const idOf = (x, p) => String(x.url || x.label || '').replace(/^https?:\/\//i, '').replace(/^(www\.|web\.|m\.)/i, '').replace(new RegExp('^' + String(p.pre || '').replace(/^(www\.|web\.)/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '').replace(/\/$/, '');
-    // the moment an ID is entered its row says Get, before the server has answered; 没读到 if it then could not be read
+    // the moment an ID is entered its row says Get, before the server has answered; "not read" if it then could not be read
     const reading = GOT;
     const row = p => { const x = siteDocs[p.k], pend = !x && pendingSites[p.k], value = x ? idOf(x, p) : pend || '';
-      return `<div class="srow${x && view.lanes[x.id] === 'off' ? ' aside' : ''}"><span class="dic" title="${attr(tw(p.n) + (x?.by === 'organizers' ? ' · ' + t('活动方准备的', 'prepared by the organizers') : ''))}">${siteMark(p.k)}</span><label class="addr" for="site-${p.k}"><span class="pf">${esc(p.pre)}</span><input id="site-${p.k}" data-site="${p.k}" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${attr(p.ph ? tw(p.ph) : p.pre ? t('你的 ID', 'your ID') : t('整条链接', 'the whole link'))}" aria-label="${attr(tw(p.n))}"${x || pend ? ` value="${attr(value)}" readonly` : ''}${disabled}></label><span class="st" data-st="${p.k}">${x ? state(x) + drop(x.id) : pend ? reading : ''}</span></div>`; };
-    // every site the reader handles, the common ones first, all in one list to scroll (11-03, the user: no "more")
+      return `<div class="srow${x && view.lanes[x.id] === 'off' ? ' aside' : ''}"><span class="dic" title="${attr(tw(p.n))}">${siteMark(p.k)}</span><label class="addr" for="site-${p.k}"><span class="pf">${esc(p.pre)}</span><input id="site-${p.k}" data-site="${p.k}" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="next" placeholder="${attr(p.ph ? tw(p.ph) : p.pre ? t('你的 ID', 'your ID') : t('整条链接', 'the whole link'))}" aria-label="${attr(tw(p.n))}"${x || pend ? ` value="${attr(value)}" readonly` : ''}${disabled}></label><span class="st" data-st="${p.k}">${x ? state(x) + drop(x.id) : pend ? reading : ''}</span></div>`; };
+    // every site the reader handles, the common ones first, all in one list to scroll
     // the order is set when the step is first drawn (the sites they already have first) and then kept: a site filled in
     // now stays where it is
-    if (!siteOrder || siteLang !== view.lang) { const all = profileOrder(view.lang, brand.key === 'neurips' || !!d.node && !/^aie-/.test(d.node)); siteOrder = [...all.filter(p => siteDocs[p.k]), ...all.filter(p => !siteDocs[p.k])].map(p => p.k); siteLang = view.lang; }
+    if (!siteOrder || siteLang !== view.lang) { const all = profileOrder(view.lang, brand.key === 'site' || !!d.node); siteOrder = [...all.filter(p => siteDocs[p.k]), ...all.filter(p => !siteDocs[p.k])].map(p => p.k); siteLang = view.lang; }
     const left = siteOrder.map(k => PROFILES.find(p => p.k === k)).filter(Boolean);
-    // other link and upload sit by the title, in sight on a phone however far the list scrolls (11-03, the user: 更多 / 上传)
+    // other link and upload sit by the title, in sight on a phone however far the list scrolls
     const acts = `<div class="title-acts"><button type="button" class="btn small ghost" data-add-link${disabled}>${icon('link')}${t('更多', 'More')}</button><label class="btn small ghost upload${disabled ? ' off' : ''}">${icon('upload')}${t('上传', 'Upload')}<input type="file" id="review-file" multiple hidden${disabled}></label></div>`;
     const add = linkOpen ? `<div class="add"><label class="sr" for="review-link">${t('链接', 'Link')}</label><input id="review-link" placeholder="${t('粘贴链接，回车添加', 'Paste a link, press Enter')}" inputmode="url" autocomplete="off" enterkeyhint="go"${disabled}><button type="button" class="icon-btn" data-add-close aria-label="${t('收起', 'Close')}">${icon('close')}</button></div>` : '';
-    return `<div class="title-row"><h1 class="step-title">${t('上下文', 'Context')}</h1>${acts}</div>${add}${got ? `<section class="card docs drop-zone" data-zone="context"><h2>${t('已经读到的', 'Already read')}</h2>${got}</section>` : ''}${crawlSection(d.crawl_candidates, disabled)}<section class="card sites drop-zone" data-zone="context">${left.map(row).join('')}</section>`;
+    return `<div class="title-row"><h1 class="step-title">${t('上下文', 'Context')}</h1>${acts}</div>${add}${got ? `<section class="card docs drop-zone" data-zone="context"><h2>${t('已经读到的', 'Already read')}</h2>${got}</section>` : ''}<section class="card sites drop-zone" data-zone="context">${left.map(row).join('')}</section>`;
   }
   // step 4, Mode: reaching out, the tone, Notification (immediate, or a digest on any of its conditions)
   function modeStep(disabled) {
@@ -970,9 +909,6 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   }
   function render(next) {
     view = next;
-    if (moved) return;
-    const move = next.data ? reviewMove(win.location, next.data.node) : '';
-    if (move && win.location.replace) { moved = true; win.location.replace(move); return; }
     const active = doc.activeElement, focus = active?.id, start = active?.selectionStart, end = active?.selectionEnd, scroll = active?.scrollTop;
     doc.documentElement.lang = view.lang === 'en' ? 'en' : 'zh-CN';
     app.setAttribute('aria-busy', String(view.phase === 'loading' || !!view.busy));
@@ -985,7 +921,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       return;
     }
     if (view.phase === 'success') {
-      const browserBinding = view.data?.channel === 'web' && !aie
+      const browserBinding = view.data?.channel === 'web'
         ? `<a class="btn" href="${attr(links.bind)}">${icon('link')}${t('管理浏览器绑定', 'Manage browser binding')}</a>` : '';
       app.innerHTML = top + panel('check', 'good', view.done.reading ? t('已确认，读完就创建', 'Confirmed; built once read') : t(view.done.building ? '设置已保存，bot 正在创建' : '设置已保存', view.done.building ? 'Settings saved; your bot is being built' : 'Settings saved'),
         esc((view.done.reading ? t(`还有 ${view.done.reading} 样资料在读，读完马上创建你的 bot。`, `${view.done.reading} more ${view.done.reading === 1 ? 'thing is' : 'things are'} still being read; your bot is built right after.`) : view.done.building ? t('bot 正在创建。', 'Your bot is being built.') : '') + backTo(view.data?.channel)),
@@ -993,7 +929,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       return;
     }
     const d = view.data, building = d.build?.state === 'running', disabled = view.busy || view.uncertain || building ? ' disabled' : '';
-    // a speaker's or organizer's draft builds onto the bot prepared for them (11-04): its handle is theirs already, shown fixed
+    // a draft that claims a prepared bot builds onto it: its handle is theirs already, shown fixed
     const needsIdentity = view.source === 'local' && !d.build, built = !!d.build && d.build.state !== 'failed' || !!d.claimed;
     const statusText = view.busy ? ({ aims: t('正在保存…', 'Saving…'), intro: t('正在保存介绍…', 'Saving the introduction…'), say: t('正在拆成触点…', 'Splitting it up…'), review: t('后端正在保存设置并核对创建状态…', 'The server is saving settings and checking the build status…'), links: t('正在加链接…', 'Adding the link…'), upload: t('正在上传…', 'Uploading…'), crawl: t('正在保存…', 'Saving…'), remove: t('正在删除…', 'Removing…'), doc: t('正在保存资料原文…', 'Saving the document text…') })[view.busy]
       : view.refreshing ? t('正在同步最新状态…', 'Refreshing…')
@@ -1002,7 +938,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const status = statusText ? `<div class="notice feedback${view.error ? ' error' : ''}" role="${view.error ? 'alert' : 'status'}">${view.busy || view.refreshing ? '<span class="spin" aria-hidden="true"></span>' : icon(view.error || quietNote ? 'alert' : 'check')}<span>${esc(statusText)}</span>${!view.busy && !view.refreshing && (view.uncertain || building || view.error === 'candidate_conflict') ? `<button class="btn small" type="button" data-refresh>${icon('refresh')}${t('同步最新状态', 'Refresh status')}</button>` : ''}</div>` : '';
     const identity = needsIdentity ? `<div class="notice warning">${icon('alert')}<span>${t('这份草稿还需要完成身份确认，完成后才能提交创建。', 'This draft needs identity confirmation before it can create a bot.')} <a href="${attr(links.join)}">${t('返回录入页继续', 'Continue onboarding')}</a></span></div>` : '';
     if (page === 'md') { app.innerHTML = top + status + mdPage(disabled); restore(focus, start, end, scroll); return; }
-    // the step on screen rises in only when it was just entered (11-04, the user: the page swayed while typing)
+    // the step on screen rises in only when it was just entered
     const enter = entered !== `main:${step}`; entered = `main:${step}`;
     const body = [handleStep(d, disabled, built), knockStep(disabled), contextStep(d, disabled), modeStep(disabled)].map((html, i) => `<div class="screen${i === step && enter ? ' enter' : ''}" data-screen="${STEPS[i]}"${i === step ? '' : ' hidden'}>${html}</div>`).join('');
     // the dock: back, and the step's confirm; the handle step needs a handle, the last builds
@@ -1013,8 +949,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const terms = needAgree ? `<div class="terms"><label><input type="checkbox" id="review-terms"${agreed ? ' checked' : ''}><span>${t('我已阅读并同意', 'I have read and agree to the')}</span></label><a href="${attr(links.terms)}${links.terms === '/join/terms' && view.lang === 'en' ? '?lang=en' : ''}" target="_blank" rel="noopener">${t('《使用声明》', 'Terms of Use')}</a></div>` : '';
     const dock = `<div class="dock">${terms}<div class="dock-in">${step ? `<button class="btn back-btn" type="button" data-prev aria-label="${t('上一步', 'Back')}">${icon('back')}</button>` : ''}${primary}</div></div>`;
     // a keystroke in a field changes nothing the person sees but the dock (whether the confirm can be pressed): only the
-    // dock is redrawn, the field and everything around it stay as they are (11-04, the user: "输入东西的时候晃晃悠悠的…
-    // 稍微切一个焦点整体就有点变形")
+    // dock is redrawn, the field and everything around it stay as they are, so typing never makes the page shift
     const oldDock = typing && typeof app.querySelector === 'function' && app.querySelector('.dock');
     if (oldDock) { oldDock.outerHTML = dock; return; }
     // a refresh (the reading states every few seconds, a save) while they are in a field on the Context step changes
@@ -1056,7 +991,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     box.addEventListener('click', done); doc.addEventListener?.('keydown', onKey);
     doc.body.appendChild(box); close.focus?.({ preventScroll: true });
   }
-  // the done page sends them back to the chat they came from (11-03, the user): named, since this page cannot open it
+  // the done page sends them back to the chat they came from: named, since this page cannot open it
   function backTo(channel) {
     const name = { imessage: 'iMessage', sms: 'iMessage', whatsapp: 'WhatsApp', wxkf: t('微信', 'WeChat'), wechat: t('微信', 'WeChat'), feishu: t('飞书', 'Feishu'), lark: 'Lark', dingtalk: t('钉钉', 'DingTalk'), telegram: 'Telegram' }[String(channel || '').toLowerCase()];
     return name ? t(`回到 ${name} 里接着聊就行，之后的消息都会发到那里。`, `Go back to ${name} to keep chatting; everything from now on arrives there.`) : t('回到聊天里接着聊就行，之后的消息都会发到那里。', 'Go back to the chat to keep going; everything from now on arrives there.');
@@ -1064,12 +999,12 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   function restore(focus, start, end, scroll) {
     if (!focus) return;
     const node = doc.getElementById(focus);
-    // put back without scrolling: a redraw (a look every few seconds) never moves the page under the keyboard (11-30)
+    // put back without scrolling: a redraw (a look every few seconds) never moves the page under the keyboard
     if (node && !node.disabled) { node.focus({ preventScroll: true }); if (typeof start === 'number' && node.setSelectionRange) node.setSelectionRange(start, end); if (typeof scroll === 'number') node.scrollTop = scroll; }
   }
-  // the frame (11-30, the user: "点击输入框后，弹出的键盘会让页面上移，需要保持不变"): the page is fixed to the visible viewport
+  // the frame: the page is fixed to the visible viewport
   // (visualViewport; iOS keeps the layout viewport when the keyboard opens and slides everything up instead), the
-  // document itself never scrolls, and only the column scrolls inside it, as on neu.rip's chat (11-21). While a field
+  // document itself never scrolls, and only the column scrolls inside it. While a field
   // has the keyboard the dock steps aside (html.kb), so the room above the keyboard is the page's; the field in use is
   // kept in sight inside the column, nothing else moves
   function keepFrame() {
@@ -1108,8 +1043,8 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       if (status === 'invalid' || status === 'taken') return;
     }
     if (step === 1 && s.dirty) await controller.saveAims();
-    // leaving Context while something is still being read: a toast that goes away by itself, never a question (11-06,
-    // the user: "点击下一步 confirm 的时候，你出一个非固定弹窗（Toast 提示）…这些会陆续去读取")
+    // leaving Context while something is still being read: a toast that goes away by itself, never a question; the
+    // rest is read in the meantime
     if (STEPS[step] === 'context' && (Object.keys(pendingSites).length || (s.data?.docs || []).some(x => x.status === 'reading'))) toast(t('这些会陆续去读取', 'These will be read in the background'));
     goTo(step + 1);
   }
@@ -1125,7 +1060,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   controller = createReviewController({ fetchImpl: win.fetch.bind(win), storage, location: win.location, history: win.history, language: pageLanguage(win, storage), onChange: render });
   const again = () => render(controller.getState());
   // typing re-renders the page, which would break a word still being composed (pinyin on a Chinese keyboard): the field
-  // is read once the word is done (11-03, the user: the handle field jumped while typing)
+  // is read once the word is done
   app.addEventListener('input', event => { if (!event.isComposing) typed(event.target); });
   app.addEventListener('compositionend', event => typed(event.target));
   function typed(target) {
@@ -1158,10 +1093,10 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       if (ni && ci && ni.readOnly !== ci.readOnly) { ci.readOnly = ni.readOnly; if (ni.readOnly) ci.value = ni.value; }
       const nr = st.closest('.srow'), cr = cur.closest('.srow'); if (nr && cr) cr.classList.toggle('aside', nr.classList.contains('aside'));
     }
-    for (const selector of ['.card.docs.drop-zone', '.crawl-candidates']) {
-      const next = tpl.content.querySelector(selector), current = scr.querySelector(selector);
+    {
+      const selector = '.card.docs.drop-zone', next = tpl.content.querySelector(selector), current = scr.querySelector(selector);
       if (next && current) { if (next.innerHTML !== current.innerHTML) current.replaceWith(next); }
-      else if (next) scr.querySelector(selector === '.crawl-candidates' ? '.card.sites' : '.crawl-candidates, .card.sites')?.before(next);
+      else if (next) scr.querySelector('.card.sites')?.before(next);
       else current?.remove();
     }
     return true;
@@ -1181,7 +1116,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     if (Object.hasOwn(target.dataset || {}, 'aim')) void controller.saveAims();
     if (Object.hasOwn(target.dataset || {}, 'site')) addProfile(target);
     if (['review-file', 'review-tag-file'].includes(target.id) && target.files?.length) { void uploadAll([...target.files], target.id === 'review-tag-file'); }
-    if (target.id === 'review-terms') { agreed = !!target.checked; try { storage?.setItem('aie-terms', agreed ? '1' : '0'); } catch { /* not kept */ } again(); }
+    if (target.id === 'review-terms') { agreed = !!target.checked; try { storage?.setItem('join-terms', agreed ? '1' : '0'); } catch { /* not kept */ } again(); }
   });
   app.addEventListener('keydown', event => {
     const target = event.target, id = target.id;
@@ -1197,7 +1132,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const button = event.target.closest('button'); if (!button || button.disabled) return;
     const data = button.dataset;
     if (Object.hasOwn(data, 'langmenu')) { langOpen = !langOpen; again(); return; }
-    if (Object.hasOwn(data, 'lang')) { langOpen = false; try { storage?.setItem('aie-lang', data.lang); } catch { /* not kept */ } mdText = ''; controller.setLanguage(data.lang); return; }
+    if (Object.hasOwn(data, 'lang')) { langOpen = false; try { storage?.setItem('join-lang', data.lang); } catch { /* not kept */ } mdText = ''; controller.setLanguage(data.lang); return; }
     if (Object.hasOwn(data, 'md')) { page = 'md'; mdText = ''; mdNote = ''; app.scrollTo?.(0, 0); again(); void controller.loadDocs(); return; }
     if (Object.hasOwn(data, 'back')) { page = 'main'; mdText = ''; mdNote = ''; again(); return; }
     if (Object.hasOwn(data, 'mdReset')) { mdText = ''; mdNote = ''; again(); return; }
@@ -1212,11 +1147,6 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       return;
     }
     if (Object.hasOwn(data, 'preview')) { showPicture(data.preview); return; }
-    if (Object.hasOwn(data, 'candidate')) {
-      const candidate = view.data?.crawl_candidates?.find(row => row.id === data.candidate);
-      if (candidate) void controller.decideCrawl(candidate, data.decision);
-      return;
-    }
     if (Object.hasOwn(data, 'step')) { goTo(Number(data.step)); return; }
     if (Object.hasOwn(data, 'next')) { void next(); return; }
     if (Object.hasOwn(data, 'prev')) { goTo(step - 1); return; }

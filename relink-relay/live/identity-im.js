@@ -1,5 +1,6 @@
 import { observeDelivery } from "./observability.js";
 import { handlesLoad, showText, imHide } from "./handles.js";
+import { webOrigin } from "./hosts.js";
 // Binding commands are handled before queue/history/model routing. Inputs here are
 // produced only by authenticated channel adapters, never by a public request body.
 export const registry = (env) => env.IDENTITY.get(env.IDENTITY.idFromName("registry-v1"));
@@ -96,16 +97,16 @@ export async function handleImBinding(env, identity, text, legacyContact = ident
   if (command.op === "preview") return `准备将「${r.target.label}」绑定到你的 @${r.handle}，作为本人使用已有 bot 和资料。\n如果这个新入口是你本人正在使用的，发送「确认绑定 ${r.code}」。不是你发起的，请不要确认。`;
   if (command.op === "confirm") return `已绑定到 @${r.handle}。回到新入口发送「绑定状态」即可查看。`;
   if (command.op === "status") return r.principal.handle ? `这个入口已绑定 @${r.principal.handle}。` : r.pending?.state === "pending" || r.pending?.state === "awaiting_confirmation" ? "正在等待原入口确认绑定。" : "这个入口尚未绑定 bot，发送「绑定已有 bot」获取绑定码。";
-  if (command.op === "list") return r.bindings.length ? `已绑定入口：\n${r.bindings.map((x) => `${x.label}${x.current ? "（当前入口）" : ""}\n解除命令：解绑入口 ${x.id}`).join("\n\n")}\n也可在已绑定的网页打开 https://aie.and.bot/bind/ 管理。` : "没有可查看的已绑定入口。";
+  if (command.op === "list") return r.bindings.length ? `已绑定入口：\n${r.bindings.map((x) => `${x.label}${x.current ? "（当前入口）" : ""}\n解除命令：解绑入口 ${x.id}`).join("\n\n")}\n也可在已绑定的网页打开 ${webOrigin(env)}/bind/ 管理。` : "没有可查看的已绑定入口。";
   return "已解除这个入口的绑定。其他入口仍可使用原 bot。";
 }
 
-// what went out with pictures, handed to index.js (loopKeep) so a message Loop later reports failed can be sent again
-// (11-10); text alone is not handed over, since it may hold a one-time binding code
+// what went out with pictures, handed to index.js (loopKeep) so a message Loop later reports failed can be sent again;
+// text alone is not handed over, since it may hold a one-time binding code
 let loopSent = null;
 export function onLoopSent(f) { loopSent = f; }
 
-// media (11-03): pictures sent with it (Loop attachments, URLs), for a match card's person cards
+// media: pictures sent with it (Loop attachments, URLs)
 export async function sendLoopBinding(env, contact, text, channel, media) {
   return observeDelivery("loop", async () => {
   if (!env.LOOP_API_KEY) throw new Error("binding delivery unavailable");

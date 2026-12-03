@@ -2,7 +2,6 @@ import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import { relayWithOwners } from './support/relay-owner.mjs';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -11,7 +10,7 @@ import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completed
 import { webcrypto } from 'node:crypto';
 import { handleBase } from '../handle-base.js';
 
-// BYO agents (11-03): an agent creates and sets up only; one bot per chat account in an event; one agent on one device
+// BYO agents: an agent creates and sets up only; one bot per chat account in an event; one agent on one device
 // makes 3 drafts a day and builds at most 3 bots; after the build it may still add material
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);
@@ -32,9 +31,9 @@ class Files {
   async get(key) { const body = this.records.get(key); return body === undefined ? null : { text: async () => body }; }
   async delete() {}
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes),
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
@@ -54,7 +53,7 @@ function network() {
 }
 async function readyDraft(env, id, meta = {}) {
   const d = env.DRAFT.get(id);
-  await d.init({ id, name: 'Tester', lang: 'en', node: 'aie', ...meta }, 'hash');
+  await d.init({ id, name: 'Tester', lang: 'en', node: 'example-event', ...meta }, 'hash');
   await d.addText('Material for a real bot'); await d.alarm();
   return d;
 }
@@ -122,9 +121,8 @@ test('agent keys are gone; a live bot still takes text, links and files from the
   assert.equal(sources.at(-1).sources[0].text, 'A new paper on agent evals');
   assert.equal(((await d.ctx.storage.get('items')).find(x => x.iid === r.id)).text, undefined);
 });
-// 11-26, found in PR #69 by sakuralFA: text typed after the build has no url, so the relay dropped it while the draft
-// marked it done. It now goes under its own key "<draft>:<item>" and stays waiting until the relay has taken it,
-// is tried again on the alarm, given up after a cap, and taken out only if the bot holds it.
+// text typed after the build has no url: it goes under its own key "<draft>:<item>" and stays waiting until the relay
+// has taken it, is tried again on the alarm, given up after a cap, and taken out only if the bot holds it.
 async function liveDraft(n, relay) {
   const { env } = network();
   const d = await readyDraft(env, ids(n));

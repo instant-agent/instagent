@@ -15,7 +15,7 @@ async function fixture(t, peer, mode = 'on') {
   const options = {
     modules: true, modulesRoot: relay, scriptPath: relay + 'index.js',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }], compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
-    durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true }, PERSON: { className: 'PersonAgent', useSQLite: true } },
+    durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true }, PERSON: { className: 'PersonAgent', useSQLite: true }, IDENTITY: { className: 'IdentityRegistry', useSQLite: true } },
     kvNamespaces: ['RL'],
     bindings: { A2A_CONTEXT: mode, OPS_KEY: 'fixture-ops' },
     outboundService: async (req) => {
@@ -46,7 +46,13 @@ async function fixture(t, peer, mode = 'on') {
   await people.get(people.idFromName('rowan')).patchProfile(profile);
   await kv.put('dir', JSON.stringify([profile]));
   await kv.put('policies', JSON.stringify({ rowan: { rules: [{ to: '*', open: 'all' }] } }));
-  for (const [i, key] of keys.entries()) await kv.put('mcpkey:' + key, JSON.stringify({ contact: 'web-s' + String(i + 1).repeat(12) }));
+  // each key belongs to a caller who owns an agent of their own (a personal connector key)
+  for (const [i, key] of keys.entries()) {
+    const contact = 'web-s' + String(i + 1).repeat(12), handle = 'caller' + (i + 1);
+    await kv.put('mcpkey:' + key, JSON.stringify({ contact, handle }));
+    await kv.put('agentof:' + contact, handle);
+    await people.get(people.idFromName(handle)).patchProfile({ handle, name: 'Caller ' + (i + 1), sourceIndex: [] });
+  }
   async function endpoint(path) {
     const db = await runtime.getKVNamespace('RL');
     await db.put('endpoint:rowan', JSON.stringify({ protocol: 'a2a', url: 'https://peer.test' + path }));
@@ -77,13 +83,7 @@ async function fixture(t, peer, mode = 'on') {
     runtime = start();
     await runtime.ready;
   }
-  async function inviteOnlyTarget() {
-    const db = await runtime.getKVNamespace('RL');
-    await db.put('nodes', JSON.stringify(['neurips-2026']));
-    await db.put('node:neurips-2026:members', JSON.stringify([{ handle: 'rowan' }]));
-    await restart();
-  }
-  return { ask, endpoint, policy, reset, restart, inviteOnlyTarget };
+  return { ask, endpoint, policy, reset, restart };
 }
 
 const parts = (text) => [{ kind: 'text', text }];
@@ -131,16 +131,6 @@ test('overlapping turns, permission changes and a reset cannot mix conversations
   assert.deepEqual(received.map(histories), [[], [], []]);
   const envelope = received.at(-1).metadata['https://and.bot/ext/v0'];
   assert.equal(envelope.ext['https://and.bot/ext/v0'].grant.level, 'summary');
-});
-
-test('a personal key outside the invite-only event cannot resume a previous conversation', async (t) => {
-  let deliveries = 0;
-  const { ask, inviteOnlyTarget } = await fixture(t, () => { deliveries++; return { parts: parts('open answer') }; });
-  await ask('hello', 'known-thread');
-  await inviteOnlyTarget();
-  const denied = await ask('follow-up', 'known-thread', keys[0], 'after-change', 403);
-  assert.equal(denied.error.code, -32003);
-  assert.equal(deliveries, 1);
 });
 
 test('a peer without context IDs receives prior turns and a repeated message is answered once', async (t) => {

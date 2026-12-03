@@ -2,9 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
 
-// An operator folding one bot into another (relink-relay network/fold.js, 11-30): the contact's identity moves from the
-// prepared bot to the bot they built, in one transaction; the records as they were come back for keeping. Made-up
-// handles and contacts.
+// An operator folding one bot into another: the contact's identity moves from the prepared bot to the bot they built,
+// in one transaction; the records as they were come back for keeping. Made-up handles and contacts.
 class MemoryStorage {
   constructor() { this.data = new Map(); this.queue = Promise.resolve(); }
   async get(key) { return structuredClone(this.data.get(key)); }

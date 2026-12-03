@@ -4,16 +4,17 @@ const projectLog = createLogger("relink-relay", "relink-relay/live/instant/wxkf-
 import { wxkfSend, wxkfSendMsg, wxkfMenu, wxkfLeft, wxkfImage, wxkfImageUrl } from "./wxkf.js";
 import { cardHead } from "./card-options.js";
 import { readPart, deckKey } from "./parts.js";
+import { webOrigin } from "../hosts.js";
 
 // a turn as one text message, then its pictures (deck cards, people's photos) as images while the quota allows, one
-// place kept for what comes later (an answer to their request). A deck whose cards can't all go keeps its link; and.bot
-// links open with a warning inside WeChat, so pictures come first.
-// waiting: how many requests wait for them (a menu item); format: { programImage, programUrl, turnText, link } from the entry
+// place kept for what comes later. A deck whose cards can't all go keeps its link; outside links open with a warning
+// inside WeChat, so pictures come first.
+// waiting: how many requests wait for them (a menu item); format: { turnText, link } from the entry
 export function wxkfOutbox(env, im, waiting, format) {
   const texts = [], pics = [];
   let items = null, early = null, sending = null, sentEarly = false, closing = false;
-  // WeChat shows nothing until a message arrives, and a turn can run on for seconds (a model call after "收到，在读了"):
-  // the first text goes out by itself when nothing follows within 1.5 s; the rest waits for flush as before (11-01)
+  // WeChat shows nothing until a message arrives, and a turn can run on for seconds (a model call after the "got it,
+  // reading" line): the first text goes out by itself when nothing follows within 1.5 s; the rest waits for flush
   const soon = () => {
     if (sentEarly || early) return;
     early = setTimeout(() => {
@@ -25,10 +26,9 @@ export function wxkfOutbox(env, im, waiting, format) {
   return {
     menu: (x) => { items = x; },
     part: async (t) => {
-      const p = readPart(t, format.programImage);
+      const p = readPart(t);
       if (p.kind === "deck") { pics.push({ deck: p.deck, key: deckKey(p.deck, p.card) }); if (p.caption.trim()) texts.push(p.caption.trim()); return; }
       if (p.kind === "photo") { const h = await env.RL.get(`photo:tok:${p.token}`); if (h) pics.push({ key: `photo:${h}` }); if (p.caption.trim()) texts.push(p.caption.trim()); return; }
-      if (p.kind === "programme") { pics.push({ url: format.programUrl(p.match) }); if (p.caption.trim()) texts.push(p.caption.trim()); return; }
       const o = format.turnText([p.text], "");
       if (o) { texts.push(o); soon(); }
     },
@@ -41,8 +41,8 @@ export function wxkfOutbox(env, im, waiting, format) {
       if (!texts.length && !pics.length) return;
       const go = pics.splice(0);
       let room = Math.max(0, await wxkfLeft(env, im.chat) - (texts.length ? 1 : 0) - 1);
-      // someone's person card in an answer (a people deck: deck.handle "", each card theirs) goes with its own menu right
-      // under it (想认识 → a request to meet them, 11-05); when both don't fit, as one link; a picture without a person as before
+      // someone's person card in an answer (a people deck: deck.handle "", each card theirs) goes with its own menu right under
+      // it; when both don't fit, as one link; a picture without a person as is
       const zh0 = /[\u3400-\u9fff]/.test(texts.join("")) || !/[a-z]{3}/i.test(texts.join("")), decks = {};
       for (const p of go) if (p.deck && !(p.deck in decks)) decks[p.deck] = await env.RL.get(`deck:${p.deck}`, "json").catch(() => null);
       const send = [], held = [];
@@ -53,7 +53,7 @@ export function wxkfOutbox(env, im, waiting, format) {
         else if (!who && room >= 1) { send.push(p); room -= 1; }
         else held.push(p);
       }
-      const links = [...new Set(held.filter((p) => p.deck).map((p) => `https://aie.and.bot/d/${p.deck}`))];
+      const links = [...new Set(held.filter((p) => p.deck).map((p) => `${webOrigin(env)}/d/${p.deck}`))];
       const text = [...texts.splice(0), ...links].join("\n\n");
       const n = text && waiting ? await waiting().catch(() => 0) : 0;
       const its = [...items || [], ...n ? [["m|inbox", `待处理（${n}）`]] : []];
@@ -67,7 +67,7 @@ export function wxkfOutbox(env, im, waiting, format) {
       for (const p of send) {
         const id = await (p.url ? wxkfImageUrl(env, p.url) : wxkfImage(env, p.key)).catch((e) => (projectLog.error("wxkf img", 68, p.key || p.url, e), null));
         const w = p.who, name = w ? `${w.name || w.handle}（@${w.handle}）` : "";
-        if (w && p.link) { if (id) await format.link(env, im.chat, { title: name, desc: String(w.point || "").replace(/\s+/g, " ").slice(0, 120), url: `https://aie.and.bot/d/${p.deck}` }, id); continue; }
+        if (w && p.link) { if (id) await format.link(env, im.chat, { title: name, desc: String(w.point || "").replace(/\s+/g, " ").slice(0, 120), url: `${webOrigin(env)}/d/${p.deck}` }, id); continue; }
         if (id) await wxkfSendMsg(env, im.chat, "image", { media_id: id });
         if (w) await wxkfMenu(env, im.chat, cardHead(name, w.point, zh0), [[`n|${w.handle}`, zh0 ? "想认识 TA" : "I'd like to meet them"]]);
       }

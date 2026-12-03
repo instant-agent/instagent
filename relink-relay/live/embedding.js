@@ -3,14 +3,14 @@
 import { logEvent } from "./observability.js";
 export const EMBED_MODEL = "@cf/qwen/qwen3-embedding-0.6b";
 async function embedAs(env, kind, texts) {
-  // (half of a character pair, a lone surrogate, is taken out too: 11-25, 19 bots on staging could never be indexed
-  // whole. A piece cut through an emoji or a maths letter carried one, it is not valid text, and the model's call
-  // failed for that piece every time; in u mode the second pattern matches only the lone halves left by the first)
+  // (half of a character pair, a lone surrogate, is taken out too: a piece cut through an emoji or a maths letter carries
+  // one, it is not valid text, and the embedding call fails for that piece every time; in u mode the second pattern
+  // matches only the lone halves left by the first)
   const clean = (t) => [...t].slice(0, 6e3).join("").replace(/[\u{10000}-\u{10FFFF}]/gu, "").replace(/[\uD800-\uDFFF]/gu, "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, " ");
   async function run(batch) {
     try {
       let r;
-      if (env.INTERCONTEXT_NETWORK === "off" && env.LOCAL_EMBEDDINGS_URL) {
+      if (env.LOCAL_EMBEDDINGS_URL) {
         const url = new URL(env.LOCAL_EMBEDDINGS_URL);
         if (url.protocol !== "http:" || url.hostname !== "127.0.0.1") throw new Error("Local embeddings require loopback");
         const response = await fetch(url, {

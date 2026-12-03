@@ -90,14 +90,14 @@ test('mounted guidance preserves event context and refreshes a cached homepage a
     return nodes.get(id);
   };
   let bound = false;
-  const win = { location: { search: '?c=AIESH26' }, localStorage: { getItem: () => null }, fetch: async () => bound ? Response.json({ ok: true, principal: { handle: 'alice' } }) : unbound(), addEventListener: (name, callback) => listeners.set(name, callback), removeEventListener() {} };
+  const win = { location: { search: '?c=EXAMPLE26' }, localStorage: { getItem: () => null }, fetch: async () => bound ? Response.json({ ok: true, principal: { handle: 'alice' } }) : unbound(), addEventListener: (name, callback) => listeners.set(name, callback), removeEventListener() {} };
   const guide = mountHomeGuidance({ document: { getElementById: node, hidden: false, addEventListener() {}, removeEventListener() {} }, window: win, navigator: { language: 'zh-CN' } });
   for (let i = 0; i < 30; i++) await Promise.resolve();
   assert.equal(node('home-guidance').hidden, false);
   assert.equal(node('guidance-new').hidden, false);
-  assert.equal(node('guidance-join').href, '/join/?c=AIESH26');
-  assert.equal(node('guidance-bind').href, '/bind/?c=AIESH26');
-  assert.equal(node('review-profile-link').href, '/join/review?c=AIESH26');
+  assert.equal(node('guidance-join').href, '/join/?c=EXAMPLE26');
+  assert.equal(node('guidance-bind').href, '/bind/?c=EXAMPLE26');
+  assert.equal(node('review-profile-link').href, '/join/review?c=EXAMPLE26');
   assert.equal(node('guidance-bind').textContent, '绑定已有 bot');
   assert.equal(nodes.has('q'), false); assert.equal(nodes.has('send'), false);
   bound = true;

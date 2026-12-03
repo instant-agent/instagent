@@ -1,40 +1,37 @@
--- 明细：一行一次点击。保留 45 天，由每日定时任务删除
+-- One row per interaction. Kept 45 days; the daily scheduled task rolls them up and deletes older rows.
 CREATE TABLE ui_events (
   id     INTEGER PRIMARY KEY AUTOINCREMENT,
-  rts    INTEGER NOT NULL,          -- 服务端收到时间 ms
-  cts    INTEGER NOT NULL,          -- 客户端点击时间 ms（与 rts 偏差 > 1 天的丢弃）
-  site   TEXT    NOT NULL,          -- neurip | join | lab | aie | onepager | relay
-  env    TEXT    NOT NULL,          -- prod | test（服务端从 nr_env 判断）
-  page   TEXT    NOT NULL,          -- 页面模板：home | official | context | visit | join | review | …（不存真实 URL）
-  ev     TEXT    NOT NULL,          -- 事件名，如 agenda.slot_click；未登记的为 ui.unmapped
+  rts    INTEGER NOT NULL,          -- server receive time, ms
+  cts    INTEGER NOT NULL,          -- client event time, ms (dropped when more than a day off rts)
+  site   TEXT    NOT NULL,          -- which site sent it
+  env    TEXT    NOT NULL,          -- prod | test
+  page   TEXT    NOT NULL,          -- page template: home | context | visit | … (never the real URL)
+  ev     TEXT    NOT NULL,          -- event name from the registry (site/ui-map.js); ui.unmapped otherwise
   kind   TEXT    NOT NULL,          -- click | submit | toggle | change | swipe | key | unmapped
-  tgt    TEXT,                      -- 登记表允许的目标 id：会议 id、论文 id、公开 handle、渠道 key …
-  props  TEXT,                      -- JSON，只含登记表声明的字段，≤ 512 字节
-  vid    TEXT    NOT NULL,          -- 浏览器 id（neu.rip 用 nr-web）
-  sid    TEXT    NOT NULL,          -- 会话 id（sessionStorage，空闲 30 分钟换新）
-  seq    INTEGER NOT NULL,          -- 会话内序号，用于去重和还原顺序
-  inv    TEXT,                      -- sha256(nr_inv) 前 16 位 = invite_opens.tok
-  host   TEXT,                      -- 页面所属的 handle 子域（公开），www 为空
+  tgt    TEXT,                      -- a target id the registry allows (a public handle, a channel key, …)
+  props  TEXT,                      -- JSON with only the fields the registry declares, ≤ 512 bytes
+  vid    TEXT    NOT NULL,          -- browser id
+  sid    TEXT    NOT NULL,          -- session id (sessionStorage, renewed after 30 idle minutes)
+  seq    INTEGER NOT NULL,          -- order within the session, for de-duplication
+  host   TEXT,                      -- the handle subdomain the page belongs to (public); empty on www
   dev    TEXT,                      -- mobile | desktop
   cc     TEXT,                      -- request.cf.country
   lang   TEXT,                      -- zh | en
-  ver    TEXT,                      -- 页面构建版本（build.mjs 写入的短哈希）
-  UNIQUE (sid, seq)                 -- sendBeacon 重发时 INSERT OR IGNORE
+  ver    TEXT,                      -- page build version (short hash written by build.mjs)
+  UNIQUE (sid, seq)                 -- a resent sendBeacon batch is ignored
 );
 CREATE INDEX ui_events_ev_rts  ON ui_events (ev, rts);
 CREATE INDEX ui_events_rts     ON ui_events (rts);
-CREATE INDEX ui_events_inv_rts ON ui_events (inv, rts);
 CREATE INDEX ui_events_vid_rts ON ui_events (vid, rts);
 
--- 按天汇总：长期保留
+-- Daily totals, kept long term.
 CREATE TABLE ui_daily (
-  day   TEXT NOT NULL,              -- YYYY-MM-DD（UTC）
+  day   TEXT NOT NULL,              -- YYYY-MM-DD (UTC)
   site  TEXT NOT NULL,
   env   TEXT NOT NULL,
   page  TEXT NOT NULL,
   ev    TEXT NOT NULL,
-  n     INTEGER NOT NULL,           -- 次数
-  users INTEGER NOT NULL,           -- 去重 vid
-  invs  INTEGER NOT NULL,           -- 去重受邀者
+  n     INTEGER NOT NULL,           -- events
+  users INTEGER NOT NULL,           -- distinct browsers
   PRIMARY KEY (day, site, env, page, ev)
 );

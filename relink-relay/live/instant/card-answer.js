@@ -2,11 +2,11 @@ import { createLogger } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/card-answer.js");
 import { cardOptLabel } from "./card-options.js";
 
-// ---------- a suggestion card's page answered from the page itself (11-05): the WeChat 图文链接 a card becomes when its
+// ---------- a suggestion card's page answered from the page itself: the WeChat link card a card becomes when its
 // picture and menu don't both fit carries ?a=<token>, sealed for the one person it went to (AES-GCM, so authenticated and
 // unreadable: their contact, the card's id, the deck, the language, an expiry; never the contact in the clear). With a
-// token that opens for this deck, the page shows 想认识 / 稍后 / 不了; a tap posts to /d/<deck>/answer, which runs the
-// same card answer a chat tap does (cardTap on that person's thread). Without one, the page is as before. ----------
+// token that opens for this deck, the page shows its answer buttons; a tap posts to /d/<deck>/answer, which runs the
+// same card answer a chat tap does. Without one, the page shows the card only. ----------
 export const CARD_PAGE_TTL = 7 * 864e5;
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (t) => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
@@ -40,8 +40,8 @@ export async function cardPageOpen(env, tok, deck, now = Date.now()) {
 }
 
 // POST /d/<deck>/answer { a, act }: a tap on a card's page. Only a token sealed for this deck opens it; the card is
-// answered on its viewer's own thread as their chat tap would be (cardTap), and what that says comes back to the page.
-// A deck this relay doesn't have is 404 (aie.and.bot then asks the test environment, whose card it is).
+// answered on its viewer's own thread as their chat tap would be, and what that says comes back to the page.
+// A deck this relay doesn't have is 404.
 export async function deckAnswer(req, env, deck, { json, hourly, doStub }) {
   if (!await env.RL.get(`deck:${deck}`)) return new Response("not found", { status: 404 });
   const b = await req.json().catch(() => ({}));

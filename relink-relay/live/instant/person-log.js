@@ -1,7 +1,6 @@
-// One log of a person's own behaviour in the network, across every device and channel bound to them (11-25, the user:
-// "这个需要，这样才好基于人的持续行为做更好的networking 推荐？换设备的应该按用户归一"). It lives in a CONTACT-class
+// One log of a person's own behaviour, across every device and channel bound to them. It lives in a CONTACT-class
 // object addressed `self|<handle>`, never in the PERSON object (their bot, which answers other people): a record of whom
-// someone looked at stays on their own side. Being viewed or asked for never changes the viewed person's anything.
+// someone looked at stays on their own side. Being viewed or asked about never changes anything of the viewed person.
 //
 // rows   one per event: seq (this log's order), uid (the writer's own id for the row, so a move retried never doubles),
 //        at, session (the contact it happened in), kind, data (JSON)
@@ -17,8 +16,7 @@ export const VIEWED_CAP = 500;
 
 export function personLogTables(sql) {
   personLogTables0(sql);
-  // (11-25, the user via interface: "agent 碰过的就可以算 viewed": the people the agent put in front of them count too,
-  // as shown; opened wins once it happens)
+  // (the people the agent put in front of them count as shown; opened wins once it happens)
   const cols = sql.exec("PRAGMA table_info(plog_count)").toArray().map((c) => c.name);
   for (const [c, t] of [["shown_n", "INTEGER DEFAULT 0"], ["first_shown", "INTEGER"], ["last_shown", "INTEGER"], ["shown_source", "TEXT"], ["knocked_at", "INTEGER"]]) if (!cols.includes(c)) sql.exec(`ALTER TABLE plog_count ADD COLUMN ${c} ${t}`);
 }
@@ -60,7 +58,7 @@ export class PersonLog {
         if (c) this.sql.exec("UPDATE plog_count SET shown_n = COALESCE(shown_n, 0) + 1, first_shown = MIN(COALESCE(first_shown, ?), ?), last_shown = MAX(COALESCE(last_shown, 0), ?), shown_source = CASE WHEN ? >= COALESCE(last_shown, 0) THEN ? ELSE shown_source END WHERE who = ?", at, at, at, at, JSON.stringify(from).slice(0, 700), h);
         else this.sql.exec("INSERT INTO plog_count (who, opens, first_at, last_at, last_source, shown_n, first_shown, last_shown, shown_source) VALUES (?, 0, NULL, NULL, NULL, 1, ?, ?, ?)", h, at, at, JSON.stringify(from).slice(0, 700));
       }
-      // a request to meet them: the strongest level, with its time (main, 11-25)
+      // a request to meet them: the strongest level, with its time
       if (r.kind === "knock" && r.data.to && String(r.data.to) !== this.owner) {
         const who = String(r.data.to).slice(0, 80);
         if (this.sql.exec("SELECT who FROM plog_count WHERE who = ?", who).toArray()[0]) this.sql.exec("UPDATE plog_count SET knocked_at = MAX(COALESCE(knocked_at, 0), ?) WHERE who = ?", at, who);
@@ -101,9 +99,9 @@ export class PersonLog {
     return { rows: Object.values(k).reduce((a, b) => a + b, 0), by_kind: k, people_viewed: +lv.a || 0, people_opened: +lv.o || 0, sessions: this.sql.exec("SELECT COUNT(DISTINCT session) AS c FROM plog").toArray()[0]?.c || 0 };
   }
   wipe() { this.sql.exec("DELETE FROM plog; DELETE FROM plog_count;"); }
-  // what networking may read for this person's OWN suggestions, and only for them (main, 11-25: never a suggestion to
-  // someone else about the asker). `forHandle` must be the log's own owner, or nothing comes back; nothing here says
-  // who looked at whom from the other side, and there is no reverse look-up anywhere (each log is one person's)
+  // what may be read for this person's OWN suggestions, and only for them (never a suggestion to someone else about the
+  // asker). `forHandle` must be the log's own owner, or nothing comes back; nothing here says who looked at whom from the
+  // other side, and there is no reverse look-up anywhere (each log is one person's)
   signals(forHandle, owner, now = this.now()) {
     if (!owner || String(forHandle || "") !== String(owner)) return null;
     const rows = this.rows({ kinds: ["search", "page", "open", "knock", "rule", "self"], limit: 600 }), w = (at) => Math.exp(-(now - (+at || now)) / (14 * 864e5));
@@ -113,7 +111,7 @@ export class PersonLog {
       const t = String(r.data.need || "").trim().toLowerCase(); if (t) { topics.set(t, (topics.get(t) || 0) + w(r.at)); seen(`t:${t}`, r.at); }
       for (const [k, v] of Object.entries(r.data.conditions || {})) { const key = `${k}:${Array.isArray(v) ? v.join("/") : v}`; conds.set(key, (conds.get(key) || 0) + w(r.at)); seen(`c:${key}`, r.at); }
     }
-    // (last: when it was last searched, ms; networking, 11-25: so a boost can fade older topics its own way)
+    // (last: when it was last searched, ms, so a boost can fade older topics)
     const top = (m, n, p) => [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, x]) => ({ value: k, weight: +x.toFixed(3), last: last.get(`${p}:${k}`) || null }));
     const rules = this.rules().rows;
     return {

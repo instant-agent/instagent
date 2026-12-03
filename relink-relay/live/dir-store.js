@@ -1,10 +1,10 @@
 import { publishDirectorySnapshot, readDirectorySeed, readDirectorySnapshot } from "./dir-snapshot.js";
 export { readDirectorySnapshot };
 
-// The directory's vectors, packed (11-24, the user: all NeurIPS bots listed on staging, "这样有几千个人 真实一些").
-// dir:full was ~22 KB a person, 97% of it the 1024-dim vector as JSON floats: 593 people made 13 MB, a few thousand would
-// pass KV's 25 MiB value. A vector is now kept as int8 with one scale (v8: base64, vs), ~1.4 KB; cosine on the unpacked
-// one differs from the float one by well under 0.01. An entry may still carry vec (older writes): vecOf reads either.
+// The directory's vectors, packed. A 1024-dim vector as JSON floats is most of an entry, and a few thousand people would
+// pass KV's 25 MiB value limit. A vector is kept as int8 with one scale (v8: base64, vs), ~1.4 KB; cosine on the
+// unpacked one differs from the float one by well under 0.01. An entry may still carry vec (older writes): vecOf reads
+// either.
 export function vecPack(v) {
   if (!Array.isArray(v) && !(v instanceof Float32Array)) return null;
   if (!v.length) return null;
@@ -17,11 +17,9 @@ export function vecPack(v) {
   for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192));
   return { v8: btoa(s), vs };
 }
-// unpacked into a Float32Array (4 KB for 1024 dims) and not kept (11-29): it was a plain Array (~8 KB, numbers boxed as
-// doubles) held in a module-level Map that cleared only past 20,000 entries. With 5,215 people on staging, each with a
-// work and a life vector, that Map alone held ~80 MB, shared by every object in the isolate (128 MB), and a people
-// search on WhatsApp reset the isolate mid-turn ("exceeded its memory limit"). Every reader only takes .length, indexes
-// and cosine, which a typed array serves the same
+// unpacked into a Float32Array (4 KB for 1024 dims) and not kept: a cache of plain Arrays for thousands of people, each
+// with a work and a life vector, can use most of an isolate's 128 MB. Every reader only takes .length, indexes and
+// cosine, which a typed array serves the same
 function unpack(h, v8, vs) {
   const bin = atob(v8), out = new Float32Array(bin.length), s = +vs || 1;
   for (let i = 0; i < bin.length; i++) { const c = bin.charCodeAt(i); out[i] = (c > 127 ? c - 256 : c) * s; }
@@ -33,11 +31,9 @@ export function vecOf(e) {
   if (!e.v8) return null;
   return unpack(e.handle, e.v8, e.vs);
 }
-// Life (11-26, testing: "Sydney, hiking or climbing after talks" showed table tennis and skating; of 53 Sydney people
-// whose own line says hiking or climbing the best ranked 148th and Kai Yun, a climber, 1031st, with the closest 70 read):
-// one vector of a whole profile is its work, and the few words of their life after it count for almost nothing. What
-// follows "Life:" in their line gets a vector of its own (l8, ls), kept with a key of that text (lk) so a changed line
-// never keeps an old one; a search reads each person by the closer of the two
+// Life: one vector of a whole profile is its work, and the few words about their life after it count for almost nothing.
+// What follows "Life:" in their line gets a vector of its own (l8, ls), kept with a key of that text (lk) so a changed
+// line never keeps an old one; a search reads each person by the closer of the two
 export function lifeOf(e) {
   const m = /(?:^|\s)Life:\s*([\s\S]+)$/.exec(String(e?.blurb || ""));
   return m ? m[1].trim().slice(0, 600) : "";
@@ -64,15 +60,15 @@ export async function dirFullRead(env) {
   return all.map((e) => { const vec = e.vec?.length || !e.v8 ? e.vec : vecOf(e), lvec = lifeVecOf(e); return vec === e.vec && !lvec ? e : { ...e, vec, ...lvec ? { lvec } : {} }; });
 }
 
-// The directory lives in the registry object's own storage, a row a person (dr:<handle>), and KV dir:full / dir are
-// written from those rows after each edit (11-24: edits read dir:full back from KV, which can be a minute behind, so
-// builds one after another lost entries; the member lists moved to rows the same way, nodeMembersEditNow). st is the
-// registry's storage; the rows are seeded once from KV.
+// The directory lives in the registry object's own storage, a row per person (dr:<handle>), and KV dir:full / dir are
+// written from those rows after each edit (KV reads can lag behind writes, so edits that read dir:full back lose
+// entries; the member lists use rows the same way, nodeMembersEditNow). st is the registry's storage; the rows are
+// seeded once from KV.
 export async function dirRows(st, env) {
   if (!await st.get("dr-seeded")) {
     // an unreadable or empty dir:full (a miss, a passing KV failure) never seeds: the edit fails and seeding is tried again
-    // next time, so one bad read can never publish a directory of one (main's review, 11-24); a new environment with no
-    // directory yet says so with DIR_SEED_EMPTY=on
+    // next time, so one bad read can never publish a directory of one; a new installation with no directory yet says so
+    // with DIR_SEED_EMPTY=on
     const cur = await readDirectorySeed(st, env);
     if (!Array.isArray(cur) || (!cur.length && env.DIR_SEED_EMPTY !== "on")) throw new Error("directory seed: dir:full unreadable or empty, not seeding");
     for (let i = 0; i < cur.length; i += 50) await st.put(Object.fromEntries(cur.slice(i, i + 50).filter((x) => x?.handle).map((x) => [`dr:${x.handle}`, entryPacked(x)])));

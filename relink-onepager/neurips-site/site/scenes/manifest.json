@@ -68,7 +68,7 @@
      "2-4 plain statements, 10-15 words each"
     ]
    },
-   "domain": "optional: the person’s own address as shown on card pictures (the handle on the root they chose); default <handle>.neu.rip. Small at the bottom edge of ?card, ?rec and the match card (there: the recommended person’s); never on the home page or a node",
+   "domain": "optional: the person’s own address as shown on card pictures (the handle on the root they chose); default <handle>.<SITE_DOMAIN>. Small at the bottom edge of ?card, ?rec and the match card (there: the recommended person’s); never on the home page or a node",
    "colour_source": "optional: where bg/palette came from, e.g. \"homepage https://…\" or \"subjects\"",
    "avatar": "optional image URL (their own public picture). Shown small and round above the name on page and card, ringed in the main colour; never in the scene, never in a node. Absent = nothing there",
    "asks": [
@@ -111,7 +111,7 @@
    "avatar: only a picture the person published themselves (homepage portrait, profile image); no logos, no group photos, no generated pictures",
    "daily.elements: at most 2; each arrives from the edge and takes a place in the scene; kind connection = linked by a line, event = dashed ring, item = marked by a star",
    "unknown prop ids are skipped; a daily element without a known prop shows as a star with its word",
-   "asks: a pool of up to 12 prompt capsules (the page shows 7 and can shuffle), as on i.and.bot. Pick the densest, highest-quality parts of the person's own material open to visitors and mix kinds when the material allows: works/projects with the hook that makes them interesting (a result, a first, a number, a surprising pairing), personal/life (only if their own material states it), path/identity (a move between fields, a role change). label = the short hooky capsule; q = the full question. Never contacts, money, private matters, or other people as the subject; each carries the quote it rests on.",
+   "asks: a pool of up to 12 prompt capsules (the page shows 7 and can shuffle). Pick the densest, highest-quality parts of the person's own material open to visitors and mix kinds when the material allows: works/projects with the hook that makes them interesting (a result, a first, a number, a surprising pairing), personal/life (only if their own material states it), path/identity (a move between fields, a role change). label = the short hooky capsule; q = the full question. Never contacts, money, private matters, or other people as the subject; each carries the quote it rests on.",
    "TEXT IN OTHER LANGUAGES (t) — the base strings of a spec are English. Another language only swaps the text: words[].t.<lang> / tags[].t.<lang> / line_t.<lang> are strings, asks[].t.<lang> = {label, q}, affiliation.t.<lang> = {institution, role}, name_t.<lang> only where the person's own material writes the name in that script (never translate a name). <lang> is the primary subtag (zh, ja). Scenes.localize(spec, lang) (index.html: navigator.language, ?lang= for preview) uses a language only when the scene has it for every shown string (all words, tags, asks, the affiliation, the line); otherwise the scene stays English. Never two languages in one render; layout, props and animation do not change. A phrase that stays in English on purpose (a talk title) repeats itself in t.<lang>"
   ]
  },
@@ -121,7 +121,7 @@
   "rec": "the recommendation card for chat apps, E3’s fields and structure: scene on top, then name · institution · role, the headline and up to 4 points, each point opened by a small drawing of the prop it is about. ?rec = the E3 shape (360 wide, picture 230 high, height by the text; shoot at 3x), ?rec=34 = fixed 3:4 (360 × 480; points that do not fit are dropped whole, last first)",
   "match": "the match card, about two people (index.html?rec&p=<person>&v=<viewer>, Scenes.renderMatch): picture = the viewer’s props on the left on the viewer’s ground, the person’s on the right on theirs, each shared subject a line joining the two props. Below, E3’s structure unchanged: name · institution · role, ONE headline (verdict) and up to 4 points; the points the two share come first and open with the joining-line mark, the others open with the prop they are about. Data: specs/_matches.json [{viewer, person, verdict, shared:[{a:<viewer prop>, b:<person prop>, text:<2-3 words on the line>, point:<the shared point as a sentence>, viewer_quote, person_quote}]}]; remaining points come from the person’s rec.points. A shared row needs a quote from each side; never invent a shared subject",
   "set": "what goes out per person: match card + background (page scene) + thumbnail (node)",
-  "mark": "Scenes.mark(spec, size): the instagent octopus (black disc, white lines, the same for everyone) with the person’s first prop as a small badge at its edge in their main colour; in the dialog bar and beside the address on rec / match cards",
+  "mark": "Scenes.mark(spec, size): the agent octopus (black disc, white lines, the same for everyone) with the person’s first prop as a small badge at its edge in their main colour; in the dialog bar and beside the address on rec / match cards",
   "node": "64 px: first prop + the template’s motif + palette on the person’s ground, drawn in once; a star marks a day with new elements; no avatar"
  },
  "templates": [

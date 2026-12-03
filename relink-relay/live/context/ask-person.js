@@ -1,20 +1,16 @@
-import { llm, textModel } from "../model-client.js";
+
 import { createLogger, traceContext } from "../observability.js";
 import { doStub } from "../worker-runtime.js";
-import { readDirectorySnapshot } from "../dir-store.js";
-import { presetAgentFor, presetAgentAnswer } from "../preset-agents.js";
 import { agentNote } from "../agent-api.js";
-import { presetOf, presetFacts } from "./presets.js";
 import { pronounOf } from "./lookup.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/ask-person.js");
 
-// Asking a person, and what their bot is given about the others in the conversation (moved out of index.js, 11-30).
+// Asking a person, and what their bot is given about the others in the conversation.
 // The Worker supplies what belongs to the channels: `askEndpoint` asks the person's own connected service (null when
 // they run none, { reply } when it answered, { failed: true, opts } when it did not, so the hosted snapshot answers
 // with the options as they were filled in for the service); `chatShape` shapes a reply for chat bubbles;
 // `shareRequest` puts the items the owner keeps for their yes to them; `finder` is the people-search speaker's id.
-// `presetAnswer` and `model` are the preset agents' answer and the model call, replaced only in tests.
-export function createAskPerson({ askEndpoint, chatShape, shareRequest, finder, presetAnswer = presetAgentAnswer, model = llm }) {
+export function createAskPerson({ askEndpoint, shareRequest, finder }) {
   // What a bot gets besides its own material when the conversation involves others: the thread so far (the asker and
   // every bot in it, since the last new-conversation break) and, for the people the question is about, their summary
   // and the passages of their own material closest to the question. All public layers; permissions come later.
@@ -50,25 +46,6 @@ export function createAskPerson({ askEndpoint, chatShape, shareRequest, finder, 
 
   // Ask a person: their own bot when they run one, else (or when it fails) the hosted agent. answered_by says which.
   async function askPerson(env, h, question, history = [], askerRole, onPara, opts = {}, meta = {}) {
-    // an event's preset agent answers from the event's library (preset-agents.js), not from a profile
-    const off = env.INTERCONTEXT_NETWORK === "off" ? null : presetAgentFor(h);
-    if (off) {
-      const dir = await readDirectorySnapshot(env) || [];
-      const people = dir.filter((e) => e.handle !== h && (!opts.reach || opts.reach[e.handle])).map((e) => ({ handle: e.handle, name: e.name }));
-      // opts.early (the main flow of plan C): nothing found comes back as unanswered before anything is written or sent
-      // each call carries what it is for (bio-proxy's src), except on the test relay, whose calls are marked test
-      const r = await presetAnswer(env, off, question, history, { people, early: opts.early === true, llm: (m, n, use) => model(env, m, n, false, textModel(env), false, null, null, env.RELAY_ENV === "staging" ? null : use || null) });
-      // out at once as one part, so the cards of the people it names come after it
-      if (onPara && r.answer) await onPara(chatShape(r.answer));
-      return r;
-    }
-    // someone preset: the network answers about them from their public material (presets.js); nothing is noted in their
-    // mailbox and their own service is not asked
-    if (env.INTERCONTEXT_NETWORK !== "off" && await presetOf(env, h)) {
-      const facts = await presetFacts(env, h, opts.lang ? /^zh/.test(opts.lang) : /[\u4e00-\u9fff]/.test(question));
-      const r = await doStub(env.PERSON, h).ask(question, history, askerRole, onPara, { ...opts, preset: facts, logContext: traceContext() });
-      return { ...r, answered_by: "network", preset: true };
-    }
     const own = opts.hostedOnly || opts.photo !== void 0 ? null : await askEndpoint(env, h, question, history, askerRole, onPara, opts, meta);
     if (own?.reply) return own.reply;
     if (own?.opts) opts = own.opts;

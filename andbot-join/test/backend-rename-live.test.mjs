@@ -6,9 +6,9 @@ import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { shownAlias } from '../../relink-relay/live/handles.js';
 
-// A live bot's new handle, said in the chat (11-05): andbot-join asks the relay (/admin/rename, the bot's id and the
-// contact asking; only the map of shown names changes there), then attaches <to>.and.bot. A name any bot goes or went
-// by is never free for a new build; the review page shows a live bot by the name it goes by now.
+// A live bot's new handle, said in the chat: andbot-join asks the relay (/admin/rename, the bot's id and the
+// contact asking; only the map of shown names changes there), then attaches the new domain. A name any bot goes or
+// went by is never free for a new build; the review page shows a live bot by the name it goes by now.
 const source = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
 const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Headers, console, JSON });
 const cut = (from, to) => { const a = source.indexOf(from), b = source.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return source.slice(a, b); };
@@ -59,12 +59,12 @@ test('im/handle: a live bot (current, or the draft saying live) is renamed; the 
   assert.match(source, /if \(current\) return json\(await renameLive\(env, \{ id: current, to: handle, contact \}\)\);/);
   assert.match(source, /if \(r\.error === "live"\) return json\(\{ draft: id, \.\.\.\(await renameLive\(env, \{ id: r\.handle, to: handle, contact \}\)\) \}\);/);
   assert.match(source, /return \{ handle: await shownOf\(this\.env, meta\.build\.handle\), free: false, fixed: true \};/);
-  // the draft that built it is not touched: no renamed(), no build.handle written here
+  // the draft that built it is not touched: no renamed, no build.handle written here
   assert.doesNotMatch(source, /meta\.build\.handle = to/);
 });
 
 test('a bot folded into another (the relay\'s /admin/fold): its handle is never free for a new build, out of the directory too', async () => {
-  // 11-30: @presetbot folded into @ownbot; the directory no longer lists @presetbot, the name map keeps it as @ownbot's
+  // @presetbot folded into @ownbot; the directory no longer lists @presetbot, the name map keeps it as @ownbot's
   const { map } = shownAlias({ shown: {}, byShown: {} }, 'presetbot', 'ownbot');
   const kv = new Map([['dir', [{ handle: 'ownbot' }]], ['handles', map]]), e = { RL: { get: async (k) => kv.get(k) ?? null } };
   assert.equal(await handleFree(e, 'presetbot'), false);

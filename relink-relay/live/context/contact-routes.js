@@ -1,8 +1,8 @@
 import { resolveRoute, runRoute } from '../http-routing.js';
 
-// An invitation's contact candidates, handed to the person's own agent when they accept (docs/INVITEE-CONTEXT.md §6).
+// An invitation's contact candidates, handed to the person's own agent when they accept.
 // Only a page of ours that checked their invitation may say whose agent this is (x-agent-key + x-agent-handle,
-// AGENT_VOUCH_KEY), and only for that handle; on staging the test environment's code goes with it.
+// AGENT_VOUCH_KEY), and only for that handle.
 const seedPath = (url) => {
   const m = url.pathname.match(/^\/contact-seed\/([a-z][a-z0-9-]{1,40})$/);
   return m ? { handle: m[1] } : null;
@@ -19,7 +19,7 @@ export const contactRouteDefinitions = [
       if (!body || !Array.isArray(body.items)) return d.json({ error: 'bad_request' }, 400);
       return d.json(await d.person(params.handle).seedContacts(body.items));
     } },
-  // an operator removing given contacts again, by key or by status (11-30): the keys hold the values, so they travel in
+  // an operator removing given contacts again, by key or by status: the keys hold the values, so they travel in
   // the body, never in the URL or a log line; the answer is counts only
   { id: 'contact.seed.delete', path: '/admin/contact-seed/:handle', methods: ['DELETE'], auth: 'admin', match: adminSeedPath,
     handle: async ({ request, params, dependencies: d }) => {
@@ -31,7 +31,6 @@ export const contactRouteDefinitions = [
 
 export const contactRouteGuards = {
   'agent-vouch': async ({ request, params, dependencies: { env, json, vouched, secretEqual } }) => {
-    if (env.RELAY_ENV === 'staging' && !await secretEqual(request.headers.get('x-testenv') || '', env.TESTENV_CODE || '')) return json({ error: 'test_only' }, 403);
     return await vouched(request) === params.handle ? null : json({ error: 'forbidden' }, 403);
   },
   admin: ({ request, dependencies: { json, authed } }) => authed(request) ? null : json({ error: 'unauthorized' }, 401),

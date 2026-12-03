@@ -2,7 +2,6 @@ import { withService, logSpan, createLogger, traceContext } from "../relink-rela
 const projectLog = createLogger("andbot-join", "andbot-join/draft-state.js");
 import { DurableObject } from "cloudflare:workers";
 import { keepPics } from "./pics.js";
-import { READER_LEASE_MS } from "./reader-queue.js";
 import { errorOf, putNote } from "./note-lang.js";
 import { buildOwnerCheck, draftOfBot } from "./contact-owner.js";
 import { readBuildProvenance } from "./identity-proof.js";
@@ -12,7 +11,7 @@ const SIZE_MISMATCH = "上传大小不匹配，请重试", SIZE_MISMATCH_EN = "T
 const KEEP_MS = 7 * 86400e3;
 export const LOOP_MAX = 60, LOOP_HOLD = 30 * 60e3;
 export const loopBackoff = (trips) => Math.min(600e3, 5e3 * 2 ** Math.max(0, trips - 1));
-// bots one agent on one device may build (11-03: 3, for someone who also sets up a colleague's on their computer)
+// bots one agent on one device may build (3, for someone who also sets up a colleague's on their computer)
 export const DEVICE_BOTS = 3;
 const MAX_FILE = 25 * 1024 * 1024, MAX_BYTES = 300 * 1024 * 1024, MAX_FILES = 300;
 const ACTIVE = new Set(["queued", "uploading", "reading", "waiting"]);
@@ -23,7 +22,7 @@ const publicItem = ({ text, sourceKey, key, textKey, uploadKey, ...item }) => it
 const digest = async (value) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), x => x.toString(16).padStart(2, "0")).join("");
 
 // aims: how many goals and interests they said in the chat; with those, a person who sent nothing to read can still
-// confirm (30-user test, 11-02: "投资" + "早期" or "找工作" + "算法" was told "还没收到你的资料" and never got a link)
+// confirm (someone who only said "investing, early stage" must not be told nothing was received and never get a link)
 export function draftState(meta, items = [], { aims = 0 } = {}) {
   if (!meta) return failure("not_found");
   const visible = items.filter(x => !x.removed);
@@ -48,7 +47,7 @@ export function draftState(meta, items = [], { aims = 0 } = {}) {
     activity, capabilities: { uploadConcurrency: 3, readConcurrency: 1, buildConcurrency: 1 },
     allowedActions: {
       submit: !frozen && !busy, edit: !frozen && !busy,
-      // a link that could not be read is left out, not a reason to stop (11-02: one unreadable docs page gave
+      // a link that could not be read is left out, not a reason to stop (one unreadable docs page gave
       // 409 materials_failed and the page had no way forward); what was left out is listed on the page
       confirm: (!frozen || pendingPublication) && !build && !busy && (activity.done > 0 || aims > 0),
       clear: !build && !meta.deleted, cancelConfirmation: confirmationActive && !build,
@@ -89,7 +88,7 @@ export class ReliableDraft extends DurableObject {
       return result;
     });
   }
-  // a limiter object (named _dev:<device bucket>, 11-03): how many drafts this device and agent made in the window
+  // a limiter object (named _dev:<device bucket>): how many drafts this device and agent made in the window
   // (the same request again within ten minutes, an agent retrying a dropped connection, is not counted twice)
   async uses(limit, windowMs, same = "") {
     return this.ctx.storage.transaction(async storage => {
@@ -128,7 +127,7 @@ export class ReliableDraft extends DurableObject {
   async builtHandle() { const meta = await this.ctx.storage.get("meta"); return meta?.build && !meta.deleted ? meta.build.handle || "" : ""; }
   // this draft built the bot, or builds onto it (contact-owner.js draftOfBot): where that bot's owner's words belong
   async ofBot(handle) { return draftOfBot(await this.ctx.storage.get("meta"), handle); }
-  // BYO agents (11-03, the user: "要限制一台可识别设备和软件的构建接入数量，不然可能创建很多假人"): one bot per chat account in
+  // BYO agents: one bot per chat account in
   // an event, and at most DEVICE_BOTS bots from one agent on one device. The chat account is the hard limit (a number or
   // an account is not free to make); the device bucket only makes faking slower, as an agent can always make a new id.
   async botLimits(meta, options) {
@@ -168,7 +167,7 @@ export class ReliableDraft extends DurableObject {
       const value = change(data);
       if (value?.error) return value;
       // an alarm that found nothing to do writes nothing: every write is a billed row, and claim-read runs on every alarm
-      // (11-15: 385M rows written in a month, ~4 per alarm, while ~13 drafts looped)
+      // (385M rows written in a month, ~4 per alarm, while ~13 drafts looped)
       if (opts.idleNoWrite && value?.idle && !data.settledAttempts.length && JSON.stringify([data.meta, data.items, data.n, data.bytes]) === before) return { ...value, unchanged: true };
       data.meta.stateSeq = (data.meta.stateSeq || 0) + 1;
       await storage.put({ meta: data.meta, items: data.items, n: data.n, bytes: data.bytes });
@@ -240,7 +239,7 @@ export class ReliableDraft extends DurableObject {
     const at = Math.max(t, this.loopFloor || 0), cur = await this.ctx.storage.getAlarm();
     if (cur !== at) await this.ctx.storage.setAlarm(at);
   }
-  // loop breaker (11-15): more than LOOP_MAX alarms in a minute is never real work (a read or a build step takes seconds).
+  // loop breaker: more than LOOP_MAX alarms in a minute is never real work (a read or a build step takes seconds).
   // Each trip spaces the next alarms 5 s apart, doubling per trip up to 10 minutes, for 30 minutes; said once per trip
   loopCheck(now = Date.now()) {
     const w = this.loopWin && now - this.loopWin.at < 60e3 ? this.loopWin : (this.loopWin = { at: now, n: 0 });
@@ -292,7 +291,7 @@ export class ReliableDraft extends DurableObject {
     if (input.length > 200000) return failure("too_long");
     const opts = { ...(options || {}), operationId: options?.operationId || uuid(), pending: true, resume: true };
     const reserved = await this._change("text", { text: input, label }, opts, data => {
-      // a chat sends whenever it likes (10-31): its text joins a batch still being read
+      // a chat sends whenever it likes: its text joins a batch still being read
       const blocked = this._guard(data, { busy: !opts.whileBusy }); if (blocked) return blocked;
       data.meta.revision = (data.meta.revision || 0) + 1;
       const item = this._append(data, { kind: "text", status: "uploading", reservedAt: Date.now(), sourcePendingUntil: Date.now() + 120000, batchId: opts.operationId, label: label || input.split("\n")[0].slice(0, 40) });
@@ -336,7 +335,6 @@ export class ReliableDraft extends DurableObject {
       const fresh = input.filter(x => !have.has(x));
       if (have.size + fresh.length > 40) return failure("too_many_links");
       const batchId = options?.operationId || uuid();
-      // (a link the organizers prepared keeps that mark, 11-02)
       const added = fresh.map(url => this._append(data, { kind: "link", batchId, url, label: url.replace(/^https?:\/\//, "").slice(0, 80), ...options?.by ? { by: options.by } : {} }));
       if (added.length) data.meta.revision = (data.meta.revision || 0) + 1;
       return { added, batchId };
@@ -517,7 +515,7 @@ export class ReliableDraft extends DurableObject {
     const result = await this._change("confirm", { handle }, { ...options, pending: true }, data => {
       const blocked = this._guard(data, { confirmation: true }); if (blocked) return blocked;
       if (!data.meta.name) return failure("need_name");
-      // what could not be read is left out (11-02); with nothing read at all, what they said they want is enough
+      // what could not be read is left out; with nothing read at all, what they said they want is enough
       if (!data.items.some(x => x.status === "done" && !x.removed) && !data.aims) return failure("nothing_read");
       const existing = data.meta.confirm;
       if (existing && Date.parse(existing.until) > Date.now()) {
@@ -602,11 +600,11 @@ export class ReliableDraft extends DurableObject {
     if (!before) return failure("not_found");
     if (before.build) return options.by !== "operator" && before.build.contact !== options.contact ? failure("forbidden") : { ok: true, already: true, handle: before.build.handle, build: before.build };
     const handle = options.handle || before.handle;
-    // a speaker's draft builds onto the bot prepared for their talk (worker.js setRole): that handle is theirs
+    // a draft that claims a prepared bot (meta.role.handle) builds onto it: that handle is theirs
     const claimed = !!before.role?.handle && before.role.handle === handle;
     if (!claimed && !(await this.isHandleFree(handle))) return failure("handle_taken");
     if (!this.env.OPS_KEY) return failure("not_configured");
-    // one bot per person (11-30, B1): a contact the registry says owns a bot already never gets a second one from an old
+    // one bot per person: a contact the registry says owns a bot already never gets a second one from an old
     // draft, by the review page, the chat or the operator (the contact the build binds as owner); nothing is built while
     // that cannot be checked
     const owned = await buildOwnerCheck(this.env, options.contact, handle);
@@ -621,12 +619,11 @@ export class ReliableDraft extends DurableObject {
         const blocked = this._guard(data, options.late ? { busy: false } : undefined); if (blocked) return blocked;
       }
       if (data.items.some(x => ACTIVE.has(x.status) && !(options.late && x.status === "waiting"))) return failure("draft_busy");
-      // a link that could not be read is left out of the bot; goals said in the chat are enough material (11-02)
+      // a link that could not be read is left out of the bot; goals said in the chat are enough material
       if (!data.items.some(x => x.status === "done" && !x.removed) && !data.aims) return failure("nothing_read");
       if (options.confirmationCode && (data.meta.confirm?.code !== options.confirmationCode || Date.parse(data.meta.confirm.until) <= Date.now())) return failure("no_such_code");
       if (options.by === "code" && options.channel === "web" && this.env.INTERCONTEXT_NETWORK === "off" && data.meta.contact && data.meta.contact !== options.contact) return failure("forbidden");
-      // "figs" (11-05, the user: "好多人的介绍画面其实都没有头像"): the pictures read from their pages into the bot, the profile
-      // photo as its avatar; worker.js STEPS has had it since 11-03, but it was never put here, so no build ever ran it
+      // "figs": the pictures read from their pages into the bot, the profile photo as its avatar (worker.js STEPS)
       const steps = Object.fromEntries(["ingest", "member", "catalog", "style", "figs", "cards", "avatar", "owner", "endpoint", "domain"].map(step => [step, "pending"]));
       data.meta.handle = handle; data.meta.status = "building";
       data.meta.build = { id: uuid(), logContext: traceContext(), handle, node: options.node || data.meta.node || "", contact: options.contact || "", channel: options.channel || "", by: options.by, state: "running", started: Date.now(), sourceRevision: data.meta.revision || 0, sourceItems: data.items.filter(x => x.status === "done" && !x.removed).map(x => ({ iid: x.iid, version: x.version || 1 })), steps, notes: {} };
@@ -736,11 +733,7 @@ export class ReliableDraft extends DurableObject {
       for (const item of data.items) {
         if (item.status === "uploading" && (item.uploadLeaseUntil || item.reservedAt + 10 * 60000) <= now) { item.status = item.kind === "file" ? "upload_error" : "error"; item.version = (item.version || 1) + 1; putNote(item, "上传已中断，请重新选择文件重试", "The upload was interrupted; choose the file again and retry"); item.uploadLeaseUntil = 0; expiredUploads.push(item.uploadId || item.batchId); }
         if (item.status === "reading" && (item.readStarted || 0) + (item.readLeaseMs || 120000) <= now) {
-          if (item.waiting && item.readLeaseMs === READER_LEASE_MS) {
-            item.status = "waiting"; putNote(item, "浏览器暂时不可用，等待重试", "The browser is unavailable for now; waiting to retry");
-          } else {
-            item.status = "error"; putNote(item, "读取超时，请重试", "Reading timed out; please try again"); item.version = (item.version || 1) + 1;
-          }
+          item.status = "error"; putNote(item, "读取超时，请重试", "Reading timed out; please try again"); item.version = (item.version || 1) + 1;
         }
       }
       if (data.meta.deleted || data.meta.build) return { idle: true, expiredUploads };
@@ -788,7 +781,7 @@ export class ReliableDraft extends DurableObject {
       await this.env.FILES.put(textKey, text, { httpMetadata: { contentType: "text/markdown; charset=utf-8" } });
     }
     // the pictures the read brought (a page's own, its profile photo marked): kept in R2 beside the text, listed on the
-    // item, given to the bot's figure library and avatar at its build (11-03, the user)
+    // item, given to the bot's figure library and avatar at its build
     const picKeys = text && Array.isArray(result.pics) ? await keepPics(this.env.FILES, `drafts/${meta.id}/pics/${iid}-v${version}`, result.pics) : [];
     const saved = await this._change("read-result", {}, {}, data => {
       const current = data.items.find(x => x.iid === iid);
@@ -806,43 +799,6 @@ export class ReliableDraft extends DurableObject {
       return { ok: true, status: current.status };
     });
     if (saved.stale || saved.error) { if (textKey) await this.queueCleanup(textKey); for (const k of picKeys) await this.queueCleanup(k.key); }
-    // the misses log (11-02, the user: what is not read now is said to be handled later, logged, and done by hand
-    // if need be): every page or file that ended without text, and the skips worth a look (worker.js skipCode)
-    else if (saved.ok && typeof this.noteMiss === "function") {
-      const note = String(result.skip || result.error || "").slice(0, 200) || (result.challenge ? "网站需要人工验证" : "没有读到文字");
-      const code = saved.status === "error" ? (result.giveUp ? `reader_${result.giveUp}` : result.challenge ? "verify" : "error") : saved.status === "skipped" && !result.dup ? this.missCodeOf?.(note) : null;
-      if (code) await this.noteMiss({ ...item, note }, code, note);
-    }
     return saved;
-  }
-  async startReader(iid, version = 1) {
-    return this._change("start-reader", {}, {}, data => {
-      if (data.meta.deleted) return { stale: true };
-      const item = data.items.find(x => x.iid === iid && !x.removed);
-      // built while this page waited on the logged-in reader (buildWhenRead, 11-05): it is still read, and what it brings,
-      // its pictures too, goes to the live bot (worker.js readerResult). It stays "waiting" for that; until 11-05 the
-      // queue dropped every such page unread
-      if (data.meta.build) {
-        if (!item || (item.version || 1) !== version || item.status !== "waiting") return { stale: true };
-        if (data.meta.build.state === "running") return { busy: true };
-        item.readStarted = Date.now();
-        return { ok: true, late: true };
-      }
-      if (!item || (item.version || 1) !== version || ["done", "error", "failed", "cancelled", "ignored", "skipped"].includes(item.status)) return { stale: true };
-      if (item.status !== "waiting") return { busy: true };
-      if (data.items.some(x => x.status === "reading")) return { busy: true };
-      item.status = "reading"; item.waiting = true; item.readStarted = Date.now(); item.readLeaseMs = READER_LEASE_MS;
-      putNote(item, "浏览器正在读取", "A browser is reading it");
-      return { ok: true };
-    });
-  }
-  async releaseReader(iid, version = 1) {
-    return this._change("release-reader", {}, {}, data => {
-      const item = data.items.find(x => x.iid === iid && !x.removed);
-      if (item && (item.version || 1) === version && item.status === "reading" && item.waiting) {
-        item.status = "waiting"; putNote(item, "浏览器暂时不可用，等待重试", "The browser is unavailable for now; waiting to try again");
-      }
-      return { ok: true };
-    });
   }
 }

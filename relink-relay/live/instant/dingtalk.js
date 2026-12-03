@@ -8,12 +8,11 @@ import { readPart, deckKey } from "./parts.js";
 import { reactPick, reactPut } from "./react-pick.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-// More than one DingTalk app (11-30: instagent's own "a network" robot beside AIE Shanghai's, in the same organisation): the
-// default app is DINGTALK_APP_KEY / _SECRET as before (key ""); each other app has a key listed in DINGTALK_APPS
-// ("instagent") and its own DINGTALK_APP_KEY_<KEY> (Client ID, also its robotCode) and DINGTALK_APP_SECRET_<KEY>, with
-// DINGTALK_APP_ENV_<KEY> = "staging" when its chats all live in the test environment. Its robot messages come over its own
-// Stream connection (index.js, object "_dingtalk_link:<key>"); its chats carry im.app = key (contact dingtalk:<key>:<staff>,
-// where-to-send dingtalk:to:<key>:<chat>, kept in t:me), and everything sent to them goes with that app's token and robotCode.
+// More than one DingTalk app in the same organisation: the default app is DINGTALK_APP_KEY / _SECRET (key ""); each
+// other app has a key listed in DINGTALK_APPS and its own DINGTALK_APP_KEY_<KEY> (Client ID, also its robotCode) and
+// DINGTALK_APP_SECRET_<KEY>. Its robot messages come over its own Stream connection (index.js, object
+// "_dingtalk_link:<key>"); its chats carry im.app = key (contact dingtalk:<key>:<staff>, where-to-send
+// dingtalk:to:<key>:<chat>, kept in t:me), and everything sent to them goes with that app's token and robotCode.
 // Calls made without an im (a file download, a doc read) use the app of the turn or frame they run in (withDingtalkApp).
 const DT_APP = new AsyncLocalStorage();
 const envKey = (key) => String(key || "").toUpperCase().replace(/[^A-Z0-9]/g, "_");
@@ -36,10 +35,10 @@ const robotOf = (env, im) => dingtalkApp(env, dingtalkAppOf(im))?.id;
 export const dtGo = (t) => `dtmd://dingtalkclient/sendMessage?content=${encodeURIComponent(t)}`;
 
 export function dingtalkWelcomeCard(zh, w, programAsk, webUrl) {
-  // an event's own welcome names its menu (w.title); the built-in one is AIE Shanghai's
-  return { title: w?.title || (zh ? "AIE Shanghai 菜单" : "AIE Shanghai menu"), btnOrientation: "0",
+  // a node's own welcome names its menu (w.title)
+  return { title: w?.title || (zh ? "菜单" : "Menu"), btnOrientation: "0",
     text: [...w.items.map(([, t, d]) => `**${t}**  \n${d}`), `**${w.meetTitle}**  \n${w.meet}`, w.tail].join("\n\n"),
-    btns: [...w.items.map(([k, t]) => ({ title: t, actionURL: dtGo(k === "program" ? programAsk : t) })), { title: `${w.meetTitle} · ${w.start}`, actionURL: dtGo(w.start) }, { title: `🌐 ${w.web}`, actionURL: webUrl }] };
+    btns: [...w.items.map(([k, t]) => ({ title: t, actionURL: dtGo(k === "program" ? programAsk : t) })), { title: `${w.meetTitle} · ${w.start}`, actionURL: dtGo(w.start) }, ...webUrl ? [{ title: `🌐 ${w.web}`, actionURL: webUrl }] : []] };
 }
 
 // DingTalk: one action card per suggestion, its pictures in the markdown and its answers as buttons. A button sends its
@@ -49,7 +48,7 @@ export function dingtalkCardOpts(c, urls, zh) {
   return { title: String(c.title || "").slice(0, 30) || "a network", text: [...urls.map((u) => `![](${u})`), String(c.head || "").replace(/([^\n])\n(?!\n)/g, "$1  \n")].join("\n\n").slice(0, 5e3),
     btns: CARD_OPT.map(([, act]) => ({ title: cardOptLabel(act, zh), actionURL: dtGo(said(act)) })), taps: Object.fromEntries(CARD_OPT.map(([, act]) => [said(act), { match: c.id, act }])) };
 }
-// DingTalk: a request card as one action card, its four answers as buttons (11-05). The words each button sends name the
+// DingTalk: a request card as one action card, its four answers as buttons. The words each button sends name the
 // one who asked, and the thread keeps them as that request's answer (dt:taps { knock: pair, n }), matched exactly; when
 // another request already has the same words, its short tag tells them apart
 export function dingtalkKnockOpts(head, pair, zh, taps = {}) {
@@ -87,7 +86,7 @@ export async function dingtalkToken(env, key = DT_APP.getStore() ?? "") {
   return d.accessToken;
 }
 // one message (text / markdown / actionCard) back to where it came from
-// A reaction on the person's message as it arrives, chosen by what it means (react-pick.js, 11-30, the user: "dingding也有吧"):
+// A reaction on the person's message as it arrives, chosen by what it means (react-pick.js):
 // the robot's emotion reply, a small bubble under their message (emotionType 2, the text emotion with the emoji as its text);
 // a working one is recalled when the turn ends (dingtalkUnreact)
 const dtEmotion = (im, e) => ({ openMsgId: im.msg, openConversationId: im.chat, emotionType: 2, emotionName: e,
@@ -172,8 +171,7 @@ export function dingtalkText(env, im, value) {
 }
 
 function imagePart(text, format) {
-  const p = readPart(text, format.programImage);
-  if (p.kind === "programme") return { url: format.programUrl(p.match), caption: p.caption };
+  const p = readPart(text);
   if (p.kind === "photo") return { token: p.token, caption: p.caption };
   if (p.kind === "deck") return { key: deckKey(p.deck, p.card), caption: p.caption };
   return null;
@@ -196,7 +194,7 @@ export async function dingtalkPart(env, im, value, format) {
   }
   return dingtalkText(env, im, format.turnText([text], ""));
 }
-// one answer as one message (11-03, the user: "整个进入后的welcome boarding是乱的"): its paragraphs and a programme
+// one answer as one message: its paragraphs and a programme
 // picture together in one markdown message, as the web page shows them; when the first words are alone for 1.5 s they go
 // out at once so nobody waits on a slow answer. A person's photo or a deck page (no public address) follows as an image.
 export function dingtalkOutbox(env, im, format) {

@@ -1,6 +1,7 @@
+import { webOrigin } from "../hosts.js";
 // The words of a turn as a chat app shows them: paragraphs, picture markers as links or captions, and the inline marks
-// LoopMessage renders. Format only, never the words. (Moved from index.js, 11-27; the entry passes its programme pattern
-// and addresses to textOfTurn.)
+// LoopMessage renders. Format only, never the words. (The entry passes its programme pattern and addresses to
+// textOfTurn.)
 
 // LoopMessage renders inline markup in the text on iMessage (*bold*, _italic_, __underline__) and WhatsApp (*bold*,
 // _italic_, ~strike~): a connected bot's markdown keeps its structure in the chat. Format only, never the words.
@@ -51,8 +52,8 @@ function markup(t) {
   x = x.replace(/^>[ \t]?/gm, "\u258E ");
   return x.replace(/\u0002(\d+)\u0003/g, (_, k) => keep[+k]);
 }
-// iMessage shows a link's preview card as a bubble of its own and cuts the message around it (11-30, the iPhone test:
-// "…可以留意" / the card / "官网。"; "…Parkside 1," / the card / the next paragraph). A card goes only when it can end the
+// iMessage shows a link's preview card as a bubble of its own and cuts the message around it, splitting a
+// sentence into words / the card / the rest. A card goes only when it can end the
 // message: one link, the last thing in it, alone on its line or after a label ending in a colon. Otherwise the link
 // stays inside the words, as text. Format only.
 export function linkPreview(text) {
@@ -62,15 +63,16 @@ export function linkPreview(text) {
   const line = t.slice(0, t.length - urls[0].length).split("\n").pop();
   return !line.trim() || /[:：][ \t]*$/.test(line);
 }
-// Chinese written with half-width punctuation ("事?", "1, 周三", 11-30 iPhone test): in a Chinese paragraph a , ? ! : ;
-// next to a Chinese character becomes full-width, and a . right after one becomes 。. Links, code spans and English
-// sentences (no Chinese character next to the mark) stay as written; a Chinese sentence ending on an English word ends on 。. Format only, never the words.
+// Chinese written with half-width punctuation: in a Chinese paragraph a , ? ! : ; next to a Chinese character becomes
+// full-width, and a . right after one becomes the full-width stop. Links, code spans and English sentences (no Chinese
+// character next to the mark) stay as written; a Chinese sentence ending on an English word ends on the full-width stop.
+// Format only, never the words.
 const HAN = "\\u3400-\\u4DBF\\u4E00-\\u9FFF\\uF900-\\uFAFF";
 const FULL = { ",": "，", "?": "？", "!": "！", ":": "：", ";": "；", ".": "。" };
 const afterHan = new RegExp(`([${HAN}])[ \\t]*([,?!:;])[ \\t]*`, "g");
 const stopAfterHan = new RegExp(`([${HAN}])\\.(?=[ \\t]*(?:$|\\n|[${HAN}]))[ \\t]*`, "g");
 const beforeHan = new RegExp(`([A-Za-z0-9)\\]])[ \\t]*([,?!:;])[ \\t]*(?=[${HAN}])`, "g");
-// (a sentence of a Chinese paragraph that ends on an English word: "也在做 agent." — not "e.g.")
+// (a sentence of a Chinese paragraph that ends on an English word, as in "…agent.", but not "e.g.")
 const stopEnd = /(?<!\.[A-Za-z])([A-Za-z0-9)])\.(?=[ \t]*(?:\n|$))/g;
 const chinese = (p) => { const han = (p.match(new RegExp(`[${HAN}]`, "g")) || []).length, latin = (p.match(/[A-Za-z]/g) || []).length; return han > 0 && han * 4 >= latin; };
 export function zhPunct(text) {
@@ -86,9 +88,9 @@ export function zhPunct(text) {
   }).join(""));
 }
 // Whose words a part is: the entry writes a bot's answer under a line of its @handle alone (whoLine), which the web page
-// reads to show who answered. In a chat app that bare "@neurips-agenda" / "@qiushisun" meant nothing to the reader
-// (11-30, the iPhone test): there it becomes words, "议程助手：", "Qiushi Sun 的 bot（@qiushisun）：". label(handle, zh)
-// gives the line, or nothing to leave it as it is; zh is read from the words under it. Format only.
+// reads to show who answered. In a chat app a bare "@adalin" means nothing to the reader: there it becomes words, e.g.
+// "Ada Lin's bot (@adalin):". label(handle, zh) gives the line, or nothing to leave it as it is; zh is read from the
+// words under it. Format only.
 export function imSpeaker(text, label) {
   return String(text || "").replace(/(^|\n\n)@([\w-]+)\n(?=[^\n])([\s\S]*?)(?=\n\n|$)/g, (m, at, h, body) => {
     const l = label(h, new RegExp(`[${HAN}]`).test(body));
@@ -103,17 +105,15 @@ export function speakerLine(who, zh) {
   const n = who.name && who.name.toLowerCase() !== String(h).toLowerCase() ? who.name : "";
   return zh ? `${n || `@${h}`} 的 bot${n ? `（@${h}）` : ""}：` : `${n ? `${n}'s bot (@${h})` : `@${h}'s bot`}:`;
 }
-// iMessage and WhatsApp take Chinese text right after a URL as part of the link ("https://relink.and.bot/\u8FD8\u662F"):
-// a space goes between a URL and Chinese text or full-width punctuation that follows it. Format only.
+// iMessage and WhatsApp take Chinese text right after a URL as part of the link: a space goes between a URL and Chinese
+// text or full-width punctuation that follows it. Format only.
 export function urlSpace(t) {
   return String(t || "").replace(/(https?:\/\/[^\s\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF]+)(?=[\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF])/g, "$1 ");
 }
 // An IM turn (imTurn) sends, after the parts that went out as they finished, what the reply has that they did not carry.
-// It took the reply's paragraphs after the first n, n being the number of parts (round 6, 11-03): a part of several
-// paragraphs (connTurn sends its lines as one) had all but its first sent again (Feishu: "已送达给 Siwei Gu", "好，记下了"
-// and "接通之后……" twice), and parts that were not in the reply (the welcome said before an answer) used up its
-// paragraphs (WhatsApp: "hi, which build is answering me right now?" got the welcome and never the answer). Compared by
-// content now: a paragraph goes out unless a part already carried it.
+// Compared by content, not by count: a paragraph goes out unless a part already carried it. (Taking the paragraphs after
+// the first n parts would resend a multi-paragraph part, and parts not in the reply, such as a welcome, would use up
+// paragraphs of the answer.)
 export const imParas = (t) => String(t || "").replace(/^[ \t]+/gm, "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
 export function imLeft(paras, said) {
   const nz = (x) => String(x).replace(/^@[\w-]+\n/, "").replace(/\s+/g, "");
@@ -121,16 +121,14 @@ export function imLeft(paras, said) {
   return paras.filter((p) => { const k = nz(p); return k && !out.some((s) => s === k || k.length >= 8 && s.includes(k)); });
 }
 // a turn's parts, then what the reply has beyond them, as one text: a deck or photo marker becomes its caption and the
-// deck's page (once a deck), a programme marker its caption or address
-export function textOfTurn(parts, reply, programImage, programUrl) {
+// deck's page (once a deck)
+export function textOfTurn(parts, reply, env) {
   const paras = imParas(reply);
   const all = [...parts.map((x) => String(x).trim()), ...paras.slice(parts.length)];
   const out = [], seen = /* @__PURE__ */ new Set();
   for (const t of all) {
     const m = t.match(/^\[\[img:\/api\/(?:d\/([a-f0-9]{10,24})\/c\d+\.jpg|p\/[a-f0-9]{16,32}\.jpg)\]\]\s*([\s\S]*)$/);
-    if (m) { if (m[1] && !seen.has(m[1])) { seen.add(m[1]); out.push(`${m[2] ? m[2] + " " : ""}https://aie.and.bot/d/${m[1]}`); } continue; }
-    const pg = t.match(programImage);
-    if (pg) { out.push(pg[3] || programUrl(pg)); continue; }
+    if (m) { if (m[1] && !seen.has(m[1])) { seen.add(m[1]); out.push(`${m[2] ? m[2] + " " : ""}${webOrigin(env)}/d/${m[1]}`); } continue; }
     if (t) out.push(t);
   }
   return out.join("\n\n");

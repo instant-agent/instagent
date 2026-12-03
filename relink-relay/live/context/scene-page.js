@@ -1,31 +1,31 @@
-// A person's own page (11-30, the user: "owner决定，默认公开，但也可以不启用"): <handle>.neu.rip shows a visitor the person's
-// scene, name and role, and at the bottom a dialog that asks about this one person only. This module holds the relay's
-// side of it, behind SCENE_PAGES ("on" in staging, off in production):
-//   - the scene spec ("look") kept on the person's profile, written by ops (PUT /a/:handle/look), checked against the
-//     scene manifest (relink-onepager/neurips-site/site/scenes/manifest.json: template and prop ids); someone without one
+// A person's own page (the owner decides: public by default, and it can be switched off): <handle>.<site domain> shows a
+// visitor the person's scene, name and role, and at the bottom a dialog that asks about this one person only. This module
+// holds the relay's side of it, behind SCENE_PAGES:
+//   - the scene spec ("look") kept on the person's profile, written by the owner or the operator (PUT /a/:handle/look),
+//     checked against the scene manifest (the site's scenes/manifest.json: template and prop ids); someone without one
 //     gets a default drawn from their handle alone (no words);
-//   - the owner's switch (profile.scene_page, default on; /self {scene_page}), off = visitors get the door as before;
+//   - the owner's switch (profile.scene_page, default on; /self {scene_page}), off = visitors get the plain door;
 //   - POST /a/:handle/visit: a visitor's question to that person's own agent (PersonAgent.ask, scene "visit").
-// Isolation (11-30, the user: "千万不要出现上下文没有隔离好导致问题"): the visit asks the PersonAgent of this handle and
+// Isolation (context must never leak between people): the visit asks the PersonAgent of this handle and
 // nothing else: no ContactThread, no router, no people search, no other person's material or name (PersonAgent.askLogged
-// gates scene "visit": no others, no look-ups of members, no contacts, no files, no event layers); the grant is what the
+// gates scene "visit": no others, no look-ups of members, no contacts, no files, no node layers); the grant is what the
 // person opens to anyone (grantFor with no events, no follows, no self), else their public summary; the visitor's words
 // are kept nowhere on the relay (the page holds its own short history and sends it back), and the answer goes out with
-// every contact taken out. The test environment answers only with its code (x-testenv), which only neu.rip adds.
+// every contact taken out.
 import { createLogger, traceContext } from "../observability.js";
 import { secretEqual } from "../identity-im.js";
 import { presetOf } from "./presets.js";
-import { presetAgentFor } from "../preset-agents.js";
 import { noContacts } from "./share.js";
 import { VISIT_ASKER } from "./visit-downloads.js";
 import { TEMPLATES as MANIFEST_TEMPLATES } from "./scene-manifest.js";
 import { fileUrl } from "./file-share.js";
 import { isProfileMissing, namedProfile, PROFILE_UNAVAILABLE, requireProfile } from "./profile-read.js";
+import { siteDomain } from "../hosts.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/scene-page.js");
 
 // the scene manifest's ids (v4); tests/deployment/scene-page.test.mjs keeps these equal to the manifest the site serves
 export const SCENE_TEMPLATES = ["orbit", "bloom", "line", "script", "stars", "form", "thread", "tide", "planet", "spiro", "print", "mobile", "ripple", "dots", "bands", "poster", "boil", "horizon", "radar", "branch", "metro", "fiesta", "press",
-  // life templates (12-01, approved by the user): scenes of one kind of life drawn from a member's own words
+  // life templates: scenes of one kind of life drawn from a member's own words
   "roots", "flight", "campus", "rail", "skyline", "postcard", "photo", "canvas", "running", "summit", "water", "racket", "teamball", "gym", "ride", "dance", "stage", "studio", "reading", "screen", "puzzle", "arcade", "code", "maker", "writing", "lingo", "food", "pets", "people", "sky", "summitflat", "petsflat", "stageflat"];
 export const SCENE_PROPS = ["neuron", "brain", "eye", "bubble", "signal", "helix", "molecule", "protein", "graph", "contour", "bell", "spiral", "cube", "atom", "knot", "globe", "leaf", "heart", "arm", "car", "chart", "circuit", "braces", "cursor", "octo", "lens", "key", "scales", "compass", "film", "clef", "guitar", "mountain", "shoe", "racket", "ball", "bike", "cup", "bowl", "book", "pen", "camera", "surf", "sail", "plane", "gamepad", "knight", "cat", "figure", "dog", "sheets", "moon", "sun", "wave", "banner", "torii", "agave", "dripper", "qwenocto"];
 const DIMS = ["intent", "interest", "taste", "skills", "tools"];
@@ -53,7 +53,7 @@ const list = (x) => Array.isArray(x) ? x : [];
 // A spec as the model writes it (manifest v4 shape), kept only in the shape the page draws: unknown fields dropped, ids
 // checked, every word backed by the sentence it was taken from. The name is never the spec's: it is the profile's.
 // Returns { look } or { error, field }.
-// a scene's text in other languages (11-30, the user: "默认产品是英文的，但如果检测到用户系统是其他语言，可以生成但只是改变文字"):
+// a scene's text in other languages (the product defaults to English; for a viewer in another language only the words change):
 // { zh: "…", ja: "…" }, at most 8 languages by their primary subtag; the scene shows English unless the viewer's own language
 // is here. f cleans each value (a string, or {label, q} for a question, {institution, role} for the affiliation)
 export const SCENE_LANG = /^[a-z]{2,3}$/;
@@ -67,13 +67,14 @@ function tMap(o, f) {
 // stored before (up to 6 on any template) is still accepted; the engine draws what the template uses
 const LIFE = new Set(MANIFEST_TEMPLATES.filter((t) => t.life).map((t) => t.id));
 export function propsMax(template) { const t = MANIFEST_TEMPLATES.find((x) => x.id === template); return Math.max(6, Number.isInteger(t?.props?.max) ? t.props.max : 0); }
-export function cleanLook(spec, handle) {
+// domains: where a person's page may say it lives (<name>.<domain>); the site domain unless given
+export function cleanLook(spec, handle, domains = [siteDomain()]) {
   if (!spec || typeof spec !== "object" || Array.isArray(spec)) return { error: "bad_value", field: "look" };
   if (JSON.stringify(spec).length > 24e3) return { error: "too_large", field: "look" };
   if (spec.handle != null && String(spec.handle).toLowerCase() !== handle) return { error: "bad_value", field: "handle" };
   if (!SCENE_TEMPLATES.includes(spec.template)) return { error: "unknown_template", field: "template" };
   const palette = list(spec.palette);
-  // fiesta reads a 4th colour (the sun) and a 5th (the paper), and so may the life templates (12-01); every other template three
+  // fiesta reads a 4th colour (the sun) and a 5th (the paper), and so may the life templates; every other template three
   if (!palette.length || palette.length > (spec.template === "fiesta" || LIFE.has(spec.template) ? 5 : 3) || !palette.every((c) => HEX.test(String(c)))) return { error: "bad_value", field: "palette" };
   const props = list(spec.props);
   if (props.length > propsMax(spec.template) || !props.every((p) => SCENE_PROPS.includes(p))) return { error: "unknown_prop", field: "props" };
@@ -93,8 +94,8 @@ export function cleanLook(spec, handle) {
     const tt = tMap(t?.t, (v) => str(v, 40));
     tags.push({ dim: t.dim, text, quote, url: url(t?.url), ...tt ? { t: tt } : {} });
   }
-  // questions a visitor can tap, as i.and.bot's prompt capsules (11-30, the user: "根据它上下文里内容质量高密集的部分给3个prompt
-  // button…不然用户也不知道为啥", then pointing at i.and.bot): a pool of up to 12, each a short label on the capsule and the full
+  // questions a visitor can tap, as prompt capsules drawn from the densest parts of the person's material, so a visitor
+  // knows what to ask: a pool of up to 12, each a short label on the capsule and the full
   // question it sends, resting on a sentence of the person's own open material; the page shows a few and can shuffle
   const asks = [];
   for (const a of list(spec.asks).slice(0, 12)) {
@@ -137,15 +138,14 @@ export function cleanLook(spec, handle) {
   const av = url(spec.avatar);
   if (av) look.avatar = av;
   const dom = str(spec.domain, 80).toLowerCase();
-  if (/^[a-z0-9-]{2,40}\.(?:neu\.rip|insta\.gent|instagt\.me|neurips\.bio)$/.test(dom)) look.domain = dom;
+  if (/^[a-z0-9-]{2,40}\./.test(dom) && domains.includes(dom.slice(dom.indexOf(".") + 1))) look.domain = dom;
   if (spec.colour_source) look.colour_source = str(spec.colour_source, 120);
   return { look };
 }
 
 // Someone with no spec yet: a scene from their handle alone, the same every time (template, ground and colours by its
 // hash), with no words and no props: nothing about them is said that they did not write
-// templates that read as a whole picture with no words and no props of theirs (11-30, the user on a bare default: "为什么peng的会
-// 那么拉"): a rosette, a tide, a landscape; never the sparse dots or an empty constellation
+// templates that read as a whole picture with no words and no props of theirs: a rosette, a tide, a landscape; never the sparse dots or an empty constellation
 const DEFAULT_TEMPLATES = ["spiro", "tide", "horizon"];
 const DEFAULT_GROUNDS = [
   { palette: ["#7cc6fe", "#f4a259", "#e5e5e5"] },
@@ -162,19 +162,16 @@ export function defaultLook(handle) {
 }
 
 // the people the network shows (people_status active: they confirmed joining), as personPublic reads it. Before that
-// nothing of a prebuilt person is shown to anyone (the invitee rule, 11-30 review: not even that the address has a
-// person): no scene fields, no page, no visit; neu.rip keeps the door it shows today
+// nothing of a prebuilt person is shown to anyone (the invitee rule: not even that the address has a
+// person): no scene fields, no page, no visit; the site keeps showing its door
 export async function activeOf(env, h) {
-  if (env.INTERCONTEXT_NETWORK === "off") return env.PERSON.get(env.PERSON.idFromName(h)).personalPageActive();
-  const db = env.PEOPLE_DB;
-  if (!db) return false;
-  return Boolean((await db.prepare("SELECT active FROM people_status WHERE handle = ?").bind(h).first())?.active);
+  return env.PERSON.get(env.PERSON.idFromName(h)).personalPageActive();
 }
-const ownOnly = async (env, h, prof) => prof?.kind !== "archive" && !presetAgentFor(h) && !await presetOf(env, h).catch(() => null);
+const ownOnly = async (env, h, prof) => prof?.kind !== "archive" && !await presetOf(env, h).catch(() => null);
 
 // what GET /a/:handle/profile adds while SCENE_PAGES is on, for someone who confirmed joining: the owner's switch, and
 // with it on the scene and whether the dialog answers. Nothing at all while the flag is off or before they confirmed, so
-// neu.rip keeps the door it shows today
+// the site keeps showing its door
 export async function sceneFields(env, h, prof) {
   if (!sceneOn(env) || !prof?.name || !await activeOf(env, h).catch(() => false)) return {};
   if (prof.scene_page === false) return { scene_page: false };
@@ -202,11 +199,10 @@ const outText = (t) => noContacts(String(t || "").replace(GAP_MARK, "").replace(
 // the model's own signal that their open material did not answer (person-prompts.js, scene "visit"); never read off the question
 const gapIn = (t) => /\[\[GAP\]\]/.test(String(t || ""));
 
-// before anything is read: the switch, the test environment's code, then the person
+// before anything is read: the switch, then the person
 export async function sceneVisitGuard({ request, params, dependencies: d }) {
   const { env, json } = d;
   if (!sceneOn(env)) return json({ error: "not_found" }, 404);
-  if (env.RELAY_ENV === "staging" && !await secretEqual(request.headers.get("x-testenv") || "", env.TESTENV_CODE || "")) return json({ error: "test_only" }, 403);
   const prof = await namedProfile(d.doStub(env.PERSON, params.handle), json);
   if (prof instanceof Response) return prof;
   // before they confirmed joining, as if there were nobody (the invitee rule)
@@ -234,7 +230,7 @@ export async function sceneVisit({ request, params: { handle: h }, dependencies:
   const ns = await d.nodeState(env).catch(() => null);
   if (!ns) return json({ error: "unavailable" }, 503);
   const grant = visitorGrant(ns, h, d.grantFor, d.grantWire), history = cleanHistory(b.history);
-  // their own connected bot answers when they have one (11-30, the user: "接入 i.and.bot"), as it does on every channel: the
+  // their own connected bot answers when they have one, as it does on every channel: the
   // network's askPerson, the same visitor scope (nobody else, no thread, the page's few turns), the hosted agent if it fails
   const own = d.endpointOf ? await d.endpointOf(env, h).catch(() => null) : null;
   const ask = (onPara) => own && d.askPerson

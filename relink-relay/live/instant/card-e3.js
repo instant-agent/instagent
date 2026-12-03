@@ -1,12 +1,10 @@
-// The person card E3 as one picture for chat apps (11-29, the user: "先把各个im的图片渲染按照我们最新方案把图片视觉改好吧",
-// then "现在还是老的"): iMessage, WhatsApp, Feishu, DingTalk and WeChat got the old points card while the NeurIPS page draws
-// E3 (photo or their octopus, badges, @handle, name and place, the line about them, the points). This page draws the
-// same card from the same data (cardsData), one per person, for card-render to shoot as /d/<id>/c<i>.jpg.
-// Sizes and the two other pictures follow the IM layout design (NeurIPS 2026/design/im.zip, IM渠道版式 v3 11-28): the
-// full card 360 pt wide (shot at 3x, 1080 px), picture area 230 high, up to six; the sheet 720 × 480, four people with
-// numbers, for WeChat and DingTalk; the Mutual card (two halves, the × between them).
-// The drawing below is the page's own (relink-onepager/neurips-site/site/index.html, pcArt and its parts), copied as it
-// is; GLYPH_SPRITE is the page's #glyphs. Change them there and copy here.
+// The person card ("E3") as one picture for chat apps: iMessage, WhatsApp, Feishu, DingTalk and WeChat get the same card
+// the site draws (photo or a drawn figure, badges, @handle, name and place, the line about them, the points). This page
+// draws it from the same data (cardsData), one per person, for card-render to shoot as /d/<id>/c<i>.jpg.
+// Sizes: the full card 360 pt wide (shot at 3x, 1080 px), picture area 230 high, up to six; the sheet 720 × 480, four
+// people with numbers, for WeChat and DingTalk; the pair card (two halves, the × between them).
+// The drawing below is a copy of the personal site's own card drawing; GLYPH_SPRITE is the
+// page's #glyphs. Change them there and copy here.
 /* eslint-disable */
 const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var PCPAL = ['#2F6FC0', '#146ebe', '#9b7bb8', '#2f9e98', '#b0731c', '#c0392b', '#5a8f29', '#68448B', '#B4537A', '#3f7f8f'];
@@ -19,10 +17,10 @@ const esc = (t) => String(t == null ? "" : t).replace(/[&<>"']/g, (c) => ({ "&":
   var PCSH = { work: 'hex', stack: 'hex', skill: 'hex', seek: 'dot', taste: 'bub', interest: 'bub' };
   var PCG = { work: 'briefcase', stack: 'code', skill: 'bulb', seek: 'search', taste: 'heart', interest: 'heart' };
   var pcGl = function(b){ return /^[a-z0-9-]{2,20}$/.test(b.g || '') ? b.g : PCG[b.k] || 'globe'; };
-  // no photo: the octopus, drawn for them (11-28, the user: "放个无照片但也不呆板的卡通头像", then "以核心章鱼形象做拓展").
-  // The same one every time: head, arms, eyes and mouth come from their handle, the colour is their card's. A badge that
-  // carries its own glyph (b.g) shows on the figure itself: worn on the head or the face (PCWEAR), else held in an arm, up
-  // to four; a badge without one adds nothing. Their initials stand large and faint behind ("首字母还是可以做个背景元素")
+  // no photo: the octopus figure, drawn for them. The same one every time: head, arms, eyes and mouth come from their
+  // handle, the colour is their card's. A badge that carries its own glyph (b.g) shows on the figure itself: worn on the
+  // head or the face (PCWEAR), else held in an arm, up to four; a badge without one adds nothing. Their initials stand
+  // large and faint behind.
   var PCWEAR = { mountain: 'h:peak', cap: 'h:board', bulb: 'h:bulb', code: 'h:twin', chip: 'h:twin', agent: 'h:twin', leaf: 'h:sprout', mic: 'h:phones', note: 'h:phones', gamepad: 'h:phones', bear: 'h:ears', paw: 'h:ears', capricorn: 'h:horns', shield: 'h:visor', flask: 'h:bubbles', glasses: 'f:glasses', search: 'f:glasses', eye: 'f:glasses', pen: 'f:glasses', heart: 'f:hearts' };
   var PCARM = ['M-.62.5C-.8.9-1.1 1.05-1.38 1.02', 'M-.62.5C-.85.95-1.3 1.12-1.44.82C-1.5.62-1.28.56-1.22.74', 'M-.62.5C-.95.86-1.36.78-1.46.36', 'M-.62.5C-.72.86-.98 1.1-1.2 1.32'];
   var PCLEG = ['M-.26.66C-.26 1.05-.42 1.35-.64 1.52', 'M-.26.66C-.32 1.1-.1 1.3-.3 1.58', 'M-.26.66C-.2 1-.56 1.16-.5 1.54', 'M-.26.66C-.3 1.06-.5 1.2-.78 1.24'];
@@ -89,8 +87,8 @@ export const GLYPH_SPRITE = "<symbol id=\"g-download\" viewBox=\"0 0 24 24\"><pa
 export function e3Card(p, photo, i = 0, scenes = false) {
   if (p.hidden) photo = "";
   const bs = (p.badges || []).slice(0, 4);
-  // their own scene as the picture (12-01, the user: cards show the person's scene, never the octopus; a hidden figure
-  // "统一都做了版式"): drawn by the page's engine (inlined, SCENES below); a hidden one gets the hidden render, no photo
+  // their own scene as the picture: drawn by the site's engine (inlined, SCENES below); a hidden one gets the hidden
+  // render, no photo
   if (scenes && p.look) {
     const av = !p.hidden && photo ? '<img class="pcav" src="' + esc(photo) + '" alt="">' : '';
     return '<section class="card pcc" style="' + pcVars(p) + '"><div class="pcph pcsc"><svg data-sc="' + i + '" viewBox="-113 0 626 400" preserveAspectRatio="xMidYMid meet"></svg>' + av
@@ -101,7 +99,7 @@ export function e3Card(p, photo, i = 0, scenes = false) {
   // (the picture area is 230 high, not the page's 330: the figure keeps its head, the badges sit over its feet)
   return '<section class="card pcc" style="' + pcVars(p) + '"><div class="pcph">' + pcArt(p, false, true).replace('xMidYMid slice', 'xMidYMin slice') + (photo ? '<img src="' + esc(photo) + '" alt="">' : '')
     + '<div class="pcbd">' + bs.map((b) => '<span class="' + (PCSH[b.k] || 'hex') + '"><i>' + glyph(pcGl(b)) + '</i>' + esc(String(b.label || '').slice(0, 18)) + '</span>').join('') + '</div></div>'
-    // name · place on one line, as the page's open card (11-29, the user: "界面上还是放真名吧；handle 可以在文字当中提一下")
+    // name · place on one line, as on the site's open card; the handle is mentioned in the text
     + '<div class="pcbx"><div class="pch"><b>' + esc(p.name || (p.hidden ? '' : '@' + p.handle)) + '</b>' + (p.aff ? '<span class="pcn"> · ' + esc(p.aff) + '</span>' : '') + '</div>'
     + (pcLine(p) ? '<div class="pcvd">' + esc(pcLine(p)) + '</div>' : '') + (pcPts(p).length ? '<ul class="pcpts">' + pcPts(p).map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '') + '</div></section>';
 }
@@ -149,11 +147,11 @@ const CARD_CSS = `html,body{background:#f3f3f5;color:#111}
 .W ul{list-style:none;margin:7px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
 .W li{position:relative;padding-left:10px;font-size:10.5px;line-height:1.36;color:rgba(0,0,0,.75)}
 .W li:before{content:"";position:absolute;left:0;top:.6em;width:4px;height:4px;border-radius:50%;background:rgba(0,0,0,.35)}`;
-// a point that does not fit its cell goes whole, the last first; never cut mid-word (the design: "放不下时去掉第 3 条，不截字")
+// a point that does not fit its cell is left out whole, the last first; never cut mid-word
 const FIT = `<script>document.querySelectorAll(".W .tx").forEach(function(t){var l;while(t.scrollHeight>t.clientHeight+1&&(l=t.querySelectorAll("li")).length)l[l.length-1].remove()})</script>`;
 export const E3_CSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
 
-// the scenes of a deck (12-01): the site's engine and props inlined (the page's CSP allows inline scripts only), each look
+// the scenes of a deck: the site's engine and props inlined (the page's CSP allows inline scripts only), each look
 // drawn still into its svg; hidden = the hidden render (no words); a full look in the reader's language
 function sceneScript(d, scenes) {
   const looks = (d.people || []).map((p) => p && p.look ? { look: p.look, hidden: !!p.hidden } : null);
@@ -177,8 +175,8 @@ ${CARD_CSS}
   return d.hant && toHant ? toHant(html) : html;
 }
 
-// The Mutual card (the design's MC): sent to each of the two when they connect; two halves (their photos, else their
-// octopus), the × between, "Mutual", the title and line written for the two, both @handles. k = deck.conn
+// The pair card: two halves (their photos, else their figures), the × between, the title and line written for the two,
+// both @handles. k = deck.conn
 export function e3MutualPage(k, av = {}, toHant) {
   const me = k.me || {}, o = k.other || {}, half = (p, a) => '<div class="f">' + (a ? '<img src="' + esc(a) + '" alt="">' : pcArt(p, true)) + '</div>';
   const col = (p) => { const a = pcAcc(p); return pcMix(a, '#0b0b10', .38); };
@@ -200,12 +198,12 @@ ${BASE}
   return k.zh === "hant" && toHant ? toHant(html) : html;
 }
 
-// What a Knock button sends: the words, as if typed, so the agent's own knock takes it (the design: DingTalk's buttons
-// "点了 = 发那几个字"; Feishu's the same through the card callback, k "pk")
+// What a card's button sends: the words, as if typed, so the agent's own handling takes it (DingTalk's buttons send
+// words; Feishu's the same through the card callback, k "pk")
 export const knockSaid = (h, zh) => `${zh ? "敲门" : "Knock"} @${h}`;
 const mdLine = (t) => String(t || "").replace(/[*_`~\[\]<>]/g, " ").replace(/\s+/g, " ").trim();
-// Feishu: one native card, everyone written out (the design: "飞书不用图：在一张卡里用原生元素把同样的信息写全（头像、
-// @handle、姓名 · 单位、标题句、要点、Knock）"); avatar keys by handle, uploaded by the caller; up to six
+// Feishu: one native card, everyone written out with native elements (avatar, @handle, name · organisation, title line,
+// points, button); avatar keys by handle, uploaded by the caller; up to six
 export function feishuPeopleCard(ppl, head, zh, avatars = {}) {
   const els = [];
   ppl.slice(0, 6).forEach((p, i) => {
@@ -220,8 +218,8 @@ export function feishuPeopleCard(ppl, head, zh, avatars = {}) {
   });
   return { config: { wide_screen_mode: true, enable_forward: true }, header: { template: "blue", title: { tag: "plain_text", content: String(head || "").slice(0, 80) } }, elements: els };
 }
-// DingTalk: one ActionCard, the sheet of four on top, a Knock button for each (numbered as on the sheet), More when
-// there are more (the design: "ActionCard：4 人横图 + 每人一个按钮"); buttons at most five
+// DingTalk: one ActionCard, the sheet of four on top, a button for each (numbered as on the sheet), More when there
+// are more; buttons at most five
 export function dingtalkPeopleCard(ppl, head, zh, sheetUrl, more, go) {
   const four = ppl.slice(0, 4);
   const btns = four.map((p, i) => ({ title: `${zh ? "敲门" : "Knock"} ${i + 1} ${String(p.name || p.handle).slice(0, 20)}`, actionURL: go(knockSaid(p.handle, zh)) }));

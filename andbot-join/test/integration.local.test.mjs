@@ -1,7 +1,6 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { startReader } from '../../scripts/standalone/reader.mjs';
 
 const direct = process.env.JOIN_TEST_WORKER === '1';
 const origin = direct ? 'http://127.0.0.1' : process.env.JOIN_TEST_ORIGIN;
@@ -22,7 +21,7 @@ const localTest = (name, fn) => test(name, { skip: !origin, timeout: 45000 }, fn
 const id = () => randomUUID();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function call(path, { draft, method = 'GET', body, operationId, revision, raw, headers: extraHeaders } = {}) {
-  const headers = { 'x-reader-key': 'local-fixture-only', ...extraHeaders };
+  const headers = { 'x-operator-key': 'local-fixture-only', ...extraHeaders };
   if (draft) headers['x-join-token'] = draft.token;
   if (operationId) headers['x-operation-id'] = operationId;
   if (revision !== undefined) headers['x-draft-revision'] = String(revision);
@@ -31,48 +30,18 @@ async function call(path, { draft, method = 'GET', body, operationId, revision, 
   const data = await response.json();
   return { status: response.status, data };
 }
-if (direct) localTest('crawl merge requires the operator key and acceptance or explicit force', async () => {
-  const url = new URL('/join/api/crawl/merge', origin);
-  const post = (key, body) => request(url, { method: 'POST', headers: { 'x-relay-key': key, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const body = { handle: 'fixture-crawl', person_id: 'aabcdef' };
-  assert.equal((await post('wrong-key', body)).status, 403);
-  assert.equal((await post('local-fixture-only', { ...body, person_id: 'invalid' })).status, 400);
-  const response = await post('local-fixture-only', body);
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), { skipped: 'no_material', pending: 1, forced: false });
-  const unaccepted = { handle: 'fixture-crawl-force', person_id: 'p19' };
-  const denied = await post('local-fixture-only', unaccepted);
-  assert.equal(denied.status, 403);
-  assert.deepEqual(await denied.json(), { skipped: 'not_accepted', forced: false });
-  const forced = await post('local-fixture-only', { ...unaccepted, force: true });
-  assert.equal(forced.status, 200);
-  assert.deepEqual(await forced.json(), { skipped: 'no_material', forced: true });
-  const prod = await request(new URL(url.pathname, 'https://prod.join.example.test'), {
-    method: 'POST', headers: { 'x-relay-key': 'local-fixture-only', 'content-type': 'application/json' }, body: JSON.stringify(body),
-  });
-  assert.equal(prod.status, 404);
-  assert.deepEqual(await prod.json(), { error: 'crawl_unavailable' });
-});
-
-if (direct) localTest('workers.dev exposes only authenticated reader status and crawl routes, while the site binding can serve review', async () => {
+if (direct) localTest('workers.dev serves nothing, while the site binding can serve review', async () => {
   const publicOrigin = 'https://join-fixture.example.workers.dev';
   const publicFetch = (path, options) => request(new URL(path, publicOrigin), options);
-  const headers = { 'x-reader-key': 'local-fixture-only', 'x-relay-key': 'local-fixture-only' };
-  for (const path of ['/', '/join/review', '/join/review.mjs', '/join/api/draft', '/join/api/reader/next', '/join/api/reader/status/extra', '/join/api/crawlish/run']) {
+  const headers = { 'x-operator-key': 'local-fixture-only', 'x-relay-key': 'local-fixture-only' };
+  for (const path of ['/', '/join/review', '/join/review.mjs', '/join/api/draft', '/join/api/reader/status', '/join/api/crawl/merge']) {
     const response = await publicFetch(path, { headers });
     assert.equal(response.status, 404, path + ' ' + (await response.text()).slice(0, 160));
   }
-  for (const path of ['/join/api/reader/status', '/join/api/crawl/status?run_id=fixture-run']) {
-    assert.equal((await publicFetch(path)).status, 403);
-    assert.equal((await publicFetch(path, { headers })).status, 200);
-  }
-  const merge = '/join/api/crawl/merge';
-  assert.equal((await publicFetch(merge, { headers: { 'x-relay-key': headers['x-relay-key'] } })).status, 403);
-  assert.equal((await publicFetch(merge, { headers: { 'x-reader-key': headers['x-reader-key'] } })).status, 403);
-  const review = await viaBinding(new URL('https://www.neu.rip/join/review'));
+  const review = await viaBinding(new URL('https://www.agents.example/join/review'));
   assert.equal(review.status, 200);
   assert.match(review.headers.get('content-type'), /text\/html/);
-  assert.equal((await viaBinding(new URL('https://www.neu.rip/join/review.mjs'))).status, 200);
+  assert.equal((await viaBinding(new URL('https://www.agents.example/join/review.mjs'))).status, 200);
 });
 
 if (direct) localTest('a fresh Web Chat review build verifies only its original browser and can approve another browser', async () => {
@@ -88,7 +57,7 @@ if (direct) localTest('a fresh Web Chat review build verifies only its original 
   const handle = 'fixture-web-enrollment';
   const chat = (path, options = {}) => call(`/join/api/im/${path}`, {
     method: 'POST', headers: { 'x-claim-key': 'local-fixture-only' },
-    body: { contact, channel: 'web', node: 'neurips-2026', lang: 'en', webEnrollment: true, ...options },
+    body: { contact, channel: 'web', node: 'example-node', lang: 'en', webEnrollment: true, ...options },
   });
   assert.equal((await call('/join/api/web-enrollment-proof', { method: 'POST', body: { contact } })).status, 403);
   const text = await chat('text', { name: 'Enrollment fixture', text: 'I am writing a fictional browser enrollment test. This is synthetic material.' });
@@ -147,58 +116,6 @@ if (direct) localTest('a fresh Web Chat review build verifies only its original 
   assert.equal((await (await web('session', undefined, otherCookie)).json()).principal.handle, handle);
 });
 
-if (direct) localTest('accepted adoption imports the first source and exposes later material only through owner review', async () => {
-  const adopt = (body) => request(new URL('/join/api/adopt', origin), { method: 'POST',
-    headers: { 'x-adopt-key': 'local-adopt-fixture-only', 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const handle = 'fixture-crawl-live', node = 'neurips-2026';
-  const adopted = await adopt({ handle, node });
-  assert.equal(adopted.status, 200);
-  const { draft, token } = await adopted.json();
-  assert.equal((await call('/__local/crawl')).data, null);
-  const response = await adopt({ handle, node, person_id: 'p17', merge_only: true });
-  assert.equal(response.status, 202);
-  assert.deepEqual(await response.json(), { queued: true });
-  for (const body of [{ handle: 'fixture-second-handle', person_id: 'p17' }, { handle, person_id: 'p18' }]) {
-    const conflict = await adopt({ ...body, node, merge_only: true });
-    assert.equal(conflict.status, 409);
-    assert.deepEqual(await conflict.json(), { error: 'person_conflict' });
-  }
-  let written;
-  for (let i = 0; i < 20 && !written; i++) {
-    await sleep(100);
-    written = (await call('/__local/crawl')).data;
-  }
-  assert.equal(written?.sources[0].id, 'abcdef0123456789');
-  assert.equal(written.sources[0].origin, 'prebuilt');
-  assert.equal(written.sources[0].text, '# Fixture\n\nThis text comes from the local crawl bucket.\n');
-
-  const review = `/join/api/draft/${draft}/review`, path = `/join/api/draft/${draft}/crawl-candidates`;
-  assert.equal((await call(review)).status, 403);
-  const owner = { token };
-  const read = await call(review, { draft: owner });
-  assert.equal(read.status, 200);
-  const [candidate] = read.data.crawl_candidates;
-  assert.equal(read.data.crawl_candidates.length, 1);
-  assert.equal(candidate.id, 'text:0123456789abcdef');
-  assert.equal(Object.hasOwn(candidate, 'text_ref'), false);
-  const body = { id: candidate.id, sha256: candidate.sha256, decision: 'add' };
-  assert.equal((await call(path, { method: 'POST', body })).status, 403);
-  assert.deepEqual((await call('/__local/crawl')).data, written);
-  assert.deepEqual(await call(path, { draft: owner, method: 'POST', body }), { status: 200, data: { ok: true } });
-  const added = (await call('/__local/crawl')).data;
-  assert.equal(added.confirmed, true);
-  assert.equal(added.sources[0].id, '0123456789abcdef');
-  assert.equal(added.sources[0].origin, 'prebuilt');
-  assert.equal((await call(review, { draft: owner })).data.crawl_candidates, undefined);
-
-  const replay = await request(new URL('/join/api/crawl/merge', origin), { method: 'POST',
-    headers: { 'x-relay-key': 'local-fixture-only', 'content-type': 'application/json' },
-    body: JSON.stringify({ handle, person_id: 'p17', reset_progress: true }) });
-  assert.equal(replay.status, 200);
-  assert.equal((await call('/__local/crawl')).data.sources[0].id, 'abcdef0123456789');
-  assert.equal((await call(review, { draft: owner })).data.crawl_candidates, undefined);
-});
-
 const draftPath = (draft, suffix = '') => `/join/api/draft/${draft.id}${suffix}`;
 async function create(name = 'Local regression') {
   const result = await call('/join/api/draft', { method: 'POST', operationId: id(), body: { name, lang: 'zh' } });
@@ -237,57 +154,6 @@ async function batch(draft, files) {
   return result.data;
 }
 const put = (draft, b, f, content) => call(draftPath(draft, `/file?batchId=${encodeURIComponent(b.batchId)}&uploadId=${encodeURIComponent(f.uploadId)}&path=${encodeURIComponent(f.path)}`), { draft, method: 'PUT', body: content, raw: true, operationId: f.uploadId });
-
-test('real workerd: crawl queue and progress persist through the staging-shaped bindings', { skip: !direct, timeout: 45000 }, async () => {
-  const run_id = 'local-crawl';
-  const added = await call('/join/api/crawl/enqueue', { method: 'POST', body: { run_id, person_ids: ['aabcdef', 'p1'] } });
-  assert.deepEqual(added, { status: 200, data: { queued: 8, pending: 8 } });
-  const round = await call('/join/api/crawl/run', { method: 'POST' });
-  assert.deepEqual(round, { status: 200, data: { processed: 8, failed: 0, pending: 0 } });
-  const { status, data } = await call(`/join/api/crawl/status?run_id=${run_id}`);
-  assert.equal(status, 200);
-  assert.equal(data.pending, 0);
-  assert.deepEqual(data.results.map((row) => row.platform), ['bluesky', 'github', 'homepage', 'huggingface']);
-  assert.ok(data.results.every((row) => row.count === 2 && row.state === 'skipped' && row.reason === 'no_source'));
-});
-
-localTest('the standalone timer drains a real exhausted reader job and reports the failure on its draft', async () => {
-  const draft = await create();
-  const result = await call(draftPath(draft, '/links'), { draft, method: 'POST', operationId: id(), body: { links: ['https://waiting.example.test/exhausted'] } });
-  assert.equal(result.status, 200);
-  await until(draft, s => s.items[0]?.status === 'waiting');
-  const queued = (await call('/join/api/reader/status')).data.queued;
-  const stop = startReader(origin, 'local-fixture-only', { request, interval: 20 });
-  try {
-    await until(draft, s => s.items[0]?.status === 'error');
-    assert.equal((await call('/join/api/reader/status')).data.queued, queued - 1);
-  } finally { stop(); }
-});
-
-localTest('real workerd: a legacy reader job survives a failed skip and a lost acknowledgement', async () => {
-  const draft = await create();
-  const queueSize = async () => (await call('/join/api/reader/status')).data.queued;
-  const initial = await queueSize();
-  const added = await call(draftPath(draft, '/links'), { draft, method: 'POST', operationId: id(), body: { links: ['https://waiting.example.test/legacy-linkedin'] } });
-  assert.equal(added.status, 200);
-  await until(draft, s => s.items[0]?.status === 'waiting');
-  const poll = async () => {
-    const r = await call('/join/api/reader/next', { method: 'POST', body: { local: true, sites: ['linkedin'] } });
-    assert.equal(r.status, 200);
-    assert.equal(r.data.job, null);
-  };
-  await fault('reader-skip-before-save');
-  await poll();
-  assert.equal(await queueSize(), initial + 1);
-  assert.equal((await state(draft)).items[0].status, 'waiting');
-  await fault('reader-skip-after-save');
-  await poll();
-  assert.equal(await queueSize(), initial + 1);
-  assert.equal((await state(draft)).items[0].status, 'skipped');
-  await poll();
-  assert.equal(await queueSize(), initial);
-  assert.equal((await state(draft)).items[0].status, 'skipped');
-});
 
 localTest('real workerd: optional name falls back safely when the local model fixture cannot choose a name', async () => {
   const draft = await create(''); await readyText(draft);
@@ -348,7 +214,7 @@ localTest('real workerd/R2: concurrent same-basename uploads keep independent or
   }
 });
 
-// 11-30, the user: "上下文节点，「已经读到的」模块中如果获取到的是图片，需要在后面加个预览"
+// an item read as a picture gets a preview after it in the "read" list
 localTest('real workerd/R2: an uploaded picture is marked on the review and served only to its review token, as a picture', async () => {
   const draft = await create();
   const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64, 7)]);
@@ -407,31 +273,6 @@ localTest('real workerd: input rejection has a failure HTTP status and creates n
   assert.ok(result.status >= 400, JSON.stringify(result));
   assert.equal(result.data.error, 'too_long');
   assert.equal((await state(draft)).items.length, 0);
-});
-
-if (direct) localTest('acceptance binds to the authenticated Draft and imports when the new bot finishes building', async () => {
-  const made = await call('/join/api/draft', { method: 'POST', operationId: id(), body: { name: 'New crawl fixture', node: 'neurips-2026' },
-    headers: { 'x-adopt-key': 'local-adopt-fixture-only', 'x-join-invitee': 'p18' } });
-  assert.equal(made.status, 200);
-  const draft = made.data;
-  const attach = (token, person_id = 'p18') => request(new URL('/join/api/adopt', origin), { method: 'POST',
-    headers: { 'x-adopt-key': 'local-adopt-fixture-only', 'x-join-token': token, 'content-type': 'application/json' },
-    body: JSON.stringify({ draft: draft.id, person_id, merge_only: true }) });
-  assert.equal((await attach('0'.repeat(32))).status, 403);
-  assert.equal((await attach(draft.token, 'p17')).status, 403);
-  assert.equal((await attach(draft.token)).status, 202);
-  assert.equal((await call('/__local/crawl?kind=new')).data, null);
-  await readyText(draft);
-  const confirmed = await call(draftPath(draft, '/confirm'), { draft, method: 'POST', operationId: id(), body: { handle: 'fixture-crawl-new' } });
-  assert.equal(confirmed.status, 200);
-  assert.equal((await call('/__local/claim', { method: 'POST', body: { code: confirmed.data.code } })).status, 200);
-  await until(draft, s => ['completed', 'completed_with_warnings'].includes(s.phase));
-  let written;
-  for (let i = 0; i < 20 && !written; i++) {
-    await sleep(100);
-    written = (await call('/__local/crawl?kind=new')).data;
-  }
-  assert.equal(written?.sources[0].id, '1111111111111111');
 });
 
 localTest('real workerd: confirmation is stable across retries and freezes materials through construction', async () => {

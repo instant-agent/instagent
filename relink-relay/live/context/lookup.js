@@ -63,14 +63,14 @@ export async function memberPassages(env, h, query, k = 8, grant = null) {
 
 // A look-up during an answer: one of their own pages, or one of their own GitHub repos (README + folder listing).
 export async function pageText(url, env) {
-  const r = await fetchPublic(url, { env, headers: { "user-agent": "Mozilla/5.0 and.bot-lookup" }, signal: AbortSignal.timeout(15e3) })
+  const r = await fetchPublic(url, { env, headers: { "user-agent": "Mozilla/5.0 (compatible; relay-lookup)" }, signal: AbortSignal.timeout(15e3) })
     .then(({ response }) => response, () => null);
   if (!r?.ok || !/text\/(html|plain|markdown)|json/i.test(r.headers.get("content-type") || "")) return "";
   const t = await r.text();
   return t.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 export async function githubRepoText(o, r, env) {
-  const ua = { "user-agent": "Mozilla/5.0 and.bot-lookup" };
+  const ua = { "user-agent": "Mozilla/5.0 (compatible; relay-lookup)" };
   const read = (url, headers = ua) => fetchPublic(url, { env, headers, signal: AbortSignal.timeout(1e4) })
     .then(({ response }) => response, () => null);
   const names = async (path) => {

@@ -2,8 +2,8 @@
 // the cards, and the next page of a search ("more"). The search itself is network/discovery.js; the cards peopleCards.
 
 // A turn on the web page, not one from a chat app. Someone bound on the web who talks from iMessage is a web- contact,
-// and their chat turns are chat turns (11-30, B11: their iMessage search came without the numbered names, which the
-// NeurIPS page leaves out because it draws the people as a grid).
+// and their chat turns are chat turns (a page that draws people as a grid leaves the numbered names out; a chat needs
+// them).
 export function pageTurn(contact, imKind) {
   return !imKind && String(contact || "").startsWith("web-");
 }
@@ -15,15 +15,14 @@ export function rosterText(people, roles, label, { zh = false, from = 0, swipe =
   return lines.join("\n") + (swipe ? (zh ? "\n\n下面是他们各自的介绍（左右滑）" : "\n\nTheir own intros below (swipe)") : "");
 }
 
-// The people whose cards were really drawn, in the order drawn: what "the third one" counts on (11-24, the long run:
-// the search reported six, four cards were drawn, and "the sixth" was someone never on the screen). pc: peopleCards'
-// result; ms: the page's material.
+// The people whose cards were really drawn, in the order drawn: what "the third one" counts on (a search can report more
+// people than it drew). pc: the cards' result; ms: the page's material.
 export function drawnOf(pc, ms) {
   return Array.isArray(pc?.per) && pc.per.length ? pc.per.map((c) => c.h).filter(Boolean) : (ms || []).slice(0, pc?.cards || 8).map((m) => m.handle);
 }
 
-// Why each came up, as this search put it (the card's verdict, else find's why): Mutual's "viewed" says it for them
-// later in place of a generic line (11-27, context's Mutual review: every row read "方向相近")
+// Why each came up, as this search put it (the card's verdict, else find's why), so a later view can say it instead of a
+// generic line
 export function whyOf(drawn, pc, ms) {
   return Object.fromEntries(drawn.map((h) => [h, String((pc?.per || []).find((c) => c.h === h)?.v || (ms || []).find((m) => m.handle === h)?.why || "").slice(0, 140)]).filter(([, w]) => w));
 }

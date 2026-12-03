@@ -1,17 +1,16 @@
-// A file someone uploaded (a PDF paper, slides, a document), handed whole to a person their agent gives it to (11-30, the
-// user: "如果用户上传了pdf paper啥的，agent要能知道把文件发送给想看的人"; who gets it: "取决于owner本身的设置啊。哪些上下文是直接给的，
-// 哪些要问他本人"). The file follows its item's own setting (share.js): an item their agent may decide on can be sent when
+// A file someone uploaded (a PDF paper, slides, a document), handed whole to a person their agent gives it to (who gets it
+// depends on the owner's settings: which context is given directly and which needs their yes). The file follows its item's own setting (share.js): an item their agent may decide on can be sent when
 // it gives it; an item kept for the owner's yes reaches only those they said yes to. Every chat app carries a link, so
-// the file goes as one: www.neu.rip/f/<token>, sealed (AES-GCM) for the one person it was given to, for 14 days. Opening it checks
+// the file goes as one: <site>/f/<token>, sealed (AES-GCM) for the one person it was given to, for 14 days. Opening it checks
 // the setting again, so an item the owner closes stops opening. The bytes stay with Join (/join/api/im/file).
 
 export const FILE_LINK_TTL = 14 * 864e5;
-// served from www.neu.rip (its worker passes /f/ to production and /fs/ to the test environment, whose tokens only it opens)
-export const fileBase = (env) => env?.INTERCONTEXT_NETWORK === "off" ? new URL("/f/", env.SELF_ORIGIN).href : env?.RELAY_ENV === "staging" ? "https://www.neu.rip/fs/" : "https://www.neu.rip/f/";
+// served from the site, which passes /f/ to the relay
+export const fileBase = (env) => new URL("/f/", env.SELF_ORIGIN).href;
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (t) => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
-// an uploaded file the relay holds the text of: Join gives it a pseudo-address "file:<path>" and, since 11-30 at the build
+// an uploaded file the relay holds the text of: Join gives it a pseudo-address "file:<path>" and, at the build
 // too, its own key "<draft>:<item>" (andbot-join sourceOf); nothing else is a file that can be sent
 const SKEY = /^[a-f0-9]{16}:[a-z0-9]{1,12}$/;
 export function isFileSource(s) {

@@ -1,7 +1,6 @@
 import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -21,8 +20,8 @@ class Storage {
   async deleteAlarm() { this.alarm = null; }
   async transaction(fn) { const task = this.tail.then(() => fn(this)); this.tail = task.catch(() => {}); return task; }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, ...identity, sayAims, aimsText, MAX_AIMS, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), ...identity, sayAims, aimsText, MAX_AIMS, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
 const state = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 context.ReliableDraft = vm.runInContext(`(() => { ${state.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const Draft = loadJoinWorker(context, 'Draft');
@@ -111,7 +110,7 @@ test('hung aims model releases the lock at the deadline and a late reply never w
   try {
     assert.equal((await draft.aimsSay('旧请求', 'chat')).error, 'model_timeout');
     assert.equal(draft._aimTask, null);
-    // the lock is released: the review answers for itself instead of draft_busy (the tone defaults to intro since 11-01)
+    // the lock is released: the review answers for itself instead of draft_busy (the tone defaults to intro)
     assert.notEqual((await draft.review({})).error, 'draft_busy');
     await draft.aimsSet([{ t: '超时后手动保存的目标', k: 'intent' }]);
     result.resolve({ ok: true, text: '{"ops":[{"op":"add","k":"interest","t":"旧请求","q":"旧请求"}]}' });
@@ -157,7 +156,7 @@ test('completed Web drafts can update goals while their former confirmation code
     assert.equal((await draft.aimsSay('骑行', 'web')).error, undefined);
     assert.equal((await storage.get('aims')).length, 2);
     assert.equal((await storage.get('meta')).confirm.until, meta.confirm.until, 'completion does not clear or rewrite confirmation metadata');
-    // a live bot gets the changed list as its source (11-02: it kept the build-time passage), a few seconds later
+    // a live bot gets the changed list as its source (it kept the build-time passage), a few seconds later
     const due = await storage.get('aimsDue');
     assert.ok(due && storage.alarm && storage.alarm <= due.at, 'the push is scheduled');
     const sent = [];
@@ -190,10 +189,9 @@ test('pending confirmation and incomplete or failed builds continue to freeze go
   }
 });
 
-test('confirming while material is still being read is kept, jumps the reader queue, and builds once read (11-03)', async () => {
+test('confirming while material is still being read is kept and builds once read', async () => {
   const { draft, storage, env, kv } = await fixture();
-  let prio = 0, builds = 0;
-  env.DRAFT = { idFromName: () => 'reader', get: () => ({ prioritize: async () => { prio++; return { n: 1 }; } }) };
+  let builds = 0;
   await storage.put('items', [{ iid: 'a', kind: 'link', url: 'https://x.test/a', status: 'reading', version: 1 }, { iid: 'b', kind: 'link', url: 'https://x.test/b', status: 'done', version: 1 }]);
   draft.imBuild = async (o) => {
     builds++;
@@ -201,7 +199,7 @@ test('confirming while material is still being read is kept, jumps the reader qu
     return { ok: true, handle: meta.build.handle };
   };
   const r = await draft.review({ name: 'Tester', handle: 'tester-x' });
-  assert.equal(r.ok, true); assert.equal(r.reading, 1); assert.equal(builds, 0); assert.equal(prio, 1);
+  assert.equal(r.ok, true); assert.equal(r.reading, 1); assert.equal(builds, 0);
   const meta = await storage.get('meta');
   assert.ok(meta.reviewed); assert.ok(meta.buildWanted); assert.equal(meta.buildWanted.handle, 'tester-x');
   assert.equal(JSON.parse(kv.get('review:web-tester123')).reading, 1);
@@ -214,7 +212,7 @@ test('confirming while material is still being read is kept, jumps the reader qu
   assert.equal(JSON.parse(kv.get('review:web-tester123')).reading, undefined);
 });
 
-test('a quiet wait that can no longer notify is dropped and never re-arms the alarm every 25 ms (11-09 alarm loop)', async () => {
+test('a quiet wait that can no longer notify is dropped and never re-arms the alarm every 25 ms', async () => {
   const { draft, storage } = await fixture();
   const meta = await storage.get('meta'); meta.build = { state: 'done', handle: 'tester', steps: {} }; await storage.put('meta', meta);
   await storage.put('items', [{ iid: '1', kind: 'text', status: 'done', textKey: 'one' }]);

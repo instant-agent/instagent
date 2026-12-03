@@ -1,7 +1,5 @@
 // A picture or PDF someone sent, turned into what the vision model reads (readImages in index.js).
-// 11-30, iMessage on the Loop line: a screenshot full of text (PNG, no caption) came back "I couldn't make out that
-// picture" with no model call at all: the attachment was dropped before the model, and nothing said why. The type is
-// now read from the file's own first bytes (a download link's content-type can be generic or missing), a picture the
+// The type is read from the file's own first bytes (a download link's content-type can be generic or missing), a picture the
 // model cannot take (HEIC from an iPhone, TIFF, AVIF) or one too large for it is turned into JPEG with Images, and
 // each one left out is logged with the reason.
 import { createLogger } from "../observability.js";
@@ -94,8 +92,7 @@ export async function attachmentParts(urls, env, { fetchImpl = fetch } = {}) {
 }
 
 // what is said when nothing could be read from a picture with no words: in the conversation's language, and asking
-// what they want rather than assuming a people search (11-30: a screenshot of neu.rip's paper list got "Tell me in
-// words who you're looking for?", in English, in a Chinese conversation)
+// what they want rather than assuming a people search
 export function imageUnreadLine(zh) {
   return zh ? "这张图我没读出来。可以用文字说一下你想问什么吗？" : "I couldn't read that picture. Could you tell me in words what you'd like to ask?";
 }

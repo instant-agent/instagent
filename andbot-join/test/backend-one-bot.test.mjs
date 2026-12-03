@@ -6,7 +6,6 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import { sayAims, aimsText, MAX_AIMS, reviewPrefs } from '../aims.js';
 import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from '../identity-proof.js';
 import { handleBase } from '../handle-base.js';
@@ -30,9 +29,9 @@ class Files {
   async get(key) { const body = this.records.get(key); return body === undefined ? null : { text: async () => body, arrayBuffer: async () => new TextEncoder().encode(body).buffer }; }
   async delete(key) { this.records.delete(key); }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, URLSearchParams, Request, Response, Blob, FormData, File, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes),
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
@@ -41,9 +40,9 @@ const { Draft, worker } = loadJoinWorker(context, '{ Draft, worker }');
 const hash = async (s) => [...new Uint8Array(await webcrypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(x => x.toString(16).padStart(2, '0')).join('');
 const ids = n => n.toString(16).padStart(16, '0');
 
-// 11-30 (NeurIPS phone test, B1/B2): one chat contact owned the prepared @presetbot by the identity registry (claimed
-// from its link) and still had an older draft under imdraft:<contact>. Its review page built a second bot, "my page"
-// opened the older draft, and what they said in the chat was written into it. Handles and contacts are made up.
+// one chat contact owns the prepared @presetbot through the identity registry (claimed from its link) and still has an
+// older draft under imdraft:<contact>: the review page, "my page" and the chat must all use the draft of the bot they
+// own, never build a second bot. Handles and contacts are made up.
 const C = 'web-fixture0b1a';
 function network({ owners = [[C, 'presetbot']], said = [] } = {}) {
   const objects = new Map(), kv = new Map(), asked = [];
@@ -61,15 +60,15 @@ function network({ owners = [[C, 'presetbot']], said = [] } = {}) {
 // their older draft, read and ready to confirm, found by imdraft:<contact>
 async function oldDraft(env, kv, meta = {}) {
   const d = env.DRAFT.get(ids(1));
-  await d.init({ id: ids(1), name: 'Fixture Person', lang: 'zh', node: 'neurips-2026', contact: C, channel: 'web', ...meta }, 'hash');
+  await d.init({ id: ids(1), name: 'Fixture Person', lang: 'zh', node: 'example-event', contact: C, channel: 'web', ...meta }, 'hash');
   await d.addText('做多模态 agent 的工程师，在一家创业公司。'); await d.alarm();
   kv.set(`imdraft:${C}`, ids(1));
   return d;
 }
-// the prepared bot's own draft, as neu.rip's settings adopt it (adopt:<handle>)
+// the prepared bot's own draft, as the site's settings adopt it (adopt:<handle>)
 async function botDraft(env, handle = 'presetbot') {
   const id = (await hash('adopt:' + handle)).slice(0, 16), d = env.DRAFT.get(id);
-  await d.adopt({ id, handle, node: 'neurips-2026', name: 'Fixture Person', lang: 'zh', aims: [] });
+  await d.adopt({ id, handle, node: 'example-event', name: 'Fixture Person', lang: 'zh', aims: [] });
   return { id, d };
 }
 const post = (env, path, body) => worker.fetch(new Request('https://join/join/api/' + path, { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' }, body: JSON.stringify(body) }), env).then(async r => [r.status, await r.json()]);
@@ -218,7 +217,7 @@ test('the owner step never writes over the bot the contact owns', async () => {
   kv.set(`owner:${C}`, 'presetbot');
   // a build that began before the contact owned anything (or raced the claim) reaches its owner step now
   const meta = await d.ctx.storage.get('meta'), steps = Object.fromEntries(['ingest', 'member', 'catalog', 'style', 'figs', 'cards', 'avatar', 'owner', 'endpoint', 'domain'].map(s => [s, s === 'owner' ? 'pending' : 'done']));
-  meta.status = 'building'; meta.build = { id: 'b1', handle: 'secondbot', node: 'neurips-2026', contact: C, channel: 'web', by: 'im', state: 'running', started: Date.now(), steps, notes: {} };
+  meta.status = 'building'; meta.build = { id: 'b1', handle: 'secondbot', node: 'example-event', contact: C, channel: 'web', by: 'im', state: 'running', started: Date.now(), steps, notes: {} };
   await d.ctx.storage.put('meta', meta);
   await d.buildStep(await d.ctx.storage.get('meta'));
   const b = (await d.ctx.storage.get('meta')).build;
@@ -255,22 +254,22 @@ test('my page as before for someone with no bot, and from a relay before the loo
 
 /* ---------- 3. what they say in the chat goes to the bot they own ---------- */
 test('wants said in the chat, a line added and taste tags go to the bot the contact owns, not the older draft', async () => {
-  const { env, kv, asked } = network({ said: [['认识衣鹏', '我想认识衣鹏']] });
+  const { env, kv, asked } = network({ said: [['认识林小雨', '我想认识林小雨']] });
   const old = await oldDraft(env, kv), { id, d: bot } = await botDraft(env);
-  const [st, r] = await post(env, 'im/say', { contact: C, text: '我想认识衣鹏', node: 'neurips-2026' });
+  const [st, r] = await post(env, 'im/say', { contact: C, text: '我想认识林小雨', node: 'example-event' });
   assert.equal(st, 200); assert.equal(r.draft, id);
-  assert.deepEqual((await bot.ctx.storage.get('aims')).map(x => x.t), ['认识衣鹏']);
+  assert.deepEqual((await bot.ctx.storage.get('aims')).map(x => x.t), ['认识林小雨']);
   // the event room's "existing" ask: the bot's draft is in use, so it is kept there too
-  assert.equal((await post(env, 'im/say', { contact: C, text: '我想认识衣鹏', existing: true }))[1].draft, id);
-  // neu.rip's Add by contact (im/aims) and what they drop in the chat (im/text)
+  assert.equal((await post(env, 'im/say', { contact: C, text: '我想认识林小雨', existing: true }))[1].draft, id);
+  // the site's Add by contact (im/aims) and what they drop in the chat (im/text)
   assert.equal((await post(env, 'im/aims', { contact: C, add: '找人聊前端' }))[0], 200);
-  assert.deepEqual((await bot.ctx.storage.get('aims')).map(x => x.t), ['认识衣鹏', '找人聊前端']);
+  assert.deepEqual((await bot.ctx.storage.get('aims')).map(x => x.t), ['认识林小雨', '找人聊前端']);
   const before = (await old.ctx.storage.get('items')).length;
-  const [, text] = await post(env, 'im/text', { contact: C, text: '我在做多模态 agent 的评测，也想认识做前端的人。', label: '聊天里说的', node: 'neurips-2026' });
+  const [, text] = await post(env, 'im/text', { contact: C, text: '我在做多模态 agent 的评测，也想认识做前端的人。', label: '聊天里说的', node: 'example-event' });
   assert.notEqual(text.draft, ids(1));
   assert.equal((await old.ctx.storage.get('items')).length, before, 'nothing added to the older draft');
   assert.deepEqual((await old.ctx.storage.get('aims')) || [], [], 'no wants on the older draft');
-  assert.deepEqual(JSON.parse(kv.get('prefs:presetbot')).aims.map(x => x.t), ['认识衣鹏', '找人聊前端'], 'the bot\'s prefs follow');
+  assert.deepEqual(JSON.parse(kv.get('prefs:presetbot')).aims.map(x => x.t), ['认识林小雨', '找人聊前端'], 'the bot\'s prefs follow');
   // the older draft's review page asks for taste tags: none are pulled, the model is not asked, it is tried again later
   const n = asked.length;
   assert.equal((await old.tasteOnce(null)).aims, null);

@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title></title>
-<!-- A person's own page for visitors (11-30, the user: "owner决定，默认公开，但也可以不启用"): their scene, name and role, and at
-     the bottom the dialog that asks about this one person only. Built from the scene design page (see README.md beside it)
-     without its card, rec and preview modes. The Worker writes the person into #scene-data (worker.js
-     scenePage); opened any other way, the page asks /api/scene. The dialog goes to /api/visit, which neu.rip sends to this
-     person's own agent on the relay it talks to (context/scene-page.js): never the network's search, never anyone else. -->
+<!-- A person's own page for visitors (the owner can turn it off in settings): their scene, name and role, and at the
+     bottom a dialog that asks about this one person only. The Worker writes the person into #scene-data (worker.js
+     sceneOf); opened any other way, the page asks /api/scene. The dialog goes to /api/visit, which the site sends to this
+     person's own agent on the relay: never a network search, never anyone else. -->
 <style>
   * { box-sizing:border-box; margin:0; padding:0 }
   html,body { height:100%; overflow:hidden }
@@ -18,17 +17,17 @@
   .stage > svg.art { width:100%; flex:1; min-height:0; overflow:hidden }
   .who { align-self:stretch; background:var(--low,transparent); text-align:center; padding:0 24px 18px; opacity:0; animation:rise .9s .5s ease-out forwards }
   @keyframes rise { from { opacity:0; transform:translateY(8px) } to { opacity:1; transform:none } }
-  /* where the name sits, by composition (11-30, the user: "底部或者上面随你吧"; the dialog at the bottom crowded a name there):
+  /* where the name sits, by composition (a dialog at the bottom would crowd a name there):
      top-left, top-centre or bottom-left by template (NAMEPOS), the bottom as before for the rest; same size */
   body.np-tl .who, body.np-tc .who { order:-1; padding:34px 26px 0; background:transparent }
   body.np-tl .who, body.np-bl .who { text-align:left }
   body.np-tl .avatar, body.np-bl .avatar { margin-left:0 }
-  /* on a computer: centred, above the picture, for every template (11-30, the user: "PC 端的时候，那个名字还是得居中一下吧…不要太靠底部了") */
+  /* on a computer: centred, above the picture, for every template */
   @media (min-width:700px) {
     .who, body.np-tl .who, body.np-bl .who, body.np-tc .who { order:-1; text-align:center; padding:34px 26px 0; background:transparent }
     body.np-tl .avatar, body.np-bl .avatar { margin-left:auto }
   }
-  /* once talking, the name leaves; each answer carries @handle above it instead (11-30, the user: "开始对话之后，这个名字就消失掉…这个回复的可以有一个 @ 在上面") */
+  /* once talking, the name leaves; each answer carries @handle above it instead */
   .who { transition:opacity .4s }
   body.talking .who { opacity:0 !important; animation:none; pointer-events:none }
   .at { align-self:flex-start; font-size:12px; font-weight:600; opacity:.6; margin:4px 0 -4px 6px; flex:none }
@@ -38,8 +37,7 @@
   .line { margin-top:5px; font-size:13.5px; line-height:1.45; opacity:.72; letter-spacing:.2px; text-wrap:balance }
   .line:empty { display:none }
   body.light h1 { font-family:-apple-system,"Helvetica Neue",sans-serif; font-weight:800; letter-spacing:.5px }
-  /* once answers come, the dialog grows over the scene; it stays see-through so the scene keeps moving behind it (11-30, the
-     user: "当有消息返回后，下方的对话区域变高，会导致背景动画被遮住…将聊天容器的背景改为半透明"): a thin veil with a light blur
+  /* once answers come, the dialog grows over the scene; it stays see-through so the scene keeps moving behind it: a thin veil with a light blur
      in place of the frosted sheet, the scene barely dimmed, and the bubbles and the box carry their own ground to stay readable */
   body.talking .stage { opacity:.9; transform:scale(.96) translateY(-4%) }
   .chat { position:absolute; left:0; right:0; bottom:0; background:var(--sheet); color:var(--sheet-fg); border-radius:22px 22px 0 0; padding:12px 16px max(14px,env(safe-area-inset-bottom));
@@ -64,11 +62,11 @@
   form { display:flex; align-items:center; gap:10px; background:var(--bubble); border-radius:24px; padding:5px }
   .mark { flex:none; width:30px; height:30px }
   input { flex:1; min-width:0; background:none; border:0; color:inherit; font:inherit; font-size:16px; padding:8px 0; outline:none }
-  /* the prompt in the box is the short capsule; the full question goes when it is sent (11-30, the user: "底栏的提示字都太大了，也显示不完…实际可以更长，显示的可以压缩") */
+  /* the prompt in the box is the short capsule; the full question goes when it is sent */
   input::placeholder { color:inherit; opacity:.45; font-size:14px; text-overflow:ellipsis }
   button { flex:none; width:36px; height:36px; border-radius:50%; border:0; background:var(--accent); color:var(--accent-fg); font-size:18px; cursor:pointer }
   button:disabled { opacity:.5; cursor:default }
-  /* the octopus opens what they let visitors take away whole (their CV, their papers), in neu.rip's own sheet (.hsheet) */
+  /* the octopus opens what they let visitors take away whole (their CV, their papers), in the site's own sheet (.hsheet) */
   form .mark.has { cursor:pointer; border-radius:50%; box-shadow:0 0 0 2px var(--sheet), 0 0 0 3.5px var(--accent) }
   .hsheet { position:fixed; inset:0; z-index:40; display:flex; align-items:flex-end; justify-content:center; background:rgba(0,0,0,.32); animation:fadein .18s ease-out }
   .hs-in { position:relative; width:100%; max-width:440px; max-height:80vh; overflow:auto; padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px)); border-radius:18px 18px 0 0; background:var(--sheet); color:var(--sheet-fg); animation:sheetup .24s cubic-bezier(.2,.8,.2,1) }
@@ -81,8 +79,8 @@
   @keyframes fadein { from { opacity:0 } } @keyframes sheetup { from { transform:translateY(24px); opacity:.4 } }
   @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important } .who { opacity:1 } }
 
-  /* on a computer: neu.rip's own frame (site/index.html .app at min-width 640): a centred panel min(880px, 100% - 48px)
-     wide, 24px from top and bottom, hairline border, 14px corners; the page around it is neu.rip's neutral ground */
+  /* on a computer: the site's own frame (site/index.html .app at min-width 640): a centred panel min(880px, 100% - 48px)
+     wide, 24px from top and bottom, hairline border, 14px corners; the page around it is the site's neutral ground */
   :root { --outer:#f4f4f4; --outer-hair:#e6e6e6 }
   @media (prefers-color-scheme:dark) { :root { --outer:#111; --outer-hair:#2e2e2e } }
   @media (min-width:640px) and (min-height:640px) and (hover:hover) and (pointer:fine) {
@@ -101,7 +99,7 @@
   <div class="chat">
     <div class="log" id="log" aria-live="polite"></div>
     <form id="f">
-      <svg class="mark" viewBox="-3 -2 30 30" role="img" aria-label="instagent"><circle cx="12" cy="13" r="15" fill="#000"/><circle cx="12" cy="13" r="14.6" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/><g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="#fff"/><circle cx="14" cy="10" r=".75" fill="#fff"/></svg>
+      <svg class="mark" viewBox="-3 -2 30 30" role="img" aria-label="agent"><circle cx="12" cy="13" r="15" fill="#000"/><circle cx="12" cy="13" r="14.6" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width=".8"/><g fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 15c-1-1.1-2-2.4-2-4a6 6 0 0 1 12 0c0 1.6-1 2.9-2 4"/><path d="M8 15c-1 2-3 3-4 3M10 16c0 2-1 4-2 5M14 16c0 2 1 4 2 5M16 15c1 2 3 3 4 3"/></g><circle cx="10" cy="10" r=".75" fill="#fff"/><circle cx="14" cy="10" r=".75" fill="#fff"/></svg>
       <input id="q" autocomplete="off" maxlength="500" enterkeyhint="send"><button id="send" aria-label="Send">↑</button>
     </form>
   </div>
@@ -117,8 +115,7 @@
   addEventListener("resize", fit);
 
   var NAMEPOS = { bloom: "tc", form: "tc", orbit: "tc", spiro: "tc", boil: "tl", branch: "tl", horizon: "tl", metro: "tl", planet: "tl", radar: "tl", ripple: "tl", script: "tl", stars: "tl", thread: "tl", mobile: "bl", poster: "bl", print: "bl", line: "bl", fiesta: "bl", press: "tl" };
-  // the viewer's own language (11-30, the user: "默认产品是英文的，但如果检测到用户系统是其他语言，可以生成但只是改变文字"): only the
-  // text changes; a language the scene does not have yet is asked for once and the scene drawn again with it
+  // the viewer's own language: only the text changes; a language the scene does not have yet is asked for once and the scene drawn again with it
   var LANG = String(navigator.language || "en").toLowerCase().split("-")[0], LANGASKED = false, SR = null;
   function sceneLocal(look, lang, name) {
     // the scene in the viewer's own language when it has that language throughout, else English (one language per rendering)
@@ -137,7 +134,7 @@
     if (t(look.name_t)) s.name = look.name_t[lang];
     return s;
   }
-  // what the box shows of a question: a few words (11-30, the user: "这些推荐 prompt 还是太长呀"): at most ~24 characters (12 for
+  // what the box shows of a question: a few words: at most ~24 characters (12 for
   // Chinese, Japanese, Korean), cut at a word, no dangling "and / of / the"; the whole question still goes when sent
   function shortCap(t) {
     t = String(t || "").replace(/\s+/g, " ").trim();
@@ -184,7 +181,7 @@
     if (/^https:\/\//.test(look.avatar || "")) { av.onerror = function () { av.hidden = true; fit(); }; av.onload = fit; av.referrerPolicy = "no-referrer"; av.src = look.avatar; av.hidden = false; }
     document.querySelector("form .mark").outerHTML = Scenes.mark(spec, 30);
     q.placeholder = spec.lang === "zh" ? "问问" + spec.name : "Ask about " + spec.name;
-    // the prompts live in the box itself (11-30, the user: "这个地方直接出提示prompt也可以，不要加按钮了很丑"): its placeholder
+    // the prompts live in the box itself: its placeholder
     // turns through their questions from the dense parts of their own open material; sending an empty box asks the one shown
     var pool = d.ask ? (look.asks || []).filter(function (a) { return a && a.q; }) : [], pi = -1;
     var base = q.placeholder;
@@ -241,7 +238,7 @@
       .then(function () { busy = false; sendBtn.disabled = false; });
   }
   var PROMPT = function () { return ""; };
-  // what they let visitors take away whole (11-30, the user: "有完整简历、完整论文这类明确字段的东西，可以点击那个章鱼，然后出那个标准弹框来下载"):
+  // what they let visitors take away whole (a full CV, full papers), behind the octopus:
   // asked of this address once the page is drawn; with nothing open the octopus stays a mark and nothing opens
   var DL = [];
   function dlAsk() {

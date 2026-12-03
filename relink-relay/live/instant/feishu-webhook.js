@@ -1,32 +1,31 @@
 import { receiveOnce } from "./inbound-receipt.js";
-import { feishuLang } from "./im-lang.js";
 import { createLogger } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/feishu-webhook.js");
-// Feishu request-mode callbacks and document import. Conversation, identity and
-// staging operations are supplied by the relay at its Worker entry.
+// Feishu request-mode callbacks and document import. Conversation and identity
+// operations are supplied by the relay at its Worker entry.
 import { secretEqual } from "../identity-im.js";
-import { feishuApi, feishuMsg, feishuReact, feishuApp, feishuAppOf, feishuBind, withFeishuApp, feishuImageUrl } from "./feishu.js";
-import { gifTest, GIF_TEST_URL } from "./gif-test.js";
+import { feishuApi, feishuMsg, feishuReact, feishuApp, feishuAppOf, feishuBind, withFeishuApp } from "./feishu.js";
+import { feishuLang } from "./im-lang.js";
+import { joinOrigin, serviceName, siteTitle } from "../hosts.js";
 
-// url.preview.get: what a link to aie.and.bot shows in Feishu for people in the app's scope (a title and a small card).
+// url.preview.get: what a link to the site shows in Feishu for people in the app's scope (a title and a small card).
 // Answered at once from the path alone (3 s limit); the token after # is never read. Logged with whether the viewer is
-// from another organisation, to learn if previews reach attendees at all.
-function feishuPreview(b, json) {
+// from another organisation, since Feishu may not show previews outside it.
+function feishuPreview(env, b, json) {
   const h = b.header || {}, ev = b.event || {}, url = String(ev.context?.url || "");
   let u = null;
   try { u = new URL(url); } catch {}
   const p = u?.pathname || "/";
   projectLog.log("feishu preview", 16, JSON.stringify({ host: u?.host, path: p.split("/").slice(0, 3).join("/"), scene: ev.host, other_org: !!ev.operator?.tenant_key && ev.operator.tenant_key !== h.tenant_key }));
-  const lab = u?.host === "lab.and.bot", nr = /(^|\.)neu\.rip$/.test(String(u?.host || ""));
+  const host = (o) => { try { return new URL(o).host; } catch { return ""; } };
+  const lab = !!u?.host && u.host === host(joinOrigin(env)), name = serviceName(env), title = siteTitle(env);
   const [zt, et, line] = p.startsWith("/review") || p.startsWith("/join/review")
     ? ["两分钟确认一下", "Two minutes to check", "看看网络怎么理解你：你的出发点、手上在做的事、想找的人。哪里不对，直接改。"]
     : p.startsWith("/bind") ? ["连接你的账号", "Connect your account", "把这个聊天账号连到你在网络里的身份。"]
     : p.startsWith("/program") ? ["议程", "Programme", "每个会场正在讲什么、接下来是谁。"]
-    : lab ? ["and.bot", "and.bot", "一张网络：说出你想认识谁，它替你去找。"]
-    // neu.rip is NeurIPS 2026's (11-29: its links previewed as "AIE Shanghai 网络")
-    : nr ? ["NeurIPS 2026 网络", "NeurIPS 2026 network", "和 NeurIPS 2026 的作者、参会者互相找到。"]
-    : ["AIE Shanghai 网络", "AIE Shanghai network", "和 AIE Shanghai 的讲者、参会者互相找到。"];
-  const tag = lab ? "and.bot" : nr ? "neu.rip" : "AIE Shanghai";
+    : lab || !title ? [name, name, "一张网络：说出你想认识谁，它替你去找。"]
+    : [`${title} 网络`, `${title} network`, `和 ${title} 的参会者互相找到。`];
+  const tag = lab || !title ? name : title;
   return json({
     inline: { i18n_title: { zh_cn: `${zt} · ${tag}`, en_us: `${et} · ${tag}` } },
     card: { type: "raw", data: { config: { wide_screen_mode: true },
@@ -42,7 +41,7 @@ async function feishuDecrypt(keyStr, enc) {
   const key = await crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(keyStr)), { name: "AES-CBC" }, false, ["decrypt"]);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-CBC", iv: raw.slice(0, 16) }, key, raw.slice(16))));
 }
-// a Feishu / Lark cloud doc dropped into the chat (10-28): read with the app's own token and put, as text, into the
+// a Feishu / Lark cloud doc dropped into the chat: read with the app's own token and put, as text, into the
 // person's join draft (andbot-join /join/api/im/text, made on first use). Needs the scopes docx:document:readonly and
 // wiki:wiki:readonly, and the app must have been given access to the doc; without it, one line on how to give it.
 const FEISHU_DOC = /https?:\/\/[\w.-]*(?:feishu\.cn|larksuite\.com|larkoffice\.com)\/(docx|wiki|docs|doc|sheets|base|mindnotes|file|slides)\/([A-Za-z0-9]{8,})/g;
@@ -68,7 +67,7 @@ async function feishuDocIngest(env, im, who, docs, { hourly, imContact, imSend }
   if (!context) return imSend(env, im, "这个入口的身份暂时无法验证，请稍后再试。");
   const contact = context.contact;
   const cfg = await env.RL.get(im.app ? `imcfg:feishu:${im.app}` : "imcfg:feishu", "json").catch(() => null);
-  const app = feishuApp(env, feishuAppOf(im))?.name || "AIEsh Network", lines = [];
+  const app = feishuApp(env, feishuAppOf(im))?.name || serviceName(env), lines = [];
   const mark = (o) => im.msg ? env.RL.put(`feishu:docmsg:${im.msg}`, JSON.stringify({ url: docs[0]?.url || "", ...o }), { expirationTtl: 2 * 86400 }).catch(() => {}) : null;
   await mark({ state: "reading" });
   for (const d of docs) {
@@ -108,23 +107,13 @@ async function feishuDocIngest(env, im, who, docs, { hourly, imContact, imSend }
   }
   if (lines.length) await imSend(env, im, lines.join("\n"));
 }
-// POST /feishu: the app's event subscription (request URL mode). Acked at once; the turn runs in the contact's queue.
-// a Feishu message event saying `text` instead (the test environment's "新用户" on entering), decrypted, for testFwd
-function feishuSays(b, text) {
-  const nb = structuredClone(b);
-  nb.event.message = { ...nb.event.message, message_type: "text", content: JSON.stringify({ text }) };
-  return nb;
-}
 export async function feishuWebhook(req, env, ctx, deps, key = "") {
   const app = feishuApp(env, key);
   if (!app || key && !(app.id && app.secret && app.verify)) return deps.json({ error: "not_found" }, 404);
   return withFeishuApp(app.key, () => feishuEvent(req, env, ctx, deps, app));
 }
 async function feishuEvent(req, env, ctx, deps, app) {
-  const { json, talkCardAction, entryWelcome, welcomeElements, staging } = deps;
-  // the path a test contact's event is handed on at (the same app's own path in the test environment)
-  const path = app.key ? `/feishu/${app.key}` : "/feishu";
-  // the body as it came, for handing a test contact's event to the test environment as is
+  const { json, cardAction, entryWelcome, welcomeElements } = deps;
   const raw = await req.text();
   let b = null;
   try { b = JSON.parse(raw); } catch {}
@@ -139,47 +128,40 @@ async function feishuEvent(req, env, ctx, deps, app) {
   const h = b.header || {}, ev = b.event || {}, msg = ev.message || {};
   // another app's path takes only that app's events
   if (app.key && h.app_id && h.app_id !== app.id) return json({ error: "unauthorized" }, 401);
-  // an app whose chats all live in the test environment (FEISHU_APP_ENV_<KEY> = "staging"; 11-30, instagent's "a network":
-  // the NeurIPS people are all on staging, as wxkf's imcfg env "staging"): every event goes on there as it came
-  if (env.STAGING && app.key && app.env === "staging") return staging.forward(env, path, raw, { "content-type": "application/json" });
-  if (h.event_type === "url.preview.get") return feishuPreview(b, json);
+  if (h.event_type === "url.preview.get") return feishuPreview(env, b, json);
   if (h.event_type === "card.action.trigger") {
-    const op = String(ev.operator?.open_id || "");
-    if (env.STAGING && op && await env.RL.get(`testenv:feishu:${op}`)) return staging.forward(env, path, raw, { "content-type": "application/json" });
-    return talkCardAction(req, env, ctx, b);
+    return cardAction(req, env, ctx, b);
   }
-  // someone opened the bot's chat (11-02, im.chat.access_event.bot_p2p_chat_entered_v1): the welcome card at once, the
+  // someone opened the bot's chat (im.chat.access_event.bot_p2p_chat_entered_v1): the welcome card at once, the
   // first time only and only for someone who has not written to it before, so a person who scanned straight into Feishu
   // sees the shortcuts before typing anything
   if (h.event_type === "im.chat.access_event.bot_p2p_chat_entered_v1") {
     const who = String(ev.operator_id?.open_id || ""), chat = String(ev.chat_id || "");
     if (!who || !chat || ev.last_message_create_time) return json({});
-    if (env.STAGING && await env.RL.get(`testenv:feishu:${who}`)) return json({});
     const im = feishuBind(env, { kind: "feishu", chat }, h, who);
     ctx.waitUntil(entryWelcome(env, "feishu", who, im, (W) => feishuMsg(env, im, "interactive", { config: { wide_screen_mode: true, enable_forward: true },
       elements: welcomeElements(W) })).catch((e) => projectLog.error("feishu entry", 143, e)));
     return json({});
   }
-  // a reaction on a message (11-03, im.message.reaction.created_v1 / deleted_v1): logged without user ids; a test contact's
-  // goes to the test environment as is, where it becomes a line in the record; production does nothing more with it yet
+  // a reaction on a message (im.message.reaction.created_v1 / deleted_v1): logged without user ids; nothing more is done
+  // with it yet
   if (h.event_type === "im.message.reaction.created_v1" || h.event_type === "im.message.reaction.deleted_v1") {
     projectLog.log("feishu reaction", 149, JSON.stringify({ event_type: h.event_type, message_id: ev.message_id, emoji_type: ev.reaction_type?.emoji_type, operator_type: ev.operator_type }));
     const who = String(ev.user_id?.open_id || "");
-    if (env.STAGING && who && await env.RL.get(`testenv:feishu:${who}`)) return staging.forward(env, path, raw, { "content-type": "application/json" });
     return json({});
   }
   if (h.event_type !== "im.message.receive_v1" || ev.sender?.sender_type !== "user") return json({});
   if (msg.chat_type === "p2p" && app.id && app.verify && h.app_id && h.app_id !== app.id) return json({ error: "unauthorized" }, 401);
   try {
-    await receiveOnce(env, h.event_id && `feishu:ev:${h.event_id}`, 86400, () => feishuMessage(env, ctx, deps, b, raw, path));
+    await receiveOnce(env, h.event_id && `feishu:ev:${h.event_id}`, 86400, () => feishuMessage(env, ctx, deps, b));
     return json({});
   } catch (e) {
     projectLog.error("feishu in", 208, e);
     return json({ error: "not_queued" }, 503);
   }
 }
-async function feishuMessage(env, ctx, deps, b, raw, path = "/feishu") {
-  const { imSend, imEnqueue, staging } = deps;
+async function feishuMessage(env, ctx, deps, b) {
+  const { imSend, imEnqueue } = deps;
   const h = b.header || {}, ev = b.event, msg = ev.message || {};
   const im = { kind: "feishu", chat: String(msg.chat_id || ""), msg: String(msg.message_id || ""), ...msg.parent_id ? { threadRef: String(msg.parent_id) } : {}, t: { sent: Number(msg.create_time || h.create_time) || 0, hook: Date.now() } };
   const who = String(ev.sender?.sender_id?.open_id || "");
@@ -194,20 +176,6 @@ async function feishuMessage(env, ctx, deps, b, raw, path = "/feishu") {
   try { c = JSON.parse(msg.content || "{}"); } catch {}
   let text = msg.message_type === "text" ? String(c.text || "") : msg.message_type === "post" ? [c.title, ...(c.content || []).flat().filter((x) => x.tag === "text" || x.tag === "a").map((x) => x.text)].filter(Boolean).join(" ") : "";
   text = text.replace(/@_user_\d+|@_all/g, "").trim().slice(0, 500);
-  if (env.STAGING) {
-    const t = await staging.select(env, "feishu", who, text);
-    // test:<code> with a hand code beside it (the test page's way out, 11-02) goes on to the test environment
-    if (t.bad) return imSend(env, im, staging.invalidCodeLine(await staging.language(env, who, "")));
-    if ((t.entered && !(t.rest || "").toUpperCase().match(staging.handCode)) || t.left) {
-      if (!t.left) {
-        const forwarded = await staging.forward(env, path, JSON.stringify(feishuSays(b, t.rest || "新用户")), { "content-type": "application/json" });
-        if (!forwarded.ok) return forwarded;
-      }
-      return imSend(env, im, staging.statusLine(t.left, await staging.language(env, who, text)));
-    }
-    if (t.on) return staging.forward(env, path, raw, { "content-type": "application/json" });
-  }
-  if (gifTest(env, text)) return feishuMsg(env, im, "image", { image_key: await feishuImageUrl(env, GIF_TEST_URL, "relink-relay") });
   // a cloud doc link (in any message type) is material for the person's own bot; a question beside it still gets a turn
   const docs = feishuDocLinks(msg.content || "");
   if (docs.length) {
@@ -220,7 +188,7 @@ async function feishuMessage(env, ctx, deps, b, raw, path = "/feishu") {
       .catch(e => projectLog.error("feishu doc in", 194, e)));
     return;
   }
-  // a reply to a doc they forwarded (11-01): the doc is in the quoted message, not in the text, so say which one
+  // a reply to a doc they forwarded: the doc is in the quoted message, not in the text, so say which one
   if (text && msg.parent_id) {
     const q = await env.RL.get(`feishu:docmsg:${msg.parent_id}`, "json").catch(() => null);
     if (q) text += q.state === "in" ? `\n（这句是回复我转发的飞书文档《${q.title}》，它已经收进我的资料）` : "\n（这句是回复我转发的那份飞书文档，它还在读）";

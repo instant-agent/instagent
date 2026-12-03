@@ -1,11 +1,10 @@
-// Recent works (11-01): every reader's works as links with dates (about 6 months) and the full text of the last 60
+// Recent works: every reader's works as links with dates (about 6 months) and the full text of the last 60
 // days, in one shared format; dates only from what the page or the platform's own ids give.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { workDate, workDay, snowflakeDate, objectIdDate, shortcodeDate, altDate, idDate, recentWorks, withWorks, worksDates, dropWorks, WORKS_MS, FULL_MS, WORKS_MAX, FULL_EACH, FULL_TOTAL } from '../quality.js';
 import { youtubeFeed, jikePosts, weixinWorks, weixinSection, WEIXIN_OLDER } from '../sources.js';
-import { EXTRACT, WORKS } from '../extract.js';
 
 const NOW = Date.UTC(2026, 10, 1, 12);
 const ago = (d) => new Date(NOW - d * 86400e3).toISOString();
@@ -171,29 +170,6 @@ test('公众号: own articles Sogou shows only from years ago do not say the acc
   assert.doesNotMatch(r.text, /近 6 个月没有新作品/);
 });
 
-test('the browser extractors are self-contained: each compiles on its own, as the page receives it', () => {
-  for (const [name, fn] of Object.entries({ ...EXTRACT, ...WORKS })) {
-    const src = `(${fn})`;
-    assert.doesNotThrow(() => new vm.Script(src), name);
-    // no names from this module: the source mentions nothing it does not define (spot check of the shared helpers)
-    assert.doesNotMatch(src, /\b(recentWorks|withWorks|workDate|quality)\b/, name);
-  }
-  assert.deepEqual(Object.keys(EXTRACT).sort(), ['douyin', 'instagram', 'linkedin', 'tiktok', 'weibo', 'x', 'xiaohongshu']);
-});
-
-test("works from the page's own feed come first, only this person's, no duplicates", async () => {
-  const { mergeWorks } = await import("../reader-cf.js");
-  const url = "https://www.douyin.com/user/MS4wME?from_tab_name=main";
-  const feed = [
-    { url: "https://www.douyin.com/video/7702790418803590006", date: 1761900000, text: "own", author: "MS4wME" },
-    { url: "https://www.douyin.com/video/7600000000000000001", date: 1761800000, text: "someone else's", author: "OTHER" },
-  ];
-  const page = [{ url: "https://www.douyin.com/video/7702790418803590006", date: "", text: "dom copy" }, { url: "https://www.douyin.com/video/7500000000000000002", date: "", text: "dom only" }];
-  const out = mergeWorks("douyin", url, feed, page);
-  assert.deepEqual(out.map((w) => w.text), ["own", "dom only"]);
-  assert.equal(out[0].author, undefined);
-});
-
 test('Instagram shortcodes carry their post time (media id >> 23, Instagram epoch); short or odd codes give none', () => {
   const now = Date.UTC(2026, 10, 1);
   assert.equal(new Date(shortcodeDate('DfIY71Lku89', now)).toISOString(), '2026-10-30T19:59:43.728Z');
@@ -205,21 +181,3 @@ test('Instagram shortcodes carry their post time (media id >> 23, Instagram epoc
   assert.match(r.text, /## 近两个月的全文/);
 });
 
-test('B站 works come from the site\'s own upload list (title, description, publish time), up to six months', async () => {
-  const now = Date.now(), day = 86400;
-  const page = (pn) => Array.from({ length: 30 }, (_, i) => ({ bvid: 'BV1' + String(pn * 100 + i).padStart(9, 'a'), title: `视频 ${pn}-${i}`, desc: i === 0 ? '-' : `介绍 ${pn}-${i}`, pubdate: Math.floor(now / 1000) - (pn - 1) * 120 * day - i * 4 * day }));
-  const asked = [];
-  const ctx = { location: { pathname: '/946974', href: 'https://space.bilibili.com/946974' }, document: { querySelectorAll: () => [] }, URL, setTimeout: (f) => f(),
-    fetch: async (u) => { asked.push(u); const pn = Number(new URL(u).searchParams.get('pn')); return { json: async () => ({ code: 0, data: { archives: page(pn) } }) }; } };
-  const works = await vm.runInNewContext(`(${WORKS.bilibili})()`, ctx);
-  assert.equal(asked.length, 2);
-  assert.match(asked[0], /mid=946974/);
-  assert.equal(works.length, 60);
-  assert.equal(works[0].text, '');
-  assert.equal(works[1].title, '视频 1-1');
-  assert.equal(works[1].text, '介绍 1-1');
-  const r = withWorks({ text: '名字：影视飓风', works }, { site: 'bilibili', now: now + 1000 });
-  assert.match(r.text, /## 最近的作品（近 6 个月）\n- \d{4}-\d{2}-\d{2} · 视频 1-0 · https:\/\/www\.bilibili\.com\/video\/BV1/);
-  assert.match(r.text, /## 近两个月的全文/);
-  assert.doesNotMatch(r.text, /没拿到日期/);
-});

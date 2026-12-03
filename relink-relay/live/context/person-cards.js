@@ -1,15 +1,14 @@
-// A person's own cards (11-29, moved from index.js): the character file, the personal line, the generic points card, their
+// A person's own cards: the character file, the personal line, the generic points card, their
 // accent colour and figure, the base card, their organisation and role as cards say them, and their links. Kept with the
 // person (Context Container); what a chat shows of one answer is instant/answer-cards.js.
 import { b64, doStub } from "../worker-runtime.js";
 import { llm, personModel, textModel, withTimeout } from "../model-client.js";
 import { shape } from "../llm-json.js";
-import { picked } from "../ctx-judge.js";
-import { NODE_DEFAULT, nodeState } from "../network/scope.js";
-import { aimsOf } from "../match.js";
-import { paragraphs } from "./answer.js";
+import { NODE_DEFAULT, nodeState } from "./scope.js";
 import { createLogger } from "../observability.js";
 import { fetchPublic, publicHttpUrl, readPublicText } from "../public-fetch.js";
+// the goals the owner wrote on their review page (prefs.aims), the empty ones left out
+const aimsOf = (prefs) => (Array.isArray(prefs?.aims) ? prefs.aims : []).filter((a) => a && String(a.t || "").trim());
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/person-cards.js");
 
 // Introducing one person: a few angles, in the same warm profile-post voice as the people cards.
@@ -25,16 +24,16 @@ AT THEIR EVENT: where they present, what they say they are looking for, if state
 VOICE: two or three words on how they sound (from the voice notes if given).
 PERSONAL_ZH: one short line in \u7B80\u4F53\u4E2D\u6587 (16 to 28 characters), no subject, about them as a person and NOT their work: a hobby, a taste, a place they love, a habit, or a personal preference or way of seeing things (\u7231\u7528\u7C7B\u6BD4\u8BB2\u95EE\u9898 / \u53D1\u5E16\u603B\u4F1A\u611F\u8C22\u5408\u4F5C\u8005). If the material shows nothing personal at all, how they come across in their own words. Never papers, methods, models, benchmarks, affiliations, titles or career steps.
 PERSONAL_EN: the same line in English, 8 to 16 words, no subject.
-What their own material states about themselves (where they grew up or come from, years in a country, a visa, their faith) may be said as they state it; origin, nationality, ethnicity, religion and body are never inferred or guessed from a name, an affiliation or looks, and never used to judge, praise or criticise anyone; a search may ask for them like any interest or place (people from Korea, who grew up in Sichuan) and is answered from what people state (the user, 11-28).`;
+What their own material states about themselves (where they grew up or come from, years in a country, a visa, their faith) may be said as they state it; origin, nationality, ethnicity, religion and body are never inferred or guessed from a name, an affiliation or looks, and never used to judge, praise or criticise anyone; a search may ask for them like any interest or place (people from Korea, who grew up in Sichuan) and is answered from what people state.`;
 
 // The one personal line on every card: a hobby, taste, place, habit or personal preference, written on its own
 // from their non-work material, checked against work words, with the evidence kept for review (pchar.personal).
-export var WORKY = /\u7814\u7A76|\u8BBA\u6587|\u5B9E\u9A8C\u5BA4|\u535A\u58EB|\u6559\u6388|\u7814\u7A76\u9662|benchmark|NeurIPS|\bpaper|\bresearch|career/i;
+export var WORKY = /\u7814\u7A76|\u8BBA\u6587|\u5B9E\u9A8C\u5BA4|\u535A\u58EB|\u6559\u6388|\u7814\u7A76\u9662|benchmark|\bpaper|\bresearch|career/i;
   // only plainly work; AI, data or tools can be part of a hobby
-// a pronoun in the line: 他, 她, or TA as a word of its own (11-28: "DOTA" held "TA", so every line about his games was refused and nanjiang got none)
+// a pronoun in the line: the Chinese "he" or "she", or TA as a word of its own, so a word that merely contains "TA" (such as "DOTA") is not taken for a pronoun
 export var SUBJECT_WORD = /\u4ED6|\u5979|(?<![A-Za-z])TA(?![A-Za-z])/;
 
-export var PERSONAL_SYS = `From one person's own words and self-description below, pick the single most specific, vivid detail about them as a PERSON, outside their work: a hobby, a sport, a game, music, a book, food, a pet, a place they love or live in, a habit, a running joke, a personal taste or preference. Not their research, papers, models, tools, collaborations, lab, institution, title or career. Background such as where they grew up or live counts. What their own material states about themselves (where they grew up or come from, years in a country, a visa, their faith) may be said as they state it; origin, nationality, ethnicity, religion and body are never inferred or guessed from a name, an affiliation or looks, and never used to judge, praise or criticise anyone; a search may ask for them like any interest or place (people from Korea, who grew up in Sichuan) and is answered from what people state (the user, 11-28).
+export var PERSONAL_SYS = `From one person's own words and self-description below, pick the single most specific, vivid detail about them as a PERSON, outside their work: a hobby, a sport, a game, music, a book, food, a pet, a place they love or live in, a habit, a running joke, a personal taste or preference. Not their research, papers, models, tools, collaborations, lab, institution, title or career. Background such as where they grew up or live counts. What their own material states about themselves (where they grew up or come from, years in a country, a visa, their faith) may be said as they state it; origin, nationality, ethnicity, religion and body are never inferred or guessed from a name, an affiliation or looks, and never used to judge, praise or criticise anyone; a search may ask for them like any interest or place (people from Korea, who grew up in Sichuan) and is answered from what people state.
 Prefer something concrete over generic ("\u4E00\u5468\u8BFB\u4E00\u672C\u4E66\uFF0C\u6700\u8FD1\u5FAA\u73AF AFI \u7684\u65B0\u4E13\u8F91" beats "\u559C\u6B22\u97F3\u4E50"). Only what the material actually says.
 If there is truly no hobby, taste or preference, use how they talk or post, as shown in their own words (\u53D1\u5E16\u7231\u7528\u5192\u53F7\u5410\u69FD / \u8BF4\u8BDD\u4E00\u53E5\u8BDD\u8BB2\u5B8C), still nothing about the work itself. If there is not even that, output {"zh":"","en":"","evidence":""}.
 Output ONLY JSON {"zh":"16-28 \u4E2A\u5B57\uFF0C\u65E0\u4E3B\u8BED\uFF0C\u7B80\u4F53\u4E2D\u6587","en":"8-16 words, no subject","evidence":"the exact words from the material it rests on"}`;
@@ -51,13 +50,13 @@ export var hasPoints = (v) => v.written === false || Array.isArray(v.points) && 
 
 export var POINTS_SYS = (zh) => `You write the words on one person's card in a people search, for the person who asked. The card already shows their photo, name and affiliation, and is read as coming from this person's own bot.
 Output ONLY JSON {"why":"...","points":["...","...","..."],"person":"...","written":true}.
-- written: false only when the material does not let you write this card; then leave the other fields empty. Never write about the task, the request or yourself in any field (11-23: a headline read "I can't fulfill this request fully…").
+- written: false only when the material does not let you write this card; then leave the other fields empty. Never write about the task, the request or yourself in any field (never a headline like "I can't fulfill this request fully…").
 - why: the card's headline: the one angle that makes this person fit this request, written the way The Economist or The Information write headlines: concrete, no filler, no full stop. It must fit in two lines on the card: at most about 20 Chinese characters or 9 English words (technical names are long, so keep only the one that matters). It names the angle; the points carry the details, so it never repeats a point.
 - points: exactly 3 short points, each one line to one and a half lines on a phone (about 16 to 28 Chinese characters, or 10 to 16 English words), one idea each, a complete sentence, not a keyword. Lead with what is most relevant to the request, from the recalled material; a number keeps its condition. - person (REQUIRED, never empty): one point about who they are as a person, whatever was asked, because the asker wants to know the person too: from the character file's BEYOND RESEARCH (a hobby, a taste, a habit, what they care about or joke about) or, if it shows nothing, from VOICE and their own words (how they come across, e.g. \u8BF4\u8BDD\u76F4\u63A5\uFF0C\u7231\u7528\u51B7\u7B11\u8BDD). Same length as a point. Never invented.
 - No subject anywhere: the strings must not contain \u6211, TA, \u4ED6, \u5979, the person's name, I, he, she or they. State the things themselves (\u4E3B\u7EBF\uFF1A\u2026 / MemSkill\uFF1A\u2026 / \u5E73\u65F6\u2026).
 - Warm and plain, like a good profile post, never a CV or a pitch; no marketing words, no emoji.
 - Never mention anyone's gender or looks, or how they were picked.
-- Say what they are and do, never what they are not: no "\u975E\u2026", "\u4E0D\u662F\u2026", "not a \u2026" or "non-\u2026" framing, in the headline least of all (11-03: "\u975E\u5F00\u6E90\u521B\u4E1A\u8005").
+- Say what they are and do, never what they are not: no "\u975E\u2026", "\u4E0D\u662F\u2026", "not a \u2026" or "non-\u2026" framing, in the headline least of all.
 - Only facts from the material; never invent. ${zh ? zh === "hant" ? "Write in \u7E41\u9AD4\u4E2D\u6587 (Traditional Chinese), technical terms in English." : "Write in \u7B80\u4F53\u4E2D\u6587, technical terms in English." : "Write in English."}`;
 
 // drop a subject the model slipped in (\u4ED6\u7684\u4E3B\u7EBF -> \u4E3B\u7EBF, \uFF0C\u4ED6\u662F -> \uFF0C\u662F)
@@ -65,7 +64,7 @@ export function noSubject(t) {
   return String(t || "").replace(/(\u4ED6|\u5979|(?<![A-Za-z])TA|\u6211)\s?\u7684/g, "").replace(/(^|[\uFF0C\u3002\uFF1B\uFF1A\u3001,;:\s])(\u4ED6|\u5979|TA|\u6211)\s?(?=[\u662F\u5728\u4E5F\u66FE\u73B0\u6B63\u8FD8\u505A\u628A\u4ECE\u5BF9\u4EE5\u5DF2\u60F3\u8BA4\u559C\u5E38\u4F1A\u628A\u7528\u6700])/g, "$1").trim();
 }
 
-// The line above the points is a headline (10-15, the user: like The Economist or The Information, two lines at
+// The line above the points is a headline (like The Economist or The Information: two lines at
 // most, a little larger than the points and smaller than the name). A sentence that would not fit in two lines is
 // really a point, so it goes first among the points instead.
 export function headlineFits(t) {
@@ -74,7 +73,7 @@ export function headlineFits(t) {
   return w <= 620;
 }
 
-// with a figure, two points instead of three: the card is one phone screen (11-03: a third point ran off the bottom)
+// with a figure, two points instead of three: the card is one phone screen and a third point would run off the bottom
 export function pointsCard(why, points, accent, person, fig = "") {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const dot = /^#[0-9a-f]{6}$/i.test(accent || "") && !/^#0a84ff$/i.test(accent) ? accent : "#8f969b";
@@ -82,7 +81,7 @@ export function pointsCard(why, points, accent, person, fig = "") {
   return `<div style="width: 400px; box-sizing: border-box; padding: 18px 24px 24px; display: flex; flex-direction: column; gap: 14px; color: #1d2124; font-family: 'Geist','PuHuiTi','PingFang SC',sans-serif">${why && headlineFits(noSubject(why)) ? `<div style="font-size: 16px; line-height: 23px; font-weight: 700">${esc(noSubject(why))}</div>` : ""}${fig ? `<div>[[FIG:${fig}]]</div>` : ""}<div style="display: flex; flex-direction: column; gap: 11px">${[...why && !headlineFits(noSubject(why)) ? [why] : [], ...(points || []).slice(0, fig ? 2 : 3)].map((t) => row(t, false)).join("")}${person ? row(person, true) : ""}</div></div>`;
 }
 
-// the event a member's focus line belongs to, by its name (11-03: AIE members' people cards said "NeurIPS 2026：…"):
+// the event a member's focus line belongs to, by its name, so a member of one event is never labelled with another's:
 // the first node they are a member of other than the default one, else the default event when it holds them
 export async function focusNode(env, h) {
   const ns = await nodeState(env).catch(() => null);
@@ -90,9 +89,9 @@ export async function focusNode(env, h) {
   return { ns, id: ns.ids.find((x) => x !== NODE_DEFAULT && ns.members[x]?.has(h)) || (!ns.members[NODE_DEFAULT] || ns.members[NODE_DEFAULT].has(h) ? NODE_DEFAULT : "") };
 }
 
-// The line under a person's name on their card (11-03, the user: "title 和简介只能写他现在所在的机构，以及官方列出来的
-// title，不能那么长"): their current role, which they give on the review page or which a speaker's official listing
-// gives (profile current_role, as the review page keeps it, 24f6070; PATCH /admin/profile writes it); else the first clause of their affiliation, about 40 characters
+// The line under a person's name on their card, kept short (only their current organisation and official title): their
+// current role, which they give on the review page or which a speaker's official listing gives (profile current_role,
+// as the review page keeps it; PATCH /admin/profile writes it); else the first clause of their affiliation, about 40 characters
 // at most; else nothing. What they did before is for their context, not this line.
 export function shortRole(aff) {
   let t = String(aff || "").replace(/\s+/g, " ").trim();
@@ -104,8 +103,7 @@ export function shortRole(aff) {
   return cut > 8 ? t.slice(0, cut).trim() : "";
 }
 
-// The line under a name on every card (11-04, the user: "所有卡片咱们都不写 title，只写他现在所在的机构，写一个或两个都行。
-// 写 title 给人感觉太生硬了……这介绍都是文字可以有，但卡片上就不要用了"): the organisations they are at now, one or two,
+// The line under a name on every card (no title on cards, it reads too stiff; the text introduction may keep it): the organisations they are at now, one or two,
 // without any title. The model reads it out of their affiliation once (KV orgline:<handle>, with the text it came from);
 // until then, the part after the title in "Title, Org" or "Title at Org", else nothing. Text lists keep the role.
 export function orgRule(aff) {
@@ -119,12 +117,12 @@ export function orgRule(aff) {
 
 export async function headRole(env, h, affiliation, zh) {
   const r = (await doStub(env.PERSON, h).profile().catch(() => null))?.current_role;
-  // the official English title first, as the official site lists it and the name above it reads (the user's examples)
+  // the official English title first, as the official site lists it and the name above it reads
   const own = typeof r === "string" ? r : r && (r.en || r.zh);
   return String(own || "").trim().slice(0, 80) || shortRole(affiliation);
 }
 
-// a person's own colour for their cards (accent:<h>; 11-03: AIE people had none, so every card was the same beige):
+// a person's own colour for their cards (accent:<h>, so cards do not all share one default colour):
 // given, else their own site's theme colour, else picked by the vision model from their photo and their figures
 // (a product's or a brand's colour when one shows). Greys, near-white and near-black are refused. POST /admin/accent/<h>.
 export function accentOk(hex) {
@@ -135,7 +133,7 @@ export function accentOk(hex) {
 }
 
 // the figure judge's question for a people-search card. Asked as it stands, the judge reads a profile as an answer
-// that needs no picture and picks none (11-03, harrisonzhao's "ChatBI to DataAgent" timeline beside the blog post his
+// that needs no picture and picks none (for example a project timeline figure beside the blog post the
 // profile names). No "picture of", "talk" or "event" in it: pickFigures would then take banners and photos too.
 export var PERSON_FIG_ASK = (query) => `${String(query || "").slice(0, 400)}\n\n(This is a people search, not a question to them: the answer below is what is known of one person who came up for it, and their card can carry one figure from their work. Pick the one figure of theirs that shows exactly a work named in a sentence below, the one closest to the request; none when no figure shows such a sentence exactly.)`;
 
@@ -168,14 +166,15 @@ When the material does not let you write this card, return {"cards": []}; never 
 export var LINK_SKIP = /^(x replies|x posts|X bio|LinkedIn|Bluesky|CV|Resume|Profile \(compiled|What (he|she|they) (is|are) looking for|MuleRun)/i;
 
 export function linkLabel(s, zh) {
-  // the host as the browser reads it, anchored (11-23, audit 3.8: fakelinkedin.com and evil.com#linkedin.com were "LinkedIn")
+  // the host as the browser reads it, anchored, so fakelinkedin.com or evil.com#linkedin.com is not "LinkedIn"
   let host = "";
   try { const u = new URL(String(s.url || "")); if (/^https?:$/.test(u.protocol)) host = u.hostname.replace(/^www\./, ""); } catch {}
   const l = String(s.label || "");
   if (/(^|\.)linkedin\.com$/.test(host)) return "LinkedIn";
   if (/^(x|twitter)\.com$/.test(host)) return "X";
   if (/^Personal homepage/i.test(l)) return zh ? "\u4E3B\u9875" : "Homepage";
-  if (/^NeurIPS 2026 paper/i.test(l)) return zh ? "NeurIPS 2026 \u8BBA\u6587" : "NeurIPS 2026 paper";
+  const venue = l.match(/^([A-Za-z][\w&-]* \d{4}) paper\b/i); // "<venue> <year> paper: <title>"
+  if (venue) return zh ? `${venue[1]} \u8BBA\u6587` : `${venue[1]} paper`;
   if (/^GitHub profile/i.test(l)) return "GitHub";
   if (/^Substack posts/i.test(l)) return "Substack";
   if (/^Blog posts/i.test(l)) return zh ? "\u535A\u5BA2" : "Blog";
@@ -224,7 +223,7 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
     const ce = await cardEvent(env, h, prof, extra), ev = ce.ev;
     const material = [ce.head, cm?.summary || "", ce.looking, cm?.about ? `Their own homepage / profile self-description:\n${cm.about}` : "", cm?.own?.length ? `Their own recent posts and replies (their words, newest first):\n${cm.own.join("\n")}` : "", cm?.voice ? `Voice notes:\n${cm.voice}` : ""].filter(Boolean).join("\n\n");
     const t = await llm(env, [{ role: "system", content: CHAR_SYS }, { role: "user", content: material.slice(0, 11e3) }], 900);
-    // a file cut off at its title (nine made 10-11 13:01–13:06 held only their first line) is not kept: the old one stays
+    // a file cut off at its title (holding only its first line) is not kept: the old one stays
     if (String(t || "").trim().length < PCHAR_MIN) throw new Error(`character cut off (${String(t || "").trim().length} chars)`);
     await env.RL.put(`pchar:${h}`, JSON.stringify({ text: String(t).trim(), at: (/* @__PURE__ */ new Date()).toISOString() }));
     return { handle: h, chars: String(t).length };
@@ -254,7 +253,7 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
     const ch = await env.RL.get(`pchar:${h}`, "json");
     if (!ch?.text) throw new Error("no character file");
     // the shape goes with the call; a reply with no points, two objects or none is asked again once with what was wrong
-    // (staging 11-02: two objects in one reply failed 9 of 91 builds, then one cut off before its first object closed)
+    // (a reply holding two objects, or one cut off before its first object closes, would otherwise fail the build)
     const j = await bioJSON(env, { model: textModel(env), max_tokens: 1000, messages: [{ role: "system", content: POINTS_SYS(true) }, { role: "user", content: `Request: \u8BA4\u8BC6\u4E00\u4E0B\u8FD9\u4E2A\u4EBA\uFF08\u4E0D\u9488\u5BF9\u5177\u4F53\u9700\u6C42\uFF09\n\nCharacter file:\n${ch.text}` }] }, { tag: "generic", schema: POINTS_SHAPE, check: hasPoints, ms: 9e4 })
       .catch((e) => { throw new Error(`no points (${e.message})`); });
     await env.RL.put(`pchar:${h}`, JSON.stringify({ ...ch, generic_zh: j.points.slice(0, 3) }));
@@ -266,15 +265,11 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
     return id ? ns.desc[id]?.name && ns.desc[id].name !== id ? ns.desc[id].name : netName(id) : "";
   }
 
-  // what a person card is made from about their event (11-04, isolation: an AIE person's base card said "Says they are
-  // looking for at NeurIPS"): their own event's name; what they look for there (NeurIPS's onboarding answers, dir:extra,
-  // only for someone whose event is NeurIPS; anyone else, the aims they gave, prefs); the city they present in only at
-  // NeurIPS (its venues)
+  // what a person card is made from about their node: the node's name and the aims they gave (prefs)
   async function cardEvent(env, h, prof, extra) {
-    const { id } = await focusNode(env, h), ev = await focusLabel(env, h), neur = id === NODE_DEFAULT, x = (extra || {})[h];
-    const seeks = neur ? x ? (x.seeks || []).map((k) => `${k.aspect || k.purpose || ""}: ${k.topic}${k.detail ? ` (${String(k.detail).slice(0, 160)})` : ""}`).join("; ") : ""
-      : aimsOf(await env.RL.get(`prefs:${h}`, "json").catch(() => null) || {}).map((a) => `${a.k || "aim"}: ${a.t}${a.note ? ` (${String(a.note).slice(0, 160)})` : ""}`).join("; ");
-    return { ev, seeks, head: `${prof.name} | ${prof.affiliation || ""}${neur && prof.city ? ` | presents in ${prof.city}` : ""}`, looking: seeks ? `Says they are looking for${ev ? ` at ${ev}` : ""}: ${seeks}` : "" };
+    const ev = await focusLabel(env, h);
+    const seeks = aimsOf(await env.RL.get(`prefs:${h}`, "json").catch(() => null) || {}).map((a) => `${a.k || "aim"}: ${a.t}${a.note ? ` (${String(a.note).slice(0, 160)})` : ""}`).join("; ");
+    return { ev, seeks, head: `${prof.name} | ${prof.affiliation || ""}`, looking: seeks ? `Says they are looking for${ev ? ` at ${ev}` : ""}: ${seeks}` : "" };
   }
 
   async function orgOf(env, h, affiliation) {
@@ -296,9 +291,8 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
     }
   }
 
-  // a few words on who someone is, after their handle in a pushed suggestion (11-04, the user: "handle 后面要带一个很简短的
-  // 介绍…简短的一句话、可能就几个词，说明这是个什么人就好了"): what they do and, if it fits, where, in the reader's language,
-  // from their own role and affiliation lines; the person card under it keeps only where they are (f089ee5). Cached per
+  // a few words on who someone is, after their handle in a pushed suggestion (a very short line, a few words): what they do and, if it fits, where, in the reader's language,
+  // from their own role and affiliation lines; the person card under it keeps only where they are. Cached per
   // line and language; the organisation line when the model gives nothing
   async function whoFew(env, h, affiliation, zh) {
     const r = (await doStub(env.PERSON, h).profile().catch(() => null))?.current_role;
@@ -327,7 +321,7 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
     const sites = (prof.sourceIndex || []).map((x) => String(x.url || "")).filter((u) => /^https:\/\//.test(u) && !/ai\.engineer|linkedin|x\.com|twitter|github\.com|theorg|youtube|bilibili|weixin|zhihu|36kr|medium\.com|substack/.test(u)).slice(0, 3);
     for (const u of sites) {
       const html = await fetchPublic(u, {
-        env, headers: { "user-agent": "Mozilla/5.0 and.bot" }, signal: AbortSignal.timeout(8e3),
+        env, headers: { "user-agent": "Mozilla/5.0 (compatible; relay)" }, signal: AbortSignal.timeout(8e3),
         validate: url => publicHttpUrl(url, { httpsOnly: true }),
       }).then(({ response }) => response.ok ? readPublicText(response, 1024 * 1024) : "").catch(() => "");
       if (!html) continue;
@@ -351,7 +345,7 @@ export function createPersonCards({ llmJSON, bioJSON, netName, pickFigures, make
 
   // their base figure, picked ahead of time like their base card (KV pfig:<h>): the figure of theirs that best shows their
   // main work, from their character file; a people search uses it when the request-specific pick is not back in time
-  // (beside eight cards at once on 11-03 the judge took over 12 s). POST /admin/pfig/<h>.
+  // (beside eight cards at once the judge can take over 12 s). POST /admin/pfig/<h>.
   async function makePersonFig(env, h) {
     const ch = await env.RL.get(`pchar:${h}`, "json");
     if (!ch?.text) { await env.RL.delete(`pfig:${h}`); return { handle: h, skipped: "no character file" }; }

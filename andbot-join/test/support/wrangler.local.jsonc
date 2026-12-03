@@ -20,10 +20,10 @@
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "andbot-join-local-files" }],
   "vars": {
     "CONFIRM_LIVE": "1",
-    "CRAWL_PLATFORMS": "homepage,github,bluesky,huggingface",
     "OPS_KEY": "local-fixture-only",
     "ADOPT_KEY": "local-adopt-fixture-only",
     "CLAIM_KEY": "local-fixture-only",
-    "READER_KEY": "local-fixture-only"
+    "OPERATOR_KEY": "local-fixture-only",
+    "SITE_DOMAIN": "agents.example"
   }
 }

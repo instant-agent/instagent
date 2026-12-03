@@ -1,36 +1,36 @@
 import { createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/abuse.ts");
-// Abuse limits for the public /ask (ported from PR #5 by QiShaoXuan, 11-26): which sites may call it from a browser,
-// durable per-client hourly and daily counts, and relay-signature nonces that hold across isolates.
+// Abuse limits for the public /ask: which sites may call it from a browser, durable per-client hourly and daily counts,
+// and relay-signature nonces that hold across isolates.
 import { DurableObject } from "cloudflare:workers";
 
-// Our own sites. A browser request from anywhere else gets no CORS headers (and /ask refuses it); a request with no
-// Origin at all (server to server: the stdio MCP client, imsg-bridge, prewarm, curl) is not a browser and passes.
-const ORIGIN_HOSTS = [
-  /^(?:[a-z0-9-]+\.)*and\.bot$/,           // i.and.bot (bio/index.html), aie.and.bot, lab.and.bot, api.and.bot (/relay iframe) ...
-  /^(?:[a-z0-9-]+\.)*neu\.rip$/,
-  /^(?:[a-z0-9-]+\.)*insta\.gent$/,
-  /^(?:[a-z0-9-]+\.)*instagent\.network$/,
-  /^(?:[a-z0-9-]+\.)*yi-peng-bio\.pages\.dev$/, // i.and.bot's Pages project and its previews
-];
+// Our own sites: ALLOWED_ORIGIN_DOMAINS (comma-separated; each domain and its subdomains), by default the hosted
+// service's. A browser request from anywhere else gets no CORS headers (and /ask refuses it); a request with no Origin
+// at all (server to server: the stdio MCP client, a bridge, prewarm, curl) is not a browser and passes.
+const DEFAULT_ORIGIN_DOMAINS = "and.bot,neu.rip,insta.gent,instagent.network";
+type OriginEnv = { ALLOWED_ORIGIN_DOMAINS?: string } | undefined;
+const originDomains = (env?: OriginEnv): string[] => String(env?.ALLOWED_ORIGIN_DOMAINS || DEFAULT_ORIGIN_DOMAINS).split(",")
+  .map((d) => d.trim().toLowerCase().replace(/^\*?\.+|\.+$/g, "")).filter((d) => /^[a-z0-9.-]+\.[a-z0-9-]+$/.test(d));
+const originHosts = (env?: OriginEnv): RegExp[] => originDomains(env).map((d) => new RegExp(`^(?:[a-z0-9-]+\\.)*${d.replace(/[.]/g, "\\.")}$`));
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export function originAllowed(origin: string | null | undefined): boolean {
+export function originAllowed(origin: string | null | undefined, env?: OriginEnv): boolean {
   if (!origin) return false;
   let u: URL;
   try { u = new URL(origin); } catch { return false; }
   if (u.origin !== origin) return false; // "null", paths, userinfo ...
   if (LOCAL_HOSTS.has(u.hostname)) return u.protocol === "http:" || u.protocol === "https:";
-  return u.protocol === "https:" && ORIGIN_HOSTS.some((re) => re.test(u.hostname));
+  return u.protocol === "https:" && originHosts(env).some((re) => re.test(u.hostname));
 }
 
 // The same check inside the /relay iframe page (okOrigin), and who that page tells it is ready (parentOrigin)
-export function relayOriginScript(): string {
-  return `var OKH=${JSON.stringify(ORIGIN_HOSTS.map((r) => r.source))}.map(function(x){return new RegExp(x)}),LOC=${JSON.stringify([...LOCAL_HOSTS])};
+export function relayOriginScript(env?: OriginEnv): string {
+  return `var OKH=${JSON.stringify(originHosts(env).map((r) => r.source))}.map(function(x){return new RegExp(x)}),LOC=${JSON.stringify([...LOCAL_HOSTS])};
 function okOrigin(o){try{var u=new URL(o);if(u.origin!==o)return false;if(LOC.indexOf(u.hostname)>=0)return u.protocol==="http:"||u.protocol==="https:";return u.protocol==="https:"&&OKH.some(function(r){return r.test(u.hostname)})}catch(e){return false}}
 function parentOrigin(){try{var a=location.ancestorOrigins;if(a&&a.length)return a[0]}catch(e){}try{return document.referrer?new URL(document.referrer).origin:""}catch(e){return ""}}`;
 }
-export const RELAY_FRAME_ANCESTORS = "'self' https://and.bot https://*.and.bot https://neu.rip https://*.neu.rip https://insta.gent https://*.insta.gent https://instagent.network https://*.instagent.network https://*.yi-peng-bio.pages.dev https://yi-peng-bio.pages.dev http://localhost:* http://127.0.0.1:*";
+export const relayFrameAncestors = (env?: OriginEnv): string =>
+  ["'self'", ...originDomains(env).flatMap((d) => [`https://${d}`, `https://*.${d}`]), "http://localhost:*", "http://127.0.0.1:*"].join(" ");
 
 // Same shape as the relay's RateCount (relink-relay/live/worker-runtime.js): SQLite, one request at a time, so a count
 // holds in a burst; 64 of them chosen by the key; each count forgotten after its ttl.
@@ -97,10 +97,10 @@ export function askClient(req: Request): { key: string; mult: number } {
   return { key: "ip:" + ip.slice(0, 100), mult: 1 };
 }
 
-// The free quota on /ask, per client: 60 an hour and 300 a day (11-26, the user: "60/hour 300/day 超出需要付费"; paying
-// for more is not built yet, so going over only answers quota_exceeded with when it resets, for a paid tier to attach to
-// later). ASK_HOUR_CAP / ASK_DAY_CAP override. ok: counted; window: the cap that stopped it; null: the counter is not
-// there (the caller keeps only the in-memory per-minute limit, as before).
+// The free quota on /ask, per client: 60 an hour and 300 a day. Paying for more is not built yet, so going over only
+// answers quota_exceeded with when it resets, for a paid tier to attach to later. ASK_HOUR_CAP / ASK_DAY_CAP override.
+// ok: counted; window: the cap that stopped it; null: the counter is not there (the caller keeps only the in-memory
+// per-minute limit, as before).
 export type AskQuota = { ok: true } | { ok: false; window: "hour" | "day"; limit: number; resets_at: string };
 export async function askAllowed(env: any, client: { key: string; mult: number }): Promise<AskQuota | null> {
   const now = Date.now(), hour = Math.floor(now / 36e5), day = Math.floor(now / 864e5);

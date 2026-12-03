@@ -8,7 +8,7 @@ import { loadJoinWorker } from './support/worker-vm.mjs';
 import { PER_PERSON, okMime } from '../vision.js';
 import { profileOf, SITES, SHORT } from '../sites.js';
 
-// ported from PR #5 by QiShaoXuan: the picture allowance (PER_PERSON) holds for screenshots too, and the check and the
+// : the picture allowance (PER_PERSON) holds for screenshots too, and the check and the
 // count are one storage transaction, so parallel uploads or site reads cannot pass it
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);
@@ -26,7 +26,7 @@ class MemoryStorage {
 const described = [];
 const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), PER_PERSON, okMime, profileOf, SITES, SHORT, describe: async (env, { ctx }) => { described.push(ctx.doc); await tick(); return { what: 'a picture', text: '', keep: true }; },
   crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout, btoa, atob,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const { Draft } = loadJoinWorker(context, '{ Draft }');

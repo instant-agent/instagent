@@ -1,9 +1,7 @@
 import { joinCall } from "../mcp-context.js";
 import { doStub } from "../worker-runtime.js";
 
-// The owner adding to or taking from their own material on neu.rip's settings page (/context, 11-30, the user: 修复直接开).
-// Before, a link typed there showed "being read" while nothing read it, a file was only named in the chat box, and a
-// source taken out stayed with the bot. Now, for someone whose bot is live (the caller has checked the web session owns
+// The owner adding to or taking from their own material on the site's settings page (/context). For someone whose bot is live (the caller has checked the web session owns
 // handle h): links and files go to Join as material added after the build, read now and handed to the bot at once
 // (own=1: theirs, not their agent's, so nothing waits for a confirmation); a source taken out keeps its place with a
 // note that they removed it (PersonAgent.sourceDrop); bringing it back reads its address again.
@@ -35,7 +33,7 @@ async function addLinks(env, h, links, lang) {
   return { status: 200, body: { links: (Array.isArray(r.body.added) ? r.body.added : []).map(item) } };
 }
 
-// what came of items added before (11-30): one Join answered "waiting" (read, still being handed to the bot) ends done,
+// what came of items added before: one Join answered "waiting" (read, still being handed to the bot) ends done,
 // or error with why once Join gives up retrying; the page asks again until then. Only reads, never makes a draft
 async function itemsStatus(env, h, ids, lang) {
   const q = new URLSearchParams({ handle: h, lang });

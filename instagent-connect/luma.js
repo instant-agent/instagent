@@ -81,7 +81,7 @@ export class Mcp {
     const headers = { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: `Bearer ${this.access}`, "mcp-protocol-version": "2025-06-18" };
     if (this.session) headers["mcp-session-id"] = this.session;
     const body = notify ? { jsonrpc: "2.0", method, params } : { jsonrpc: "2.0", id: ++this.id, method, params };
-    const f = this.fetcher;   // call unbound: a property-call `this.fetcher()` gives global fetch the wrong `this` → "Illegal invocation" on Workers
+    const f = this.fetcher;   // call unbound: a property-call `this.fetcher` gives global fetch the wrong `this` → "Illegal invocation" on Workers
     const r = await f(this.url, { method: "POST", headers, body: JSON.stringify(body), signal: AbortSignal.timeout(this.timeout) });
     if (r.status === 401) { const e = new Error("luma unauthorized"); e.code = 401; throw e; }
     const sid = r.headers.get("mcp-session-id");
@@ -113,7 +113,7 @@ export class Mcp {
 export function pickTool(tools, want) {
   const names = tools.map((t) => ({ name: t.name, text: `${t.name} ${t.description || ""}`.toLowerCase() }));
   const rank = {
-    // Luma's real tool names (2026-11): list_events (my events), search_events (discover), update_self (profile).
+    // Luma's tool names: list_events (my events), search_events (discover), update_self (profile).
     // Only read tools — never a write tool like add_host/create_event. Word-boundary, since text is "name <description>".
     mine: [/\bmy[_ ]?events\b|events? i(?:'m| am)? (?:attend|going|register)|list.*(?:attending|registered|user[_ ]events)/, /\blist_events\b/, /\blist_.*events\b/],
     hosting: [/host(?:ing|ed)? events|events? i (?:host|manage)|list.*(?:hosting|managed)/, /\blist_events\b/],

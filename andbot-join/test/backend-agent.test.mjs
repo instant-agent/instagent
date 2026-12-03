@@ -1,7 +1,6 @@
 import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -9,13 +8,13 @@ import { sayAims, aimsText, MAX_AIMS } from '../aims.js';
 import { draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from '../identity-proof.js';
 import { webcrypto } from 'node:crypto';
 
-// a person's own service (checkAgent) and their <handle>.and.bot address (attachDomain), against a fake network
+// a person's own service (checkAgent) and their <handle> address (attachDomain), against a fake network
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 let net = async () => new Response('', { status: 404 });
 const calls = [];
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   sayAims, aimsText, MAX_AIMS, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes),
   fetch: async (url, init = {}) => { calls.push([init.method || 'GET', String(url), init.body]); return net(String(url), init); },
 });

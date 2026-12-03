@@ -1,15 +1,15 @@
-// What a person wants this time and what they are into (10-31), asked openly in the chat and said in their own words.
+// What a person wants this time and what they are into, asked openly in the chat and said in their own words.
 // Each message is turned into changes to their list: new items, a qualifier on one ("only if asked"), an item dropped.
 // Every item keeps the words it came from. The relay's bot writes the reply; this only keeps the list.
-// no cap on how many (11-01): a person keeps as many as they say
+// no cap on how many: a person keeps as many as they say
 export const MAX_AIMS = Infinity;
-// the text model for andbot-join (11-03): OpenRouter refuses Anthropic models for this account, so DeepSeek V4.1 Flash
+// the text model for andbot-join: OpenRouter refuses Anthropic models for this account, so DeepSeek V4.1 Flash
 export const TEXT = "deepseek/deepseek-v4.1-flash";
 const MODEL = TEXT;
 
 const KIND = { intent: "想达成", interest: "兴趣", taste: "口味" };
-// settings said in the chat (30-user test, 11-02): how to be contacted, how often to hear, when the digest comes, whether
-// to reach out. They go to the review page's settings, never into the list ("联系方式只用邮箱" is not a goal)
+// settings said in the chat: how to be contacted, how often to hear, when the digest comes, whether to reach out.
+// They go to the review page's settings, never into the list ("contact me by email only" is not a goal)
 export const SETTINGS = { notify: ["now", "digest"], when: ["hour", "count", "breaks"], reach: ["active", "quiet"], contact: ["email", "phone", "wechat", "chat"] };
 const ROLE = { speaker: "这次活动的讲者", organizer: "这次活动的组织者", participant: "参会者" };
 const ASK = (list, text, zh, who = {}, asked = "") => `一个人在加入一次活动的社交网络，被开放地问到：这次想达成什么、对什么感兴趣、平时喜欢吃喝玩什么。TA 用自己的话回答，可能很随意，也可能是在改之前说的。
@@ -43,10 +43,10 @@ ${zh ? "t 和 note 用中文写，除非 TA 说的是英文。" : "Write t and n
 
 const parse = (s) => { const t = String(s || "").replace(/^```(?:json)?|```$/gm, "").trim(), a = t.indexOf("{"), b = t.lastIndexOf("}"); try { return a >= 0 && b > a ? JSON.parse(t.slice(a, b + 1)) : null; } catch (e) { return null; } };
 const clip = (s, n) => String(s || "").replace(/\s+/g, " ").trim().slice(0, n);
-// an item's short line: 40 characters of Chinese, about as many words' worth of English (10-31: "enterpris"). A longer
-// one is cut where a clause ends, never mid-way (round 6, 11-03: "做 and.bot：给技术会议搭 agent 网络，每人有自己的 agent 替",
-// the rest of the sentence gone), at the last space in English, and kept whole (to twice the length) when no clause ends
-// in reach. The words it came from (q) stay whole either way.
+// an item's short line: 40 characters of Chinese, about as many words' worth of English ("enterpris"). A longer
+// one is cut where a clause ends, never mid-way (never with the rest of the sentence gone), at the last space in
+// English, and kept whole (to twice the length) when no clause ends in reach. The words it came from (q) stay whole
+// either way.
 const CLAUSE_END = /[，,；;。！!？?：:、）)]|\.(?=\s|$)/g;
 export const line = (s) => {
   const t = clip(s, 400), zh = /[㐀-鿿]/.test(t), n = zh ? 40 : 100;
@@ -58,20 +58,19 @@ export const line = (s) => {
   return (far.length ? t.slice(0, far[0]) : t.slice(0, 2 * n)).trim();
 };
 
-// a question about the service itself is not a goal (30-user test, 11-02: "what can this do for me?" became "exploring
-// what value this can offer me"); a question that asks for people ("有人能帮我做评测吗") still goes to the model
+// a question about the service itself is not a goal ("what can this do for me?" must not become "exploring what value
+// this can offer me"); a question that asks for people ("can anyone help me with evals?") still goes to the model
 const ABOUT_US = [
   /^(?:(?:so|ok|okay|hi|hey|hello)[,!. ]+)?(?:what (?:can|does|could|will|would) (?:this|it|you|and\.?bot)(?: thing| app| bot)? (?:do|offer)(?: for (?:me|us))?|what(?:'s| is) (?:this|it|and\.?bot)(?: for| about)?|how (?:does|do|can) (?:this|it|you) (?:work|help(?: me| us)?)|how do i use (?:this|it)|what(?:'s| is) in it for me|why should i (?:use|join) (?:this|it)|is (?:it|my bot|my agent) (?:ready|built|done)(?: yet)?)[\s?!.]*$/i,
   /^(?:你好|嗨|哈喽)?[，,！! ]*(?:(?:这个?|它|你|and\.?bot)(?:能|可以|会)?(?:帮我|为我|给我)?(?:做|干)?(?:些)?(?:什么|啥)|(?:这个?|它|你)?(?:对我)?有(?:什么|啥)(?:用|好处|价值|帮助)|(?:这个?|它)?(?:要)?(?:怎么|如何)用|(?:这个?|它|你)是(?:干|做)(?:什么|啥|嘛)(?:用)?的|(?:bot|它)?建好了(?:吗|没|没有)?)[？?！!。.呢吗啊呀\s]*$/i,
 ];
-// The settings the review page opens with (round 6, 11-03: "Reaching out" was Quiet on Feishu and WhatsApp drafts of people
-// who had said whom they want to meet, so no card would reach them unless they changed it). What they chose on the page
-// or said in the chat is kept; reaching out they never set is active once they stated an intent (whom or what they want
-// to meet this time), and quiet otherwise, as before.
+// The settings the review page opens with. What they chose on the page or said in the chat is kept; reaching out they
+// never set is active once they stated an intent (whom or what they want to meet this time), and quiet otherwise, so
+// someone who said whom they want to meet is not left Quiet with no card reaching them.
 export function reviewPrefs(stored, aims) {
-  // Notification starts at Immediate (11-03, the user, 9d73bdc)
+  // Notification starts at Immediate
   const p = { notify: "now", when: ["count", "breaks"], mode: null, ...(stored || {}) };
-  // active unless they choose quiet (11-05, the user: "默认本来就应该是主动呀")
+  // active unless they choose quiet
   if (!SETTINGS.reach.includes(p.reach)) p.reach = "active";
   return p;
 }
@@ -89,7 +88,7 @@ export async function sayAims(env, list, text, { zh = true, src = "chat", next, 
   const out = list.map((x) => ({ ...x })), changed = [], at = Date.now(), settings = {};
   // a quote must be their words; when the model's is not, the whole message stands in
   const quote = (q) => { q = clip(q, 160); return q && text.includes(q) ? q : clip(text, 160); };
-  // one stretch of their words gives one item (11-02: V1's a1 and a2 both quoted the same sentence)
+  // one stretch of their words gives one item (V1's a1 and a2 both quoted the same sentence)
   const bare = (s) => String(s || "").replace(/[\s\p{P}\p{S}]+/gu, "").toLowerCase();
   const said = new Set(out.map((x) => bare(x.q)).filter(Boolean));
   for (const o of d.ops) {
@@ -119,10 +118,10 @@ export async function sayAims(env, list, text, { zh = true, src = "chat", next, 
 }
 
 // the list as material for their bot: what they want this time, in their own words. One paragraph, with no "#" heading
-// and no blank line (11-02): the relay cuts a source at its headings and blank lines and drops a piece under 40
-// characters once the source has one, so "## 兴趣\n- RAG 研究与应用" was cut away and qinye's bot kept only the opening
-// line, a frame with nothing in it ("具体内容是空的"). A group with nothing in it is left out, the line about brackets is
-// there only when one has a note, and their words are quoted only where they differ from the item's line.
+// and no blank line: the relay cuts a source at its headings and blank lines and drops a piece under 40
+// characters once the source has one, so a "## Interests\n- RAG research" section would be cut away and the bot
+// would keep only an empty frame. A group with nothing in it is left out, the line about brackets is there only when
+// one has a note, and their words are quoted only where they differ from the item's line.
 export function aimsText(list, zh = true) {
   list = (list || []).filter((x) => x && String(x.t || "").trim());
   if (!list.length) return "";
@@ -136,7 +135,7 @@ export function aimsText(list, zh = true) {
   return `${head}${cond}\n${body}`;
 }
 
-// taste from their own documents (11-01): what they like to eat, drink and play, only where their material says so,
+// taste from their own documents: what they like to eat, drink and play, only where their material says so,
 // each with the exact words it came from; the review page shows them as tags they can drop
 export async function tasteFromDocs(env, material, { zh = true, have = [] } = {}) {
   if (!String(material || "").trim()) return [];

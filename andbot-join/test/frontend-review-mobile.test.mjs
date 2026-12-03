@@ -1,15 +1,14 @@
-// 11-30, the user's iPhone test of NeurIPS (neu.rip and the iMessage bot): the review page a NeurIPS bot sends carried
-// AIE Shanghai's name in its link preview (B7), and five things on a phone (O5-O9). Fictional drafts throughout.
+// The review page as a phone and a chat's link preview see it: the site's own title and preview tags in the HTML, and
+// the page's address, digest choices, site order and dock. Fictional drafts throughout.
 import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 import { loadJoinWorker } from './support/worker-vm.mjs';
 import { profileOf, SITES, SHORT } from '../sites.js';
-import { brandReviewHtml, pageBrand, NEURIPS_TITLE } from '../site/join/brand.mjs';
+import { brandReviewHtml, pageBrand } from '../site/join/brand.mjs';
 import { mountReview, profileOrder } from '../site/join/review.mjs';
 
 const reviewHtml = await readFile(new URL('../site/join/review.html', import.meta.url), 'utf8');
@@ -19,7 +18,7 @@ const titleOf = html => (html.match(/<title>([^<]*)<\/title>/) || [])[1];
 
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger('fixture', 'vm'), profileOf, SITES, SHORT, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Headers, Blob, AbortSignal, setTimeout, clearTimeout, btoa, atob, console,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } });
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const { worker } = loadJoinWorker(context, '{ worker }');
 // the static files as Cloudflare's asset binding sends them (immutable headers, an ETag of the plain file)
@@ -29,60 +28,43 @@ const assets = { fetch: async req => {
   if (p === '/join/review.mjs') return new Response('export {}', { headers: { 'content-type': 'text/javascript' } });
   return new Response('not found', { status: 404 });
 } };
-const page = (url, method = 'GET') => worker.fetch(new Request(url, { method }), { ASSETS: assets }, { waitUntil() {} });
+const ENV = { ASSETS: assets, SITE_DOMAIN: 'agents.example', HANDLE_DOMAIN: 'bots.example' };
+const page = (url, method = 'GET') => worker.fetch(new Request(url, { method }), ENV, { waitUntil() {} });
 
-test('B7: the review page sent on neu.rip names NeurIPS in its title and link preview; AIE Shanghai\'s page is sent as it was', async () => {
-  // what iMessage's preview fetches: the HTML of www.neu.rip/join/review (neu.rip passes it on from the Join worker)
-  const nr = await page('https://www.neu.rip/join/review');
-  assert.equal(nr.status, 200);
-  const html = await nr.text();
-  assert.equal(titleOf(html), NEURIPS_TITLE);
-  assert.equal(ogTitle(html), NEURIPS_TITLE, 'the preview card says the same as the tab');
-  assert.match(html, /<meta property="og:site_name" content="neu\.rip">/);
-  assert.match(html, /<meta property="og:description" content="[^"]*NeurIPS 2026[^"]*">/);
+test('the review page sent on the personal-agent site names that site in its title and link preview', async () => {
+  // what a chat's link preview fetches: the HTML of the review page, before any script runs
+  const site = await page('https://www.agents.example/join/review');
+  assert.equal(site.status, 200);
+  const html = await site.text();
+  assert.equal(titleOf(html), 'agents.example');
+  assert.equal(ogTitle(html), 'agents.example', 'the preview card says the same as the tab');
+  assert.match(html, /<meta property="og:site_name" content="agents\.example">/);
   assert.match(html, /<link rel="icon" href="\/icons\/a-network\.svg"><link rel="apple-touch-icon" href="\/icons\/a-network-180\.png">/);
-  assert.doesNotMatch(html, /aie\.sh|a-network-black/);
-  assert.equal(nr.headers.get('etag'), null, 'a rewritten page is never revalidated against the plain file');
-  assert.match(nr.headers.get('content-type'), /text\/html/);
-  // a person's own address on neu.rip is the same site
-  assert.equal(titleOf(await (await page('https://ada.neu.rip/join/review')).text()), NEURIPS_TITLE);
-  // aie.and.bot (production's and the test environment's review) is untouched, byte for byte
-  const aie = await page('https://aie.and.bot/join/review');
-  assert.equal(await aie.text(), reviewHtml);
-  assert.equal(aie.headers.get('etag'), '"plain"');
-  // lab.and.bot: and.bot's own, as the page's script has said since 11-03
-  const lab = await (await page('https://lab.and.bot/join/review')).text();
-  assert.equal(titleOf(lab), 'and.bot'); assert.equal(ogTitle(lab), undefined);
+  assert.match(html, /<html data-site-domain="agents\.example" data-handle-domain="bots\.example"/);
+  assert.equal(site.headers.get('etag'), null, 'a rewritten page is never revalidated against the plain file');
+  assert.match(site.headers.get('content-type'), /text\/html/);
+  // a person's own address on the site is the same site
+  assert.equal(titleOf(await (await page('https://ada.agents.example/join/review')).text()), 'agents.example');
+  // the hosted join and any other host: no preview description
+  const other = await (await page('https://join.example.org/join/review')).text();
+  assert.equal(titleOf(other), 'and.bot'); assert.equal(ogTitle(other), undefined);
   // other files go out as they are
-  assert.equal(await (await page('https://www.neu.rip/join/review.mjs')).text(), 'export {}');
-  assert.equal((await page('https://www.neu.rip/join/nothing')).status, 404);
+  assert.equal(await (await page('https://www.agents.example/join/review.mjs')).text(), 'export {}');
+  assert.equal((await page('https://www.agents.example/join/nothing')).status, 404);
 });
 
-test('B7: the brand by host, and the HTML rewrite on its own', () => {
-  assert.equal(pageBrand('www.neu.rip').key, 'neurips'); assert.equal(pageBrand('neu.rip.').key, 'neurips');
-  assert.equal(pageBrand('evil-neu.rip').key, 'andbot', 'only neu.rip itself and its subdomains');
-  assert.equal(pageBrand('aie.and.bot').key, 'aie'); assert.equal(pageBrand('localhost').key, 'aie');
-  assert.equal(pageBrand('lab.and.bot').key, 'andbot');
-  assert.equal(brandReviewHtml(reviewHtml, 'aie.and.bot'), reviewHtml);
-});
-
-const productionConfigURL = new URL('../wrangler.toml', import.meta.url);
-const stagingConfigURL = new URL('../wrangler.staging.toml', import.meta.url);
-test('B7: production runs the worker for the review page, so lab.and.bot gets its title before any script runs', {
-  skip: !existsSync(productionConfigURL) && !existsSync(stagingConfigURL) && 'Standalone excludes both deployment configs',
-}, async () => {
-  const toml = await readFile(productionConfigURL, 'utf8');
-  const first = JSON.parse((toml.match(/^run_worker_first = (\[.*\])$/m) || [])[1] || '[]');
-  for (const path of ['/join/api/*', '/join/review', '/join/review/', '/join/review.html']) assert.ok(first.includes(path), path);
-  const staging = await readFile(stagingConfigURL, 'utf8');
-  assert.match(staging, /^run_worker_first = true$/m, 'staging (neu.rip) runs the worker for every path');
+test('the brand by host, and the HTML rewrite on its own', () => {
+  assert.equal(pageBrand('www.agents.example', 'agents.example').key, 'site'); assert.equal(pageBrand('agents.example.', 'agents.example').key, 'site');
+  assert.equal(pageBrand('evil-agents.example', 'agents.example').key, 'andbot', 'only the site itself and its subdomains');
+  assert.equal(pageBrand('www.agents.example').key, 'andbot', 'no site domain, no site brand');
+  assert.equal(titleOf(brandReviewHtml(reviewHtml, 'localhost', { site: 'agents.example', personal: 'www.agents.example' })), 'agents.example', 'the personal edition shows its site anywhere');
 });
 
 // a mounted page on a host, its controller answering from a fictional draft
 const draft = { id: '1234567890abcdef', token: 'a'.repeat(32) };
 const hash = '#' + draft.id + '.' + draft.token;
 const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve(); };
-async function mounted(hostname, { node = 'neurips-2026', lang = 'en', prefs = { reach: 'active', notify: 'digest', when: ['count'], mode: 'intro' } } = {}) {
+async function mounted(hostname, { node = 'example-node', lang = 'en', prefs = { reach: 'active', notify: 'digest', when: ['count'], mode: 'intro' } } = {}) {
   const data = { name: 'Ada Example', lang, node, aims: [], tiles: [], docs: [], prefs, items_done: 0, items_pending: 0, handle: 'ada', build: null };
   const fetchImpl = async (url, options = {}) => {
     if (url === '/api/identity/session') return Response.json({ error: 'session_required' }, { status: 401 });
@@ -94,8 +76,8 @@ async function mounted(hostname, { node = 'neurips-2026', lang = 'en', prefs = {
   };
   const listeners = new Map();
   const app = { innerHTML: '', setAttribute() {}, addEventListener: (name, fn) => listeners.set(name, fn), querySelector: () => null, querySelectorAll: () => [], scrollTo() {} };
-  const fav = { href: '/join/icons/a-network-black.svg' };
-  const doc = { getElementById: id => id === 'app' ? app : null, documentElement: {}, activeElement: null, title: 'a network@aie.sh', querySelector: sel => sel === 'link[rel="icon"]' ? fav : null };
+  const fav = { href: '/icon-192.png' };
+  const doc = { getElementById: id => id === 'app' ? app : null, documentElement: { dataset: { siteDomain: 'agents.example', handleDomain: 'bots.example' } }, activeElement: null, title: 'review', querySelector: sel => sel === 'link[rel="icon"]' ? fav : null };
   const win = { location: { hostname, hash, search: '', origin: 'https://' + hostname, replace() {} }, fetch: fetchImpl, history: { replaceState() {} },
     navigator: { languages: [lang === 'en' ? 'en-US' : 'zh-CN'] }, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} } };
   const controller = mountReview({ document: doc, window: win }); await flush();
@@ -103,22 +85,21 @@ async function mounted(hostname, { node = 'neurips-2026', lang = 'en', prefs = {
   return { app, doc, fav, stepTo, controller };
 }
 
-test('B7: on neu.rip the page itself says neu.rip (title, icon, header, the handle\'s address); on aie.and.bot it stays AIE\'s', async () => {
-  const nr = await mounted('www.neu.rip');
-  assert.equal(nr.doc.title, NEURIPS_TITLE); assert.equal(nr.fav.href, '/icons/a-network.svg');
-  assert.match(nr.app.innerHTML, /<img class="logo" src="\/icons\/a-network\.svg" alt=""><span class="wordtext">neu\.rip<\/span>/);
-  assert.match(nr.app.innerHTML, /<span class="sfx" aria-hidden="true">\.neu\.rip<\/span>/, 'a bot there is <handle>.neu.rip, not .and.bot');
-  assert.doesNotMatch(nr.app.innerHTML, /and\.bot|aie\.sh/);
-  nr.controller.destroy();
-  const aie = await mounted('aie.and.bot', { node: 'aie-shanghai-2026', lang: 'zh' });
-  assert.equal(aie.doc.title, 'a network@aie.sh'); assert.equal(aie.fav.href, '/join/icons/a-network-black.svg');
-  assert.match(aie.app.innerHTML, /a-network-black\.svg/); assert.match(aie.app.innerHTML, /<span class="sfx" aria-hidden="true">\.and\.bot<\/span>/);
-  aie.controller.destroy();
+test('on the site the page itself says the site (title, icon, header, the handle\'s address); elsewhere the handle domain', async () => {
+  const site = await mounted('www.agents.example');
+  assert.equal(site.doc.title, 'agents.example'); assert.equal(site.fav.href, '/icons/a-network.svg');
+  assert.match(site.app.innerHTML, /<img class="logo" src="\/icons\/a-network\.svg" alt=""><span class="wordtext">agents\.example<\/span>/);
+  assert.match(site.app.innerHTML, /<span class="sfx" aria-hidden="true">\.agents\.example<\/span>/, 'a bot there is <handle>.<site>');
+  site.controller.destroy();
+  const other = await mounted('join.example.org', { lang: 'zh' });
+  assert.equal(other.doc.title, 'and.bot');
+  assert.match(other.app.innerHTML, /<span class="sfx" aria-hidden="true">\.bots\.example<\/span>/);
+  other.controller.destroy();
 });
 
-test('O5: Mode names the bot\'s address in plain words, in both languages', async () => {
-  for (const [lang, said] of [['en', /Your bot's address <b>ada\.neu\.rip<\/b> · only you can open it/], ['zh', /你的 bot 地址 <b>ada\.neu\.rip<\/b> · 只有你能打开/]]) {
-    const m = await mounted('www.neu.rip', { lang });
+test('Mode names the bot\'s address in plain words, in both languages', async () => {
+  for (const [lang, said] of [['en', /Your bot's address <b>ada\.agents\.example<\/b> · only you can open it/], ['zh', /你的 bot 地址 <b>ada\.agents\.example<\/b> · 只有你能打开/]]) {
+    const m = await mounted('www.agents.example', { lang });
     const html = await m.stepTo(3);
     assert.match(html, said); assert.doesNotMatch(html, /A2A/);
     m.controller.destroy();
@@ -127,8 +108,8 @@ test('O5: Mode names the bot\'s address in plain words, in both languages', asyn
   assert.doesNotMatch(src, /A2A 节点|A2A node/, 'nowhere on the page');
 });
 
-test('O6: a chosen digest condition is filled with a tick; one not chosen keeps its own mark, unfilled', async () => {
-  const m = await mounted('www.neu.rip', { prefs: { reach: 'active', notify: 'digest', when: ['count', 'breaks'], mode: 'intro' } });
+test('a chosen digest condition is filled with a tick; one not chosen keeps its own mark, unfilled', async () => {
+  const m = await mounted('www.agents.example', { prefs: { reach: 'active', notify: 'digest', when: ['count', 'breaks'], mode: 'intro' } });
   const html = await m.stepTo(3);
   const cond = k => (html.match(new RegExp(`<button type="button" class="cond" data-when="${k}" aria-pressed="(true|false)">(<svg[^]*?</svg>)`)) || []).slice(1);
   const [hourOn, hourMark] = cond('hour'), [countOn, countMark] = cond('count'), [breaksOn, breaksMark] = cond('breaks');
@@ -142,24 +123,20 @@ test('O6: a chosen digest condition is filled with a tick; one not chosen keeps 
   m.controller.destroy();
 });
 
-test('O7: at NeurIPS Scholar, GitHub, X and LinkedIn lead the Context sites in either language; AIE\'s order is as it was', async () => {
+test('Scholar, GitHub, X and LinkedIn lead the Context sites of a draft in a node, in either language', async () => {
   for (const lang of ['en', 'zh']) assert.deepEqual(profileOrder(lang, true).slice(0, 4).map(p => p.k), ['scholar', 'github', 'x', 'linkedin']);
   assert.equal(profileOrder('zh', true).length, profileOrder('zh').length, 'every site still listed');
   assert.equal(profileOrder('zh')[0].k, 'xiaohongshu'); assert.equal(profileOrder('en')[0].k, 'linkedin');
   const rows = html => [...html.matchAll(/data-site="([a-z]+)"/g)].map(x => x[1]);
-  const nr = await mounted('www.neu.rip', { lang: 'zh' });
-  assert.deepEqual(rows(await nr.stepTo(2)).slice(0, 4), ['scholar', 'github', 'x', 'linkedin'], 'a Chinese page on neu.rip too');
-  nr.controller.destroy();
-  // a NeurIPS draft opened on lab.and.bot is NeurIPS's as well
-  const lab = await mounted('lab.and.bot', { lang: 'zh' });
-  assert.equal(rows(await lab.stepTo(2))[0], 'scholar');
-  lab.controller.destroy();
-  const aie = await mounted('aie.and.bot', { node: 'aie-shanghai-2026', lang: 'zh' });
-  assert.deepEqual(rows(await aie.stepTo(2)), profileOrder('zh').map(p => p.k));
-  aie.controller.destroy();
+  const site = await mounted('www.agents.example', { lang: 'zh' });
+  assert.deepEqual(rows(await site.stepTo(2)).slice(0, 4), ['scholar', 'github', 'x', 'linkedin']);
+  site.controller.destroy();
+  const plain = await mounted('join.example.org', { node: '', lang: 'zh' });
+  assert.deepEqual(rows(await plain.stepTo(2)), profileOrder('zh').map(p => p.k), 'no node, no site: the language order');
+  plain.controller.destroy();
 });
 
-test('O8 and O9: the dock is shorter with 46px buttons, and no button\'s words can be selected by a long press', () => {
+test('the dock is shorter with 46px buttons, and no button\'s words can be selected by a long press', () => {
   const dock = (css.match(/\.dock\{position:fixed;([^}]*)\}/) || [])[1] || '';
   assert.match(dock, /padding:14px 16px calc\(8px \+ env\(safe-area-inset-bottom\)\)/);
   assert.match(dock, /linear-gradient\(to bottom,transparent,var\(--bg\) 30%\)/);

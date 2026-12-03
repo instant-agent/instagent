@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
-import { startReader } from "./reader.mjs";
 import { localDocuments } from "./documents.mjs";
 import { startPublicFetch } from "./public-fetch.mjs";
 
@@ -43,13 +42,15 @@ function key(name, encoding = "hex") {
 const ops = key("ops"), claim = key("claim"), adopt = key("adopt");
 const publicFetchKey = key("public-fetch");
 const publicFetch = check ? { origin: "http://127.0.0.1:0" } : await startPublicFetch(publicFetchKey);
+// INTERCONTEXT_NETWORK "off" is the join service's personal mode (the hosted service runs the same code).
 const localVars = { INTERCONTEXT_NETWORK: "off", LOG_ENV: "local" };
+// Joining the hosted network is optional: set NETWORK_JOIN_CODE (and NETWORK_ORIGIN for another network) in .env or the environment.
+const network = process.env.NETWORK_JOIN_CODE ? { NETWORK_JOIN_CODE: process.env.NETWORK_JOIN_CODE, ...process.env.NETWORK_ORIGIN ? { NETWORK_ORIGIN: process.env.NETWORK_ORIGIN } : {} } : {};
 const assets = dir => ({ directory: join(root, dir), binding: "ASSETS", run_worker_first: true });
 const service = (binding, target, entrypoint) => ({ binding, service: "personal-" + target, entrypoint });
 const relay = service("RELAY", "relay"), joinSvc = service("JOIN", "join"), llm = service("BIO_LLM", "bio", "LLM");
 const rl = [{ binding: "RL", id: "00000000000000000000000000000001" }];
 const files = binding => [{ binding, bucket_name: "personal-materials" }];
-const program = binding => [{ binding, database_name: "personal-program", database_id: "00000000-0000-0000-0000-000000000002" }];
 function durable(bindings) {
   return { durable_objects: { bindings: Object.entries(bindings).map(([name, class_name]) => ({ name, class_name })) },
     migrations: [{ tag: "v1", new_sqlite_classes: Object.values(bindings) }] };
@@ -76,28 +77,26 @@ function worker(name, main, config, vars = {}, secrets = {}) {
   writeFileSync(join(dirname(path), ".dev.vars"), Object.entries(bindings).map(([k,v]) => k + "=" + JSON.stringify(v)).join("\n") + "\n", { mode: 0o600 });
 }
 worker("site", "relink-onepager/neurips-site/worker.js", {
-  d1_databases: program("PC"),
   assets: assets("relink-onepager/neurips-site/site"),
   services: [relay, joinSvc, service("LOCAL_CHAT_SITE","lab"), service("CONNECT_HTTP","connect")]
-}, { INVITE_ONLY: "off", PERSONAL_ORIGIN: origin }, { INVITE_KEY: key("invite"), ADOPT_KEY: adopt });
+}, { PERSONAL_ORIGIN: origin }, { OPS_KEY: ops });
 worker("lab", "relink-onepager/chat-site/worker.js", {
   assets: assets("relink-onepager/chat-site/site"), services: [relay, joinSvc]
 });
 worker("relay", "relink-relay/live/index.js", {
-  d1_databases: program("PC_NEURIPS"),
   ...durable({ CONTACT: "ContactThread", PERSON: "PersonAgent", IDENTITY: "IdentityRegistry", RATE: "RateCount" }),
   kv_namespaces: rl, services: [joinSvc, llm, service("CONNECT","connect","Connect"), service("RENDER","cards","Render")]
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
   RELAY_ENV: "local", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin,
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
   HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: "on", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: "on",
-  RECORD_FULL: "on", DIR_SEED_EMPTY: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
+  RECORD_FULL: "on", DIR_SEED_EMPTY: "on", ...network }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("join", "andbot-join/worker.js", {
   ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser: { binding: "BROWSER", remote: false }
-}, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review", CRAWL_PLATFORMS: "homepage,github,bluesky,huggingface",
+}, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review",
   LOCAL_DOCUMENTS_URL: `http://127.0.0.1:${documentPort}`, LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
-{ OPS_KEY: ops, CLAIM_KEY: claim, ADOPT_KEY: adopt, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents"), LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
+{ OPS_KEY: ops, CLAIM_KEY: claim, ADOPT_KEY: adopt, OPERATOR_KEY: key("operator"), LOCAL_DOCUMENTS_KEY: key("documents"), LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
   d1_databases: [{ binding: "DB", database_name: "personal-bio", database_id: "00000000-0000-0000-0000-000000000001" }]
 }, { MODEL_PROVIDER: "deepseek", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
@@ -125,12 +124,9 @@ if (check) {
   process.exit(result);
 }
 if (generated.status !== 0) process.exit(1);
-const initialized = spawnSync(process.execPath, ["scripts/standalone/program.mjs", "init"], { cwd: root, stdio: "inherit" });
-if (initialized.status !== 0) process.exit(1);
 const children = [];
 const documents = localDocuments(documentPython, key("documents"));
 await new Promise((resolve, reject) => documents.once("error", reject).listen(documentPort, "127.0.0.1", resolve));
-const stopReader = startReader(origin, key("reader"));
 async function startDingTalk() {
   await fetch(new URL("/admin/dingtalk/start", origin), {
     method: "POST", headers: { "x-relay-key": ops }, redirect: "error",
@@ -147,7 +143,6 @@ function stop(code) {
   ending = true;
   clearTimeout(dingTalkBootstrap);
   clearInterval(dingTalkTimer);
-  stopReader();
   documents.close();
   publicFetch.close();
   for (const child of children) child.kill("SIGTERM");

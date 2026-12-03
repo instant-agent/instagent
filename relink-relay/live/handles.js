@@ -1,11 +1,10 @@
-// A bot's handle as people see it (11-05, the user, on renaming a live bot: "handle 应该也只是它的一个字段吧？它本身应该是
-// 这个 bot 有一个单独的 ID 的呀"). The handle a bot was built with is its id, for good: its PERSON object, every KV key
-// under it, the lists it is in, its connections and its owner binding stay on that id and nothing is ever copied. What
-// people and agents see is a field: one KV key "handles" = {shown: {<id>: <name>}, byShown: {<name>: <id>}}.
+// A bot's handle as people see it. The handle a bot was built with is its id, for good: its PERSON object, every KV key
+// under it, the lists it is in and its owner binding stay on that id and nothing is ever copied. What people and agents
+// see is a field: one KV key "handles" = {shown: {<id>: <name>}, byShown: {<name>: <id>}}.
 //   shown    the name each renamed bot goes by now (a bot never renamed has no entry: it is shown as its id)
 //   byShown  every name a bot has gone by, to its id: the one it goes by now and the ones before, which stay its own,
 //            so an old link, card or @mention still reaches it and nobody else can take that name
-// Every way a handle comes IN (an @mention in a message, <h>.and.bot, /a/<h>, /a2a/<h>, a tool call, an admin path)
+// Every way a handle comes IN (an @mention in a message, <h>.<site domain>, /a/<h>, /a2a/<h>, a tool call, an admin path)
 // goes through resolveHandle / resolveText to the id; every way one goes OUT to a person or an agent (messages on each
 // app, the web chat, pages, cards, the agent card, what the model reads) goes through shownHandle / showText. With
 // nobody renamed the map is empty and every one of these gives back exactly what it was given.
@@ -38,7 +37,7 @@ export function shownHandle(id, m = cache.map) {
   const s = m.shown?.[id];
   return typeof s === "string" && s ? s : id;
 }
-// a name (with or without @, any case, or <name>.and.bot) -> the id it stands for; anything else as it was given
+// a name (with or without @, any case, or <name>.<domain>) -> the id it stands for; anything else as it was given
 export function resolveHandle(name, m = cache.map) {
   if (typeof name !== "string") return name;
   const n = name.trim().replace(/^[@＠]/, "").replace(/\.and\.bot$/i, "").toLowerCase();
@@ -46,12 +45,11 @@ export function resolveHandle(name, m = cache.map) {
   return typeof id === "string" && id && id !== n ? id : name;
 }
 
-// ---- the same in running text: @<h>, <h>.and.bot, /a/<h>, /a2a/<h>, and a JSON field that holds a handle ----
+// ---- the same in running text: @<h>, <h>.<domain>, /a/<h>, /a2a/<h>, and a JSON field that holds a handle ----
 const KEYS = "handle|h|me|pk|for|by|other|from|to|current";
-// one pattern for any handle-shaped word in the four places a handle is written, looked up in the map afterwards
-// (11-27: the alternation of every name, with ~4,600 short forms for the directory bots, took 88 s to compile and
-// 166 ms a text to resolve; a token and a lookup cost the same with 10 names or 10,000). The lookup is exact: a word
-// that is no one's name is left as it was, as the alternation did.
+// one pattern for any handle-shaped word in the four places a handle is written, looked up in the map afterwards (an
+// alternation of every name gets slow to compile and to run with thousands of names; a token and a lookup cost the same
+// with 10 names or 10,000). The lookup is exact: a word that is no one's name is left as it was.
 const TOK = "[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]";
 const TOKEN_RX = `(?<![\\w.@\\-])(@)(${TOK})(?![\\w\\-])|(?<![\\w.\\-])()(${TOK})(?=\\.and\\.bot\\b)|(\\/a(?:2a)?\\/)(${TOK})(?![\\w\\-])|("(?:${KEYS})"\\s*:\\s*")(${TOK})(?=")`;
 function rxFor(pairs, flags) {
@@ -94,9 +92,9 @@ function walk(v, str, one, key = "") {
   for (const [k, x] of Object.entries(v)) { const y = walk(x, str, one, k); if (y !== x) ch = true; o[k] = y; }
   return ch ? o : v;
 }
-// what goes out on a chat app (Loop, Feishu, DingTalk, WeChat 客服, WeCom), never the web page: markers a page reads
-// and hides (" [[gather:<id>]]" on an invitation, 11-30, #363, so a lunch and a dinner of one name stay apart) are taken
-// out, since a chat app would show them as written. Every channel's send runs its text through this, after the names
+// what goes out on a chat app (Loop, Feishu, DingTalk, WeChat customer service), never the web page: markers a page
+// reads and hides (" [[gather:<id>]]") are taken out, since a chat app would show them as written. Every channel's
+// send runs its text through this, after the names
 export const IM_MARKS = /\s?\[\[gather:[a-f0-9]{6,32}\]\]/g;
 export function imHide(v) {
   if (typeof v === "string") return v.includes("[[gather:") ? v.replace(IM_MARKS, "") : v;
@@ -125,7 +123,7 @@ export function showBody(text, json, m = cache.map) {
   if (json) { try { return JSON.stringify(showDeep(JSON.parse(text), m)); } catch {} }
   return showText(text, m);
 }
-// a request's URL as the ids: <name>.and.bot, /a/<name>/…, /a2a/<name>, and the handle in /admin/<what>/<name>…;
+// a request's URL as the ids: <name>.<domain>, /a/<name>/…, /a2a/<name>, and the handle in /admin/<what>/<name>…;
 // null when nothing in it is a name someone goes by
 export function resolveUrl(raw, m = cache.map, reserved = () => false) {
   if (!anyRenamed(m)) return null;
@@ -153,8 +151,8 @@ export function shownEdit(map, id, to) {
 }
 // The map's own copy is the registry object's storage (key "handles"), which reads back what was just written; KV
 // "handles" is only the copy it publishes for every isolate to read (handlesLoad, 30 s cache), which can lag a minute
-// behind (11-05 staging: two renames a few seconds apart, the second read the first's old copy from KV and was told
-// "same" while nothing changed). A rename reads and edits the registry's copy only.
+// behind, so two renames a few seconds apart could build on a stale copy. A rename reads and edits the registry's copy
+// only.
 export async function shownStored(storage, kv) {
   let m = await storage.get("handles");
   if (m === undefined || m === null) {
@@ -176,8 +174,8 @@ export async function shownCommit(storage, kv, id, to) {
   await kv.put("handles", JSON.stringify(r.map));
   return { ok: true, from: r.from, map: r.map };
 }
-// many renames in one write (11-27, the directory bots' short forms): each pair checked and edited on the stored copy
-// as shownCommit does one, then the copy written and published once. -> {ok, done:[{id,to}], refused:[{id,to,error}], map}
+// many renames in one write: each pair checked and edited on the stored copy as shownCommit does one, then the copy written
+// and published once. -> {ok, done:[{id,to}], refused:[{id,to,error}], map}
 export async function shownCommitMany(storage, kv, pairs) {
   let cur = await shownStored(storage, kv);
   const done = [], refused = [];
@@ -190,11 +188,9 @@ export async function shownCommitMany(storage, kv, pairs) {
   if (done.length) { await storage.put("handles", cur); await kv.put("handles", JSON.stringify(cur)); }
   return { ok: true, done, refused, map: cur };
 }
-// one bot folded into another (network/fold.js, 11-30, the user: "＠shaoxuan 的所有入口都通向 ＠qsx"): <from> and every
-// name it went by become names of <to>, as a rename's old names are (byShown), so an @mention, <from>.and.bot, /a/<from>,
-// a tool call or a card reaches <to>, and nobody else can take <from>. <from> is shown as nothing of its own any more
-// (no shown entry); <to> keeps the name it goes by. byShown has always been many names to one id, so the map is the
-// same shape an older version reads. Pure: {map, names} or {error}
+// one bot folded into another: <from> and every name it went by become names of <to>, as a rename's old names are
+// (byShown), so an @mention, a link, a tool call or a card reaches <to>, and nobody else can take <from>. <from> is shown
+// as nothing of its own any more (no shown entry); <to> keeps the name it goes by. Pure: {map, names} or {error}
 export function shownAlias(map, from, to) {
   const m = clean(map);
   if (!HANDLE.test(String(from || "")) || !HANDLE.test(String(to || "")) || from === to) return { error: "bad_handle" };

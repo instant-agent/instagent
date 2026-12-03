@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
 
-// Claim from a new entry, code delivered to the bot's existing entries, typed back on the new entry (11-01).
+// Claim from a new entry, code delivered to the bot's existing entries, typed back on the new entry.
 class MemoryStorage {
   constructor() { this.data = new Map(); this.queue = Promise.resolve(); }
   async get(key) { return structuredClone(this.data.get(key)); }

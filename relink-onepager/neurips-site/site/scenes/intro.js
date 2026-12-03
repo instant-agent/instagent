@@ -1,11 +1,8 @@
-/* Act 1 (11-30, personal scene pages): the person's own scene draws itself in, full-bleed, with their name and role;
-   then (after a couple of seconds or a tap) it hands off to the page under it in one motion: the scene shrinks into the
-   page's film as its first act (their LoRA) draws in, while the conversation rises around it; the film then plays whole,
-   their small node arriving in the network in its next act. With no film on the page, into the header.
-   Shown to the owner on their own address (worker.js ownerHere) and to an invited person entering www by their invitation
-   (the user: "关键这些动画你得和它进入neu.rip的进入动画衔接起来喔这些用户"; worker.js inviteeScene): the scene their invitation
-   mail shows a still of. First visit in full, a later one short, none again within a few hours; remembered on this browser
-   only (localStorage scene-intro:<key>, never an nr- key, which a new invitation clears). Nothing here is sent anywhere. */
+/* Act 1 of a personal scene page: the person's own scene draws itself in, full-bleed, with their name and role; then
+   (after a moment or a tap) it hands off to the page under it in one motion: the scene shrinks into the page's film as
+   its first act draws in, while the conversation rises around it. With no film on the page it shrinks into the header.
+   Shown to the owner on their own address (worker.js). The first visit plays in full, a later one short, none again
+   within a few hours; remembered in this browser only (localStorage scene-intro:<key>). Nothing here is sent anywhere. */
 (function () {
   function sceneLocal(look, lang, name) {
     // the scene in the viewer's own language when it has that language throughout, else English (one language per rendering)
@@ -28,16 +25,14 @@
   var el = document.getElementById("scene-data"), d = null;
   try { d = el ? JSON.parse(el.textContent) : null; } catch (e) { d = null; }
   if (!d || !d.name || !d.look || !window.Scenes) return;
-  // the film's replay button (index.html, 11-30, the user: "动画的右下角可以放一个重播按钮，让整体从全屏第一幕动画开始重播"): the whole
-  // entry again, from the full screen
+  // the film's replay button (index.html) plays the whole entry again, from the full screen
   window.nrSceneReplay = function () { if (!document.getElementById("scene-intro")) play(true); };
   var key = "scene-intro:" + d.handle, last = 0;
   try { last = +localStorage.getItem(key) || 0; } catch (e) { last = 0; }
   if (!(last && Date.now() - last < 6 * 36e5)) play(false);
   function play(again) {
-  // act 1 is theirs and quick (11-30, the user: "他本人的动画要更快一点吧，3、4 秒内"): the scene draws in at twice its pace, holds,
-  // and hands off in 0.8 s; 1.8 s held the first time (and on a replay), 1.1 s later, so about 2.6 s and 1.9 s in all
-  // (11-30, the user: "第一次进入缩短全屏停留的时间，改为 1.8s，所有情况的过渡改为 0.8s")
+  // act 1 is quick: the scene draws in at twice its pace, holds, and hands off in 0.8 s; it holds 1.8 s the first time
+  // (and on a replay) and 1.1 s later, so about 2.6 s and 1.9 s in all
   var hold = last && !again ? 1100 : 1800, PACE = 2, HAND = 800;
   if (!again) try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* every visit then */ }
   var calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -64,10 +59,10 @@
   who.appendChild(h);
   var place = (spec.lang !== "en" && spec.affiliation ? [spec.affiliation.institution, spec.affiliation.role] : [d.affiliation, d.role]).filter(Boolean).join(" · ");
   if (place) { var r = document.createElement("div"); r.textContent = place; r.style.cssText = "margin-top:5px;font:13.5px/1.45 -apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;opacity:.72"; who.appendChild(r); }
-  // the name where the composition leaves room, as on their page (scenes/visit.html NAMEPOS; 11-30, the user: "底部或者上面随你吧")
+  // the name where the composition leaves room, as on their page (scenes/visit.html NAMEPOS)
   var np = { bloom: "tc", form: "tc", orbit: "tc", spiro: "tc", boil: "tl", branch: "tl", horizon: "tl", metro: "tl", planet: "tl", radar: "tl", ripple: "tl", script: "tl", stars: "tl", thread: "tl", mobile: "bl", poster: "bl", print: "bl", line: "bl", fiesta: "bl", press: "tl" }[spec.template];
   // on a computer the name is centred, right under a picture sized to the middle of the screen, never down at the bottom
-  // edge (11-30, the user: "PC 端的时候，那个名字还是得居中一下吧，水平也靠近中间一点，不要太靠底部了")
+  // edge
   var wide = innerWidth >= 700;
   if (wide) { var side = "min(66vh,560px)"; svg.style.flex = "none"; svg.style.width = side; svg.style.height = side; who.style.padding = "22px 24px 0"; }
   else if (np === "tl" || np === "tc") { who.style.order = "-1"; who.style.padding = "max(34px,env(safe-area-inset-top)) 26px 0"; }
@@ -96,8 +91,7 @@
       if (sc && sc.w > 0 && sc.t < innerHeight && sc.t + sc.h > 0) intoScene(sc, end);
       else if (b && b.w > 0 && b.t < innerHeight && b.t + b.h > 0) intoFilm(F, at, end); else intoHeader(end); }); });
   }
-  // the full screen is act 1 zoomed in (11-30, the user: "现在的全屏第一幕，相当于是 LoRA那个地方…目前第一幕相当于重新开始了那就拖沓了"):
-  // one camera move out, the picture landing exactly on act 1's own (the same scene, drawn there already, nrFilm.enter), the ground
+  // the full screen is act 1 zoomed in: one camera move out, the picture landing exactly on act 1's own (the same scene, drawn there already, nrFilm.enter), the ground
   // closing in to that frame and the page appearing round it; then the film goes on from act 1, its words under the picture
   function intoScene(sc, end) {
     try { svg.getAnimations({ subtree: true }).forEach(function (a) { var tm = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming(); if (tm && isFinite(tm.endTime)) a.finish(); }); } catch (e) { /* as drawn */ }
@@ -112,9 +106,9 @@
     if (feed && feed.animate) { var fa = feed.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: dur, fill: "both" }); fa.onfinish = function () { fa.cancel(); }; }
     setTimeout(function () { var x = o.animate ? o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }) : null; if (x) x.onfinish = end; else end(); }, dur);
   }
-  // one motion, 0.8 s, into the film's first act (their LoRA, drawn afresh): the scene shrinks into the film's frame as its
-  // ground clears and fades as the LoRA draws in; the conversation shows and rises only once the scene is inside the frame,
-  // so the two never cross. The film then plays whole (11-30, the user: "第二幕、第三幕要完整")
+  // one motion, 0.8 s, into the film's first act (drawn afresh): the scene shrinks into the film's frame as its
+  // ground clears and fades as the first act draws in; the conversation shows and rises only once the scene is inside the frame,
+  // so the two never cross. The film then plays whole
   function intoFilm(F, at, end) {
     var s = svg.getBoundingClientRect(), cx = s.left + s.width / 2, cy = s.top + s.height / 2, side = Math.min(s.width, s.height) || 400, bx = at.box;
     var fit = "translate(" + (bx.l + bx.w / 2 - cx) + "px," + (bx.t + bx.h / 2 - cy) + "px) scale(" + (Math.min(bx.w, bx.h) * 0.62 / side) + ")", dur = HAND - 40;

@@ -4,15 +4,15 @@ const projectLog = createLogger("instagent-connect", "instagent-connect/worker.j
 //
 // Sources, all read-only and authorised by the person: calendar links (ICS: iCloud, Google, Outlook, anything),
 // Google Calendar / Gmail / Outlook through Composio's managed OAuth, Luma through its official MCP (OAuth, events I go
-// to and host), and Luma's registration emails (receipts) read from the connected mailbox. Together with the NeurIPS side
-// events andbot-join reads every hour (R2 events/ev/<slug>.json: hosts, featured guests, questions), that is the agenda
+// to and host), and Luma's registration emails (receipts) read from the connected mailbox. Together with event details
+// another service may leave in R2 (events/ev/<slug>.json: hosts, featured guests, questions), that is the agenda
 // context: what they go to, where they are when, when they are free.
 //
 // Out: the relay's harness calls the Connect entrypoint (service binding, RPC); phones subscribe to /cal/<token>.ics.
 // One Vault Durable Object per owner (the relay's contact id). Secrets are sealed (crypto.js); writes need the owner's yes.
 
 import * as luma from "./luma.js";
-import { page, connectPage, donePage, safeBack, backHtml } from "./pages.js";
+import { page, connectPage, donePage, safeBack, backHtml, siteDomain } from "./pages.js";
 import { authenticatedForwarder, parseMail, forwarded } from "./mail.js";
 import { seal } from "./crypto.js";
 import { origin, vault, readCode, readFeed } from "./access.js";
@@ -62,7 +62,7 @@ export default observeWorker("instagent-connect", {
       if (p.startsWith("/c/")) {
         const code = p.slice(3).split("/")[0];
         const c = await readCode(env, code);
-        const back = safeBack(u.searchParams.get("back"), !!env.DEV_KEY, env.INTERCONTEXT_NETWORK === "off" ? env.PUBLIC_ORIGIN || "" : null);
+        const back = safeBack(u.searchParams.get("back"), !!env.DEV_KEY, env.INTERCONTEXT_NETWORK === "off" ? env.PUBLIC_ORIGIN || "" : null, siteDomain(env));
         if (!c) return page("链接过期了", "<p>这个连接链接已经过期，回到聊天里再要一个就行。</p><p class=en>This link has expired. Ask in the chat for a new one.</p>" + backHtml("zh", back), 410);
         // the page that sent them asks for them back (?back=): kept with the code, so every step after this one knows it
         if (back && c.b !== back && /^[a-z0-9]{12}$/.test(code)) { c.b = back; await vault(env, `code:${code}`).codePut(c); }
@@ -91,7 +91,7 @@ export default observeWorker("instagent-connect", {
           return connectPage(c.l, code, { oauth, personal: env.INTERCONTEXT_NETWORK === "off" });
         }
         // a sign-in can be started again from the same link while it lasts (a day): one that went wrong is retried,
-        // not refused (11-17, the user: "已经用过…还是这样的"); the callback still checks it is this owner's own attempt
+        // not refused; the callback still checks it is this owner's own attempt
         if (c.p === "luma") return Response.redirect(await v.lumaStart(c.o, c.n, await seal(env, "code", c)), 302);
         return Response.redirect(await v.composioStart(c.o, c.p, c.n, c.l, c.b), 302);
       }

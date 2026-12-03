@@ -3,7 +3,6 @@ import { checkRules, KINDS, PAGES, RULES } from "./site/ui-map.js";
 const DAY_MS = 864e5;
 export const LIMITS = Object.freeze({ bytes: 16384, events: 40, props: 512, skewMs: DAY_MS });
 const ID = /^[a-z0-9-]{6,40}$/;
-const TOKEN_HASH = /^[a-f0-9]{16}$/;
 const PROP_TEXT = /^[A-Za-z0-9_.:@/+-]{1,64}$/;
 const HOSTNAME = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/i;
 const LENGTH_BUCKETS = new Set(["0", "1-20", "21-100", "100+"]);
@@ -57,12 +56,11 @@ export function parseBatch(body, meta) {
     || !matches(body.sid, ID) || !Array.isArray(body.ev)) return [];
   const common = {
     rts: meta.now,
-    site: "neurip",
+    site: "personal",
     env: meta.env,
     page: body.page,
     vid: body.vid,
     sid: body.sid,
-    inv: meta.inv ?? null,
     host: meta.host ?? null,
     dev: meta.dev ?? null,
     cc: meta.cc ?? null,
@@ -137,7 +135,7 @@ export function limitUiRows(ip, rows, now) {
   return rows.slice(0, allowed);
 }
 
-const COLUMNS = "rts cts site env page ev kind tgt props vid sid seq inv host dev cc lang ver".split(" ");
+const COLUMNS = "rts cts site env page ev kind tgt props vid sid seq host dev cc lang ver".split(" ");
 const INSERT_ROWS = `INSERT OR IGNORE INTO ui_events (${COLUMNS.join(", ")})
   SELECT ${COLUMNS.map((column) => `value ->> '$.${column}'`).join(", ")} FROM json_each(?)`;
 
@@ -156,11 +154,11 @@ export async function rollupAndPrune(db, now) {
   const end = Math.floor(now / DAY_MS) * DAY_MS;
   const start = end - DAY_MS;
   const rollup = await db.prepare(`
-    INSERT INTO ui_daily (day, site, env, page, ev, n, users, invs)
-    SELECT ?1, site, env, page, ev, COUNT(*), COUNT(DISTINCT vid), COUNT(DISTINCT inv)
+    INSERT INTO ui_daily (day, site, env, page, ev, n, users)
+    SELECT ?1, site, env, page, ev, COUNT(*), COUNT(DISTINCT vid)
     FROM ui_events WHERE rts >= ?2 AND rts < ?3 GROUP BY site, env, page, ev
     ON CONFLICT(day, site, env, page, ev) DO UPDATE
-    SET n = excluded.n, users = excluded.users, invs = excluded.invs
+    SET n = excluded.n, users = excluded.users
   `).bind(utcDay(start), start, end).run();
   if (rollup.success === false) throw new Error("UI event rollup failed");
 
@@ -187,36 +185,13 @@ async function rowsOf(db, sql, ...bindings) {
   return result.results;
 }
 
-async function readFunnel(db, opensDb, since) {
-  const opens = await rowsOf(opensDb, `
-    SELECT tok, first_chat, confirmed FROM invite_opens WHERE first_open >= ?
-  `, since);
-  const report = { opened: opens.length, clicked: 0, agenda: 0, chatted: 0, confirmed: 0 };
-  // Pass cohorts by token in bounded groups, so the event query can use the invite index.
-  const batchSize = 500;
-  for (let i = 0; i < opens.length; i += batchSize) {
-    const tokens = opens.slice(i, i + batchSize).map((row) => row.tok);
-    const clicks = await rowsOf(db, `
-      SELECT MAX(ev GLOB 'agenda.*') AS agenda FROM ui_events
-      WHERE inv IN (SELECT value FROM json_each(?)) GROUP BY inv
-    `, JSON.stringify(tokens));
-    report.clicked += clicks.length;
-    for (const click of clicks) report.agenda += click.agenda;
-  }
-  for (const open of opens) {
-    report.chatted += Number(open.first_chat != null);
-    report.confirmed += Number(open.confirmed != null);
-  }
-  return report;
-}
-
-export async function readReport(db, opensDb, q) {
+export async function readReport(db, q) {
   const view = q.get("view") ?? "daily";
   if (view === "daily") {
     const since = q.get("since") ?? utcDay(Date.now() - DAY_MS);
     if (!validDay(since)) return null;
     return { rows: await rowsOf(db, `
-      SELECT day, site, env, page, ev, n, users, invs FROM ui_daily
+      SELECT day, site, env, page, ev, n, users FROM ui_daily
       WHERE day >= ? ORDER BY n DESC, day DESC, site, env, page, ev
     `, since) };
   }
@@ -228,21 +203,6 @@ export async function readReport(db, opensDb, q) {
       FROM ui_events WHERE ev = 'ui.unmapped' AND rts >= ?
       GROUP BY tag, attrs, region ORDER BY n DESC, tag, attrs, region
     `, Date.now() - days * DAY_MS) };
-  }
-  if (view === "funnel") {
-    const since = q.get("since") ?? "1970-01-01";
-    if (!validDay(since)) return null;
-    return readFunnel(db, opensDb, since);
-  }
-  if (view === "session") {
-    const inv = q.get("inv");
-    if (!matches(inv, TOKEN_HASH)) return null;
-    const rows = await rowsOf(db, `
-      SELECT ev, cts FROM (
-        SELECT id, ev, cts FROM ui_events WHERE inv = ? ORDER BY rts DESC, id DESC LIMIT 200
-      ) ORDER BY cts, id
-    `, inv);
-    return { rows };
   }
   return null;
 }

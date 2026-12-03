@@ -1,5 +1,6 @@
 import { createLogger } from "../observability.js";
 import { fileLinks } from "./file-share.js";
+import { assetOrigin } from "../hosts.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/answer.js");
 // One person-agent answer, from the first model pass through paragraph delivery, lookups and saved documents.
 export function splitParas(t) {
@@ -14,13 +15,13 @@ export function paragraphs(emit) {
   };
 }
 
-export async function generateAnswer({ profile, citationFor = (id) => id, files, question, history, markup, onPara, systemPrompt, lookup, complete, fileLink = null }) {
+export async function generateAnswer({ profile, citationFor = (id) => id, files, question, history, markup, onPara, systemPrompt, lookup, complete, fileLink = null, docOrigin = assetOrigin() }) {
   // FILE: a file of theirs handed whole (file-share.js): the marker becomes its name and a private link, made once per file
   const sent = [], made = new Map();
   const linkOnce = (cid) => { const k = String(cid).toUpperCase(); if (!made.has(k)) made.set(k, Promise.resolve(fileLink ? fileLink(k) : null)); return made.get(k); };
   const withFiles = (t) => /\[\[FILE:/i.test(t) ? fileLinks(t, linkOnce, sent) : t;
   // QUOTE: the bot's own words, set apart as its original words with where it said them (the bot's own reference;
-  // the network does not check them, user 10-12: "网络暂时不承担这个职责"); italic on iMessage / WhatsApp
+  // the network does not check them); italic on iMessage / WhatsApp
   const quotes = (t) => String(t).replace(/\[\[QUOTE:\s*([\s\S]*?)\]\]/gi, (_, raw) => {
     const cut = raw.lastIndexOf("|"), src = cut > 0 ? raw.slice(cut + 1).trim() : "";
     const q = (cut > 0 ? raw.slice(0, cut) : raw).replace(/\s+/g, " ").trim().replace(/^["“”「」『』]+|["“”「」『』]+$/g, "");
@@ -28,14 +29,14 @@ export async function generateAnswer({ profile, citationFor = (id) => id, files,
     const body = markup && !/[_*~]/.test(q) ? `_「${q}」_` : `「${q}」`;
     return `\n▎ ${body}${src ? `\n▎ — ${src.slice(0, 120)}` : ""}\n`;
   });
-  // MARKDOWN (formerly DOC): kept as a page (KV doc:<id>, instagent.network/md/<id>); while it is being written nothing of it reaches
+  // MARKDOWN (formerly DOC): kept as a page (KV doc:<id>, <relay>/md/<id>); while it is being written nothing of it reaches
   // the chat, and when it closes its link goes where it was
   const docs = [];
   let inDoc = null;
   const saveDoc = async (title, md) => {
     const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12), t = String(title || "").trim().slice(0, 120) || "Markdown";
     await files.put(`doc:${id}`, JSON.stringify({ handle: profile.handle, name: profile.name, title: t, md: String(md || "").trim().slice(0, 1e5), at: new Date().toISOString() }), { expirationTtl: 180 * 86400 });
-    docs.push({ id, title: t, url: `https://instagent.network/md/${id}` });
+    docs.push({ id, title: t, url: `${docOrigin}/md/${id}` });
     return `\u{1F4C4} ${t}\n${docs.at(-1).url}`;
   };
   const docFilter = async (t) => {
@@ -57,7 +58,7 @@ export async function generateAnswer({ profile, citationFor = (id) => id, files,
     }
   };
   // each pass of the answer counts its own paragraphs: with one counter, a line said before a look-up made the answer
-  // after it start at its second paragraph (11-18)
+  // after it start at its second paragraph
   const mkP = () => paragraphs(async (t) => { t = await withFiles(await docFilter(t)); const x = quotes(t).replace(/\s*[\[\u3010]S\d+(?:[,\s\uFF0C]*S?\d+)*[\]\u3011]|\s*[\[\u3010]S\d*(?![\d\]\u3011,\uFF0C\sA-Za-z])/g, "").replace(/\s*\[\[(?:DECK|DRAW):[^\]]*\]\]/gi, "").trim(); return x ? onPara(x) : void 0; });
   let curP = onPara ? mkP() : null;
   const emitP = onPara ? (t, done) => curP(t, done) : null, newPass = () => { if (onPara) curP = mkP(); };

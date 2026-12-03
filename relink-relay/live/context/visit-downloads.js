@@ -1,5 +1,4 @@
-// What a visitor on someone's own page can take away whole (11-30, the user: "我觉得有完整简历、完整论文这类明确字段的东西，可以点击
-// 那个章鱼，然后出那个标准弹框来下载"): only what exists as a file they uploaded (a CV, a paper's PDF; Join's "file:" sources) or
+// What a visitor on someone's own page can take away whole (a full CV or paper, offered in a download dialog): only what exists as a file they uploaded (a CV, a paper's PDF; Join's "file:" sources) or
 // as a paper's own public address (arXiv, OpenReview), and only what they open to visitors: their rule for everyone (the
 // visitor grant: all, or some kinds or items of it) and each item's own setting (an item kept for their yes never shows).
 // Nothing generated, no summaries. A file goes as a private link sealed for a visitor ("@visit", file-share.js) that checks

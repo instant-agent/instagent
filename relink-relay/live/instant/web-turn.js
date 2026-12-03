@@ -1,6 +1,5 @@
-// A web chat turn that is still being answered, and where its reply waits when the page that asked has gone
-// (11-28: a refresh during an answer showed "没连上" and the reply came only on the next minute's /held, or never on
-// another browser of the same person).
+// A web chat turn that is still being answered, and where its reply waits when the page that asked has gone (a refresh
+// during an answer, or another browser of the same person).
 //
 // The turn's own thread notes it while it runs (web:turn), so whichever page of theirs asks /held can say "still
 // answering" and ask again soon. The note carries the turn's id: a second turn on the same chat replaces it, and only

@@ -1,8 +1,7 @@
-// 11-29: a /context tab left open with "Add connectors" (the mcp block) expanded asked /api/connect {"op":"status"} every
-// ~2 s for over half an hour. Opening the block asks for the status and repaints; the repaint draws the block open again,
-// and a browser fires `toggle` for a <details open> put into the page, so the handler asked again, round after round.
-// The page's own scripts, run as in context-go-home.test.mjs; the stand-in app fires `toggle` the way a browser does
-// when what is drawn puts the mcp block in open.
+// A /context tab left open with "Add connectors" (the mcp block) expanded must not poll /api/connect. Opening the block
+// asks for the status and repaints; the repaint draws the block open again, and a browser fires `toggle` for a
+// <details open> put into the page, so a naive handler would ask again, round after round. The page's own scripts run as
+// in context-go-home.test.mjs; the stand-in app fires `toggle` the way a browser does.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -18,9 +17,9 @@ class Store {
   setItem(k, v) { this.data.set(k, String(v)); }
   removeItem(k) { this.data.delete(k); }
 }
-// a made-up invitee, as /me gives one
+// a fictional owner, as /me gives one
 const ME = {
-  invited: true, sources: {},
+  personal: true, sources: {},
   person: { id: 'p-test', name: 'Test Person', institution: 'Example Lab', handle: '' },
   facets: { intent: [{ en: 'Meet people building eval tools', zh: '认识做评测工具的人' }], interest: [], taste: [], skills: [], tools: [], repos: [] },
 };
@@ -38,8 +37,8 @@ async function page() {
     get: () => drawn,
     set: (v) => { drawn = String(v); if (MCP_OPEN.test(drawn) && listeners.toggle) setImmediate(() => listeners.toggle({ target: { dataset: { blk: 'mcp' }, open: true } })); },
   });
-  const location = { search: '', hash: '', origin: 'https://www.neu.rip', hostname: 'www.neu.rip', pathname: '/context', replace() {} };
-  Object.defineProperty(location, 'href', { get: () => 'https://www.neu.rip/context', set() {} });
+  const location = { search: '', hash: '', origin: 'https://www.example.com', hostname: 'www.example.com', port: '', protocol: 'https:', pathname: '/context', replace() {} };
+  Object.defineProperty(location, 'href', { get: () => 'https://www.example.com/context', set() {} });
   const document = {
     documentElement: { lang: '', classList: { add() {} } },
     getElementById: id => (id === 'app' ? app : null),

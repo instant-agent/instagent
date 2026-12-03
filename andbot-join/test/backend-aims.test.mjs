@@ -40,7 +40,7 @@ test('who they are goes to the model, so an investor saying what they look at is
   assert.match(seen[0], /投资人说“看 X”/);
 });
 
-// round 6, the real end-to-end test (reports/sim30/round6-e2e.md, 11-03)
+// an end-to-end pass over goals
 test('a long goal line is cut where a clause ends, never mid-sentence; its own words stay whole', async () => {
   const q = '我在做 and.bot：给技术会议搭一个 agent 网络，每个参会者有自己的 agent，替他先去认识人。';
   const t = '做 and.bot：给技术会议搭 agent 网络，每人有自己的 agent 替他先去认识人';
@@ -48,7 +48,7 @@ test('a long goal line is cut where a clause ends, never mid-sentence; its own w
   assert.equal(r.aims[0].t, '做 and.bot：给技术会议搭 agent 网络');
   assert.equal(r.aims[0].q, q);
   // English: at a clause, else at the last space, never inside a word
-  assert.equal(line('I run the attendee network at AIE Shanghai and want to meet people building eval tools for agents, plus anyone who ran matchmaking'), 'I run the attendee network at AIE Shanghai and want to meet people building eval tools for agents');
+  assert.equal(line('I run the attendee network at Example Summit and want to meet people building eval tools for agents, plus anyone who ran matchmaking'), 'I run the attendee network at Example Summit and want to meet people building eval tools for agents');
   assert.equal(line('Looking for enterprise customers who deploy retrieval augmented generation pipelines in regulated industries like banking'), 'Looking for enterprise customers who deploy retrieval augmented generation pipelines in regulated');
   // no clause end in reach: kept whole up to twice the length, not cut at 40
   const long = '想认识在大厂做多模态大模型推理加速和显存优化方向的工程师以及做端侧部署和量化工具链的人还有做编译器的人';
@@ -57,7 +57,7 @@ test('a long goal line is cut where a clause ends, never mid-sentence; its own w
   assert.equal(line('找天使投资'), '找天使投资');
 });
 
-// 11-05, the user: "默认本来就应该是主动呀": active for everyone until they choose quiet
+// the reach mode is active for everyone until they choose quiet
 test('the review page opens "Reaching out" active for everyone; their own choice stays', () => {
   const intent = [{ id: 'a1', k: 'intent', t: '认识做 agent 记忆的工程师', q: '想认识做 agent 记忆的工程师' }];
   assert.equal(reviewPrefs(null, intent).reach, 'active');

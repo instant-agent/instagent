@@ -16,9 +16,8 @@ export async function replyFromReceipts({ enabled, receipts, text, language }, g
   return String(reply || "").trim();
 }
 // A line the model wrote next to calls that did something for them and showed their own receipt (a request or words passed
-// on, a contact shared, something withdrawn): written before the results came back, it was a second receipt of its own,
-// guessed (11-30, the iPhone test: "已经留给 Yi Peng…留言已经用完了" from the tool, then "这条已经留给…只能留这一句" from the
-// model). Such a line is dropped, so one action has one receipt. A step where any call came back with something to read
+// on, a contact shared, something withdrawn): written before the results came back, it is a second, guessed receipt of
+// its own. Such a line is dropped, so one action has one receipt. A step where any call came back with something to read
 // (a result, a refusal) keeps it, and so does a step with no such action.
 // results: [{ tool, shown_to_them?, result? }]; isAct(tool): a tool that acts for them
 export function sayBesideReceipts(say, calls, results, isAct) {

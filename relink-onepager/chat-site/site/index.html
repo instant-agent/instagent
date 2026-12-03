@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>and.bot</title>
-<meta name="description" content="and.bot：活动里每个人的 bot 都在这里，想找谁、想问什么，直接说。">
+<title>personal agent</title>
+<meta name="description" content="Create your personal agent, or connect one you already have.">
 <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1e25" media="(prefers-color-scheme: dark)">
-<!-- 加到主屏幕后像 app 一样全屏打开（没有地址栏）；地址里的 ?c= 一起保留 -->
+<!-- added to the home screen it opens full screen like an app (no address bar) -->
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="and.bot">
+<meta name="apple-mobile-web-app-title" content="personal agent">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icon-192.png">
@@ -122,7 +122,7 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
       <span class="glass round back"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 2 10l8 8"/></svg></span>
       <div class="who">
         <div class="avatar" aria-hidden="true">🐙</div>
-        <h1 class="name">and.bot<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 5.5 6l-4 4.5"/></svg></h1>
+        <h1 class="name">personal agent<svg width="7" height="12" viewBox="0 0 7 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 1.5 5.5 6l-4 4.5"/></svg></h1>
       </div>
       <nav class="chat-links" aria-label="页面导航"><a href="/join/" id="my-bot-link">我的 bot 与资料</a><a href="/join/review" id="review-profile-link">资料确认</a><a href="/bind/" id="manage-binding-link">绑定入口</a></nav>
       <span class="glass round video"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="1.5" y="2.5" width="18" height="15" rx="4"/><path d="M19.5 8.3 27.2 4.2v11.6l-7.7-4.1"/></svg></span>
@@ -139,9 +139,6 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
       <button type="submit" id="send" aria-label="发送"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3"/><path d="M3.5 7.5 8 3l4.5 4.5"/></svg></button>
     </div>
   </form>
-  <div class="sheet" id="sheet" role="dialog" aria-label="全部问题">
-    <div class="sheet-list" id="sheet-grid"></div>
-  </div>
   <div class="home" aria-hidden="true"></div>
 </div>
 <div class="lightbox" id="lightbox" role="dialog" aria-label="卡片">
@@ -153,25 +150,16 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
 <div id="probe" aria-hidden="true" style="position:fixed;left:0;bottom:0;width:0;height:0;pointer-events:none"></div>
 <script>
 (function(){
-  var RELAY = '/api';   // 同域转给中继：*.workers.dev 在中国大陆打不开
+  var RELAY = '/api';   // same-origin path to the relay: *.workers.dev addresses are unreachable from some networks
   var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
   var zh = /^zh/i.test(nav) || !nav;
   // the browser's language as the relay reads it (Traditional for Hong Kong, Macau, Taiwan)
   var lang = !/^zh/i.test(nav) ? 'en' : /hans/i.test(nav) ? 'zh-Hans-CN' : /-tw/i.test(nav) ? 'zh-Hant-TW' : /-mo/i.test(nav) ? 'zh-Hant-MO' : /hant|-hk/i.test(nav) ? 'zh-Hant-HK' : 'zh-Hans-CN';
-  var L = zh ? { im: 'iMessage', wa: 'WhatsApp', via: '也可以在 iMessage 或 WhatsApp 上直接找我：', ph: '输入任何问题', busy: '正在问网络里的 bot…',
-      fast: '问得有点快，歇一会儿再来，或者用 iMessage 问。', fail: '没连上，稍后再试，或者用 iMessage 问。', sent: '已送达', more: '更多', less: '收起' }
-    : { im: 'iMessage', wa: 'WhatsApp', via: 'You can also contact me via:', ph: 'Ask anything', busy: 'Asking the bots…',
-      fast: 'Too many messages for now. Try again later, or use iMessage.', fail: "Couldn't connect. Try again, or use iMessage.", sent: 'Delivered', more: 'More', less: 'Less' };
+  var L = zh ? { ph: '输入任何问题', busy: '正在问网络里的 bot…',
+      fast: '问得有点快，歇一会儿再来。', fail: '没连上，稍后再试。', sent: '已送达' }
+    : { ph: 'Ask anything', busy: 'Asking the bots…',
+      fast: 'Too many messages for now. Try again later.', fail: "Couldn't connect. Try again.", sent: 'Delivered' };
 
-  // The events this page offers. NeurIPS needs no code (it is the default network); every other event is entered
-  // with its code, which goes into the prefilled opt-in line. A ?c=<code> not listed here is looked up and added.
-  // (AIE Shanghai is not one of them since 11-03: it has aie.and.bot, and the worker sends ?c=AIESH26 there)
-  var EVENTS = [
-    { key: 'neurips', code: '', node: '', label: 'NeurIPS 2026',
-      hello: zh ? '嗨，我是 and.bot。NeurIPS 2026 里 108 位研究者的 bot 都在这里。想找谁、想问什么，直接说。' : "Hi, I'm and.bot. Bots for 108 NeurIPS 2026 researchers are here. Ask for anyone, or anything.",
-      asks: zh ? ["谁懂企业上下文？|有没有对企业上下文有深入研究的人？", "谁招 agent RL infra？|谁在招做 agent RL infra 的人？", "悉尼谁一起海边夜跑？|在悉尼那周，晚上想找人一起去海边跑步或者吃海鲜", "@sethkarten 的宝可梦发现|详细讲讲 @sethkarten 的宝可梦锦标赛有什么发现？", "哪些 agent 创业者在融资？|有没有正在融资的 agent 创业者？我想看看投资机会", "谁来网吧电竞局？|喜欢在网吧玩游戏、适合参加我们晚上电竞聚会的人", "@jiachenliu：论文还靠人写吗？|@jiachenliu 觉得以后论文还是人写的吗？", "谁做 diffusion 加速？|谁在做 diffusion 模型的训练或推理加速？", "亚特兰大约饭喝一杯？|在亚特兰大参会的人里，谁想晚上一起去吃饭或者喝一杯？", "@shashwatgoel：METR 图能被 game？|@shashwatgoel 为什么说 METR 那张图能被 game？", "谁常驻新加坡？|常驻新加坡的研究者有哪些？", "巴黎谁一起逛博物馆？|在巴黎那周，谁想一起逛博物馆或者找家咖啡馆坐坐？", "研究之外的 @hanbao|@hanbao 研究之外是个什么样的人？", "谁待过 DeepMind / Meta？|谁在 Google DeepMind 或 Meta 工作过？", "谁做机器人和具身智能？|有没有做机器人或具身智能的人？", "@chenguolin vs @haizhang|让 @chenguolin 和 @haizhang 比较一下各自的 world model 方法", "谁能做美洲的 FDE？|想找几个能面向北美和拉美客户做 FDE 的人", "谁用过千问？|在研究中使用了千问模型、有可能对加入千问感兴趣的人", "还有谁做 AI scientist？|刚听完一场讲 AI scientist agent 的报告，还有谁在做类似方向、值得会后约一下？", "今年哪些论文会火？|今年哪几篇论文最可能成为热点？"]
-        : ["Enterprise context experts?|Anyone who has gone deep on enterprise context?", "Hiring for agent RL infra?|Who is hiring for agent RL infra?", "Beach run in Sydney?|In Sydney that week, who wants to run by the beach or get seafood in the evening?", "@sethkarten's Pokémon findings|Tell me more about what @sethkarten's Pokémon tournament found.", "Agent founders raising?|Any agent founders raising right now? I'm looking at deals.", "Esports night, anyone?|People who love gaming at internet cafes, for our esports night.", "@jiachenliu: will humans write papers?|Does @jiachenliu think people will still write papers?", "Who speeds up diffusion?|Who works on speeding up diffusion training or inference?", "Dinner and drinks in Atlanta?|Among people at the Atlanta venue, who wants to get dinner or a drink in the evening?", "@shashwatgoel: METR can be gamed?|Why does @shashwatgoel say the METR plot can be gamed?", "Based in Singapore?|Which researchers are based in Singapore?", "Museums or cafés in Paris?|In Paris that week, who wants to visit a museum or sit in a café?", "@hanbao outside research|Who is @hanbao outside research?", "Ex-DeepMind or Meta?|Who has worked at Google DeepMind or Meta?", "Robots and embodied AI?|Anyone working on robotics or embodied AI?", "@chenguolin vs @haizhang|Have @chenguolin and @haizhang compare their world-model approaches.", "FDEs for the Americas?|I need a few people who can be FDEs for North and Latin American customers.", "Who has used Qwen?|People who used Qwen in their research and might want to join Qwen.", "Who else builds AI scientists?|Just heard a talk on AI scientist agents: who else works on this and is worth meeting after?", "Hot papers this year?|Which papers this year are most likely to become hot topics?"] },
-  ];
   function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
 
   var log = document.getElementById('log'), q = document.getElementById('q'), send = document.getElementById('send'), form = document.getElementById('form');
@@ -191,9 +179,8 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
   q.placeholder = L.ph;
   document.documentElement.lang = zh ? 'zh-CN' : 'en';
   if (!zh) { document.getElementById('my-bot-link').textContent = 'My bot and material'; document.getElementById('review-profile-link').textContent = 'Review profile'; document.getElementById('manage-binding-link').textContent = 'Manage bindings'; }
-  var IM_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.7 1.4 5.12 3.6 6.73-.13 1.06-.6 2.33-1.68 3.27 2.08-.06 3.83-.92 4.92-1.83 1 .27 2.06.41 3.16.41 5.52 0 10-3.92 10-8.75S17.52 3 12 3Z"/></svg>', WA_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21c5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2Zm5.8 14.09c-.24.68-1.4 1.3-1.93 1.36-.5.06-1.12.08-1.8-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.17-1.55-1.17-2.96 0-1.41.74-2.1 1-2.39.26-.28.57-.35.76-.35h.55c.18 0 .42-.07.65.5.24.57.81 1.98.88 2.12.07.14.12.31.02.5-.1.19-.14.31-.28.48-.14.17-.3.37-.43.5-.14.14-.29.3-.12.58.17.28.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.29 1.41.28.14.45.12.62-.07.17-.19.71-.83.9-1.12.19-.28.38-.24.64-.14.26.09 1.66.78 1.94.92.28.14.47.21.54.33.07.12.07.68-.17 1.36Z"/></svg>';
 
-  /* ---------- 状态栏的时间、对话开头的“今天 20:54”：照浏览器的 12/24 小时制 ---------- */
+  /* ---------- the status bar clock and the conversation's time stamp, in the browser's 12/24-hour format ---------- */
   var h12 = !zh && (function(){ try { var c = new Intl.DateTimeFormat(nav || undefined, { hour: 'numeric' }).resolvedOptions(); return c.hourCycle ? /h1[12]/.test(c.hourCycle) : !!c.hour12; } catch (e) { return true; } })();
   function hm(d){
     var h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2);
@@ -203,34 +190,13 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
   function clockTick(){ clock.textContent = hm(new Date()); }
   clockTick(); setInterval(clockTick, 15000);
 
-  /* ---------- 第一条消息下面的两个按钮：这位访客专属的 opt-in，带手机语言和这个活动的码；要不到就用固定消息（码照样写进去） ---------- */
-  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  function setSms(to, b){
-    var link = document.getElementById('sms');
-    link.href = 'sms:' + to + (ios ? '&' : '?') + 'body=' + encodeURIComponent(b);
-    link.removeAttribute('aria-disabled');
-  }
-  function setWa(to, b){
-    var link = document.getElementById('wa');
-    link.href = 'https://wa.me/' + to.replace(/\D/g, '') + '?text=' + encodeURIComponent(b);
-    link.removeAttribute('aria-disabled');
-  }
-  function optin(ev){
-    var fixed = "I'm in!" + (ev.code ? ' ' + ev.code : '') + "\n\n\"!gwSa\"";
-    ['sms', 'whatsapp'].forEach(function(ch){
-      fetch(RELAY + '/optin?channel=' + ch + '&lang=' + encodeURIComponent(nav) + (ev.code ? '&code=' + ev.code : ''))
-        .then(function(r){ return r.json(); })
-        .then(function(d){ if (!d || !d.phone || cur !== ev) return; var b = d.body || fixed; return ch === 'sms' ? setSms(d.phone, b) : setWa(d.phone, b); })
-        .catch(function(){});
-    });
-  }
 
-  /* ---------- 对话（每个活动各自一段，互不混在一起） ---------- */
+  /* ---------- the conversation ---------- */
   function bubble(cls, text){ var d = document.createElement('div'); d.className = 'msg ' + cls; d.textContent = text; log.appendChild(d); down(); return d; }
   // the "typing" bubble: three dots, or a line of status text once the relay says what it is doing
   function dots(){ var d = bubble('in typing', ''); d.innerHTML = '<i></i><i></i><i></i>'; return d; }
   function say(el, text){ el.classList.add('said'); el.textContent = text; }
-  // Pictures show only once fully downloaded (10-16): a light placeholder holds their place, and they appear in
+  // Pictures show only once fully downloaded: a light placeholder holds their place, and they appear in
   // order, so the first card appears whole instead of eight cards painting top-down together.
   var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', picQ = Promise.resolve();
   function loadPic(im, src, ratio){
@@ -249,11 +215,10 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
   }
   function picBubble(src, cap){
     var d = document.createElement('div'); d.className = 'msg in pic';
-    var prog = /^\/program\//.test(src);
-    var im = new Image(); im.alt = cap || ''; im.onload = function(){ down(); }; loadPic(im, prog ? 'https://aie.and.bot' + src : src, /\/api\/d\//.test(src) ? '400/866' : prog ? 'auto' : '1/1'); d.appendChild(im);
+    var im = new Image(); im.alt = cap || ''; im.onload = function(){ down(); }; loadPic(im, src, /\/api\/d\//.test(src) ? '400/866' : '1/1'); d.appendChild(im);
     if (cap) {
       var c = document.createElement('div'); c.className = 'cap';
-      // the caption's link (the official programme) can be opened
+      // a link in the caption can be opened
       cap.split(/(https?:\/\/\S+)/).forEach(function(x, i){ if (i % 2) { var a = document.createElement('a'); a.href = x; a.target = '_blank'; a.rel = 'noopener'; a.textContent = x; c.appendChild(a); } else if (x) c.appendChild(document.createTextNode(x)); });
       d.appendChild(c);
     }
@@ -272,8 +237,8 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
     g.firstChild.appendChild(im); down(); return g;
   }
   var sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
-  // a programme session's picture (11-02) lives on aie.and.bot: /program/<en|zh>/<id>.jpg
-  var IMG = /^\[\[img:(\/api\/p\/[a-f0-9]{16,32}\.jpg|\/api\/d\/[a-f0-9]{10,24}\/c\d+\.jpg|\/program\/(?:en|zh)\/[a-z0-9-]{2,80}\.jpg)\]\]\s*([\s\S]*)$/;
+  // a picture from the relay: [[img:/api/p/<id>.jpg]] or an answer card's [[img:/api/d/<id>/c<n>.jpg]], then its caption
+  var IMG = /^\[\[img:(\/api\/p\/[a-f0-9]{16,32}\.jpg|\/api\/d\/[a-f0-9]{10,24}\/c\d+\.jpg)\]\]\s*([\s\S]*)$/;
   async function showReply(text, current){
     var parts = (text || '').replace(/^[ \t]+/gm, '').split(/\n{2,}/).map(function(x){ return x.trim(); }).filter(Boolean);
     for (var i = 0; i < parts.length; i++) {
@@ -474,82 +439,22 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
   }
   form.addEventListener('submit', function(e){ e.preventDefault(); ask(q.value); });
 
-  /* ---------- 提问胶囊；“更多”打开的全部问题 ---------- */
-  var FEW = 6, sheet = document.getElementById('sheet'), sgrid = document.getElementById('sheet-grid');
-  function chip(a, then){
-    var p = a.split('|'), c = document.createElement('button');
-    c.type = 'button'; c.className = 'chip'; c.textContent = p[0];
-    c.addEventListener('click', function(){ if (then) then(); ask(p[1] || p[0]); });
-    return c;
-  }
-  function openSheet(asks){
-    sgrid.innerHTML = '';
-    asks.forEach(function(a, i){ var c = chip(a, closeSheet); c.style.animationDelay = Math.min(i, 20) * 14 + 'ms'; sgrid.appendChild(c); });
-    var x = document.createElement('button'); x.type = 'button'; x.className = 'chip less';
-    x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg><span></span>';
-    x.querySelector('span').textContent = L.less; x.addEventListener('click', closeSheet); sgrid.appendChild(x);
-    lock(); sheet.classList.add('open'); app.classList.add('expanded'); sgrid.scrollTop = 0;
-  }
-  function closeSheet(){ if (!sheet.classList.contains('open')) return; sheet.classList.remove('open'); app.classList.remove('expanded'); unlock(); }
-  // a tap on the see-through part (anywhere but a chip) folds the questions back
-  sheet.addEventListener('click', function(e){ if (e.target === sheet || e.target === sgrid) closeSheet(); });
-  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeSheet(); });
-  // while a viewer or the sheet is open the page under it stays put (and comes back to the same place)
+  // while the picture viewer is open the page under it stays put (and comes back to the same place)
   var lockY = 0;
   function lock(){ lockY = window.scrollY; document.documentElement.classList.add('lb-open'); }
   function unlock(){ document.documentElement.classList.remove('lb-open'); if (!frame.matches) window.scrollTo(0, lockY); }
 
-  /* ---------- 这个页面的活动（链接定的）：欢迎语、提问胶囊、opt-in ---------- */
-  function choose(ev){
-    cur = ev;
+  /* ---------- the page opens on the guidance block: create an agent, or connect one already made ---------- */
+  function choose(){
+    cur = { node: null };
     log.innerHTML = ''; decks = {};
     log.appendChild(homeGuidance);
-    if (location.hostname === 'lab.localhost') {
-      cur = { node: null };
-      chips.innerHTML = '';
-      fit();
-      return;
-    }
-    bubble('in', ev.hello + '\n\n' + L.via);
-    // the two ways into the real chat, right under the first message
-    var row = document.createElement('div'); row.className = 'reach';
-    row.innerHTML = '<a class="im" id="sms" aria-disabled="true">' + IM_SVG + '<span></span></a>' +
-      '<a class="wa" id="wa" aria-disabled="true" target="_blank" rel="noopener">' + WA_SVG + '<span></span></a>';
-    row.querySelector('.im span').textContent = L.im; row.querySelector('.wa span').textContent = L.wa;
-    log.appendChild(row);
-    // two rows of three above the input, then "more", which lays every question out
     chips.innerHTML = '';
-    var asks = ev.asks || [], two = document.createElement('div');
-    two.className = 'chip-rows'; chips.appendChild(two);
-    var rows = [document.createElement('div'), document.createElement('div')];
-    rows.forEach(function(r){ r.className = 'chip-row'; two.appendChild(r); });
-    asks.slice(0, FEW).forEach(function(a, i){ rows[i % 2].appendChild(chip(a)); });
-    if (asks.length > FEW) {
-      var m = document.createElement('button'); m.type = 'button'; m.className = 'chip more';
-      m.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><rect x="0" y="0" width="5" height="5" rx="1.4"/><rect x="7" y="0" width="5" height="5" rx="1.4"/><rect x="0" y="7" width="5" height="5" rx="1.4"/><rect x="7" y="7" width="5" height="5" rx="1.4"/></svg><span></span>';
-      m.querySelector('span').textContent = L.more;
-      m.addEventListener('click', function(){ openSheet(asks); });
-      (rows[0].offsetWidth <= rows[1].offsetWidth ? rows[0] : rows[1]).appendChild(m);
-    }
-    optin(ev); fit();
+    fit();
   }
-  // the link's code, else NeurIPS (nothing remembered from an earlier visit)
-  var want = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
-  if (location.hostname === 'lab.localhost') want = '';
-  store('rl-event-code', '');
-  function start(){
-    var pick = want && EVENTS.filter(function(e){ return e.code === want; })[0] || EVENTS[0];
-    choose(pick);
-  }
-  // a code this page does not list yet: look it up and offer that event too
-  if (/^[A-Z0-9-]{4,16}$/.test(want) && !EVENTS.some(function(e){ return e.code === want; })) {
-    fetch(RELAY + '/code/' + want).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
-      if (d && d.node) EVENTS.push({ key: d.node, code: want, node: d.node, label: zh && d.name_cn ? d.name_cn : d.name,
-        hello: zh ? '嗨，我是 and.bot。' + (d.name_cn || d.name) + ' 的 bot 都在这里。想找谁、想问什么，直接说。' : "Hi, I'm and.bot. The bots of " + d.name + ' are here. Ask for anyone, or anything.', asks: [] });
-    }).catch(function(){}).then(start);
-  } else start();
+  choose();
 
-  /* ---------- 点卡片放大：这段对话里的图全排进去，从点的那张开始，左右滑看别的 ---------- */
+  /* ---------- picture viewer: every picture of the conversation in a row, opened at the one tapped, swiped through ---------- */
   var lb = document.getElementById('lightbox'), lbrow = document.getElementById('lbrow'), lbn = document.getElementById('lbn');
   var PICS = '.pics-row img:not(.ld), .msg.pic img:not(.ld)';
   function lbAt(){ return Math.round(lbrow.scrollLeft / Math.max(1, lbrow.clientWidth)); }
@@ -577,7 +482,7 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
     if (e.key === 'Escape') lbClose(); else if (e.key === 'ArrowRight') lbGo(lbAt() + 1); else if (e.key === 'ArrowLeft') lbGo(lbAt() - 1);
   });
 
-  /* ---------- 安卓的浏览器允许点一下之后全屏；iPhone 的 Safari 不允许网页自己全屏 ---------- */
+  /* ---------- Android browsers allow full screen after a tap; iPhone Safari does not let a page go full screen ---------- */
   if (!ios && !frame.matches && window.matchMedia('(pointer:coarse)').matches && document.fullscreenEnabled) {
     document.addEventListener('click', function full(){
       document.removeEventListener('click', full, true);
@@ -585,7 +490,7 @@ img.ld{background:var(--inset)!important;height:auto}img.shown{animation:picIn .
     }, true);
   }
 
-  /* ---------- 位置：页面高度跟着可见区域（键盘、Safari 工具栏），胶囊贴着输入框，消息从顶栏下面开始 ---------- */
+  /* ---------- layout: the page follows the visible area (keyboard, Safari toolbar), messages start under the top bar ---------- */
   // --vt / --kb: how far the visible area (keyboard, zoom) sits from the top and bottom of the page's fixed frame
   function fit(){
     var v = window.visualViewport, vt = 0, kb = 0, probe = document.getElementById('probe');

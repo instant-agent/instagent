@@ -1,12 +1,13 @@
-// The MCP connector's limits and its context tool (11-26, the user). A message to and.bot is at most MESSAGE_MAX
-// characters, said up front and never cut: a longer one is refused whole with its length. A person's own material
-// (documents, CVs, notes, links, files) goes through and_bot_add_context into the draft their bot was built from on
-// andbot-join (JOIN, /join/api/mcp/*), as material added after the build, held there until they confirm on their review
-// page: the same draft, reader and confirmation as the join page. Only a connector made from their own page (the key
-// record's handle, vouchBind) may add. Files cannot travel inside a tool call (the model writes its arguments): the tool
-// gives a one-time upload URL, scoped to that key and person, that an agent with a shell sends files to with curl.
+// The MCP connector's limits and its context tool. A message to the agent is at most MESSAGE_MAX characters, said up
+// front and never cut: a longer one is refused whole with its length. A person's own material (documents, CVs, notes,
+// links, files) goes through and_bot_add_context into the draft their bot was built from on andbot-join (JOIN,
+// /join/api/mcp/*), as material added after the build, held there until they confirm on their review page: the same
+// draft, reader and confirmation as the join page. Only a connector made from their own page (the key record's handle,
+// vouchBind) may add. Files cannot travel inside a tool call (the model writes its arguments): the tool gives a one-time
+// upload URL, scoped to that key and person, that an agent with a shell sends files to with curl.
 import { RPC_BODY_MAX } from "./rpc-limits.js";
 import { createLogger } from "./observability.js";
+import { relayOrigin } from "./hosts.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/mcp-context.js");
 
 export const MESSAGE_MAX = 4000;
@@ -25,19 +26,19 @@ const chars = (s) => [...s].length;
 const mb = (b) => `${(b / 1024 / 1024).toFixed(1)} MB`;
 
 export const MESSAGE_TOOL = {
-  name: "and_bot_message", title: "Message and.bot",
-  description: `Send a message to and.bot, a network of people's own bots (researchers, engineers and others at events such as NeurIPS 2026 and AI Engineer 2026), exactly as the user would text it: look for people ("who works on coding agents?"), talk to someone's bot by name or @handle, follow someone ("follow @handle"), or join an event by sending its code. Returns and.bot's reply, which is the people's own bots speaking; show it to the user as it is, and pass the user's own words as the message. A message is at most ${n(MESSAGE_MAX)} characters; a longer one is not sent. The user's own documents, CVs, notes, links and files go through and_bot_add_context instead.`,
+  name: "and_bot_message", title: "Message the network",
+  description: `Send a message to the network of people's own bots (researchers, engineers and others, often met through events), exactly as the user would text it: look for people ("who works on coding agents?"), talk to someone's bot by name or @handle, follow someone ("follow @handle"), or join an event by sending its code. Returns the network's reply, which is the people's own bots speaking; show it to the user as it is, and pass the user's own words as the message. A message is at most ${n(MESSAGE_MAX)} characters; a longer one is not sent. The user's own documents, CVs, notes, links and files go through and_bot_add_context instead.`,
   inputSchema: { type: "object", properties: { message: { type: "string", maxLength: MESSAGE_MAX, description: `The user's message, in their words (at most ${n(MESSAGE_MAX)} characters).` } }, required: ["message"] },
   annotations: { readOnlyHint: false, openWorldHint: true },
 };
 export const JOIN_TOOL = {
-  name: "and_bot_join_event", title: "Join an event on and.bot",
-  description: "Join an event's node on and.bot with the code shown at the event (on a badge, a poster or a slide), so its people's bots can be found and asked.",
-  inputSchema: { type: "object", properties: { code: { type: "string", maxLength: CODE_MAX, description: "The event code, e.g. AIE26." } }, required: ["code"] },
+  name: "and_bot_join_event", title: "Join an event on the network",
+  description: "Join an event's node on the network with the code shown at the event (on a badge, a poster or a slide), so its people's bots can be found and asked.",
+  inputSchema: { type: "object", properties: { code: { type: "string", maxLength: CODE_MAX, description: "The event code, e.g. CONF26." } }, required: ["code"] },
 };
 export const CONTEXT_TOOL = {
-  name: "and_bot_add_context", title: "Add my context to and.bot",
-  description: `Add the user's own material to their profile on and.bot: pasted text, links to their pages, or files (CV, papers, notes, documents). Only a connector the user took from their own page on the network can add. Nothing added here is shown to anyone until the user confirms it on their page; the reply says what was received and gives that page's link. Limits: text up to ${n(CONTEXT_TEXT_MAX)} characters per call, and the whole call under 64 KB (about 20,000 characters of Chinese, Japanese or Korean); ${LINKS_MAX} links in all; files up to ${FILE_MB} MB each, ${FILES_MAX} files and ${DRAFT_MB} MB in all; up to ${SOURCE_MB} MB of text read from any one item, and ${HELD_MB} MB of text waiting for confirmation. Nothing over a limit is cut or kept: the reply says which limit. Files cannot travel inside this call: set files to how many you will send and the reply gives a one-time upload URL, valid ${UPLOAD_TTL_S / 60} minutes, to send each file to with: curl -F file=@<path> <url>. Without a shell, send the text or links instead.`,
+  name: "and_bot_add_context", title: "Add my context to the network",
+  description: `Add the user's own material to their profile on the network: pasted text, links to their pages, or files (CV, papers, notes, documents). Only a connector the user took from their own page on the network can add. Nothing added here is shown to anyone until the user confirms it on their page; the reply says what was received and gives that page's link. Limits: text up to ${n(CONTEXT_TEXT_MAX)} characters per call, and the whole call under 64 KB (about 20,000 characters of Chinese, Japanese or Korean); ${LINKS_MAX} links in all; files up to ${FILE_MB} MB each, ${FILES_MAX} files and ${DRAFT_MB} MB in all; up to ${SOURCE_MB} MB of text read from any one item, and ${HELD_MB} MB of text waiting for confirmation. Nothing over a limit is cut or kept: the reply says which limit. Files cannot travel inside this call: set files to how many you will send and the reply gives a one-time upload URL, valid ${UPLOAD_TTL_S / 60} minutes, to send each file to with: curl -F file=@<path> <url>. Without a shell, send the text or links instead.`,
   inputSchema: {
     type: "object",
     properties: {
@@ -58,7 +59,7 @@ export function sendable(name, a = {}) {
   const join = name === "and_bot_join_event";
   const text = String((join ? a.code : a.message) ?? "").trim(), len = chars(text);
   if (join && len > CODE_MAX) return { error: fail(`An event code is at most ${CODE_MAX} characters; this one is ${n(len)}. Nothing was sent.`) };
-  if (!join && len > MESSAGE_MAX) return { error: fail(`This message is ${n(len)} characters; and.bot takes at most ${n(MESSAGE_MAX)} characters per message, so nothing was sent. Send a shorter message. Longer material (documents, CVs, notes, files) goes through and_bot_add_context.`) };
+  if (!join && len > MESSAGE_MAX) return { error: fail(`This message is ${n(len)} characters; the network takes at most ${n(MESSAGE_MAX)} characters per message, so nothing was sent. Send a shorter message. Longer material (documents, CVs, notes, files) goes through and_bot_add_context.`) };
   return { text };
 }
 
@@ -86,7 +87,7 @@ function refusal(b) {
 }
 
 // The reader's notes (why a page was not read, how it relates to them) come from andbot-join in the language asked for
-// (?lang=, 11-27: andbot-join keeps every note in Chinese and English): English, unless the call's own words (its text and
+// (?lang=; andbot-join keeps every note in Chinese and English): English, unless the call's own words (its text and
 // label) are Chinese, judged by script alone, never by what the words say. Four Latin letters weigh about one Han
 // character, as andbot-join's note-lang.js langOfText does
 export function callLang(a = {}) {
@@ -94,9 +95,9 @@ export function callLang(a = {}) {
   const han = (s.match(/\p{Script=Han}/gu) || []).length, latin = (s.match(/\p{Script=Latin}/gu) || []).length;
   return han >= 2 && han * 4 >= latin ? "zh" : "en";
 }
-// A fallback for an English reply: a note that still comes back in another script (an item read before 11-27 has only a
-// Chinese note; a page's description the model wrote in a Chinese draft's language) is put into English by the model
-// first. Without the model, or if it fails, the note is left to their page.
+// A fallback for an English reply: a note that still comes back in another script (an older item with only a Chinese
+// note; a page's description written in a Chinese draft's language) is put into English by the model first. Without the
+// model, or if it fails, the note is left to their page.
 const OTHER_SCRIPT = /[^\u0000-\u024f\u2000-\u206f]/;
 export async function notesInEnglish(env, items) {
   const idx = items.map((x, i) => (x && typeof x.note === "string" && OTHER_SCRIPT.test(x.note) ? i : -1)).filter((i) => i >= 0);
@@ -131,7 +132,7 @@ const whereNow = (b) => b.review ? `Nothing here is shown to anyone until the ow
 const NOT_OWN = "Adding context needs the user's own connector: this connector was not made from their own page on the network. They take the connector address from their own page (signed in there), and then their material can be added here.";
 
 // tools/call and_bot_add_context for key record k (key: the connector key; base: this relay's origin)
-export async function addContext(env, k, key, a = {}, base = "https://relay.and.bot") {
+export async function addContext(env, k, key, a = {}, base = relayOrigin(env)) {
   if (!k?.handle) return fail(NOT_OWN);
   const text = typeof a.text === "string" ? a.text.trim() : "";
   const links = (Array.isArray(a.links) ? a.links : typeof a.links === "string" ? [a.links] : []).map((x) => String(x).trim()).filter(Boolean);
@@ -168,9 +169,9 @@ export async function mcpUpload(req, env, tok, personOf) {
   if (req.method !== "POST" && req.method !== "PUT") return new Response("", { status: 405, headers: { allow: "POST, PUT" } });
   const t = await env.RL.get(`mcpup:${tok}`, "json").catch(() => null);
   if (!t || !(t.until > Date.now()) || !(t.n > 0)) return reply({ error: "expired", message: "This upload URL has expired or has been used for all its files. Ask and_bot_add_context for a new one (set files)." }, 410);
-  const k0 = await env.RL.get(`mcpkey:${t.key}`, "json").catch(() => null), k = env.RELAY_ENV === "staging" && !k0?.t ? null : k0;
+  const k0 = await env.RL.get(`mcpkey:${t.key}`, "json").catch(() => null), k = k0;
   if (!k || !k.handle || k.handle !== t.handle) return reply({ error: "forbidden", message: "This upload URL no longer belongs to a connector of the owner's." }, 403);
-  if (env.INTERCONTEXT_NETWORK === "off" && (!personOf || await personOf(env, k.contact) !== k.handle)) return reply({ error: "forbidden" }, 403);
+  if (((!personOf || await personOf(env, k.contact) !== k.handle))) return reply({ error: "forbidden" }, 403);
   const len = Number(req.headers.get("content-length"));
   if (!Number.isFinite(len) || len <= 0) return reply({ error: "length_required", message: "Send the file with its length: curl -F file=@<path> <url>" }, 411);
   if (len > FILE_BYTES + 1024 * 1024) return reply({ error: "file_too_large", message: `Each file is at most ${FILE_MB} MB; this upload is ${mb(len)}. Nothing was kept.` }, 413);

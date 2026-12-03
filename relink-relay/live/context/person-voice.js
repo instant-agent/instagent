@@ -1,4 +1,4 @@
-// How a person is presented to everyone else (11-29, split from person-agent.js): the public summary and blurb (digest),
+// How a person is presented to everyone else: the public summary and blurb (digest),
 // the voice card (style), who they are (persona), their roles (identity) and the material their cards are drawn from.
 // Each reads only what everyone may read (agent.pubRows: sources held for their yes and contacts held from everyone left
 // out). PersonAgent keeps the same RPC methods and storage keys and calls these with itself.
@@ -9,22 +9,16 @@ const projectLog = createLogger("relink-relay", "relink-relay/live/context/perso
 
 // the profile the directory and every summary are written from: their own material only, nothing inferred
 export const DIGEST_SYS = `You write a matchmaking profile of one person from their public material, for a people-search index. Output ONLY JSON:
-{"oneliner": "\u226420 words: who they are and their through-line", "life": "\u226430 words: what their own material shows about them outside work: hobbies, sports, music, games, pets, food, travel, where they grew up or live, languages they speak. What their own material states about themselves (where they grew up or come from, years in a country, a visa, their faith) may be said as they state it; origin, nationality, ethnicity, religion and body are never inferred or guessed from a name, an affiliation or looks, and never used to judge, praise or criticise anyone; a search may ask for them like any interest or place (people from Korea, who grew up in Sichuan) and is answered from what people state (the user, 11-28). Only what is actually there; '' if nothing. Never write what is missing or not mentioned (no 'no hobbies…', 'nothing else is known'): an empty field says it. Never guess from a name, an origin or an affiliation (no 'Chinese name suggests Mandarin')", "themes": ["5-8 specific research themes, concrete terms"], "projects": ["3-6 named projects/papers/repos, each with 3-8 words on what it does; mark '(co-author)' when the chunk tag says co-authored"], "views": ["2-4 opinions they have publicly expressed, if any"], "looking_for": "who/what they seem to want to meet or collaborate on, if inferable, else ''"}
+{"oneliner": "\u226420 words: who they are and their through-line", "life": "\u226430 words: what their own material shows about them outside work: hobbies, sports, music, games, pets, food, travel, where they grew up or live, languages they speak. What their own material states about themselves (where they grew up or come from, years in a country, a visa, their faith) may be said as they state it; origin, nationality, ethnicity, religion and body are never inferred or guessed from a name, an affiliation or looks, and never used to judge, praise or criticise anyone; a search may ask for them like any interest or place (people from Korea, who grew up in Sichuan) and is answered from what people state. Only what is actually there; '' if nothing. Never write what is missing or not mentioned (no 'no hobbies…', 'nothing else is known'): an empty field says it. Never guess from a name, an origin or an affiliation (no 'Chinese name suggests Mandarin')", "themes": ["5-8 specific research themes, concrete terms"], "projects": ["3-6 named projects/papers/repos, each with 3-8 words on what it does; mark '(co-author)' when the chunk tag says co-authored"], "views": ["2-4 opinions they have publicly expressed, if any"], "looking_for": "who/what they seem to want to meet or collaborate on, if inferable, else ''"}
 English. Specific nouns over adjectives. Do not invent. Chunk tags say whose words they are: build the oneliner, themes and views mainly from "own words" and "first-author / own work"; co-authored work is a team's, not theirs alone.`;
 
 export async function digestOf(agent, deps, force = false) {
   const hc = await agent.contactHeld(null).catch(() => new Set());
   const cached = await agent.ctx.storage.get("digest:v2");
   const p = await agent.profile();
-  // their event, from the nodes they are in (11-04, the user: "neurips的数据不能混淆进来"): every AIE Shanghai bot was built
-  // with no event, so its summary said "NeurIPS 2026: …" and its own prompt read it; one kept that way says their own
+  // their event, from the nodes they are in, so one event's data never mixes into another's summary
   const evOf = async () => p.event || await deps.focusLabel(agent.env, p.handle || "").catch(() => "");
-  if (cached && !force) {
-    const m = String(cached.summary || "").match(/\nNeurIPS 2026: ([^\n]*)$/);
-    if (!m) return cached;
-    const ev = await evOf();
-    return ev !== "NeurIPS 2026" ? { ...cached, summary: cached.summary.slice(0, m.index) + (ev && m[1].trim() ? `\n${ev}: ${m[1]}` : "") } : cached;
-  }
+  if (cached && !force) return cached;
   const ev = await evOf();
   const rows = agent.pubRows(hc,
     "SELECT project, text FROM (SELECT * FROM chunks WHERE source_id NOT IN (SELECT source_id FROM held_src)) WHERE idx <= 1 ORDER BY CASE role WHEN 'self' THEN 0 WHEN 'lead' THEN 1 ELSE 2 END, source_id, idx"

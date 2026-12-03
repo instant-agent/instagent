@@ -2,7 +2,6 @@ import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import { relayWithOwners } from './support/relay-owner.mjs';
 import { loadJoinWorker } from './support/worker-vm.mjs';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -14,9 +13,6 @@ import { handleBase } from '../handle-base.js';
 import { keepPics, FIT, fits, isJpeg } from '../pics.js';
 import * as quality from '../quality.js';
 import { profileOf, SITES, SHORT } from '../sites.js';
-import { enqueueJob } from '../reader-queue.js';
-import { runReader, readerSites, cookieSites, cookieShape } from '../reader-cf.js';
-import { localSites, linesShape } from '../reader-lines.js';
 
 const stateSource = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 const clone = value => value === undefined ? undefined : structuredClone(value);
@@ -38,13 +34,12 @@ class Files {
   async delete(key) { for (const entry of Array.isArray(key) ? key : [key]) this.records.delete(entry); }
 }
 // a stand-in for the browser that makes pictures fit (reader-cf.js shrinkPics): a test sets context.shrinkPics
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), keepPics, FIT, fits, isJpeg, btoa, atob, ...quality, shrinkPics: async (env, jobs) => jobs.map(() => null), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), keepPics, FIT, fits, isJpeg, btoa, atob, ...quality, shrinkPics: async (env, jobs) => jobs.map(() => null),
   handleBase, sayAims, aimsText, MAX_AIMS, reviewPrefs, draftIdentityProof, handleIdentityProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState, readBuildProvenance, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
-  profileOf, SITES, SHORT, enqueueJob, feishuToken: value => String(value || '').match(/\/(?:wiki|docx)\/(\w+)/)?.[1], strFromU8: bytes => new TextDecoder().decode(bytes),
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  profileOf, SITES, SHORT, strFromU8: bytes => new TextDecoder().decode(bytes),
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
-Object.assign(context, { runReader, readerSites, cookieSites, cookieShape, localSites, linesShape });
 const { Draft, worker, reviewUrl } = loadJoinWorker(context, '{ Draft, worker, reviewUrl }');
 
 async function setup() {
@@ -64,7 +59,7 @@ async function setup() {
         if (request.method === 'PUT') { agents.set(handle, await request.json()); await RL.put('dir', JSON.stringify([...agents.keys()].map(handle => ({ handle })))); return Response.json({ ok: true, handle, chunks: 1, embedded: 1 }); }
         return agents.has(handle) ? Response.json(agents.get(handle)) : new Response('', { status: 404 });
       }
-      // the relay's answer to added material: how many sources it took (11-26)
+      // the relay's answer to added material: how many sources it took
       if (request.method === 'POST' && /^\/admin\/sources\/[^/]+$/.test(url.pathname)) return Response.json({ added: (await request.clone().json()).sources?.length || 0, chunks: 1 });
       if (url.pathname.startsWith('/admin/catalog/') && failCatalog > 0) { failCatalog--; return new Response('catalog failed once', { status: 500 }); }
       if (url.pathname.startsWith('/admin/generic/') && failGeneric > 0) { failGeneric--; return Response.json({ error: 'Unexpected non-whitespace character after JSON at position 242 (line 3 column 1)' }, { status: 500 }); }
@@ -79,72 +74,6 @@ async function setup() {
 }
 const op = () => ({ operationId: randomUUID() });
 async function ready(draft) { await draft.addText('Material for a real bot'); await draft.alarm(); assert.equal((await draft.state()).phase, 'ready'); }
-
-test('READER_PAUSE blocks cloud and desk reads while scheduled stale jobs still become misses', async () => {
-  const pending = [], misses = [], stale = [];
-  const draft = '0123456789abcdef';
-  const q = {
-    status: async () => ({ queued: 3 }),
-    stale: async (age) => { stale.push(age); return [{ draft, iid: 'old', site: 'x' }]; },
-    noteRun: async () => assert.fail('cloud reader ran while paused'),
-  };
-  const env = { READER_PAUSE: '1', READER_KEY: 'fixture-reader', CRAWL: {}, PRIV: {}, DRAFT: {
-    idFromName: (x) => x,
-    get: (id) => id === '_reader' ? q : { missFor: async (...args) => misses.push([id, ...args]) },
-  } };
-  assert.deepEqual(await runReader(env), { ran: false, paused: true });
-  await worker.scheduled({ cron: '*/5 * * * *' }, env, { waitUntil: (job) => pending.push(job) });
-  assert.equal(pending.length, 1);
-  await Promise.all(pending);
-  assert.deepEqual(stale, [24 * 3600e3]);
-  assert.deepEqual(misses.map((row) => row.slice(0, 3)), [[draft, 'old', 'reader_stuck']]);
-  const desk = new Request('https://worker.example/join/api/reader/desk', {
-    method: 'POST', headers: { 'x-reader-key': env.READER_KEY }, body: JSON.stringify({ url: 'https://x.com/fixture' }),
-  });
-  assert.deepEqual(await (await worker.fetch(desk, env, {})).json(), { ran: false, paused: true });
-  const request = new Request('https://worker.example/join/api/reader/status', { headers: { 'x-reader-key': env.READER_KEY } });
-  const status = await (await worker.fetch(request, env, {})).json();
-  assert.equal(status.paused, true);
-  assert.equal(status.queued, 3);
-  env.READER_PAUSE = 'true';
-  assert.equal((await (await worker.fetch(request, env, {})).json()).paused, false);
-});
-
-test('a full reader queue persists a retryable material and a later retry really enqueues it', async () => {
-  const { draft, env } = await setup(), storage = new MemoryStorage();
-  const reader = new Draft({ storage }, env), get = env.DRAFT.get;
-  env.DRAFT.get = id => id === '_reader' ? reader : get(id);
-  env.READER_FAKE = '1';
-  await storage.put('q', Array.from({ length: 3000 }, (_, i) => ({ draft: 'old', iid: String(i) })));
-  await draft.addLinks(['https://x.com/tester']);
-  await draft.alarm();
-  const [item] = (await draft.state()).items;
-  assert.equal(item.status, 'error');
-  assert.match(item.note, /队列已满/);
-  await storage.put('q', []);
-  await draft.itemAction(item.iid, 'retry', {}, op());
-  await draft.alarm();
-  assert.equal((await draft.state()).items[0].status, 'waiting');
-  assert.equal((await storage.get('q'))[0].version, 2);
-});
-
-test('backfill reports a full queue per item and admits the waiting item on rerun', async () => {
-  const { draft, storage, env } = await setup(), q = new MemoryStorage(), reader = new Draft({ storage: q }, env);
-  draft.liveHandle = () => 'live';
-  env.RL.list = async () => ({ keys: [] });
-  env.DRAFT.get = () => reader;
-  await storage.put('items', [{ iid: 'w', kind: 'link', status: 'waiting', url: 'https://x.com/tester' }]);
-  await q.put('q', Array.from({ length: 2960 }, (_, i) => ({ draft: 'old', iid: String(i) })));
-  const full = await draft.picsBackfill({ dry: false });
-  assert.equal(full.requeued, 0);
-  assert.equal(full.retry[0].reason, 'queue_full');
-  assert.equal(full.retry[0].iid, 'w');
-  assert.match((await storage.get('items'))[0].note, /队列已满/);
-  await q.put('q', []);
-  assert.equal((await draft.picsBackfill({ dry: false })).requeued, 1);
-  assert.equal((await q.get('q'))[0].bulk, true);
-  assert.equal((await storage.get('items'))[0].note, '');
-});
 
 test('waiting and unknown state are represented without making confirmation available', async () => {
   const { draft, storage } = await setup();
@@ -249,8 +178,7 @@ test('refresh state restores code and cancellation allows editing again', async 
   await draft.cancelConfirmation(op()); assert.equal((await draft.state()).allowedActions.submit, true);
 });
 
-// 11-25, PR #70: the ingest step used to note "? 段" and go on whatever the relay answered; a relay that did not index
-// every piece (or does not say) now leaves the build failed at ingest, and nothing after it runs
+// a relay that did not index every piece (or does not say) leaves the build failed at ingest, and nothing after it runs
 test('incomplete or missing ingest counts keep the build unfinished', async () => {
   for (const counts of [{ chunks: 2, embedded: 1 }, { chunks: 0, embedded: 0 }, { chunks: 1 }]) {
     const { draft, env } = await setup(); await ready(draft);
@@ -295,7 +223,7 @@ test('a failed ingest preserves an agent disconnect made while the import was ru
   assert.equal(saved.agent, undefined);
 });
 
-// 11-06, the user: no confirming first; a bot built from what they said is listed at once, the review page only edits it
+// no confirming first: a bot built from what they said is listed at once; the review page only edits it
 test('a bot built from a confirm code is listed at once; the review page is only for looking and changing', async () => {
   const { draft, env } = await setup(); await ready(draft);
   const urls = [], relay = env.RELAY.fetch;
@@ -307,8 +235,8 @@ test('a bot built from a confirm code is listed at once; the review page is only
   assert.notEqual((await draft.state()).meta.build.unlisted, true);
 });
 
-// the build's steps (11-02 harness): the bot, its listing and its owner first; an extra that fails is kept as an error on
-// it and the build goes on; a busy or broken service is tried again within the step
+// the build's steps: the bot, its listing and its owner first; an extra that fails is kept as an error on it and the
+// build goes on; a busy or broken service is tried again within the step
 test('a catalogue that keeps failing is an error on that step: the person owns their bot, and a retry finishes it without importing it again', async () => {
   const { draft, calls, failCatalog } = await setup(); await ready(draft); failCatalog(2);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-local-test', 'test');
@@ -325,9 +253,8 @@ test('a catalogue that keeps failing is an error on that step: the person owns t
   assert.equal((await draft.state()).allowedActions.confirm, false);
 });
 
-// 100-arrival run, 11-02: about one build in ten ended "cards: error" and nothing said why (the relay's generic card
-// had read a model reply holding two JSON objects); the person still owns their bot, the step's error is readable
-// where the chat and the review page read the build, and a retry finishes it
+// a step that fails (here the cards, when a model reply held two JSON objects) leaves the person owning their bot,
+// the step's error readable where the chat and the review page read the build, and a retry finishes it
 test('a catalogue call that fails once is tried again within the step, and the build completes', async () => {
   const { draft, calls, failCatalog } = await setup(); await ready(draft); failCatalog(1);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-local-test', 'test');
@@ -362,13 +289,6 @@ test('a picture-card error keeps the build going, names which card failed and wh
   for (let i = 0; i < 12; i++) await draft.alarm();
   assert.equal((await draft.state()).phase, 'completed');
   assert.deepEqual(JSON.parse(JSON.stringify((await draft.imStatus()).build.errors)), {});
-});
-
-test('cancelled reader result cannot resurrect an item or replace its material', async () => {
-  const { draft } = await setup(); await draft.addLinks(['https://example.test']); draft.read = async () => ({ wait: { site: 'test' } }); await draft.alarm();
-  const item = (await draft.state()).items[0]; await draft.itemAction(item.iid, 'cancel', {}, op());
-  assert.equal((await draft.readerResult(item.iid, { version: 1, text: 'late result' })).stale, true);
-  assert.equal((await draft.state()).items[0].status, 'cancelled');
 });
 
 test('creation retries return same credentials and init does not overwrite an existing draft', async () => {
@@ -422,24 +342,6 @@ test('failed confirmation publishing preserves same code without exposing a read
   assert.equal(failed.phase, 'ready'); assert.equal(failed.meta.confirm.ready, false); assert.equal(failed.allowedActions.confirm, true);
   const result = await draft.confirm('valid-handle', options);
   assert.equal(result.code, code); assert.equal((await draft.state()).meta.confirm.ready, true);
-});
-
-test('late derived document cannot resurrect a cancelled parent and cannot overwrite replacement', async () => {
-  const { draft, FILES } = await setup();
-  await draft.addLinks(['https://docs.feishu.cn/docx/parent']); draft.read = async () => ({ wait: { site: 'feishu' } }); await draft.alarm();
-  const parent = (await draft.state()).items[0]; await draft.startReader(parent.iid, 1);
-  let release, entered;
-  const wait = new Promise(resolve => { release = resolve; }), started = new Promise(resolve => { entered = resolve; });
-  const put = FILES.put.bind(FILES);
-  FILES.put = async (key, body) => { if (key.includes('/text/2-v1')) { entered(); await wait; } return put(key, body); };
-  const saving = draft.addReadDoc({ parentIid: parent.iid, parentVersion: 1, via: parent.url, url: 'https://docs.feishu.cn/docx/child', text: 'late document', title: 'child' });
-  await started;
-  await draft.itemAction(parent.iid, 'replace', { text: 'replacement' }, op());
-  release(); assert.equal((await saving).stale, true); await draft.cleanup();
-  const state = await draft.state();
-  assert.ok(state.items.some(item => item.replacementOf === parent.iid));
-  assert.ok(!state.items.some(item => item.url === 'https://docs.feishu.cn/docx/child'));
-  assert.equal((await draft.addOuter(['https://example.test/new'], parent.url, { parentIid: parent.iid, parentVersion: 1 })).stale, true);
 });
 
 test('wipe cleanup finalization removes content and operation receipts', async () => {
@@ -659,7 +561,7 @@ test('IM build waits for pending material; a link that failed to read is left ou
   items.push({ iid: 'pending-im', version: 1, status: 'waiting' }); await storage.put('items', items);
   assert.equal((await draft.imBuild({ handle: 'im-tester', contact: 'web-abcdef' })).error, 'still_reading');
   assert.equal((await draft.state()).meta.build, undefined);
-  // 30-user test, 11-02: one unreadable docs page gave 409 materials_failed with no way forward on the page
+  // one unreadable document must not leave the page with no way forward (409 materials_failed)
   items[1].status = 'error'; await storage.put('items', items);
   assert.equal((await draft.state()).allowedActions.confirm, true);
   assert.notEqual((await draft.imBuild({ handle: 'im-tester', contact: 'web-abcdef' })).error, 'materials_failed');
@@ -723,7 +625,7 @@ test('IM automatic handle generation uses a free suffix and bounds romanization 
   const { draft, env } = await setup();
   await env.RL.put('dir', JSON.stringify([{ handle: 'alice' }]));
   assert.equal(await draft.freeHandle('Alice'), 'alice2');
-  // a Chinese name is written by the pinyin library, without the model (11-03)
+  // a Chinese name is written by the pinyin library, without the model
   let asked = 0;
   env.BIO_LLM = { chat: () => { asked++; return new Promise(() => {}); } };
   assert.equal(await draft.freeHandle('小明'), 'xiaoming');
@@ -746,7 +648,7 @@ test('IM completed builds preserve import receipt, exact owner, proof provenance
   const meta = (await draft.state()).meta;
   assert.equal(meta.build.state, 'done'); assert.equal(meta.status, 'built');
   assert.equal(await env.RL.get('owner-exact:' + contact), 'im-proof');
-  // the chat it was built from is where the relay reaches its owner, from the build on (11-11)
+  // the chat it was built from is where the relay reaches its owner, from the build on
   assert.equal(await env.RL.get('ownerc:im-proof'), contact);
   const doc = await draft.composeDoc(meta);
   assert.equal(doc.verification.operationId, meta.build.id);
@@ -1036,93 +938,12 @@ test('slow review reads withhold material when the browser identity is revoked b
   assert.doesNotMatch(await response.text(), /Material|owner-demo|owner-session/);
 });
 
-test('crawl adoption refuses another invitee’s review link but queues the matching owner', async () => {
-  const { env } = await setup();
-  const waits = [], drafts = new Map(), stores = new Map();
-  env.ADOPT_KEY = 'fixture-adopt';
-  env.CRAWL = {};
-  env.PRIV = { prepare: () => ({ bind: () => ({ first: async () => ({ handle: null }) }) }) };
-  env.DRAFT.get = (id) => {
-    if (!drafts.has(id)) {
-      const storage = new MemoryStorage();
-      stores.set(id, storage);
-      drafts.set(id, new Draft({ storage, waitUntil: (promise) => waits.push(promise) }, env));
-    }
-    return drafts.get(id);
-  };
-  const post = (path, body, headers) => worker.fetch(new Request('https://join/join/api/' + path, {
-    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
-  }), env, {});
-  const signed = { 'x-adopt-key': env.ADOPT_KEY, 'x-join-invitee': 'p11' };
-  const create = async (headers) => {
-    const response = await post('draft', { node: 'neurips-2026' }, { origin: 'https://join', ...headers });
-    assert.equal(response.status, 200);
-    return response.json();
-  };
-  const own = await create(signed);
-  const unscoped = await create({ 'x-join-invitee': 'p11' });
-  const review = await drafts.get(own.id).reviewToken();
-  const attach = (draft, token, person_id) => post('adopt', { draft, person_id, merge_only: true }, { 'x-adopt-key': env.ADOPT_KEY, 'x-join-token': token });
-  assert.equal((await attach(own.id, review.token, 'p22')).status, 403);
-  assert.equal((await attach(unscoped.id, unscoped.token, 'p11')).status, 403);
-  assert.equal(await stores.get(own.id).get('crawlInvite'), undefined);
-  assert.equal(await stores.get(unscoped.id).get('crawlInvite'), undefined);
-  assert.equal(waits.length, 0);
-  assert.equal((await attach(own.id, review.token, 'p11')).status, 202);
-  await Promise.all(waits);
-  assert.deepEqual(await stores.get(own.id).get('crawlInvite'), { personId: 'p11' });
-});
-
-test('crawl operators need acceptance unless forcing, and adopt rejects conflicting handles', async () => {
-  const { env } = await setup();
-  const waits = [], handles = new Map(), drafts = new Map();
-  const accepted = new Map([['p11', '2026-11-29T00:00:00Z'], ['p22', '2026-11-29T00:00:00Z']]);
-  env.ADOPT_KEY = 'fixture-adopt';
-  env.CRAWL = {};
-  env.PRIV = {
-    prepare: (query) => ({ bind: (first, id) => ({ first: async () => ({ accepted_at: accepted.get(first) }), run: async () => {
-      if ((handles.has(id) && handles.get(id) !== first) || [...handles].some(([other, handle]) => handle === first && other !== id)) return { meta: { changes: 0 } };
-      handles.set(id, first);
-      return { meta: { changes: 1 } };
-    } }) }),
-    batch: async () => [{ results: [] }, { results: [] }, { results: [{ run_id: 'fixture' }] }],
-  };
-  env.DRAFT.get = (id) => {
-    if (!drafts.has(id)) drafts.set(id, new Draft({ storage: new MemoryStorage() }, env));
-    return drafts.get(id);
-  };
-  const post = (path, body, headers) => worker.fetch(new Request('https://join/join/api/' + path, {
-    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
-  }), env, { waitUntil: (promise) => waits.push(promise) });
-  const manual = { handle: 'manual-fixture', person_id: 'p33' }, ops = { 'x-relay-key': env.OPS_KEY };
-  assert.equal((await post('crawl/merge', manual, { 'x-relay-key': 'wrongkey' })).status, 403);
-  const denied = await post('crawl/merge', { ...manual, force: 'true' }, ops);
-  assert.equal(denied.status, 403);
-  assert.deepEqual(await denied.json(), { skipped: 'not_accepted', forced: false });
-  assert.equal(handles.size, 0);
-  const forced = await post('crawl/merge', { ...manual, force: true }, ops);
-  assert.equal(forced.status, 200);
-  assert.equal((await forced.json()).forced, true);
-  assert.equal(handles.get('p33'), manual.handle);
-  assert.equal((await post('crawl/merge', manual, ops)).status, 403);
-  const adopt = (handle, person_id) => post('adopt', { handle, person_id, node: 'neurips-2026', merge_only: true }, { 'x-adopt-key': env.ADOPT_KEY });
-  assert.equal((await adopt('first-fixture', 'p11')).status, 202);
-  await Promise.all(waits);
-  for (const [handle, id] of [['second-fixture', 'p11'], ['first-fixture', 'p22']]) {
-    const conflict = await adopt(handle, id);
-    assert.equal(conflict.status, 409);
-    assert.deepEqual(await conflict.json(), { error: 'person_conflict' });
-  }
-  assert.equal(waits.length, 1);
-});
-
 test('a chat draft is told once when reading is done, 90 s after the last item, with the review link', async () => {
   const { draft, storage, env } = await setup();
   const sent = [], relay = env.RELAY.fetch;
   env.RELAY.fetch = async (request) => { if (new URL(request.url).pathname === '/admin/notify') { sent.push(await request.json()); return Response.json({ ok: true }); } return relay(request); };
-  // a chat draft is in the event its chat is for (the relay's channels default to AIE Shanghai); with no name and no
-  // handle it cannot go live by itself (autoConfirm, 11-05), so the review link goes out as before
-  const meta = await storage.get('meta'); meta.contact = 'web-ktest00001'; meta.node = 'aie-shanghai-2026'; meta.name = ''; await storage.put('meta', meta);
+  // with no name and no handle a chat draft cannot go live by itself, so the review link goes out
+  const meta = await storage.get('meta'); meta.contact = 'web-ktest00001'; meta.node = 'example-node'; meta.name = ''; await storage.put('meta', meta);
   await draft.addText('What I work on: voice agents for call centres');
   await draft.alarm();
   assert.equal(sent.length, 0, 'not at once');
@@ -1130,7 +951,7 @@ test('a chat draft is told once when reading is done, 90 s after the last item, 
   q.due = Date.now() - 1; await storage.put('imQuiet', q);
   await draft.alarm();
   assert.equal(sent.length, 1); assert.equal(sent[0].contact, 'web-ktest00001');
-  assert.match(sent[0].text, /1 样东西/); assert.match(sent[0].text, /aie\.and\.bot\/review#0123456789abcdef\./);
+  assert.match(sent[0].text, /1 样东西/); assert.match(sent[0].text, /lab\.and\.bot\/join\/review#0123456789abcdef\./);
   await draft.alarm(); await draft.alarm();
   assert.equal(sent.length, 1, 'once per batch');
   // a draft from the web join page (no chat contact) is never told
@@ -1138,8 +959,15 @@ test('a chat draft is told once when reading is done, 90 s after the last item, 
   assert.equal(await other.storage.get('imQuiet'), undefined);
 });
 
-// 11-02, the user: the handle is needed and the name is not; the role comes from the link they joined by, and the
-// review page cannot change it
+// the handle is needed and the name is not; the role comes from the link they joined by, and the review page cannot
+// change it
+test('review links use REVIEW_URL, else the hosted review page under JOIN_ORIGIN; the personal edition stays on its own origin', () => {
+  assert.equal(reviewUrl({}), 'https://lab.and.bot/join/review');
+  assert.equal(reviewUrl({ JOIN_ORIGIN: 'https://join.example.com/' }), 'https://join.example.com/join/review');
+  assert.equal(reviewUrl({ REVIEW_URL: 'https://review.example.com/r' }), 'https://review.example.com/r');
+  assert.equal(reviewUrl({ INTERCONTEXT_NETWORK: 'off' }), '/join/review');
+});
+
 test('a review without a name is called by its handle, and the role it sends is not taken', async () => {
   const { draft, storage } = await setup(); await ready(draft);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-local-test', 'test');
@@ -1152,42 +980,12 @@ test('a review without a name is called by its handle, and the role it sends is 
   assert.equal((await storage.get('prefs')).role, 'participant');
 });
 
-test('the review link goes to the event\'s own site (11-03): AIE drafts (and those without an event) to aie.and.bot, NeurIPS to lab.and.bot; the test environment keeps its own', () => {
-  for (const node of ['aie-shanghai-2026', '', undefined]) assert.equal(reviewUrl({}, node), 'https://aie.and.bot/review', 'no event is built into AIE Shanghai');
-  assert.equal(reviewUrl({}, 'neurips-2026'), 'https://lab.and.bot/join/review');
-  assert.equal(reviewUrl({ REVIEW_URL: 'https://aie.and.bot/review?env=test' }, ''), 'https://aie.and.bot/review?env=test');
-});
-
 const stagingConfigURL = new URL('../wrangler.staging.toml', import.meta.url);
 const productionConfigURL = new URL('../wrangler.toml', import.meta.url);
 const privateDeployConfigExcluded = !existsSync(stagingConfigURL) && !existsSync(productionConfigURL);
 const needsPrivateDeployConfig = { skip: privateDeployConfigExcluded && 'Standalone excludes the production and staging deployment configs' };
 
-test('staging uses each event’s configured review page', needsPrivateDeployConfig, async () => {
-  // the staging config as deployed: REVIEW_URL for AIE and drafts without an event, REVIEW_URLS for the events with a site of their own
-  const toml = await readFile(stagingConfigURL, 'utf8');
-  const v = (k) => (toml.match(new RegExp(`^${k} = '([^']*)'|^${k} = "([^"]*)"`, 'm')) || []).slice(1).find((x) => x != null);
-  const staging = { REVIEW_URL: v('REVIEW_URL'), REVIEW_URLS: v('REVIEW_URLS') };
-  assert.equal(reviewUrl(staging, 'neurips-2026'), 'https://www.neu.rip/join/review');
-  assert.equal(reviewUrl(staging, 'aie-shanghai-2026'), 'https://aie.and.bot/review?env=test');
-  assert.equal(reviewUrl(staging, ''), 'https://aie.and.bot/review?env=test');
-  assert.equal(reviewUrl(staging, 'other-test-node'), 'https://aie.and.bot/review?env=test', 'an event without its own site keeps REVIEW_URL');
-});
-
-test('review links accept an event map and fall back safely if it is invalid', () => {
-  // production sets neither: its links are as before; a map that does not parse is no map
-  assert.equal(reviewUrl({}, 'neurips-2026'), 'https://lab.and.bot/join/review');
-  assert.equal(reviewUrl({ REVIEW_URLS: '{not json', REVIEW_URL: 'https://x.test/r' }, 'neurips-2026'), 'https://x.test/r');
-  assert.equal(reviewUrl({ REVIEW_URLS: { 'neurips-2026': 'https://www.neu.rip/join/review' } }, 'neurips-2026'), 'https://www.neu.rip/join/review');
-});
-
-test('staging reads real pages: the load test\'s fake reader is off, said in the file so keep_vars cannot keep the old "1" (11-29)', needsPrivateDeployConfig, async () => {
-  const toml = await readFile(stagingConfigURL, 'utf8');
-  assert.match(toml, /^READER_FAKE = "0"$/m);
-  assert.doesNotMatch(await readFile(productionConfigURL, 'utf8'), /^READER_FAKE = "1"/m);
-});
-
-test('what they said in the chat is never shared on its own (11-03), whatever lane it was given; Notification starts at Immediate', async () => {
+test('what they said in the chat is never shared on its own, whatever lane it was given; Notification starts at Immediate', async () => {
   const { draft, storage } = await setup();
   await draft.addText('想认识做评测的人，也在看 RAG', '聊天里说的'); await draft.alarm();
   const items = await storage.get('items'), it = items.find((x) => x.label === '聊天里说的');
@@ -1198,12 +996,12 @@ test('what they said in the chat is never shared on its own (11-03), whatever la
   assert.equal((await draft.tiles()).find((t) => t.id === it.iid).lane, 'off', 'set aside stays set aside');
 });
 
-// 11-03, the user: confirming is "可以是本人在里面点了 confirm，也可以是在对话框里表述了，反正就会有一个状态的激活"
+// confirming is either a click on the review page or saying so in the chat; both activate the same state
 test('a confirm said in the chat confirms what the review page holds, as pressing it there does', async () => {
   const { draft, storage, env } = await setup(); await ready(draft);
   const meta = await storage.get('meta'); meta.contact = 'web-abcdef'; meta.channel = 'web'; meta.current_role = 'PM'; await storage.put('meta', meta);
   await storage.put('prefs', { reach: 'active', notify: 'now', when: ['hour'], mode: 'like' });
-  // no handle chosen yet: the chat asks for one first (11-05), nothing is built with one they never saw
+  // no handle chosen yet: the chat asks for one first, nothing is built with one they never saw
   assert.equal((await draft.chatConfirm()).error, 'need_handle');
   assert.equal((await draft.setHandleWish('tester-pm')).ok, true);
   const r = await draft.chatConfirm();
@@ -1215,9 +1013,8 @@ test('a confirm said in the chat confirms what the review page holds, as pressin
   assert.ok(await env.RL.get('review:web-abcdef'));
 });
 
-// 11-05, the user: "好多人的介绍画面其实都没有头像…我们拿到的东西是不是非常稳，就是真的拿到这些要件了吧？" — of 39 bots built in the
-// chat none had a picture from its pages: startBuild had no "figs" step, a photo over 200 KB was skipped, the reader would
-// not open a page once its draft was built, and every failure was swallowed
+// a bot built in the chat gets a picture from its pages: the build has a "figs" step, a large photo is not skipped,
+// the reader still opens a page after its draft is built, and failures are reported
 const jpegBytes = (n) => { const u8 = new Uint8Array(n).fill(7); u8[0] = 0xff; u8[1] = 0xd8; return u8; };
 async function withPics(h, pics) {
   await ready(h.draft);
@@ -1260,56 +1057,6 @@ test('a profile photo over 200 KB is made to fit; failures are logged without pe
   assert.ok(logged.every((l) => l.schema_version === 1 && l.trace_id));
   assert.doesNotMatch(JSON.stringify(logged), /pic-nobrowser|p1-v1-1\.jpg|web-abcdef/);
 });
-test('a running build keeps waiting reader work eligible for the live bot', async () => {
-  const h = await setup();
-  await ready(h.draft);
-  const items = await h.storage.get('items');
-  const item = { iid: 'w1', version: 1, kind: 'link', site: 'x', url: 'https://x.com/tester', status: 'waiting', waiting: true };
-  await h.storage.put('items', [...items, item]);
-  await h.draft.imBuild({ handle: 'pending-live', contact: 'web-abcdef', channel: 'web', late: true });
-  assert.equal((await h.draft.startReader('w1', 1)).busy, true);
-  const r = await h.draft.readerResult('w1', { version: 1, text: 'Fictional public profile. '.repeat(10) });
-  assert.equal(r.retryable, true);
-  assert.equal((await h.storage.get('items')).find(x => x.iid === 'w1').status, 'waiting');
-  for (let i = 0; i < 12 && (await h.draft.state()).meta.build.state === 'running'; i++) await h.draft.alarm();
-  assert.equal((await h.draft.startReader('w1', 1)).ok, true);
-});
-
-test('a reader replay after a partial R2 write keeps the public text and appends the browser text once', async () => {
-  const h = await setup();
-  const oldKey = 'drafts/0123456789abcdef/text/w1-v1.md';
-  const first = 'An original public profile about a fictional garden study. '.repeat(3);
-  const extra = 'Browser evidence about collecting sample rainfall measurements. '.repeat(3);
-  await h.FILES.put(oldKey, first);
-  await h.storage.put('items', [{ iid: 'w1', version: 1, kind: 'link', site: 'weibo', url: 'https://example.test/p', status: 'waiting', waiting: true, textKey: oldKey }]);
-  const put = h.FILES.put.bind(h.FILES);
-  h.FILES.put = async (...args) => { await put(...args); throw new Error('interrupted after writing the object'); };
-  await assert.rejects(h.draft.readerResult('w1', { version: 1, text: extra }), /interrupted/);
-  h.FILES.put = put;
-  assert.equal(await (await h.FILES.get(oldKey)).text(), first);
-  const saved = await h.draft.readerResult('w1', { version: 1, text: extra });
-  assert.equal(saved.status, 'done');
-  const item = (await h.storage.get('items'))[0];
-  assert.equal(await (await h.FILES.get(item.textKey)).text(), first + '\n\n' + extra.trim());
-  await h.draft.cleanup();
-  assert.equal(await h.FILES.get(oldKey), null);
-  assert.ok(await h.FILES.get(item.textKey));
-});
-
-test('a crashed browser reader can be reclaimed without invalidating the queued version', async () => {
-  const h = await setup();
-  await h.storage.put('items', [{ iid: 'w1', version: 2, kind: 'link', url: 'https://example.test/p', site: 'x', status: 'waiting', waiting: true }]);
-  assert.equal((await h.draft.startReader('w1', 2)).ok, true);
-  const items = await h.storage.get('items');
-  items[0].readStarted -= 16 * 60000;
-  await h.storage.put('items', items);
-  await h.draft.alarm();
-  const recovered = (await h.storage.get('items'))[0];
-  assert.equal(recovered.status, 'waiting');
-  assert.equal(recovered.version, 2);
-  assert.equal((await h.draft.startReader('w1', 2)).ok, true);
-  assert.equal((await h.draft.readerResult('w1', { version: 2, text: 'A sample biography about the garden study. '.repeat(4) })).status, 'done');
-});
 
 test('an expired public read with an old waiting flag still invalidates its version', async () => {
   const h = await setup();
@@ -1318,60 +1065,6 @@ test('an expired public read with an old waiting flag still invalidates its vers
   const item = (await h.storage.get('items'))[0];
   assert.equal(item.status, 'error');
   assert.equal(item.version, 4);
-});
-
-test('a page still waiting on the logged-in reader at the build is read after it, and its pictures reach the live bot', async () => {
-  const h = await setup(); await ready(h.draft); const sent = bodies(h);
-  const items = await h.storage.get('items');
-  items.push({ iid: 'w1', version: 1, kind: 'link', url: 'https://x.com/tester', site: 'x', status: 'waiting', waiting: true }); await h.storage.put('items', items);
-  await h.draft.imBuild({ handle: 'pic-late', contact: 'web-abcdef', channel: 'web', late: true });
-  for (let i = 0; i < 12; i++) await h.draft.alarm();
-  assert.equal((await h.draft.state()).meta.build.state, 'done');
-  const started = await h.draft.startReader('w1', 1);
-  assert.equal(started.ok, true); assert.equal(started.late, true);
-  const r = await h.draft.readerResult('w1', { version: 1, text: 'X profile of Tester, read by the logged-in browser. '.repeat(8), pics: [{ jpg: Buffer.from(jpegBytes(3000)).toString('base64'), avatar: true, alt: 'me', w: 266, h: 268 }] });
-  assert.equal(r.late, true);
-  assert.deepEqual(sent.map(([k]) => k), ['avatar', 'photo', 'figlib']);
-  const w1 = (await h.storage.get('items')).find((x) => x.iid === 'w1');
-  assert.equal(w1.status, 'done'); assert.equal(w1.pics.length, 1);
-  // a bot that has an avatar keeps it when a later page brings another
-  await h.env.RL.put('avatar:pic-late', new Uint8Array(3000)); sent.length = 0;
-  await h.draft.givePics('pic-late', [w1], { keepFace: true });
-  assert.deepEqual(sent.map(([k]) => k), ['figlib']);
-  // a page done, or of another version, is not read again
-  assert.equal((await h.draft.startReader('w1', 1)).stale, true);
-});
-test('the backfill says per bot what it would set, sends nothing while dry, and sets it when asked', async () => {
-  const h = await setup(); await withPics(h, [3000, 6000]);
-  await h.draft.imBuild({ handle: 'pic-back', contact: 'web-abcdef', channel: 'web' });
-  // a bot built before the fix: its figs step never ran
-  for (let i = 0; i < 12; i++) await h.draft.alarm();
-  const sent = bodies(h);
-  const dry = await h.draft.picsBackfill({});
-  assert.equal(dry.live, 'pic-back'); assert.equal(dry.items, 1); assert.equal(dry.pics, 2); assert.equal(sent.length, 0);
-  assert.equal(dry.would.avatar, 'drafts/0123456789abcdef/pics/p1-v1-0.jpg'); assert.equal(dry.would.figs, 2); assert.equal(dry.would.shrink, 0);
-  const done = await h.draft.picsBackfill({ dry: false });
-  assert.equal(done.set.figs, 2); assert.equal(done.set.errors.length, 0);
-  assert.deepEqual(sent.map(([k]) => k), ['avatar', 'photo', 'figlib', 'figlib']);
-  // with an avatar there, it is kept unless replace
-  await h.env.RL.put('avatar:pic-back', new Uint8Array(3000));
-  assert.equal((await h.draft.picsBackfill({})).would.avatar, null);
-  assert.equal((await h.draft.picsBackfill({ replace: true })).would.avatar, 'drafts/0123456789abcdef/pics/p1-v1-0.jpg');
-});
-
-test('POST /join/api/im/pics-backfill: behind the claim key, one handle or every built bot (sims left out), dry by default', async () => {
-  const seen = [], kv = new Map([['onboarding:tim', JSON.stringify({ draftId: 'c3aae64e4539256d' })], ['onboarding:sim7', JSON.stringify({ draftId: 'aaaaaaaaaaaaaaaa' })], ['onboarding:max', JSON.stringify({ draftId: 'e5242915a5349d74' })]]);
-  const env = { CLAIM_KEY: 'ck', RL: { get: async (k, t) => (t === 'json' && kv.has(k) ? JSON.parse(kv.get(k)) : kv.get(k) ?? null), list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) },
-    DRAFT: { idFromName: (x) => x, get: (id) => ({ picsBackfill: async (o) => { seen.push([id, o.dry, o.replace]); return { live: id, items: 1, pics: 5 }; } }) } };
-  const call = (body, key = 'ck') => worker.fetch(new Request('https://join/join/api/im/pics-backfill', { method: 'POST', headers: { 'content-type': 'application/json', 'x-claim-key': key }, body: JSON.stringify(body) }), env);
-  assert.equal((await call({ handle: 'tim' }, 'nope')).status, 403);
-  const one = await (await call({ handle: 'tim' })).json();
-  assert.equal(one.dry, true); assert.equal(one.handles[0].draft, 'c3aae64e4539256d'); assert.equal(one.withPics, 1);
-  const all = await (await call({ all: true, dry: false })).json();
-  assert.deepEqual(all.handles.map((x) => x.handle), ['tim', 'max']);
-  assert.deepEqual(seen, [['c3aae64e4539256d', true, false], ['c3aae64e4539256d', false, false], ['e5242915a5349d74', false, false]]);
-  assert.equal((await (await call({ handle: 'nobody' })).json()).handles[0].error, 'no_draft');
-  assert.equal((await call({})).status, 400);
 });
 
 test('owner binding: a chat build is reached in that chat at once, an existing chat is kept, phones and guests are not', async () => {
@@ -1387,8 +1080,8 @@ test('owner binding: a chat build is reached in that chat at once, an existing c
   assert.equal(kv.get('ownerc:guestbuilt'), undefined);
 });
 
-// 11-26 (found in PR #69): a selected text gone from FILES, or over the size caps, fails the build with a clear error
-// instead of building without it (or cut); nothing goes to the relay, and the build is not left "uncertain"
+// a selected text gone from FILES, or over the size caps, fails the build with a clear error instead of building
+// without it (or cut); nothing goes to the relay, and the build is not left "uncertain"
 test('a selected text missing from storage, or too long, fails the build before anything is sent', async () => {
   const cases = [
     { n: 1, change: (files, keys) => files.records.delete(keys[0]), note: /找不到「.*」的原文/ },
@@ -1422,37 +1115,8 @@ test('texts within the caps still build', async () => {
   assert.ok(calls.some(([method, path]) => method === 'PUT' && path === '/admin/agent/valid-handle'));
 });
 
-test('organizer preparation can reread an expired record without reviving its deleted draft', async () => {
-  const { env } = await setup();
-  const drafts = new Map();
-  env.CLAIM_KEY = 'fixture-prep';
-  env.DRAFT.get = id => {
-    if (!drafts.has(id)) drafts.set(id, new Draft({ storage: new MemoryStorage() }, env));
-    return drafts.get(id);
-  };
-  const post = (action, fields = {}) => worker.fetch(new Request('https://join/join/api/prep/' + action, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-claim-key': env.CLAIM_KEY },
-    body: JSON.stringify({ key: 'fixture-prep', ...fields }),
-  }), env);
-  const initial = await (await post('read')).json();
-  const old = drafts.get(initial.draft), meta = await old.ctx.storage.get('meta');
-  await old.ctx.storage.put('meta', { ...meta, created: Date.now() - 8 * 86400e3 });
-  await old.alarm();
-  assert.equal(await old.inUse(), false);
-  const texts = await post('texts');
-  assert.equal(texts.status, 404);
-  assert.deepEqual(await texts.json(), { error: 'not_read' });
-  assert.equal(await env.RL.get('prepdraft:fixture-prep'), initial.draft);
-  const again = await (await post('read', { links: ['https://example.test/fixture'] })).json();
-  assert.notEqual(again.draft, initial.draft);
-  assert.equal(again.added.length, 1);
-  assert.equal((await (await post('texts')).json()).draft, again.draft);
-  assert.equal((await (await post('read')).json()).draft, again.draft);
-  assert.equal(await old.inUse(), false);
-});
-
-// 11-28: an unbuilt chat draft is wiped at created + 7 days but keeps a scrubbed meta, so it still "exists". The
-// contact's next message must start a new draft, not keep landing on the deleted one (draft_deleted on every message).
+// an unbuilt chat draft is wiped at created + 7 days but keeps a scrubbed meta, so it still "exists". The contact's
+// next message must start a new draft, not keep landing on the deleted one (draft_deleted on every message).
 test('a chat contact whose draft expired gets a new draft on the next message', async () => {
   const { env } = await setup();
   const drafts = new Map();

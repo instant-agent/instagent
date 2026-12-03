@@ -14,7 +14,7 @@ export class ThreadMemory {
     this.sql.exec("INSERT INTO mem (at, layer, kind, node, name, rel, text, t, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", Date.now(), o.layer || "exchange", o.kind || "person", String(o.node), String(o.name || "").slice(0, 160), String(o.rel || ""), String(o.text).replace(/\s+/g, " ").trim().slice(0, 400), +o.t || 0, ref.length ? JSON.stringify(ref) : "");
   }
   memNote(handle, name, rel, text, t, ref) { this.memEdge({ layer: "exchange", kind: "person", node: handle, name, rel, text, t, ref }); }
-  // what passed between them and one node, whole and in order (11-24, the user: "来往完全可以按节点之间去存。这样就切得很清楚"):
+  // what passed between them and one node, whole and in order:
   // the exchange is partitioned by node, so "what passed between me and X" is one read and nothing of Y is in it. The
   // partition is the node key on the edges; the rows themselves are the transcript's (each turn with that node: their
   // message and what was answered to it), never copied. It stays on the asker's side: their words about someone are
@@ -54,7 +54,7 @@ export class ThreadMemory {
     const selfRows = sql.exec("SELECT rel, text, t FROM mem WHERE node = 'self' AND rel = 'said' ORDER BY id LIMIT 12").toArray();
     const selfText = selfRows.length ? `What they said about themselves, in order:\n${selfRows.map((r) => `  - ${r.text}${r.t ? ` [row ${r.t}]` : ""}`).join("\n")}` : "";
     // their people searches, in order, with who each drew: "my first search" or "the second one" matches no word of
-    // the search, and its people may have left every list the session record keeps (11-25, the multi-hop run)
+    // the search, and its people may have left every list the session record keeps
     const nameOf = (h) => String(sql.exec("SELECT name FROM mem WHERE node = ? AND name != '' LIMIT 1", h).toArray()[0]?.name || "");
     const searchRows = sql.exec("SELECT text, t, ref FROM mem WHERE kind = 'search' AND rel = 'searched' ORDER BY id LIMIT 30").toArray();
     const drew = (r) => { try { return (r.ref ? JSON.parse(r.ref) : []).slice(0, 12).map((h) => `${nameOf(h) || h} (@${h})`).join(", "); } catch { return ""; } };

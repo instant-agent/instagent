@@ -68,9 +68,9 @@ export async function persistOwnerBinding(kv, contact, handle) {
   if (!value || !await persistExactOwner(kv, value, handle)) return null;
   await kv.put(ownerKey(value), handle);
   // a bot built from a chat is reached in that chat from the start (KV ownerc:<handle>, where the relay sends cards,
-  // knocks and messages): before 11-11 it was written only when the person spoke again after the build, so someone who
-  // built on the web or in WeChat and then waited heard nothing (eloise, 11-09: a match and four messages, all held);
-  // a chat they already use is never replaced, and guest/bridge sessions (web-g, web-b) are no place to reach anyone
+  // knocks and messages), so someone who built on the web or in a chat app and then waited is not left with every
+  // match and message held; a chat they already use is never replaced, and guest/bridge sessions (web-g, web-b) are no
+  // place to reach anyone
   if (/^web-[a-z0-9]{6,16}$/.test(value) && !/^web-[gb]/.test(value) && !await kv.get(`ownerc:${handle}`)) await kv.put(`ownerc:${handle}`, value);
   return value.startsWith("web-") ? "web" : value.includes("@") ? "email" : "phone";
 }

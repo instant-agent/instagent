@@ -1,6 +1,5 @@
-// pages kept as snapshots behind their own token (11-09, the user: "这个你直接线上部一个带token地址吧", then "onepager也给一个"):
-// context (everyone's context, real names) and report (the retrospective). The page holds no data; opened with its own
-// token (#t=…, scope = the page's name, not the live house's), it fetches the snapshot uploaded for it and shows it
+// Pages kept as snapshots behind their own token. The page holds no data; opened with its own token (#t=…, scope = the
+// page's name), it fetches the snapshot uploaded for it and shows it.
 export const SNAPSHOT_PAGES = ["context", "report"];
 export const snapshotShell = (name) => CONTEXT_SHELL.replace("/ops/api/context", `/ops/api/${name}`);
 export const CONTEXT_SHELL = `<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>上下文</title>

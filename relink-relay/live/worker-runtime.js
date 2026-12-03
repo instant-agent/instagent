@@ -24,10 +24,10 @@ export async function hourly(env, key, cap) {
   return true;
 }
 
-// Hourly counts that hold in a burst (11-23, security audit 4.1): KV's read, check, write let a burst of parallel requests
-// all read the old count, so a cap (10 connector keys an hour per address, 60 agent calls an hour per key) could be passed.
-// A Durable Object takes one request at a time, so its count is exact. 64 of them, chosen by the key, keep it fast; each
-// forgets a count two hours on. null: no RATE binding or it failed, and the caller counts in KV as before.
+// Hourly counts that hold in a burst: KV's read, check, write lets a burst of parallel requests all read the old count,
+// so a cap (10 connector keys an hour per address, 60 agent calls an hour per key) could be passed. A Durable Object
+// takes one request at a time, so its count is exact. 64 of them, chosen by the key, keep it fast; each forgets a count
+// two hours on. null: no RATE binding or it failed, and the caller counts in KV as before.
 export async function rateHit(env, k, cap) {
   if (!env.RATE) return null;
   let h = 0;
@@ -35,7 +35,7 @@ export async function rateHit(env, k, cap) {
   try { return await doStub(env.RATE, `rl${h % 64}`).hit(k, cap, 72e5); } catch (e) { projectLog.error("rate count", 34, e); return null; }
 }
 
-// Takes back a count (11-26): a mark taken before work that then failed, so the retry is counted as new.
+// Takes back a count: a mark taken before work that then failed, so the retry is counted as new.
 export async function rateDrop(env, k) {
   if (!env.RATE) return;
   let h = 0;

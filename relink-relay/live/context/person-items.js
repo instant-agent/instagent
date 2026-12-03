@@ -1,20 +1,19 @@
 // A person's material → one item per (dimension, fact), each with a verbatim quote and its source, for the people index
-// (11-26, the user: "你每个人的每一类维度，都要能indexing到"; networking indexes these with writePerson). Rules (memory: distilled
-// profiles = true state): only what their own material states, quote checked against the source text or the item is
+// (every dimension of every person is indexable; the network indexes these with writePerson). Rules (distilled profiles
+// state only what is true): only what their own material states, quote checked against the source text or the item is
 // dropped; empty dimensions stay empty; never race, origin or body; never e-mail, phone, grades, salary or visa; a CV is
 // for ranking only (visibility search_only), job seeking from a recruiting-portal CV is never an item.
 
-// (11-26, the user: "包括用户表达的参会计划和近期行动，包括社媒上发的，所以可以不叫在场，叫 个人状态": presence → status)
-// One extraction for both the people index and the person's LoRA card on neu.rip (11-26, the user: "这个和lora的提取应该是一个
-// 并集? lora里的维度应该明确在里面吧"): the card's six (intent, interest, taste, skills, tools, repos, as cv_drafts.py and
+// (status covers plans and recent actions they state, including on social media)
+// One extraction for both the people index and the person's LoRA card on the site, a union of both: the card's six (intent, interest, taste, skills, tools, repos, as cv_drafts.py and
 // person_draft) by their own names, then what the index needs besides.
 export const LORA_DIMS = ["intent", "interest", "taste", "skills", "tools", "repos"];
 // kept and searchable, but never a reason to suggest someone: proactive matching and card points leave these out, and a
-// search uses them only when the query itself asks for one (11-26, the user: 成绩之类是 certificate，不作为匹配的主要项目，但可以响应 query)
+// search uses them only when the query itself asks for one (grades and the like are certificates: not a main matching signal, but they answer a query)
 export const QUERY_ONLY_DIMS = ["credential"];
 // never shown and never a reason to suggest someone: used only to step back from a suggestion or a search hit that runs
 // into what the person said they do not accept. Kept quiet on purpose, since no one reaches them without their
-// permission anyway (11-26, the user: red flag 是不太接受的东西，但我又不想那么强调)
+// permission anyway
 export const QUIET_DIMS = ["avoid"];
 export const DIMS = {
   intent: "what they say they want right now: collaborators, students, interns, a job, hires, funding, users, advice",

@@ -1,5 +1,4 @@
-// Who decides whether each thing a person's agent holds is given to someone (11-29, the user: "拿到过的东西需要选…一个是章鱼，
-// 一个是人，由谁来决定", and "octopus = everything 不对，这个只代表 agent 自行判断"):
+// Who decides whether each thing a person's agent holds is given to someone (the agent, or the person):
 //   "agent" (the default): their agent weighs each request (who asks, what for, the owner's own notes) and may hold it
 //   "ask": given to someone only after the owner says yes to that person
 // The setting is kept by the item's own address (its url, else the note it came from, else its Join key, else its label), so
@@ -34,15 +33,15 @@ export function heldFor(index, modes, oks, asker) {
   return held;
 }
 
-// Contacts found in someone's own material (11-28, the user: "这个选择不是解析后，有选项，看是agent自己决定还是要问主人么"): each
+// Contacts found in someone's own material: each
 // email, phone or messenger id is an item of its own, keyed contact:<kind>:<value>, with its own setting like any item.
-// Its default is "ask" (the user, 11-29: "个人联系方式都默认 问我，分开", replacing 11-28's "agent"): given to someone only
+// Its default is "ask": given to someone only
 // after its owner says yes to that person, unless they set it to "agent" themselves. Contact formats only.
 const C_EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 // a phone: a "+" number, digits in groups split by spaces, dashes or brackets, or a mainland mobile; 9 to 15 digits. Dates,
 // years, arXiv ids (2403.12345) and DOIs are not phones
 const C_PHONE = /(?<![\w./-])(?:\+\d[\d ()-]{7,}\d|\(?\d{2,4}\)?(?:[ -]\d{2,5}){2,}|1[3-9]\d{9})(?![\w/-]|\.\d)/g;
-// a messenger id written after its name (微信: abc_123, WeChat ID: abc, Telegram: @abc)
+// a messenger id written after its name (WeChat in Chinese, 微信: abc_123, WeChat ID: abc, Telegram: @abc)
 const C_LABELLED = /((?:微信|WeChat|wechat|WhatsApp|whatsapp|Telegram|telegram|Signal|signal)\s*(?:号|ID|id)?\s*[:：]\s*)(@?[\w+-]{3,40})/g;
 const nDigits = (s) => s.replace(/\D/g, "").length;
 export function contactKey(kind, value) {
@@ -64,7 +63,7 @@ export function findContacts(text) {
   return eachContact(text).found.filter((x) => !seen.has(x.key) && seen.add(x.key));
 }
 // a text with every contact taken out, whatever its setting: what a visitor on the person's own page reads (scene "visit",
-// 11-30, context/scene-page.js; the user: "千万不要出现上下文没有隔离好导致问题")
+// context/scene-page.js), so no contact leaks into an isolated visit
 export function noContacts(text) {
   return text ? eachContact(text, () => "(withheld)").text : text;
 }
@@ -73,8 +72,7 @@ export function withheldContacts(text, keys) {
   if (!keys?.size || !text) return text;
   return eachContact(text, (m, it) => keys.has(it.key) ? "(withheld)" : m).text;
 }
-// a contact's mode before its owner chose one: "ask" for every one, found in their material or given from outside it
-// (the user, 11-29: "个人联系方式都默认 问我"); a setting they made stays as they made it
+// a contact's mode before its owner chose one: "ask" for every one, found in their material or given from outside it; a setting they made stays as they made it
 export function contactDefault() {
   return "ask";
 }
@@ -87,7 +85,7 @@ export function heldContactKeys(items, modes, oks, asker) {
 // contacts their agent was given from outside their material (an invitation's candidates): each {kind, value, origin,
 // status, primary} checked and keyed like any contact; an unknown kind or a value that is not one is dropped
 export const SEED_KINDS = ["email", "phone", "wechat", "whatsapp"];
-export const SEED_ORIGINS = ["invite", "crawl", "portal", "cv", "self"];   // self: typed by the person on their settings (12-01)
+export const SEED_ORIGINS = ["invite", "crawl", "portal", "cv", "self"];   // self: typed by the person on their settings
 export function seedRows(items) {
   const out = new Map();
   for (const x of Array.isArray(items) ? items.slice(0, 40) : []) {
