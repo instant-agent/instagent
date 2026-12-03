@@ -1,5 +1,6 @@
 .github/workflows/standalone-ci.yml
 .gitignore
+DEPENDENCY-LICENSES.md
 andbot-join/.dockerignore
 andbot-join/AGENTS.md
 andbot-join/CLAUDE.md
