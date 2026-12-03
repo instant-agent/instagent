@@ -2,15 +2,8 @@ import { observeDelivery, createLogger, deliveryReceipt, traceContext, logSpan }
 const projectLog = createLogger("relink-relay", "relink-relay/live/instant/wxkf.js");
 // WeChat Customer Service API, cached media and per-conversation delivery window.
 import { handlesLoad, showDeep, imHide } from "../handles.js";
-import { wxkfTransport } from "./test-env-keys.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-// More than one WeChat customer-service app in the corp (12-01, the user: the "a network" 客服 under its own self-built app
-// "a network", as Feishu's and DingTalk's): the default app is WXKF_SECRET / WXKF_TOKEN / WXKF_AESKEY as before (key "");
-// each other app has a key in WXKF_APPS ("anetwork") with WXKF_SECRET_<KEY>, WXKF_TOKEN_<KEY>, WXKF_AESKEY_<KEY> (the same
-// WXKF_CORPID) and WXKF_KFIDS_<KEY>, the open_kfids it manages. Its callbacks come to /wxkf/<key>; a call is made with the
-// app of the 客服 account it is for: the one the pull or turn runs in (withWxkfApp), else the body's open_kfid. Media ids
-// are shared by every app of a corp, so an upload may use any.
 const WX_APP = new AsyncLocalStorage();
 const envKey = (key) => String(key || "").toUpperCase().replace(/[^A-Z0-9]/g, "_");
 export function wxkfAppKeys(env) {
@@ -47,7 +40,8 @@ export function wxkfPending(items, now = Date.now()) {
 const queueOptions = items => ({ expiration: Math.ceil(Math.max(Date.now() + 60e3, ...items.map(x => x.at + PENDING_LIFETIME)) / 1000) });
 
 async function wxkfFetch(env, path, init = {}) {
-  const { base, proxyKey } = await wxkfTransport(env);
+  const base = env.WXKF_API_BASE || "https://qyapi.weixin.qq.com";
+  const proxyKey = env.WXKF_API_BASE && env.WXKF_PROXY_KEY;
   const headers = { ...init.headers };
   if (proxyKey) headers["x-proxy-key"] = proxyKey;
   return fetch(`${base}/cgi-bin/${path}`, { ...init, headers });

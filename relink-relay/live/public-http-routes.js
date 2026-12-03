@@ -20,7 +20,7 @@ export const routes = [
   {
     id: 'optin.any', path: '/optin', methods: null, auth: 'public-handler',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/optin") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, LOOP_DEDICATED, LOOP_SHARED, OPTIN_LINE, optinLang, projectLog }, authorization }) => {
+    handle: async ({ request: req, url, params: { }, dependencies: { env, OPTIN_LINE, optinLang, projectLog }, authorization }) => {
 
       const ch = url.searchParams.get("channel") === "whatsapp" ? "whatsapp" : "sms";
       const phone = String(env.LOOP_SENDER || "").trim();

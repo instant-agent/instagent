@@ -85,8 +85,6 @@ test('each app holds its own Stream connection, and the thread keeps and uses th
   assert.match(src, /m\.im\.kind === "dingtalk" \? withDingtalkApp\(m\.im\.app/);
   // Without a staging override, keep the app’s chats in production.
   assert.doesNotMatch(readFileSync(new URL('../../relink-relay/live/wrangler.toml', import.meta.url), 'utf8'), /DINGTALK_APP_ENV_INSTAGENT/);
-  const keys = readFileSync(new URL('../../relink-relay/live/instant/test-env-keys.js', import.meta.url), 'utf8');
-  assert.match(keys, /'DINGTALK_APP_KEY_INSTAGENT', 'DINGTALK_APP_SECRET_INSTAGENT'/);
 });
 
 test('the robot\'s own id is kept per app from its messages, for a link that opens its chat', async () => {

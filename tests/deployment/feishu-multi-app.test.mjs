@@ -84,8 +84,6 @@ test('the relay keeps the app of a Feishu chat and sends from it; another app jo
   assert.doesNotMatch(src, /\{ kind: "feishu", chat: me\.chat \}/);
   assert.match(src, /withFeishuApp\(m\.im\.app \|\| "", \(\) => this\.imTurnRun\(m\)\)/);
   assert.doesNotMatch(src, /scope: `\$\{env\.FEISHU_APP_ID\}/);
-  const keys = readFileSync(new URL('../../relink-relay/live/instant/test-env-keys.js', import.meta.url), 'utf8');
-  assert.match(keys, /'FEISHU_VERIFY_TOKEN_INSTAGENT'/);
 });
 
 test('an old staging app setting does not forward events or bypass app validation', async () => {

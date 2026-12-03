@@ -49,90 +49,28 @@ for (const environment of ['production', 'staging']) test('remaining HTTP routes
   }
 });
 
-test('staging operator HTTP sends cannot use recently forwarded history as authorization', async t => {
+test('staging notices do not consult a legacy production binding', async t => {
   const number = '+15550100001', web = 'web-fixture';
-  const runtime = new Miniflare({ workers: [{
-    name: 'relay', modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/relay-routing-worker.mjs',
+  let outbound = 0;
+  const reject = () => { outbound++; return new Response(null, { status: 500 }); };
+  const runtime = new Miniflare({
+    modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/relay-routing-worker.mjs',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }],
     compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11', kvNamespaces: ['RL'],
     durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true } },
-    bindings: { RELAY_ENV: 'staging', OPS_KEY: 'fixture-ops', TESTENV_KEY: 'fixture-forward', LOOP_API_KEY: 'fixture-loop', FEISHU_APP_ID: 'fixture-feishu' },
-    serviceBindings: { PROD: 'prod' }, outboundService: 'prod',
-  }, {
-    name: 'prod', modules: true, kvNamespaces: ['FIXTURE'], script: `export default {
-      async fetch(request, env) {
-        const url = new URL(request.url);
-        if (url.pathname === '/testenv/bound') {
-          const { kind, who } = await request.json();
-          if (kind === 'feishu' || kind === 'dingtalk') return Response.json({ bound: true });
-          if (kind !== 'loop' || who !== '${number}') return Response.json({ bound: false });
-          const answer = await env.FIXTURE.get('answer');
-          return answer ? new Response(answer, { headers: { 'content-type': 'application/json' } }) : new Response(null, { status: 503 });
-        }
-        if (url.hostname === 'open.feishu.cn' && url.pathname === '/open-apis/im/v1/messages') {
-          await env.FIXTURE.put('feishu-delivery', JSON.stringify(await request.json()));
-          return Response.json({ code: 0, data: { message_id: 'fixture-feishu-delivery' } });
-        }
-        if (url.hostname === 'api.dingtalk.com' && url.pathname === '/v1.0/robot/oToMessages/batchSend') {
-          await env.FIXTURE.put('dingtalk-delivery', JSON.stringify(await request.json()));
-          return Response.json({});
-        }
-        if (url.hostname !== 'a.loopmessage.com') return new Response(null, { status: 400 });
-        await env.FIXTURE.put('delivery', JSON.stringify(await request.json()));
-        return Response.json({ message_id: 'fixture-delivery' });
-      }
-    }`,
-  }] });
-  t.after(() => runtime.dispose());
-  const ns = await runtime.getDurableObjectNamespace('CONTACT', 'relay');
-  const prod = await runtime.getKVNamespace('FIXTURE', 'prod');
-  const thread = name => ns.get(ns.idFromName(name));
-  await thread(number).enqueueMark(number, { kind: 'loop', channel: 'imessage', chat: number });
-  const webThread = thread(web + '|enam');
-  await webThread.enqueueMark(web, { kind: 'loop', channel: 'imessage', chat: number });
-  assert.equal(await webThread.testBound(web), true, 'regular forwarding retains its existing fallback');
-  const post = (path, body) => runtime.dispatchFetch('https://fixture.example' + path, {
-    method: 'POST', headers: { 'x-relay-key': 'fixture-ops' }, body: JSON.stringify(body),
+    bindings: { RELAY_ENV: 'staging', OPS_KEY: 'fixture-ops', TESTENV_KEY: 'retired' },
+    serviceBindings: { PROD: reject }, outboundService: reject,
   });
-  for (const answer of [null, { bound: false }, { bound: 'true' }]) {
-    if (answer) await prod.put('answer', JSON.stringify(answer));
-    assert.equal((await post('/admin/notify', { contact: number, text: 'Fixture notice' })).status, 409);
-    assert.equal((await post('/admin/sendtest', { contact: number, text: 'Fixture check' })).status, 404);
-    assert.equal((await post('/admin/matchpics/' + web, { send: true })).status, 404);
-    assert.equal((await post('/admin/notify', { contact: web, text: 'Fixture held notice' })).status, 409);
-    assert.equal(await webThread.testBound(web, { strict: true, requireLoop: true }), false);
+  t.after(() => runtime.dispose());
+  const ns = await runtime.getDurableObjectNamespace('CONTACT');
+  const thread = ns.get(ns.idFromName(web + '|enam'));
+  await thread.enqueueMark(web, { kind: 'loop', channel: 'imessage', chat: number });
+  for (const contact of [number, web]) {
+    const reply = await runtime.dispatchFetch('https://fixture.example/admin/notify', {
+      method: 'POST', headers: { 'x-relay-key': 'fixture-ops' }, body: JSON.stringify({ contact, text: 'Fixture notice' }),
+    });
+    assert.equal(reply.status, 409);
   }
-  assert.equal(await prod.get('delivery'), null);
-  await prod.put('answer', JSON.stringify({ bound: true }));
-  await webThread.enqueueMark(web, { kind: 'loop', channel: 'imessage', chat: '+15550100002' });
-  assert.equal((await post('/admin/notify', { contact: web, text: 'Fixture notice' })).status, 409);
-  const rl = await runtime.getKVNamespace('RL', 'relay');
-  await rl.put('dingtalk:to:fixture-group', JSON.stringify({ p2p: false, staff: 'fixture-member' }));
-  for (const kind of ['feishu', 'dingtalk']) {
-    const group = 'web-group-' + kind, groupThread = thread(group + '|enam');
-    await groupThread.enqueueMark(group, { kind, chat: 'fixture-group', who: { kind, id: 'fixture-member' } });
-    assert.equal(await groupThread.testBound(group), true, 'the individual sender is enrolled');
-    assert.equal((await post('/admin/notify', { contact: group, text: 'Fixture group notice' })).status, 409);
-  }
-  assert.equal(await prod.get('delivery'), null);
-  const sent = await post('/admin/notify', { contact: number, text: 'Fixture check' });
-  assert.equal(sent.status, 200);
-  assert.equal((await sent.json()).message_id, 'fixture-delivery');
-  assert.equal((await prod.get('delivery', 'json')).contact, number);
-  await rl.put('feishu:tat', 'fixture-feishu-token');
-  await rl.put('dingtalk:token', 'fixture-dingtalk-token');
-  await rl.put('dingtalk:to:fixture-private', JSON.stringify({ p2p: true, staff: 'fixture-member' }));
-  for (const kind of ['feishu', 'dingtalk']) {
-    assert.equal(await prod.get(kind + '-delivery'), null);
-    const dm = 'web-dm-' + kind, dmThread = thread(dm + '|enam');
-    const im = { kind, chat: 'fixture-private', who: { kind, id: 'fixture-member' }, ...(kind === 'feishu' ? { privateUser: 'fixture-member' } : {}) };
-    await dmThread.enqueueMark(dm, im);
-    if (kind === 'feishu') await dmThread.enqueueMark(dm, { ...im, privateUser: undefined });
-    const notice = await post('/admin/notify', { contact: dm, text: 'Fixture private notice' });
-    assert.equal(notice.status, 200);
-    assert.deepEqual(await notice.json(), { ok: true, via: kind });
-    const delivery = await prod.get(kind + '-delivery', 'json');
-    if (kind === 'feishu') assert.equal(delivery.receive_id, 'fixture-private');
-    else assert.deepEqual(delivery.userIds, ['fixture-member']);
-  }
+  assert.equal(await thread.personSend(web, 'Fixture queued reply'), 'queued');
+  assert.equal(outbound, 0);
 });

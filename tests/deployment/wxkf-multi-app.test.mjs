@@ -63,12 +63,10 @@ test('its callback URL is checked with its own token and key, at its own path on
   assert.deepEqual(route.match(new URL('https://relay.digiturbo.cn/wxkf/anetwork')), { app: 'anetwork' });
 });
 
-test('deployment overwrites the stale account assignment; staging borrows the app secrets', () => {
+test('deployment templates leave the optional app account assignment unset', () => {
   for (const config of ['wrangler.toml', 'wrangler.staging.toml']) {
     const toml = readFileSync(new URL(`../../relink-relay/live/${config}`, import.meta.url), 'utf8');
     assert.match(toml, /^WXKF_APPS = "anetwork"$/m, config);
     assert.match(toml, /^WXKF_KFIDS_ANETWORK = ""$/m, config);
   }
-  const keys = readFileSync(new URL('../../relink-relay/live/instant/test-env-keys.js', import.meta.url), 'utf8');
-  assert.match(keys, /'WXKF_SECRET_ANETWORK', 'WXKF_TOKEN_ANETWORK', 'WXKF_AESKEY_ANETWORK'/);
 });
