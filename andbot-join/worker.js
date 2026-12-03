@@ -381,7 +381,7 @@ export default observeWorker("andbot-join", {
       if ((p === "/join/api/mcp/context" || p === "/join/api/mcp/file") && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const handle = String(u.searchParams.get("handle") || "").toLowerCase();
-        if (!HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (!EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         const own = await ownDraft(env, handle, { node: u.searchParams.get("node"), name: u.searchParams.get("name"), lang: u.searchParams.get("lang") });
         if (own.error) return responseFor(own);
         // own=1: the relay checked it is the owner themself, on their own settings page (neu.rip /context, 11-30, the user:
@@ -431,7 +431,7 @@ export default observeWorker("andbot-join", {
       if (p === "/join/api/mcp/items" && req.method === "POST") {
         if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
         const handle = String(u.searchParams.get("handle") || "").toLowerCase();
-        if (!HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
+        if (!EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         const b = await req.json().catch(() => ({}));
         const ids = [...new Set((Array.isArray(b?.ids) ? b.ids : []).map((x) => String(x ?? "").trim()))];
         if (!ids.length || ids.length > LATE_STATUS_MAX || ids.some((x) => !LATE_IID.test(x))) return json({ error: "bad_ids", limit: LATE_STATUS_MAX }, 400);

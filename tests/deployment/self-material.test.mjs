@@ -43,6 +43,23 @@ test('links go to Join as the owner\'s own (own=1), with the relay\'s key, and e
   assert.deepEqual(calls[0].body.links, ['https://ada.example/cv', 'not a link'], 'trimmed and once each');
 });
 
+test('standalone link adoption passes the verified owner profile name without an event', async () => {
+  const { env, calls } = envOf();
+  env.INTERCONTEXT_NETWORK = 'off';
+  const handle = 'fixture-agent-with-long-handle';
+  env.PERSON.get = name => {
+    assert.equal(name, handle);
+    return { profile: async () => ({ name: 'Fixture Owner', node: 'fixture-event' }) };
+  };
+  const input = { links_add: ['https://example.test/material'], lang: 'en' };
+  assert.equal((await selfMaterial(env, handle, input)).status, 200);
+  assert.deepEqual(calls[0].q, { handle, own: '1', lang: 'en', name: 'Fixture Owner' });
+
+  env.PERSON.get = () => { throw new Error('profile unavailable'); };
+  assert.equal((await selfMaterial(env, handle, input)).status, 200);
+  assert.deepEqual(calls[1].q, { handle, own: '1', lang: 'en' });
+});
+
 test('bad input is refused before Join is asked', async () => {
   const { env, calls } = envOf();
   for (const b of [{ links_add: [] }, { links_add: 'https://x.example' }, { links_add: Array.from({ length: SELF_LINKS_MAX + 1 }, (_, i) => `https://x.example/${i}`) },

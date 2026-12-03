@@ -86,6 +86,33 @@ test('only the relay (claim key) adds, and only to a handle that is a person', a
   assert.equal((await mcp(env, 'context?handle=reserved', { text: 'x' })).status, 503);
 });
 
+test('existing 30-character Relay handles can add and check materials', async () => {
+  const { env, kv, sources } = network();
+  const handle = 'personal-fixture-owner-account';
+  assert.equal(handle.length, 30);
+  const draft = await liveBot(env, kv, 43, 'short-fixture');
+  const meta = await draft.ctx.storage.get('meta');
+  meta.handle = handle;
+  meta.build.handle = handle;
+  await draft.ctx.storage.put('meta', meta);
+  kv.set(`onboarding:${handle}`, kv.get('onboarding:short-fixture'));
+  const text = await mcp(env, `context?handle=${handle.toUpperCase()}&own=1`, { text: 'Local fixture note' });
+  assert.equal(text.status, 200);
+  const { added: [note] } = await text.json();
+  assert.equal(note.status, 'done');
+  assert.equal(sources.at(-1).sources[0].text, 'Local fixture note');
+  const file = await upload(env, handle, new File(['Local fixture'], 'fixture.md', { type: 'text/markdown' }));
+  assert.equal(file.status, 200);
+  const { added: [document] } = await file.json();
+  assert.equal(document.status, 'held');
+  const items = await mcp(env, `items?handle=${handle}`, { ids: [note.id, document.id] });
+  assert.equal(items.status, 200);
+  assert.deepEqual((await items.json()).items.map(({ id, status }) => [id, status]), [[note.id, 'done'], [document.id, 'held']]);
+  const invalid = await mcp(env, `items?handle=${handle}x`, { ids: [note.id] });
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), { error: 'bad_handle' });
+});
+
 test('text and links from their agent are read and held: nothing reaches the bot until they confirm on their page', async () => {
   const { env, kv, sources } = network();
   const d = await liveBot(env, kv, 31, 'held-one');

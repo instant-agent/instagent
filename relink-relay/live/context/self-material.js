@@ -29,6 +29,11 @@ const item = (x) => ({
 
 async function addLinks(env, h, links, lang) {
   const q = new URLSearchParams({ handle: h, own: "1", lang });
+  if (env.INTERCONTEXT_NETWORK === "off" && env.PERSON) {
+    const profile = await Promise.resolve().then(() => doStub(env.PERSON, h).profile()).catch(() => null);
+    const name = typeof profile?.name === "string" ? profile.name.trim().slice(0, 80) : "";
+    if (name) q.set("name", name);
+  }
   const r = await joinCall(env, `/join/api/mcp/context?${q}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ links }) })
     .catch(() => ({ status: 503, body: { error: "unavailable" } }));
   if (r.status !== 200 || r.body?.error) return { status: r.status === 200 ? 502 : r.status, body: { error: r.body?.error || "unavailable" } };
