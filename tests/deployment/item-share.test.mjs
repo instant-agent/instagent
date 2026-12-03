@@ -19,7 +19,7 @@ test('an item set to "ask" is held from others until its owner says yes to that 
   const { a } = await agent(t);
   await a.ingest({ name: 'Person', handle: 'person', event: 'Event', sources: [src('home', 'Own page.', 'S1'), src('cv', 'CV text.', 'S2')] });
   await a.catalog(true);
-  assert.deepEqual(await keys(a, BOB), ['everything']);
+  assert.deepEqual(await keys(a, BOB), ['S1|https://example.org/home', 'S2|https://example.org/cv']);
   const list = await a.setShare({ 'https://example.org/cv': 'ask' });
   assert.equal(list.items.find((x) => x.key === 'https://example.org/cv').mode, 'ask');
   assert.equal(list.items.find((x) => x.key === 'https://example.org/home').mode, 'agent');
@@ -32,12 +32,12 @@ test('an item set to "ask" is held from others until its owner says yes to that 
   const req = (await a.shareList()).requests[0];
   assert.equal(req.asker, 'bob');
   await a.shareAnswer(req.id, true);
-  assert.deepEqual(await keys(a, BOB), ['everything']);
+  assert.deepEqual(await keys(a, BOB), ['S1|https://example.org/home', 'S2|https://example.org/cv']);
   assert.deepEqual(await keys(a, EVE), ['S1|https://example.org/home']);
   assert.equal((await a.shareList()).requests.length, 0);
   // back to the agent: open to everyone the grant allows
   await a.setShare({ 'https://example.org/cv': 'agent' });
-  assert.deepEqual(await keys(a, EVE), ['everything']);
+  assert.deepEqual(await keys(a, EVE), ['S1|https://example.org/home', 'S2|https://example.org/cv']);
 });
 
 test('the setting survives a rebuild that numbers the sources again, and an address they do not hold is refused', async (t) => {

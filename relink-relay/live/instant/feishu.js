@@ -130,7 +130,7 @@ export async function feishuImageUrl(env, url, userAgent) {
   const h = [...new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(url)))].map((x) => x.toString(16).padStart(2, "0")).join("");
   const app = FS_APP.getStore() || "", ck = app ? `feishu:imgu:${app}:${h}` : `feishu:imgu:${h}`, c = await env.RL.get(ck);
   if (c) return c;
-  const { response: r } = await fetchPublic(url, { headers: { "user-agent": userAgent }, signal: AbortSignal.timeout(8e3) });
+  const { response: r } = await fetchPublic(url, { env, headers: { "user-agent": userAgent }, signal: AbortSignal.timeout(8e3) });
   const type = (r.headers.get("content-type") || "").split(";")[0];
   if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(type)) throw new Error(`image ${r.status} ${type}`);
   const buf = await r.arrayBuffer();

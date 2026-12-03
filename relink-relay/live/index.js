@@ -68,7 +68,9 @@ import { ownerLinkFor } from "./context/owner-link.js";
 import { deckPage, deckSheetPage, docPage } from "./instant/card-pages.js";
 
 import { handleIdentityRequest, webPrincipal, validIdentityWrite } from "./identity-web.js";
-import { agentRoutes } from "./agent-api.js";
+import { agentRoutes, fetchAgentUrl } from "./agent-api.js";
+import { connectorApprovalCommand, confirmConnectorAction } from "./connector-approval.js";
+import { fetchPublic } from "./public-fetch.js";
 
 import { PROGRAM } from "./program.js";
 import { AGENDA_SVC, agendaHM, agendaPick } from "./instant/agenda-format.js";
@@ -177,14 +179,14 @@ async function endpointOf(env, h) {
   // system_from {url, var}: the bot's own system prompt, as its own page sends it (const <var> = `...`), so in the
   // network it speaks exactly as it does at home; re-read once a day, the last good copy kept
   if (ep.system_from?.url && (!ep.system || Date.now() - Date.parse(ep.system_at || 0) > 864e5) && Date.now() - (SYS_FROM_MISS.get(h) || 0) > 36e5) {
-    const sys = await systemFromPage(ep.system_from).catch(() => "");
+    const sys = await systemFromPage(env, ep.system_from).catch(() => "");
     if (sys) { ep.system = sys; ep.system_at = (/* @__PURE__ */ new Date()).toISOString(); await env.RL.put(`endpoint:${h}`, JSON.stringify(ep)).catch(() => {}); SYS_FROM_MISS.delete(h); }
     else SYS_FROM_MISS.set(h, Date.now());
   }
   return ep;
 }
-async function systemFromPage({ url, var: name = "SYSTEM_PROMPT" }) {
-  const r = await withTimeout(fetch(url, { headers: { "user-agent": "Mozilla/5.0 and.bot" } }), 1e4, "system_from");
+async function systemFromPage(env, { url, var: name = "SYSTEM_PROMPT" }) {
+  const { response: r } = await fetchPublic(url, { env, headers: { "user-agent": "Mozilla/5.0 and.bot" }, timeout: 10000 });
   if (!r.ok) return "";
   const html = await r.text(), at = html.indexOf(`const ${name} = \``);
   if (at < 0) return "";
@@ -220,7 +222,7 @@ async function channelAsk(env, h, ep, q, onText) {
   let sigSeen = null;
   const post = async (url, body, accept = "application/json") => {
     const b = JSON.stringify(body);
-    const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json", accept, "user-agent": "and.bot relay (channeling)", ...await relaySignature(env, "POST", url, b) }, body: b, signal: ctl.signal });
+    const res = await fetchAgentUrl(env, url, { method: "POST", headers: { "content-type": "application/json", accept, "user-agent": "and.bot relay (channeling)", ...await relaySignature(env, "POST", url, b) }, body: b, signal: ctl.signal });
     sigSeen = res.headers.get("x-andbot-relay");
     return res;
   };
@@ -3923,6 +3925,18 @@ async function publicChat(req, env, ctx) {
   if (size > 4096 || text.length > 500) {
     if (!await isMember()) return tooMuch(size > 4096 && text.length <= 500 ? "too_large" : "too_long");
     if (text.length > LONG_CHARS) return tooMuch("too_long");
+  }
+  const approval = env.INTERCONTEXT_NETWORK === "off" && !bridge && connectorApprovalCommand(text);
+  if (approval) {
+    const reply = await confirmConnectorAction({
+      code: approval, contact, principal, currentSession: () => webPrincipal(req, env),
+      ownerOf: c => ownerOf(env, c), connect: env.CONNECT, zh: zhSaid(text),
+    });
+    const result = { reply, to: "identity" };
+    if (!(b?.stream || (req.headers.get("accept") || "").includes("application/x-ndjson"))) return out(result);
+    return new Response(JSON.stringify({ type: "ack" }) + "\n" + JSON.stringify({ type: "reply", ...result, parts: 0 }) + "\n", {
+      headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-cache, no-transform", ...CHAT_CORS },
+    });
   }
   if (bindingCommand(text)) {
     const zh = (await bindingReadsZh(text, () => /^(en|zh)(?:-|$)/i.test(String(b.lang || ""))

@@ -70,7 +70,7 @@ export async function attachmentParts(urls, env, { fetchImpl = fetch } = {}) {
         header = v.metadata?.type || "";
         buf = v.value;
       } else {
-        const { response: r } = await fetchPublic(url, { fetcher: fetchImpl });
+        const { response: r } = await fetchPublic(url, { env, fetcher: fetchImpl });
         status = r.status;
         if (!r.ok) return unread("download failed", n, status);
         header = r.headers.get("content-type") || "";

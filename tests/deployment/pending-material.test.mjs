@@ -41,6 +41,7 @@ test('current ownership controls retrieval even when the catalog is missing or s
   assert.equal((await a.ingest({ handle: 'fixture', name: 'Fixture', sources: confirmed })).chunks, 2);
   assert.deepEqual(await IDs(all), ['S1', 'S2']);
   assert.deepEqual(await IDs({ level: 'some', items: ['C2'] }), ['S2']);
-  assert.deepEqual(await IDs(direct), ['S2']);
+  // A claimed direct grant without a matching owner approval remains closed.
+  assert.deepEqual(await IDs(direct), []);
   assert.deepEqual(storage.sql.exec('SELECT source_id FROM held_src').toArray(), []);
 });

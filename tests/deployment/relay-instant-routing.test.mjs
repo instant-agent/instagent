@@ -90,7 +90,7 @@ test('DingTalk status is read-only with diagnostics limited to administrators', 
       },
     }, instantRouteGuards);
     assert.deepEqual(await response.json(), environment === 'staging' ? { connected: false, staging: true }
-      : { connected: true, robot_id: 'fixture-robot', ...(admin ? { gateway: 'fixture-gateway' } : {}) });
+      : admin ? { connected: true, robot_id: 'fixture-robot', gateway: 'fixture-gateway' } : { connected: true });
     assert.equal(calls, environment === 'staging' ? 0 : 1);
   }
 });

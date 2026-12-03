@@ -43,6 +43,7 @@ export const rpcBindingArities = {
     "chatStream": 1
   },
   "CONNECT": {
+    "confirmAction": 2,
     "link": 3,
     "status": 3,
     "share": 3,
@@ -79,6 +80,9 @@ export const rpcBindingArities = {
     "prepare": 2
   },
   "VAULT": {
+    "#sendMail": 3,
+    "#svcRun": 3,
+    "confirmAction": 2,
     "meta": 1,
     "audit": 1,
     "conns": 0,

@@ -5,13 +5,16 @@
 
 import { recentWorks, workDate, FULL_MS, OLDER_HEAD } from "./quality.js";
 import { both } from "./note-lang.js";
+import { fetchPublic, readPublicText } from "../relink-relay/live/public-fetch.js";
 
 const UA = "Mozilla/5.0 (compatible; and.bot-join/1.0; +https://lab.and.bot/join)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function getText(url, accept) {
-  const r = await fetch(url, { headers: { "user-agent": UA, accept: accept || "text/html,application/xhtml+xml", "accept-language": "zh-CN,zh;q=0.9,en;q=0.8" }, redirect: "follow", cf: { cacheTtl: 0 } });
+async function getText(env, url, accept) {
+  const { response: r } = await fetchPublic(url, { env, headers: { "user-agent": UA, accept: accept || "text/html,application/xhtml+xml", "accept-language": "zh-CN,zh;q=0.9,en;q=0.8" }, cf: { cacheTtl: 0 } });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.text();
+  const text = await readPublicText(r, 8 * 1024 * 1024);
+  if (text === null) throw new Error("page too large");
+  return text;
 }
 const unent = (t) => String(t || "").replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&ldquo;|&rdquo;/g, '"').replace(/&lsquo;|&rsquo;/g, "'").replace(/&hellip;/g, "…").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&amp;/g, "&");
@@ -46,12 +49,12 @@ export function youtubeFeed(xml) {
     return { date: t("published"), title: t("media:title") || t("title"), url: href ? unent(href) : id ? `https://www.youtube.com/watch?v=${id}` : "", text: t("media:description") };
   });
 }
-async function readYouTube(u) {
+async function readYouTube(u, env) {
   const k = youtubeKind(u);
   if (!k) return null;
   if (k.video) {
     if (!/^[\w-]{6,20}$/.test(k.video)) return both("skip", "这个 YouTube 链接找不到视频", "Could not find a video at this YouTube link");
-    const html = await getText(`https://www.youtube.com/watch?v=${k.video}`);
+    const html = await getText(env, `https://www.youtube.com/watch?v=${k.video}`);
     const at = html.indexOf('"videoDetails":');
     if (at < 0) return null;
     const title = field(html, "title", at), author = field(html, "author", at), desc = field(html, "shortDescription", at), date = field(html, "publishDate", Math.max(0, html.indexOf('"microformat"')));
@@ -59,7 +62,7 @@ async function readYouTube(u) {
     return { text: [`YouTube 视频：${title}`, author && `频道：${author}`, date && `发布：${day(date)}`, "", desc].filter((x) => x !== false && x !== "").join("\n"),
       title: `YouTube · ${cut(title, 80)}`, ...both("note", "读了标题和简介（字幕没有公开的读法，先不读）", "Read the title and description (captions have no public way in, so not yet)") };
   }
-  const html = await getText(`https://www.youtube.com${k.channel}`);
+  const html = await getText(env, `https://www.youtube.com${k.channel}`);
   const cid = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/channel\/(UC[\w-]{22})"/) || html.match(/"externalId":"(UC[\w-]{22})"/) || [])[1];
   const mdAt = html.indexOf('"channelMetadataRenderer":');
   const name = (mdAt >= 0 && field(html, "title", mdAt, 20000)) || metaOf(html, "og:title");
@@ -71,7 +74,7 @@ async function readYouTube(u) {
     try {
       await sleep(300);
       // the feed's 15 latest videos with links and dates; the description is the full text (quality.js: 6 months, 60 days)
-      const sec = recentWorks(youtubeFeed(await getText(`https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`, "application/atom+xml,application/xml")));
+      const sec = recentWorks(youtubeFeed(await getText(env, `https://www.youtube.com/feeds/videos.xml?channel_id=${cid}`, "application/atom+xml,application/xml")));
       if (sec.text) { lines.push("\n" + sec.text); n = sec.listed; }
     } catch (e) { /* the channel description alone */ }
   }
@@ -81,40 +84,40 @@ async function readYouTube(u) {
 /* ---------- Spotify: a show (JSON-LD + the latest episode from its embed), an episode, an artist ---------- */
 const spotifyLd = (html, type) => ldJson(html).find((x) => x && x["@type"] === type) || null;
 const noListen = (s) => String(s || "").replace(/^Listen to (this episode from )?.*? on Spotify\.\s*/i, "").trim();
-async function readSpotify(u) {
+async function readSpotify(u, env) {
   if (!/(^|\.)spotify\.com$/.test(u.hostname)) return null;
   const seg = u.pathname.split("/").filter(Boolean).filter((s) => !/^intl-[a-z]{2}/i.test(s));
   const [kind, id] = seg;
   if (!/^[A-Za-z0-9]{22}$/.test(id || "")) return null;
   const page = `https://open.spotify.com/${kind}/${id}`;
   if (kind === "show") {
-    const html = await getText(page), s = spotifyLd(html, "PodcastSeries");
+    const html = await getText(env, page), s = spotifyLd(html, "PodcastSeries");
     const name = (s && s.name) || metaOf(html, "og:title");
     if (!name) return null;
     const lines = [`Spotify 播客：${name}`, s && s.publisher && `出品：${s.publisher}`, `简介：${noListen((s && s.description) || metaOf(html, "og:description"))}`];
     let latest = "";
     try {
       await sleep(300);
-      const nd = nextData(await getText(`https://open.spotify.com/embed/show/${id}`));
+      const nd = nextData(await getText(env, `https://open.spotify.com/embed/show/${id}`));
       const e = nd && nd.props && nd.props.pageProps && nd.props.pageProps.state && nd.props.pageProps.state.data && nd.props.pageProps.state.data.entity;
       const eid = e && String(e.uri || "").match(/^spotify:episode:([A-Za-z0-9]{22})$/);
       if (eid) {
         await sleep(300);
-        const ep = spotifyLd(await getText(`https://open.spotify.com/episode/${eid[1]}`), "PodcastEpisode");
+        const ep = spotifyLd(await getText(env, `https://open.spotify.com/episode/${eid[1]}`), "PodcastEpisode");
         latest = ep ? `\n## 最新一集：${ep.name}（${day(ep.datePublished)}）\n${noListen(ep.description)}` : `\n## 最新一集：${e.title}（${day(e.releaseDate && e.releaseDate.isoString)}）`;
       }
     } catch (e) { /* the show alone */ }
     return { text: lines.filter(Boolean).join("\n") + latest, title: `Spotify · ${cut(name, 80)}`, ...both("note", "节目简介和最新一集（Spotify 的公开页面只给到最新一集）", "Show description and the latest episode (Spotify's public page gives only the latest)") };
   }
   if (kind === "episode") {
-    const html = await getText(page), ep = spotifyLd(html, "PodcastEpisode");
+    const html = await getText(env, page), ep = spotifyLd(html, "PodcastEpisode");
     if (!ep) return null;
     const show = ep.partOfSeries && ep.partOfSeries.name;
     return { text: [`Spotify 单集：${ep.name}`, show && `节目：${show}`, ep.datePublished && `发布：${day(ep.datePublished)}`, "", noListen(ep.description)].filter((x) => x !== false && x !== undefined && x !== "").join("\n"),
       title: `Spotify · ${cut(ep.name, 80)}`, ...both("note", "单集标题和简介", "Episode title and description") };
   }
   if (kind === "artist" || kind === "album" || kind === "track" || kind === "playlist") {
-    const html = await getText(page), name = metaOf(html, "og:title");
+    const html = await getText(env, page), name = metaOf(html, "og:title");
     if (!name) return null;
     const ld = ldJson(html)[0] || {};
     return { text: [`Spotify ${{ artist: "艺人", album: "专辑", track: "歌曲", playlist: "歌单" }[kind]}：${name}`, metaOf(html, "og:description") || metaOf(html, "description"), ld.description && noListen(ld.description)].filter(Boolean).join("\n"),
@@ -124,11 +127,11 @@ async function readSpotify(u) {
 }
 
 /* ---------- 小宇宙: a podcast (hosts, description, 15 latest episodes with shownotes), an episode, a user ---------- */
-async function readXiaoyuzhou(u) {
+async function readXiaoyuzhou(u, env) {
   if (!/(^|\.)xiaoyuzhoufm\.com$/.test(u.hostname)) return null;
   const [kind, id] = u.pathname.split("/").filter(Boolean);
   if (!/^(podcast|episode|user)$/.test(kind || "") || !/^[a-f0-9]{24}$/.test(id || "")) return null;
-  return parseXiaoyuzhou(u, await getText(`https://www.xiaoyuzhoufm.com/${kind}/${id}`));
+  return parseXiaoyuzhou(u, await getText(env, `https://www.xiaoyuzhoufm.com/${kind}/${id}`));
 }
 // the page's own server data; also used on the HTML the cloud browser got (小宇宙 refuses a plain fetch from Cloudflare)
 export function parseXiaoyuzhou(u, html) {
@@ -170,10 +173,10 @@ export function jikePosts(posts) {
     text: p.content ? String(p.content).trim() + (shared(p) ? ` （分享：${shared(p)}）` : "") : (p.pictures || []).length ? "（只有图片）" : `（分享：${shared(p)}）`,
     repost: p.type !== "ORIGINAL_POST" || (!p.content && !(p.pictures || []).length) }));
 }
-export async function readJike(u) {
+export async function readJike(u, env) {
   const id = jikeId(u);
   if (!id) return null;
-  const nd = nextData(await getText(`https://m.okjike.com/users/${id}`)), pp = nd && nd.props && nd.props.pageProps, x = pp && pp.user;
+  const nd = nextData(await getText(env, `https://m.okjike.com/users/${id}`)), pp = nd && nd.props && nd.props.pageProps, x = pp && pp.user;
   if (!x || !x.screenName) return null;
   const sec = recentWorks(jikePosts(pp.posts), { tz: 480 });
   const lines = [`即刻：${x.screenName}`, x.verifyMessage && `认证：${x.verifyMessage}`, x.briefIntro && `简介：${x.briefIntro}`, x.bio && x.bio !== x.briefIntro && x.bio, sec.text && "\n" + sec.text];
@@ -183,11 +186,11 @@ export async function readJike(u) {
 /* ---------- Bonjour: the person's card (name, bio, links); their own links are followed one level by the caller ---------- */
 const BONJOUR_RESERVED = /^(agreement|jobs-mapping|news|notifications|open|privacy|settings|public|static|og|cloudstorage|cname|api|login|signup|search|explore|about|help|_next)$/i;
 const NOT_THEIRS = /(^|\.)(bonjour\.bio|apple\.com|google\.com|googleapis\.com|gstatic\.com|beian\.miit\.gov\.cn|beian\.mps\.gov\.cn|beian\.gov\.cn|w3\.org|schema\.org|cloudflare\.com|vercel\.app|vercel\.com|sentry\.io|cdn\.[\w.]+|qpic\.cn|alicdn\.com|aliyuncs\.com)$/i;
-async function readBonjour(u, convert) {
+async function readBonjour(u, convert, env) {
   if (!/(^|\.)bonjour\.bio$/.test(u.hostname)) return null;
   const seg = u.pathname.split("/").filter(Boolean);
   if (seg.length !== 1 || BONJOUR_RESERVED.test(seg[0])) return both("skip", "这不是 Bonjour 的个人主页，发你自己的 bonjour.bio/<名字> 链接", "This is not a Bonjour profile; send your own bonjour.bio/<name> link");
-  const html = await getText(`https://bonjour.bio/${seg[0]}`);
+  const html = await getText(env, `https://bonjour.bio/${seg[0]}`);
   const name = metaOf(html, "og:title").replace(/\s*[|-]\s*Bonjour.*$/i, ""), bio = metaOf(html, "og:description") || metaOf(html, "description");
   let body = "";
   try { body = await convert("bonjour.html", new Blob([html], { type: "text/html" })); } catch (e) { body = plain(html.replace(/<script[\s\S]*?<\/script>/gi, "")); }
@@ -230,13 +233,13 @@ export function weixinSection(own, o = {}) {
   const sec = recentWorks(weixinWorks(own), { tz: 480, ...o });
   return sec.older ? { ...sec, text: sec.text.replace(OLDER_HEAD, WEIXIN_OLDER) } : sec;
 }
-async function readWeixinName(u) {
+async function readWeixinName(u, env) {
   const name = String(u.searchParams.get("query") || "").trim();
   if (!name || name.length > 40) return null;
   const search = `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(name)}`;
-  const r = await fetch(search, { headers: { "user-agent": BROWSER_UA, "accept-language": "zh-CN,zh;q=0.9" }, redirect: "follow" });
+  const { response: r, url: landed } = await fetchPublic(search, { env, headers: { "user-agent": BROWSER_UA, "accept-language": "zh-CN,zh;q=0.9" } });
   const html = await r.text();
-  if (!r.ok || /antispider/.test(r.url) || !/txt-box|noresult/.test(html) && /antispider|验证码/.test(html)) return both("skip", `搜狗微信搜索没给结果（${r.ok ? "要求人工验证" : "HTTP " + r.status}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search gave no results (${r.ok ? "it asked for human verification" : "HTTP " + r.status}); send links to a few of the account's articles instead`);
+  if (!r.ok || /antispider/.test(landed) || !/txt-box|noresult/.test(html) && /antispider|验证码/.test(html)) return both("skip", `搜狗微信搜索没给结果（${r.ok ? "要求人工验证" : "HTTP " + r.status}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search gave no results (${r.ok ? "it asked for human verification" : "HTTP " + r.status}); send links to a few of the account's articles instead`);
   const cookie = (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""]).map((c) => c.split(";")[0]).filter(Boolean).join("; ");
   const norm = (x) => String(x || "").replace(/\s+/g, "").toLowerCase();
   // only the account's own articles (11-01, the user): what others wrote about it is not theirs, so it is never kept
@@ -246,10 +249,13 @@ async function readWeixinName(u) {
   const fresh = (x) => { const t = workDate(x.at); return t && Date.now() - t <= FULL_MS; };
   for (const x of own.filter(fresh).slice(0, 3)) {
     try {
-      const l = await fetch(new URL(x.link, "https://weixin.sogou.com").toString(), { headers: { "user-agent": BROWSER_UA, referer: search, ...cookie ? { cookie } : {} } });
+      const link = new URL(x.link, search);
+      if (link.origin !== new URL(search).origin) continue;
+      const { response: l } = await fetchPublic(link, { env, headers: { "user-agent": BROWSER_UA, referer: search, ...cookie ? { cookie } : {} } });
       const target = sogouTarget(await l.text());
       if (!target) continue;
-      const a = await (await fetch(target, { headers: { "user-agent": BROWSER_UA } })).text();
+      const { response } = await fetchPublic(target, { env, headers: { "user-agent": BROWSER_UA } });
+      const a = await response.text();
       const body = plain((a.match(/<div[^>]+id="js_content"[^>]*>([\s\S]*?)<\/div>\s*<script/) || [])[1] || "");
       x.url = target;
       if (body.length > 200) x.body = body;
@@ -266,11 +272,12 @@ async function readWeixinName(u) {
 
 export async function readSource(u, helpers) {
   const host = u.hostname.toLowerCase();
-  if (/(^|\.)youtube\.com$|^youtu\.be$/.test(host)) return readYouTube(u);
-  if (/(^|\.)spotify\.com$/.test(host)) return readSpotify(u);
-  if (/(^|\.)xiaoyuzhoufm\.com$/.test(host)) return readXiaoyuzhou(u);
-  if (/(^|\.)okjike\.com$/.test(host)) return readJike(u);
-  if (/(^|\.)bonjour\.bio$/.test(host)) return readBonjour(u, helpers.convert);
-  if (host === "weixin.sogou.com" && u.pathname === "/weixin") return readWeixinName(u).catch((e) => { const why = String(e && e.message || e).slice(0, 80); return both("skip", `搜狗微信搜索没读成（${why}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search did not work (${why}); send links to a few of the account's articles instead`); });
+  const { env } = helpers;
+  if (/(^|\.)youtube\.com$|^youtu\.be$/.test(host)) return readYouTube(u, env);
+  if (/(^|\.)spotify\.com$/.test(host)) return readSpotify(u, env);
+  if (/(^|\.)xiaoyuzhoufm\.com$/.test(host)) return readXiaoyuzhou(u, env);
+  if (/(^|\.)okjike\.com$/.test(host)) return readJike(u, env);
+  if (/(^|\.)bonjour\.bio$/.test(host)) return readBonjour(u, helpers.convert, env);
+  if (host === "weixin.sogou.com" && u.pathname === "/weixin") return readWeixinName(u, env).catch((e) => { const why = String(e && e.message || e).slice(0, 80); return both("skip", `搜狗微信搜索没读成（${why}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search did not work (${why}); send links to a few of the account's articles instead`); });
   return null;
 }

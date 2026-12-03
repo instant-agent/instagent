@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { startReader } from "./reader.mjs";
 import { localDocuments } from "./documents.mjs";
+import { startPublicFetch } from "./public-fetch.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const { MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY } = process.env;
@@ -46,8 +47,10 @@ function key(name, encoding = "hex") {
   catch (err) { if (err.code !== "EEXIST") throw err; }
   return readFileSync(path, "utf8").trim();
 }
-const ops = key("ops"), claim = key("claim");
-const localVars = { LOG_ENV: "local" };
+const ops = key("ops"), claim = key("claim"), adopt = key("adopt");
+const publicFetchKey = key("public-fetch");
+const publicFetch = await startPublicFetch(publicFetchKey);
+const localVars = { INTERCONTEXT_NETWORK: "off", LOG_ENV: "local" };
 const assets = dir => ({ directory: join(root, dir), binding: "ASSETS", run_worker_first: true });
 const service = (binding, target, entrypoint) => ({ binding, service: "personal-" + target, entrypoint });
 const relay = service("RELAY", "relay"), joinSvc = service("JOIN", "join"), llm = service("BIO_LLM", "bio", "LLM");
@@ -91,19 +94,20 @@ worker("relay", "relink-relay/live/index.js", {
   ...durable({ CONTACT: "ContactThread", PERSON: "PersonAgent", IDENTITY: "IdentityRegistry", RATE: "RateCount" }),
   kv_namespaces: rl, services: [joinSvc, llm, service("CONNECT","connect","Connect"), service("RENDER","cards","Render")]
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
+  RELAY_ENV: "local", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin,
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
-  HARNESS: "on", A2A_CONTEXT: "on", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: "on",
-  RECORD_FULL: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim });
+  HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: "on", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: "on",
+  RECORD_FULL: "on", DIR_SEED_EMPTY: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("join", "andbot-join/worker.js", {
   ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser: { binding: "BROWSER", remote: false }
-}, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review",
-  LOCAL_DOCUMENTS_URL: `http://127.0.0.1:${documentPort}` },
-{ OPS_KEY: ops, CLAIM_KEY: claim, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents") });
+}, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review", CRAWL_PLATFORMS: "homepage,github,bluesky,huggingface",
+  LOCAL_DOCUMENTS_URL: `http://127.0.0.1:${documentPort}`, LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
+{ OPS_KEY: ops, CLAIM_KEY: claim, ADOPT_KEY: adopt, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents"), LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
   d1_databases: [{ binding: "DB", database_name: "personal-bio", database_id: "00000000-0000-0000-0000-000000000001" }]
-}, customModel ? { MODEL_PROVIDER: "openai-compatible", MODEL_BASE_URL, MODEL_NAME } : { MODEL_PROVIDER: "deepseek" },
-customModel ? { MODEL_API_KEY } : { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "" });
+}, customModel ? { MODEL_PROVIDER: "openai-compatible", MODEL_BASE_URL, MODEL_NAME, LOCAL_PUBLIC_FETCH_URL: publicFetch.origin } : { MODEL_PROVIDER: "deepseek", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
+customModel ? { MODEL_API_KEY, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey } : { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "", LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("connect", "instagent-connect/worker.js", { ...durable({ VAULT: "Vault" }), r2_buckets: files("JOIN_FILES"),
   services: [service("HOOK","relay","AgendaHook")] }, { ORIGIN: connectOrigin, PUBLIC_ORIGIN: origin }, { VAULT_KEY: key("vault", "base64") });
 worker("cards", "card-render/index.js", { kv_namespaces: rl, browser: { binding: "BROWSER", remote: false } }, { PUBLIC_ORIGIN: origin });
@@ -116,12 +120,25 @@ const children = [];
 const documents = localDocuments(documentPython, key("documents"));
 await new Promise((resolve, reject) => documents.once("error", reject).listen(documentPort, "127.0.0.1", resolve));
 const stopReader = startReader(origin, key("reader"));
+async function startDingTalk() {
+  await fetch(new URL("/admin/dingtalk/start", origin), {
+    method: "POST", headers: { "x-relay-key": ops }, redirect: "error",
+    signal: AbortSignal.timeout(20000),
+  }).then(response => response.body?.cancel()).catch(() => {
+    // The local Worker may still be starting. The next tick retries.
+  });
+}
+const dingTalkBootstrap = setTimeout(startDingTalk, 1000);
+const dingTalkTimer = setInterval(startDingTalk, 30000);
 let ending = false;
 function stop(code) {
   if (ending) return;
   ending = true;
+  clearTimeout(dingTalkBootstrap);
+  clearInterval(dingTalkTimer);
   stopReader();
   documents.close();
+  publicFetch.close();
   for (const child of children) child.kill("SIGTERM");
   process.exitCode = code;
 }
