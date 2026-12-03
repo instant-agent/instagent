@@ -41,6 +41,7 @@ export const RULES = [
   { sel: '#kitmenu [data-quick="program"]', ev: "kitmenu.agenda_click" },
   { sel: '#kitmenu [data-quick="papers"]', ev: "kitmenu.papers_click" },
   { sel: '#kitmenu a[href="/context"]', ev: "kitmenu.set_instagent_click" },
+  { sel: "#kitmenu [data-kdom]", ev: "kitmenu.domain_click" },
   { sel: "#tostack [data-conn]", ev: "stack.connectors_click" },
   { sel: "#tostack [data-imv]", ev: "stack.im_click" },
   { sel: "#tostack [data-sset]", ev: "stack.instagent_click" },

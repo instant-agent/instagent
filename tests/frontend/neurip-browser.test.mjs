@@ -494,7 +494,7 @@ for (const width of [1200, 375]) {
     await waitFor('iframe retry persisted', () => state.profile.name === 'Fixture New Name', diagnostics);
     await wait('iframe shows the confirmed name', `
       ${frame}?.querySelector('[data-settings-retry]')?.hidden === true
-      && ${frame}?.querySelector('[data-settings-status]')?.textContent === 'Settings saved.'
+      && ${frame}?.querySelector('[data-settings-status]')?.textContent === ''
       && ${frame}?.querySelector('#c-name')?.value === 'Fixture New Name'
     `);
   });
@@ -515,6 +515,9 @@ test('paper list keeps loading, empty and retry states distinct and ignores stal
   await goto('/');
   await wait('personal home', "!!document.querySelector('[data-personal-nav]')");
   await mouse('#kit');
+  const preview = new URL('/?view=visitor', base);
+  preview.hostname = 'fixture.localhost';
+  assert.equal(await evaluate("document.querySelector('#kitmenu [data-kdom]')?.href"), preview.href);
   await mouse('#kitmenu [data-quick=papers]');
   const first = await request(0);
   await wait('initial list loading', "document.querySelector('.papers .slots [role=status]')?.textContent === 'Loading papers…'");

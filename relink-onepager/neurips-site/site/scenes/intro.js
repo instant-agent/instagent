@@ -58,7 +58,7 @@
   svg.setAttribute("viewBox", "0 0 400 400"); svg.setAttribute("aria-hidden", "true");
   svg.style.cssText = "position:relative;width:min(100vw,440px);flex:1;min-height:0;transform-origin:50% 50%";
   var who = document.createElement("div");
-  who.style.cssText = "position:relative;padding:0 24px max(48px,env(safe-area-inset-bottom));text-align:center;opacity:0;transition:opacity .9s .5s";
+  who.style.cssText = "position:relative;z-index:1;padding:0 24px max(48px,env(safe-area-inset-bottom));text-align:center;opacity:0;transition:opacity .9s .5s";
   var h = document.createElement("div");
   h.textContent = spec.name;
   h.style.cssText = "font:600 24px/1.05 'Iowan Old Style',Palatino,'Times New Roman',serif;letter-spacing:2.5px;text-transform:uppercase;overflow-wrap:anywhere";

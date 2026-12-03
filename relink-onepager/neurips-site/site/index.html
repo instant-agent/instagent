@@ -4311,7 +4311,15 @@ a.copy{display:inline-block;text-decoration:none}
       ['data-quick="papers"', '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>', L('论文和海报', 'Papers & posters')]
     ];
     var h = it.map(function(x){ return '<button type="button" role="menuitem" ' + x[0] + '>' + SVG(x[1]) + esc(x[2]) + '</button>'; }).join('');
-    if (ME.personal) return h + personalLinks();
+    if (ME.personal) {
+      var handle = ME.person?.handle;
+      if (!ME.visitor && /^[a-z][a-z0-9-]{1,39}$/.test(handle || '')) {
+        var preview = new URL('/?view=visitor', location.origin);
+        preview.hostname = handle + '.localhost';
+        h += '<a role="menuitem" data-kdom href="' + esc(preview.href) + '" target="_blank" rel="noopener">' + esc(L('域名', 'Domain')) + ' · ' + esc(preview.hostname) + '</a>';
+      }
+      return h + personalLinks();
+    }
     // anyone we know may open it, a card prepared or not (11-30, the user: 修复直接开)
     if (ME.person) h += '<a role="menuitem" href="/context">' + SVG(CTX) + esc(L('设置 instagent', 'Set instagent')) + '</a>';
     return h;

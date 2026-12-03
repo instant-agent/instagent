@@ -270,7 +270,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     });
   }
   // Profile and Mode share one queue. A POST echoes the whole profile, but only the field it wrote can confirm a draft.
-  var SRV = false, settingsQueue = Promise.resolve(), settingsSaved = false;
+  var SRV = false, settingsQueue = Promise.resolve();
   var lsp = function(k, d){ try { return localStorage.getItem(k) || d; } catch (x) { return d; } };
   var settingKeys = { reach: 'nr-mode', mode: 'nr-tone', notify: 'nr-notify', when: 'nr-when', hide_co: 'nr-hideco', accept: 'nr-accept', name: 'nr-own-name', institution: 'nr-own-institution' };
   var settingOptions = { reach: ['active', 'quiet'], mode: ['intro', 'like'], notify: ['now', 'digest'], when: ['hour', 'count', 'breaks', 'ask'], accept: ['ask', 'agent'] };
@@ -321,7 +321,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var previous = settingsPending[k];
     if (previous ? previous.state === 'busy' && settingsEqual(k, previous.value, v) : settingsEqual(k, settingBase(k), v)) return;
     var draft = settingsPending[k] = { value: v, state: 'busy' };
-    settingsSaved = false;
     settingsQueue = settingsQueue.then(function(){
       if (settingsPending[k] !== draft) return;
       var body = {}; body[k] = v;
@@ -333,9 +332,9 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
         settingsConfirm(k, confirmed);
         if (k === 'photo') try { localStorage.removeItem('nr-photo'); } catch (x) { /* kept */ }
         if (settingsReply('reach', d) !== undefined) SRV = true;
-        if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; }
+        if (settingsPending[k] === draft) delete settingsPending[k];
       }).catch(function(e){
-        if (e && e.noBot) { var o = {}; o[k] = v; if (k === 'accept') o.take_direct = v === 'agent'; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; } return; }
+        if (e && e.noBot) { var o = {}; o[k] = v; if (k === 'accept') o.take_direct = v === 'agent'; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) delete settingsPending[k]; return; }
         if (settingsPending[k] === draft) draft.state = 'fail';
       }).then(settingsUpdate);
     });
@@ -998,7 +997,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     }
     if (invalidName) message.push(L('请输入名字。', 'Enter a preferred name.'));
     if (Object.keys(settingsPending).some(function(k){ return settingState(k) === 'busy'; })) message.push(L('正在保存设置…', 'Saving settings…'));
-    if (!message.length && settingsSaved && !Object.keys(settingsInput).length) message.push(L('设置已保存。', 'Settings saved.'));
     return message.join(' ');
   }
   function settingsStatusHtml(){
