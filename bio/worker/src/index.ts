@@ -1,7 +1,7 @@
 import { observeWorker, createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/index.ts");
 import { Hono } from "hono";
-import { LLM, bioUsage } from "./model-gateway";
+import { LLM, bioUsage, modelProxyEndpoint } from "./model-gateway";
 import { Redis } from "@upstash/redis/cloudflare";
 import { EMBED_MODEL, ragRetrieve } from "./retrieval";
 import { spendCapped } from "./model-gateway";
@@ -628,11 +628,10 @@ app.post("/ask", async (c) => {
     }
     const expandModel = "anthropic/claude-sonnet-4.6";
     const expandCountry = c.req.header("cf-ipcountry") || "";
-    const expandCNHK = expandCountry === "CN" || expandCountry === "HK";
-    const expandUrl = expandCNHK
-      ? "https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions"
-      : "https://openrouter.ai/api/v1/chat/completions";
-    const expandKey = expandCNHK ? c.env.PROXY_SECRET : orKeyExpand;
+    const expandProxy = expandCountry === "CN" || expandCountry === "HK"
+      ? modelProxyEndpoint(c.env, "/api/v1/chat/completions") : "";
+    const expandUrl = expandProxy || "https://openrouter.ai/api/v1/chat/completions";
+    const expandKey = expandProxy ? c.env.PROXY_SECRET : orKeyExpand;
 
     // Encode body as Uint8Array — avoids workerd Rust str-slice panic.
     const expandBody = new TextEncoder().encode(JSON.stringify({
@@ -642,12 +641,11 @@ app.post("/ask", async (c) => {
       messages: body.messages,
     }));
     const apiResponse = await fetch(expandUrl, {
-      method: "POST",
+      method: "POST", redirect: "manual",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${expandKey}`,
-        // Vercel proxy uses this instead of its own env copy of the key
-        ...(expandCNHK ? { "x-or-key": orKeyExpand } : {}),
+        ...(expandProxy ? { "x-or-key": orKeyExpand } : {}),
       },
       body: expandBody,
     });
@@ -815,14 +813,12 @@ app.post("/ask", async (c) => {
     return safeJson(c, { error: "OpenRouter key not configured" }, 500);
   }
   const country = c.req.header("cf-ipcountry") || "";
-  const isCNHK = country === "CN" || country === "HK";
   const chatModel = "anthropic/claude-sonnet-4.6";
 
-  // CN/HK: route through openrouter-proxy worker for better latency
-  const chatUrl = isCNHK
-    ? "https://vercel-proxy-nine-black.vercel.app/api/v1/chat/completions"
-    : "https://openrouter.ai/api/v1/chat/completions";
-  const chatKey = isCNHK ? c.env.PROXY_SECRET : orKey;
+  const chatProxy = country === "CN" || country === "HK"
+    ? modelProxyEndpoint(c.env, "/api/v1/chat/completions") : "";
+  const chatUrl = chatProxy || "https://openrouter.ai/api/v1/chat/completions";
+  const chatKey = chatProxy ? c.env.PROXY_SECRET : orKey;
 
   // Attach openrouter:web_search server tool — Sonnet decides per system-prompt rules
   // whether to invoke it. OpenRouter only bills when the tool actually executes.
@@ -842,12 +838,11 @@ app.post("/ask", async (c) => {
   // avoiding Rust str-slice panic on multi-byte UTF-8 boundaries.
   const chatBody = new TextEncoder().encode(JSON.stringify(chatPayload));
   const apiResponse = await fetch(chatUrl, {
-    method: "POST",
+    method: "POST", redirect: "manual",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${chatKey}`,
-      // Vercel proxy uses this instead of its own env copy of the key
-      ...(isCNHK ? { "x-or-key": orKey } : {}),
+      ...(chatProxy ? { "x-or-key": orKey } : {}),
     },
     body: chatBody,
   });

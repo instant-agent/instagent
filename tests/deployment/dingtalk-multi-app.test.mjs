@@ -128,6 +128,6 @@ test('the robot\'s own id is kept per app from its messages, for a link that ope
         return { dingtalkStatus: () => Promise.resolve({ connected: true }) };
       },
     }, instantRouteGuards);
-    assert.deepEqual(await response.json(), { connected: true, robot_id: robot });
+    assert.deepEqual(await response.json(), { connected: true });
   }
 });

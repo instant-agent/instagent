@@ -22,7 +22,7 @@ async function call(env, path, { method = "GET", body, fetcher = fetch } = {}) {
 
 // a Connect Link for one provider → {url, account}
 export function authConfig(env, provider) {
-  return env[`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`] || "";
+  return TOOLKITS[provider] ? env[`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`] || "" : "";
 }
 
 export async function link(env, userId, provider, callbackUrl, fetcher) {
@@ -239,8 +239,7 @@ export async function toolRun(env, userId, accountId, slug, args, fetcher) {
   if (j.successful === false) { const e = new Error(String(j.error || "failed").slice(0, 300)); if (/403|insufficient|scope|permission/i.test(String(j.error || ""))) e.code = 403; throw e; }
   return j.data;
 }
-// every toolkit with a managed auth config in the instagent project (memory: composio-instagent-project); the first three
-// also feed the agenda, the rest are reached only through their own tools
+// These additional toolkits run through the connected service's own tools.
 Object.assign(TOOLKITS, {
   calendly: { toolkit: "calendly" }, calcom: { toolkit: "cal" }, eventbrite: { toolkit: "eventbrite" },
   zoom: { toolkit: "zoom" }, googlemeet: { toolkit: "googlemeet" }, notion: { toolkit: "notion" },

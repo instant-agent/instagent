@@ -102,7 +102,7 @@ export const createPersonAgent = ({
       // apart from contacts:v1, which is worked out again from the material, so a rebuild never drops them
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS contact_seed (key TEXT PRIMARY KEY, kind TEXT, value TEXT, origin TEXT, status TEXT, is_primary INTEGER DEFAULT 0, at TEXT)");
       const profile = this.ctx.storage.kv.get("profile");
-      if (profile?.sourceIndex?.some((s) => s.check)) {
+      if (profile) {
         this.ctx.storage.transactionSync(() => this.syncHeld());
       }
     });
@@ -162,6 +162,13 @@ export const createPersonAgent = ({
     for (const t of d.srctext || []) this.keepText(t.source_id, t.text);
     const e = Object.entries(d.kv || {});
     for (let i = 0; i < e.length; i += 100) await this.ctx.storage.put(Object.fromEntries(e.slice(i, i + 100)));
+    this.ctx.storage.transactionSync(() => {
+      const { kv } = this.ctx.storage;
+      for (const key of ["catalog:v2", "contacts:v1", "style:v5", "persona:v2", "digest:v2", "prompt:self"]) {
+        if (!Object.hasOwn(d.kv || {}, key)) kv.delete(key);
+      }
+      if (kv.get("profile")) this.syncHeld();
+    });
     return { kv: e.length, chunks: (d.chunks || []).length, figs: (d.figs || []).length };
   }
   // The whole material replaced. A run whose pieces did not all get a vector leaves what the bot had and returns
@@ -590,7 +597,7 @@ export const createPersonAgent = ({
     if (dry) return { handle: p.handle, items: items.map(({ head, ...x }) => ({ ...x, label: label.get(x.source_id) || "", head: head.slice(0, 160) })) };
     if (!build) return await this.ctx.storage.get("catalog:v2") || null;
     // only linked: read the page once for its takeaway (a page that needs scripts gives nothing; its label stays)
-    await Promise.all(items.filter((x) => x.read === "web").map(async (x) => { x.head = (await withTimeout(pageText(x.url), 1e4, "catalogue page").catch(() => "")).replace(/\s+/g, " ").slice(0, 1200); }));
+    await Promise.all(items.filter((x) => x.read === "web").map(async (x) => { x.head = (await withTimeout(pageText(x.url, this.env), 1e4, "catalogue page").catch(() => "")).replace(/\s+/g, " ").slice(0, 1200); }));
     // in batches of 20 items: one long answer for 50+ items came back as broken JSON (swyx, 58 sources, 10-15)
     const batches = [];
     for (let i = 0; i < items.length; i += 20) batches.push(items.slice(i, i + 20));
@@ -745,7 +752,15 @@ export const createPersonAgent = ({
     const { kv, sql } = this.ctx.storage;
     const profile = kv.get("profile");
     if (!profile) throw httpError(PROFILE_NOT_FOUND, 404);
-    const ids = [...heldFor(profile.sourceIndex, this.shareModes(), new Map(), null)];
+    const held = heldFor(profile.sourceIndex, this.shareModes(), new Map(), null);
+    const catalogState = kv.get("catalog:v2");
+    const catalog = catalogState?.items || [];
+    const indexed = new Set((profile.sourceIndex || []).map(source => String(source.id)));
+    for (const item of catalog) if (item.check && (!catalogState.stale || !indexed.has(String(item.source_id)))) held.add(String(item.source_id));
+    for (const { source_id } of sql.exec("SELECT DISTINCT source_id FROM chunks").toArray()) {
+      if (!indexed.has(String(source_id))) held.add(String(source_id));
+    }
+    const ids = [...held];
     const was = sql.exec("SELECT source_id FROM held_src").toArray().map((r) => r.source_id).sort().join(",");
     if (was === [...ids].sort().join(",")) return false;
     sql.exec("DELETE FROM held_src");
@@ -1034,7 +1049,7 @@ ${h.text}`)].join("\n\n");
     const first = p.name.split(" ")[0];
     // assembled for this turn: the bot's own persona card (who it is, how it talks), the network's rules for the
     // material, the tools, then this turn's inputs (scene, photo, asker, channel, the conversation, other people, CONTEXT)
-    const limited = !isSelf && grant?.level !== "all";
+    const limited = !isSelf && (grant?.level !== "all" || index.some(source => source.check || source.removed) || cat0?.items?.some(item => item.check));
     const self = limited ? { text: `You are the personal agent of ${p.name}. Answer only from the material available in CONTEXT.` } : await this.selfPrompt(false, p.kind === "archive" ? opts.reach || null : null);
     const allowedSources = index.filter((s) => !allowU || allowU.has(`${s.id}|${s.url || ""}`));
     const gh = [...new Set(allowedSources.map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
@@ -1057,8 +1072,12 @@ ${h.text}`)].join("\n\n");
     const model = opts.model || personModel(this.env);
     const { answer, citations, draws, docs, extras, lookup, files: sentFiles } = await generateAnswer({
       profile: p, citationFor, files: this.env.RL, question, history, markup: opts.markup, onPara, systemPrompt: sysFor,
-      lookup: (target) => this.lookup(target, null, { allow: allowU ? [...allowU] : null, reach: solo ? {} : opts.reach || null, self: isSelf, asker: grant?.asker, contacts: [...heldC], ...solo ? { solo: true } : {} })
-        .then((r) => r && solo ? { ...r, text: noContacts(r.text) } : r),
+      lookup: async (target) => {
+        const current = isSelf ? null : await this.grantKeys(grant);
+        const fresh = current ? [...allowU].filter(key => current.has(key)) : null;
+        const found = await this.lookup(target, null, { allow: fresh, all: grant?.level === "all", reach: solo ? {} : opts.reach || null, self: isSelf, asker: grant?.asker, contacts: [...heldC], solo });
+        return found && solo ? { ...found, text: noContacts(found.text) } : found;
+      },
       complete: (messages, emit) => stream(this.env, messages, 8e3, emit, true, model), fileLink,
     });
     return { handle: p.handle, name: p.name, ...shareNeed.length ? { share_need: shareNeed } : {}, ...sentFiles?.length ? { files: sentFiles } : {}, answer, citations, draws, docs, material: (ctxBlock + extras).slice(0, 2e4), lookup, ahead: ahead_, retrieval: { ...debug, hits: hits.map((h) => ({ id: h.source_id, project: h.project, score: +h.score.toFixed(3), kw: h.kw })) } };

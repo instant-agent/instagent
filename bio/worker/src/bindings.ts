@@ -1,8 +1,11 @@
-export type Bindings = {
+import type { LocalPublicFetchBindings } from "../../../relink-relay/live/public-fetch.js";
+
+export type Bindings = LocalPublicFetchBindings & {
   MODEL_PROVIDER?: string;
   MODEL_BASE_URL?: string;
   MODEL_NAME?: string;
   MODEL_API_KEY?: string;
+  MODEL_PROXY_ORIGIN?: string;
   DEEPSEEK_API_KEY?: string;
   OPENROUTER_VISION_MODEL?: string;
   DASHSCOPE_API_KEY: string;

@@ -2,7 +2,7 @@ import { resolveRoute } from '../http-routing.js';
 import { secretEqual } from '../identity-im.js';
 import { feishuWebhook } from './feishu-webhook.js';
 import { dingtalkWebhook } from './dingtalk-webhook.js';
-import { dingtalkAppKeys } from './dingtalk.js';
+import { dingtalkApp, dingtalkAppKeys } from './dingtalk.js';
 import { wxkfWebhook } from './wxkf-webhook.js';
 
 // null methods deliberately delegates method handling (including OPTIONS) to
@@ -47,12 +47,24 @@ export const instantRouteDefinitions = [
       if (d.env.RELAY_ENV === 'staging') return d.json({ connected: false, staging: true });
       const key = url.searchParams.get('app') || '';
       if (key && !dingtalkAppKeys(d.env).includes(key)) return d.json({ error: 'not_found' }, 404);
-      const robot = await d.env.RL?.get(key ? `dingtalk:robotid:${key}` : 'dingtalk:robotid').catch(() => null);
       // The cron and the stream object own startup and reconnects. The status probe only reads.
       const state = await d.doStub(d.env.CONTACT, key ? `_dingtalk_link:${key}` : '_dingtalk_link')
         .dingtalkStatus().catch(() => ({ connected: false }));
-      const status = d.isAdmin(request) ? state : { connected: state.connected };
+      if (!d.isAdmin?.(request)) return d.json({ connected: state.connected });
+      const robot = await d.env.RL?.get(key ? `dingtalk:robotid:${key}` : 'dingtalk:robotid').catch(() => null);
+      const status = state;
       return d.json(robot ? { ...status, robot_id: robot } : status);
+    } }),
+  endpoint({ id: 'channel.dingtalk.local-start', path: '/admin/dingtalk/start', methods: ['POST'], auth: 'local-operator',
+    handle: async ({ dependencies: d }) => {
+      const apps = ['', ...dingtalkAppKeys(d.env)].filter(key => {
+        const app = dingtalkApp(d.env, key);
+        return app?.id && app.secret;
+      });
+      const results = await Promise.allSettled(apps.map(key =>
+        d.doStub(d.env.CONTACT, key ? `_dingtalk_link:${key}` : '_dingtalk_link').dingtalkStart(key)));
+      const failed = results.filter(result => result.status === 'rejected').length;
+      return d.json({ attempted: apps.length, failed }, failed ? 502 : 200);
     } }),
 ];
 
@@ -71,6 +83,8 @@ async function requireForwarded({ request, dependencies: { env, json } }) {
 // These are the router's environment gates. Session authorization and provider
 // signatures remain in the original handlers, before any business side effects.
 export const instantRouteGuards = {
+  'local-operator': ({ request, dependencies: d }) => d.env.LOG_ENV !== 'local' || d.env.INTERCONTEXT_NETWORK !== 'off'
+    ? d.json({ error: 'not_found' }, 404) : d.isAdmin?.(request) ? null : d.json({ error: 'unauthorized' }, 401),
   'forwarded-web': requireForwarded,
   'forwarded-channel': input => input.request.method === 'POST' ? requireForwarded(input) : null,
   'web-handler': () => null,

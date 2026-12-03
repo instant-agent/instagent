@@ -31,7 +31,7 @@ function lookupResource(address) {
 }
 
 export async function lookupFor(agent, target, onStart = null, gate = null) {
-  if (!gate || (gate.allow !== null && !Array.isArray(gate.allow))) return null;
+  if (!gate || (!gate.self && !Array.isArray(gate.allow))) return null;
   const t = String(target || "").trim(), p = await agent.profile();
   const sources = p.sourceIndex || [];
   const catalogue = await agent.ctx.storage.get("catalog:v2");
@@ -47,8 +47,10 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
   const validate = url => {
     if (pendingResources.has(lookupResource(url))) throw new Error("material pending confirmation");
   };
-  const allowed = (it) => !pending.has(String(it.source_id))
-    && (!gate?.allow || gate.allow.includes(`${it.source_id}|${it.url || ""}`));
+  const current = gate.self ? null : await materialGrantKeys(agent.ctx.storage, { level: "all" }, pending);
+  const allowed = (it) => !pending.has(String(it.source_id)) && !it.removed && !it.check
+    && (!current || current.has(`${it.source_id}|${it.url || ""}`))
+    && (!gate.allow || gate.allow.includes(`${it.source_id}|${it.url || ""}`));
   if (/^person:/i.test(t)) return null;
   const iq = t.match(/^item:\s*(C\d+)/i);
   if (iq) {
@@ -59,7 +61,7 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
       if (onStart) await onStart();
       const gh2 = it.url.match(/github\.com\/([^/?#]+)\/([^/?#]+)/i);
       if (pendingResources.has(lookupResource(it.url))) return null;
-      text = gh2 ? await githubRepoText(gh2[1], gh2[2].replace(/\.git$/, "")) : await pageText(it.url, validate);
+      text = gh2 ? await githubRepoText(gh2[1], gh2[2].replace(/\.git$/, ""), agent.env) : await pageText(it.url, agent.env, validate);
       text = visibleWebText(agent, text, gate);
     } else if (text && !gate.self) {
       text = withheldContacts(text, gate.contacts ? new Set(gate.contacts) : await agent.contactHeld(null));
@@ -75,11 +77,10 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
   }
   if (sq) {
     if (onStart) await onStart();
-    const current = gate.self ? null : await materialGrantKeys(agent.ctx.storage, { level: "all" }, pending);
     const allow = gate.allow ? new Set(gate.allow.filter(key => !current || current.has(key))) : current;
     const rows = await agent.textSearch(sq[1].trim(), 10, allow);
     const heldC = gate?.self ? null : gate?.contacts ? new Set(gate.contacts) : await agent.contactHeld(null);
-    return rows.length ? { label: `search: ${sq[1].trim()}`, text: rows.map((r) => `(${r.project}) ${heldC ? withheldContacts(r.snippet, heldC) : r.snippet}`).join("\n") } : null;
+    return rows.length ? { label: `search: ${sq[1].trim()}`, text: rows.map((r) => `(${r.project}) ${visibleWebText(agent, heldC ? withheldContacts(r.snippet, heldC) : r.snippet, gate)}`).join("\n") } : null;
   }
   const url = (t.match(/https?:\/\/[^\s\]]+/) || [])[0];
   if (!url) return null;
@@ -87,7 +88,11 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
   try { u = new URL(url); } catch { return null; }
   const host = u.host.replace(/^www\./, "");
   if (pendingResources.has(lookupResource(u))) return null;
-  const src = sources.filter((source) => !pending.has(String(source.id)));
+  const src = sources.filter((source) => allowed({ ...source, source_id: source.id }));
+  if (!gate.self && (!src.length || src.length !== sources.length)) {
+    const sameUrl = value => value && String(value).replace(/\/$/, "") === url.replace(/\/$/, "");
+    if (!src.some(source => sameUrl(source.url))) return null;
+  }
   const owners = new Set(src.map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean).map((x) => x.toLowerCase()));
   const hosts = new Set(src.map((x) => { try { return new URL(x.url).host.replace(/^www\./, ""); } catch { return ""; } }).filter((x) => x && !/^(x|twitter|linkedin|bsky)\.(com|app)$|^github\.com$/.test(x)));
   let text = "";
@@ -95,10 +100,10 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
     const [, o, r] = u.pathname.split("/");
     if (!o || !r || !owners.has(o.toLowerCase())) return null;
     if (onStart) await onStart();
-    text = await githubRepoText(o, r.replace(/\.git$/, ""));
+    text = await githubRepoText(o, r.replace(/\.git$/, ""), agent.env);
   } else if (hosts.has(host) || host === "arxiv.org") {
     if (onStart) await onStart();
-    text = await pageText(url, validate);
+    text = await pageText(url, agent.env, validate);
   } else return null;
   text = visibleWebText(agent, text, gate);
   return text ? { label: url, text: text.slice(0, 16e3) } : null;

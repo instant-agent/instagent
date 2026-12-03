@@ -13,13 +13,15 @@ export function publicUrl(raw, allowHttp = false) {
 }
 
 // Never forward credentials to a redirect target. Validate each public URL before fetching it.
-export async function socialFetch(raw, { fetcher = fetch, headers, redirects = 4, httpsOnly = false, signal, validate } = {}) {
+export async function socialFetch(raw, { env, fetcher = fetch, headers, redirects = 4, httpsOnly = false, signal, validate } = {}) {
   const initial = publicUrl(raw, !httpsOnly);
+  const requestHeaders = new Headers({ "user-agent": UA, ...headers });
+  const hasAuth = requestHeaders.has("authorization");
   return fetchPublic(initial, {
-    fetcher, redirects, signal, headers: { "user-agent": UA, ...headers },
-    validate: (url) => {
+    env, fetcher, redirects, signal, headers: Object.fromEntries(requestHeaders),
+    validate(url) {
       publicUrl(url, !httpsOnly);
-      if (headers?.authorization && url.origin !== initial.origin) throw new SocialError("dead_link");
+      if (hasAuth && url.origin !== initial.origin) throw new SocialError("dead_link");
       validate?.(url);
     },
   }).catch(error => {
@@ -70,9 +72,9 @@ export async function boundedBytes(response, max) {
   return bytes;
 }
 
-export async function downloadPicture(src, site, fetcher = fetch, signal = AbortSignal.timeout(6000)) {
+export async function downloadPicture(src, site, fetcher = fetch, signal = AbortSignal.timeout(6000), env) {
   if (defaultAvatar(site, src)) return { default: true };
-  const { response, url } = await socialFetch(src, { fetcher, signal, headers: { accept: "image/*" } });
+  const { response, url } = await socialFetch(src, { env, fetcher, signal, headers: { accept: "image/*" } });
   const reason = responseReason(response);
   if (reason) {
     if (reason === "private" && response.headers.get("content-type")?.includes("html")) {
