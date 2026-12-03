@@ -135,7 +135,7 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
     return glyph(/paper/.test(h) ? 'book' : /cv/.test(h) ? 'pen' : /linkedin/.test(h) ? 'briefcase' : 'globe');
   }
   // the site's own domain: the page is served from www.<domain> or <handle>.<domain>, so drop the first label
-  function siteHost(){ return location.hostname.replace(/^[^.]+\./, '') + (location.port ? ':' + location.port : ''); }
+  function siteHost(){ return (/^(127\.0\.0\.1|\[::1\])$/.test(location.hostname) ? 'localhost' : location.hostname.replace(/^[^.]+\./, '')) + (location.port ? ':' + location.port : ''); }
   // the profile photo: a saved setting first, then an older copy in this browser, then the photo on the account
   function myPhoto(){
     var photo = settingValue('photo');
@@ -332,8 +332,8 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   function termsOk(){ try { return localStorage.getItem('nr-terms') === '1'; } catch (x) { return false; } }
   function whoStep(){
     var pe = ME.person, hd = pe.handle || '', addr = hd ? hd + '.' + siteHost() : '';
-    // the address opens the page as a visitor sees it
-    var top = addr ? '<a class="sfxpv" target="_blank" rel="noopener noreferrer" href="' + esc(location.protocol + '//' + addr + '/?view=visitor') + '">' + esc(addr) + ' ' + icon('eye') + '</a>' : '<span class="node name"><b>' + esc(pe.name) + '</b></span>';
+    var url = esc(location.protocol + '//' + addr + '/'), preview = L('访客预览', 'Visitor preview');
+    var top = addr ? '<a target="_blank" rel="noopener noreferrer" href="' + url + '">' + esc(addr) + '</a><a class="sfxpv" target="_blank" rel="noopener noreferrer" href="' + url + '?view=visitor" aria-label="' + preview + '" title="' + preview + '">' + icon('eye') + '</a>' : '<span class="node name"><b>' + esc(pe.name) + '</b></span>';
     return '<h1 class="step-title">' + esc(L('你是谁', 'Who you are')) + '</h1><section class="card who"><div class="who-top">' + avatarHtml() + top + '</div>'
       + settingInputHtml('name', L('名字', 'Preferred name'), 80)
       + settingInputHtml('institution', L('机构', 'Institution'), 120)

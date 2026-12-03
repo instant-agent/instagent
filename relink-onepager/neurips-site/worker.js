@@ -89,7 +89,7 @@ async function localSite(req, env, ctx) {
   const headers = new Headers(req.headers);
   if (origin) headers.set("origin", u.origin);
   const adapted = new Request(new Request(u, req), { headers });
-  const result = await siteFetch(adapted, env, ctx);
+  const result = await siteFetch(adapted, env, ctx, local);
   const out = new Headers(result.headers);
   const location = out.get("location");
   if (location) {
@@ -102,12 +102,13 @@ async function localSite(req, env, ctx) {
     }
   }
   if (/text\/html/i.test(out.get("content-type") || "")) {
-    out.set("content-security-policy", "connect-src 'self'; frame-src 'self'; form-action 'self'; base-uri 'self'");
+    const main = new URL(local.origin); main.hostname = "localhost";
+    out.append("content-security-policy", `connect-src 'self'; frame-src 'self' ${main.origin}; form-action 'self'; base-uri 'self'`);
   }
   return new Response(result.body, { status: result.status, headers: out });
 }
 
-async function siteFetch(req, env, ctx) {
+async function siteFetch(req, env, ctx, browserUrl = new URL(req.url)) {
   const u = new URL(req.url), domain = siteDomain(env), www = "www." + domain;
   if (u.hostname === domain) { u.hostname = www; return Response.redirect(u.toString(), 301); }
   if (NETWORK_PATHS.test(u.pathname)) return new Response("Not found", { status: 404, headers: NOINDEX });
@@ -129,8 +130,10 @@ async function siteFetch(req, env, ctx) {
   const fl = u.pathname.match(/^\/f\/([\w-]{40,1200})$/);
   if (fl && (req.method === "GET" || req.method === "HEAD")) return env.RELAY.fetch(new Request(`https://${RELAY_HOST}/f/${fl[1]}`, { method: req.method }));
   if (u.pathname === "/me") return me(req, env, u);
+  const frame = u.pathname.match(/^\/owner-home\/([a-z][a-z0-9-]{2,29})$/);
+  if (frame && u.hostname === www) return ownerFrame(req, env, u, browserUrl, frame[1]);
   if ((u.pathname === "/join" || u.pathname.startsWith("/join/")) && env.JOIN) return joinProxy(req, env, u);
-  if (u.pathname === "/" || u.pathname === "/index.html") return homePage(req, env, u, hh);
+  if (u.pathname === "/" || u.pathname === "/index.html") return homePage(req, env, u, hh, browserUrl);
   // The answer's pictures never change once made: kept at the edge, so later views do not cross to the relay again.
   const pic = typeof caches !== "undefined" && req.method === "GET" && /^\/api\/(?:d\/[a-f0-9]{10,24}\/[a-z0-9-]{1,24}|p\/[a-f0-9]{16,32})\.(?:jpg|png|gif)$/.test(u.pathname);
   const picKey = pic ? new Request(`https://pic.cache${u.pathname}`) : null;
@@ -158,18 +161,57 @@ async function siteFetch(req, env, ctx) {
 // The home page. On a handle's own address a visitor sees the agent's scene and a dialog about its owner
 // (scenes/visit.html) while the owner has the page switched on; the owner sees their scene draw in (scenes/intro.js)
 // over their home.
-async function homePage(req, env, u, ph) {
+async function homePage(req, env, u, ph, browserUrl) {
   let introHead = "";
   if (ph && (req.method === "GET" || req.method === "HEAD")) {
     const sc = await sceneOf(env, ph);
     if (sc?.moved) return new Response(null, { status: 301, headers: { location: `https://${sc.moved}.${u.hostname.slice(ph.length + 1)}${u.pathname}${u.search}`, "cache-control": "no-store", ...NOINDEX } });
-    if (sc) {
-      const own = await ownerHere(req, env, u, ph);
-      // ?view=visitor is the owner's own preview of what visitors see
-      if (sc.on && (!own || u.searchParams.get("view") === "visitor")) return scenePage(req, env, u, sc);
-      if (own) introHead = sceneIntro(sc);
-    }
+    const preview = u.searchParams.get("view") === "visitor";
+    const own = !preview && await ownerHere(req, env, u, ph);
+    if (!preview && !own) introHead = ownerFrameLoader(browserUrl, ph);
+    if (sc?.on && !own) return scenePage(req, env, u, sc, introHead);
+    if (sc && own) introHead = sceneIntro(sc);
   }
+  return chatPage(req, env, u, ph, introHead);
+}
+
+// Keep the private workspace and all its API calls on the origin holding the host-only
+// session cookie. The public page receives only a readiness signal from its own frame.
+function ownerFrameLoader(browserUrl, handle) {
+  const main = new URL(browserUrl.origin);
+  main.hostname = isLocal(main.hostname) ? "localhost" : main.hostname.replace(/^[^.]+/, "www");
+  return `<script>document.addEventListener('DOMContentLoaded', function () {
+    if (window !== window.top) return;
+    const frame = document.createElement('iframe');
+    frame.hidden = true; frame.title = document.title;
+    frame.allow = 'clipboard-write';
+    frame.src = '${main.origin}/owner-home/${handle}';
+    function ready(event) {
+      if (event.origin !== '${main.origin}' || event.source !== frame.contentWindow || event.data !== 'personal-owner-ready') return;
+      window.removeEventListener('message', ready);
+      for (const el of document.body.children) if (el !== frame) { el.hidden = true; el.inert = true; }
+      frame.style.cssText = 'display:block;position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483647';
+      frame.hidden = false;
+    }
+    window.addEventListener('message', ready);
+    document.body.appendChild(frame);
+  });</script>`;
+}
+
+async function ownerFrame(req, env, u, browserUrl, handle) {
+  const parent = new URL(browserUrl.origin);
+  parent.hostname = handle + "." + (isLocal(parent.hostname) ? "localhost" : siteDomain(env));
+  const headers = { "cache-control": "private, no-store", "content-security-policy": "frame-ancestors " + parent.origin, ...NOINDEX };
+  if (req.method !== "GET" || (await whoami(req, env, u))?.handle !== handle) return new Response(null, { status: 204, headers });
+  const scene = await sceneOf(env, handle);
+  const ready = `<script>window.NR_BOOT.me.then(function(me) {
+    if (me.person && me.person.handle === '${handle}') window.parent.postMessage('personal-owner-ready', '${parent.origin}');
+  });</script>`;
+  const page = await chatPage(req, env, new URL(`https://${handle}.${siteDomain(env)}/`), handle, (scene ? sceneIntro(scene) : "") + ready, false);
+  return new Response(page.body, { status: page.status, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+}
+
+async function chatPage(req, env, u, ph, introHead, conditional = true) {
   // the page is asked for whole from the assets (never a 304 of theirs: the conditional headers are this response's)
   const ah = new Headers(req.headers); ah.delete("if-none-match"); ah.delete("if-modified-since");
   const page = await env.ASSETS.fetch(new Request(new URL("/", u), { headers: ah }));
@@ -179,7 +221,7 @@ async function homePage(req, env, u, ph) {
   const base = page.ok ? String(page.headers.get("etag") || "").replace(/^W\//, "").replace(/[^A-Za-z0-9_-]/g, "") : "";
   const tag = base ? `W/"${base}.${fnv(head)}.${u.host.replace(/[^A-Za-z0-9.:-]/g, "")}"` : "";
   const keep = tag ? { "cache-control": "private, no-cache", etag: tag, vary: "cookie" } : { "cache-control": "no-store" };
-  if (tag && req.method === "GET" && req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers: { ...keep, ...NOINDEX } });
+  if (conditional && tag && req.method === "GET" && req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers: { ...keep, ...NOINDEX } });
   const name = attr(ph ? u.hostname.toLowerCase() : siteName(env));
   const html = (await page.text()).replace("</head>", `${head}</head>`)
     .replace("<title>personal agent</title>", `<title>${name}</title>`)
@@ -285,7 +327,8 @@ async function whoami(req, env, u) {
 // handle's address gets that agent's public card (what they like, can do and use; never what they look for).
 async function me(req, env, u) {
   const priv = { "cache-control": "private, no-store" };
-  const who = await whoami(req, env, u);
+  const visitorPreview = profileHost(u.hostname, siteDomain(env)) && u.searchParams.get("view") === "visitor";
+  const who = visitorPreview ? null : await whoami(req, env, u);
   if (!who) {
     const h = profileHost(u.hostname, siteDomain(env)), pr = h ? await profileOf(env, h) : null;
     if (pr) {
@@ -354,10 +397,10 @@ const sceneData = (sc) => `<script id="scene-data" type="application/json">${JSO
 async function ownerHere(req, env, u, h) {
   return (await whoami(req, env, u))?.handle === h;
 }
-async function scenePage(req, env, u, sc) {
+async function scenePage(req, env, u, sc, extraHead = "") {
   const page = await env.ASSETS.fetch(new Request(new URL("/scenes/visit", u)));
   if (!page.ok) return env.ASSETS.fetch(req);
-  const html = (await page.text()).replace("</head>", `${await og(env, u)}${sceneData(sc)}</head>`);
+  const html = (await page.text()).replace("</head>", `${await og(env, u)}${sceneData(sc)}${extraHead}</head>`);
   return new Response(req.method === "HEAD" ? null : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, no-cache", vary: "cookie", "referrer-policy": "no-referrer", ...NOINDEX } });
 }
 async function sceneApi(req, env, u, h) {

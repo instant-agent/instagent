@@ -13,7 +13,7 @@
 // Who this visit is (/me) and the relay session are asked for here, while the rest of the page still downloads; the page
 // script takes these answers (NR_BOOT) in place of asking again. Neither waits on the other: /me sets no cookie.
 window.NR_BOOT = {
-  me: fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).catch(function(){ return {}; }),
+  me: fetch(new URLSearchParams(location.search).get('view') === 'visitor' ? '/me?view=visitor' : '/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); }).catch(function(){ return {}; }),
   sess: fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-andbot-request': '1' }, body: '{}' })
     .then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
 };

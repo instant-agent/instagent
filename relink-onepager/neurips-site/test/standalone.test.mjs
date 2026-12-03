@@ -127,6 +127,36 @@ test('disabled directory, recommendation and group paths reach no service', asyn
   }
 });
 
+test('a www-only session opens the matching personal workspace while explicit previews stay public', async () => {
+  const handle = 'example-owner', main = 'https://www.example.test', personal = 'https://example-owner.example.test';
+  let viewer = handle;
+  const env = { SITE_DOMAIN: 'example.test',
+    ASSETS: { fetch: async () => new Response('<head></head><body></body>') },
+    RELAY: { fetch: async req => {
+      const path = new URL(req.url).pathname;
+      if (path === '/whoami') {
+        assert.equal(req.headers.get('cookie'), sessionCookie);
+        return Response.json({ handle: viewer });
+      }
+      assert.equal(path, '/a/' + handle + '/profile');
+      return Response.json({ handle, name: 'Example Owner', scene_page: true, look: {} });
+    } },
+  };
+  const get = (url, cookie = '') => site.fetch(new Request(url, { headers: { cookie } }), env, context);
+  assert.match(await (await get(personal)).text(), /www\.example\.test\/owner-home\/example-owner/);
+  assert.doesNotMatch(await (await get(personal + '/?view=visitor', sessionCookie)).text(), /owner-home|scenes\/intro/);
+  assert.equal((await (await get(personal + '/me?view=visitor', sessionCookie)).json()).visitor, true);
+  const frame = main + '/owner-home/' + handle;
+  assert.equal((await get(frame)).status, 204);
+  const owner = await get(frame, sessionCookie);
+  assert.equal(owner.status, 200);
+  assert.match(owner.headers.get('cache-control'), /no-store/);
+  assert.equal(owner.headers.get('content-security-policy'), 'frame-ancestors ' + personal);
+  assert.match(await owner.text(), /scenes\/intro\.js/);
+  viewer = 'another-person';
+  assert.equal((await get(frame, sessionCookie)).status, 204);
+});
+
 test('local proxy refuses cross-site writes before origin translation', async () => {
   const response = await request('/api/self', {}, { method: 'POST', headers: { origin: 'https://example.invalid' } });
   assert.equal(response.status, 403);
