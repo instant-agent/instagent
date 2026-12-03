@@ -1,4 +1,4 @@
-// WeCom 微信客服 bridge for AIE shanghai (2026-10-27). Runs on the partner's own server, whose IP is in the app's
+// WeCom customer service bridge. Runs on your own server, whose IP is in the app's
 // 企业可信 IP list and whose filed domain receives the callback. Node 18+, no dependencies:  node server.js
 //
 // 1. WeCom posts an encrypted callback (kf_msg_or_event) to PATH; we answer "success" at once and work in the background.
@@ -27,9 +27,9 @@ const C = {
   rename: String(process.env.RENAME || "").split(",").map((x) => x.split("=")).filter((x) => x[0] && x[1] !== undefined).map(([a, b]) => [a.trim(), b.trim()]),
   // web addresses on these hosts (and their subdomains) are left out of the answers, "host,host"
   dropLinks: String(process.env.DROP_LINKS || "").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean),
-  defaultNode: process.env.DEFAULT_NODE || "aie-shanghai-2026",
-  codes: Object.fromEntries(String(process.env.CODES || "AIESH26=aie-shanghai-2026").split(",").map((x) => x.split("=").map((y) => y.trim())).filter((x) => x[0] && x[1])),
-  welcome: process.env.WELCOME || "你好，这里是 AIE shanghai。AI Engineer 上海 2026（11 月 5–6 日，上海虹桥希尔顿）讲者和组织者的 bot 都在这里，想找谁、想问什么，直接说。\n\n（回答由 AI 生成。）",
+  defaultNode: process.env.DEFAULT_NODE || "",
+  codes: Object.fromEntries(String(process.env.CODES || "").split(",").map((x) => x.split("=").map((y) => y.trim())).filter((x) => x[0] && x[1])),
+  welcome: process.env.WELCOME || "你好！你可以在这里向个人助手提问。\n\n（回答由 AI 生成。）",
   dataDir: process.env.DATA_DIR || path.join(__dirname, "data"),
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
