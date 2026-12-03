@@ -121,7 +121,7 @@ export async function feishuWebhook(req, env, ctx, deps, key = "") {
   return withFeishuApp(app.key, () => feishuEvent(req, env, ctx, deps, app));
 }
 async function feishuEvent(req, env, ctx, deps, app) {
-  const { json, talkCardAction, entryWelcome, welcomeElements, staging } = deps;
+  const { json, staging } = deps;
   // the path a test contact's event is handed on at (the same app's own path in the test environment)
   const path = app.key ? `/feishu/${app.key}` : "/feishu";
   // the body as it came, for handing a test contact's event to the test environment as is
@@ -143,23 +143,6 @@ async function feishuEvent(req, env, ctx, deps, app) {
   // the NeurIPS people are all on staging, as wxkf's imcfg env "staging"): every event goes on there as it came
   if (env.STAGING && app.key && app.env === "staging") return staging.forward(env, path, raw, { "content-type": "application/json" });
   if (h.event_type === "url.preview.get") return feishuPreview(b, json);
-  if (h.event_type === "card.action.trigger") {
-    const op = String(ev.operator?.open_id || "");
-    if (env.STAGING && op && await env.RL.get(`testenv:feishu:${op}`)) return staging.forward(env, path, raw, { "content-type": "application/json" });
-    return talkCardAction(req, env, ctx, b);
-  }
-  // someone opened the bot's chat (11-02, im.chat.access_event.bot_p2p_chat_entered_v1): the welcome card at once, the
-  // first time only and only for someone who has not written to it before, so a person who scanned straight into Feishu
-  // sees the shortcuts before typing anything
-  if (h.event_type === "im.chat.access_event.bot_p2p_chat_entered_v1") {
-    const who = String(ev.operator_id?.open_id || ""), chat = String(ev.chat_id || "");
-    if (!who || !chat || ev.last_message_create_time) return json({});
-    if (env.STAGING && await env.RL.get(`testenv:feishu:${who}`)) return json({});
-    const im = feishuBind(env, { kind: "feishu", chat }, h, who);
-    ctx.waitUntil(entryWelcome(env, "feishu", who, im, (W) => feishuMsg(env, im, "interactive", { config: { wide_screen_mode: true, enable_forward: true },
-      elements: welcomeElements(W) })).catch((e) => projectLog.error("feishu entry", 143, e)));
-    return json({});
-  }
   // a reaction on a message (11-03, im.message.reaction.created_v1 / deleted_v1): logged without user ids; a test contact's
   // goes to the test environment as is, where it becomes a line in the record; production does nothing more with it yet
   if (h.event_type === "im.message.reaction.created_v1" || h.event_type === "im.message.reaction.deleted_v1") {

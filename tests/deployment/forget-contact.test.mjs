@@ -32,14 +32,9 @@ test('a Feishu id: no number bindings, nothing preset is named', async () => {
 // 11-23 (the user, for tom on tom.neu.rip: "发新用户…你至少是一串专门他用的码吧"): a reset code made for one person,
 // sent in the web chat or a chat app of the test environment, makes that chat someone new, once; the page's vouch
 // (agentof:<contact>) goes with the rest
-test('a reset code of their own, in the web chat and the chat apps, used once', async () => {
+test('a reset code of their own, issued in staging, used once', async () => {
   const { deleted } = await run('web-s67370b9bcd55', '');
   assert.ok(deleted.includes('agentof:web-s67370b9bcd55'));
-  const at = src.indexOf('async function publicChat(');
-  const blk = src.slice(at, src.indexOf('const hour = Math.floor(Date.now() / 36e5);', at));
-  assert.match(blk, /if \(RESET_CODE\.test\(text\)\) \{ const r = await resetByCode\(env, contact, principal\?\.contact \|\| contact, text\);/);
-  assert.doesNotMatch(blk, /TESTENV_NEW/);                                   // a plain 新用户 does nothing on the web
-  assert.match(src, /if \(RESET_CODE\.test\(text\)\) \{ const r = await resetByCode\(env, contact, identity\?\.contact \|\| who, text, who\);/);
   // the code: test environment only, one person, deleted when used, 7 days
   const fn = src.slice(src.indexOf('async function resetByCode('), src.indexOf('__name(resetByCode'));
   const RESET_CODE = /^\s*reset[:：]\s*([A-Z2-9]{8})\s*$/i;

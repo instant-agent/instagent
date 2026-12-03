@@ -1,6 +1,6 @@
 // X through the official API (11-30, the user: "X 用官方账号", pay-per-use with the app's bearer token), in place of
 // the logged-in browser lines. On when X_SOURCE = "api" and X_BEARER_TOKEN is set. The same records as the browser read
-// (social-reader.js): the profile, then up to 20 of the person's own posts from the last 90 days (self-thread replies
+// : the profile, then up to 20 of the person's own posts from the last 90 days (self-thread replies
 // and the person's words on a quote kept, reposts and replies to others left out). When the API itself cannot be used
 // (token, credits, usage cap, server error) the error carries `fallback` and the caller goes back to the browser read.
 import { logEvent } from "../relink-relay/live/observability.js";
@@ -109,16 +109,6 @@ export async function readXApiSource(env, raw, { now = Date.now(), fetcher = fet
 function newestId(timeline) {
   const ids = [timeline?.meta?.newest_id, ...(timeline?.data || []).map((t) => t.id)].filter((id) => /^\d{1,24}$/.test(id || ""));
   return ids.reduce((a, b) => (!a || BigInt(b) > BigInt(a) ? b : a), null);
-}
-
-// the daily poll (11-30, the user: "每天一次轮询，持续七天"): only posts newer than the last one seen, no user lookup,
-// so a day with nothing new reads nothing; the same keep rules as the first read
-export async function pollXApi(env, { userId, username, sinceId, sinceAt }, { now = Date.now(), fetcher = fetch } = {}) {
-  const after = sinceId ? `since_id=${sinceId}` : `start_time=${new Date(Math.max(sinceAt || 0, now - WINDOW_MS)).toISOString().replace(/\.\d{3}Z$/, "Z")}`;
-  const timeline = await call(env, `/users/${userId}/tweets?max_results=100&exclude=retweets&${after}&tweet.fields=${TWEET_FIELDS}`, fetcher);
-  const posts = xApiPosts(timeline.data, { id: userId, username }, now);
-  logEvent("x_api.poll", { provider: "x", count: posts.length });
-  return { records: posts, newest: newestId(timeline) || sinceId || null };
 }
 
 // What the cloud reader is told when the API cannot be used, once per kind of failure in the logs

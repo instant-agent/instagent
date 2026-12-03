@@ -27,7 +27,7 @@ test('the built pages are the source pages with only their inline scripts and st
     const page = await readFile(join(out, 'index.html'), 'utf8');
     assert.doesNotMatch(page, /\(11-\d\d, the user/, 'the comments are gone');
     assert.match(page, /window\.NR_BOOT/);
-    assert.match(page, /的 LoRA。/, 'Chinese text stays as it is, not escaped');
+    assert.match(page, /个人设置/, 'Chinese text stays as it is, not escaped');
     assert.ok((await readFile(join(out, 'context.css'), 'utf8')).length < readFileSync(new URL('site/context.css', SITE)).length);
     assert.deepEqual(await readFile(join(out, 'icons/feishu.png')), readFileSync(new URL('site/icons/feishu.png', SITE)), 'other files are copied as they are');
     assert.equal(await readFile(join(out, '_headers'), 'utf8'), readFileSync(new URL('site/_headers', SITE), 'utf8'));
@@ -46,12 +46,8 @@ test('scripts with a src or a type, and other tags, are left alone; a script tha
   await assert.rejects(minifyPage('<script>var = ;</script>'));
 });
 
-test('the deployed config serves the build; the local stacks and the connector-walk site keep serving site/', () => {
+test('the site config serves the built assets', () => {
   const toml = readFileSync(new URL('wrangler.toml', SITE), 'utf8');
   assert.match(toml, /\[build\]\ncommand = "cd \\"\$\(git rev-parse --show-toplevel\)\\" && node relink-onepager\/neurips-site\/build\.mjs"\nwatch_dir = "site"/);
   assert.match(toml, /\[assets\]\ndirectory = "\.\/\.build\/site"/);
-  assert.match(readFileSync(new URL('wrangler.test.toml', SITE), 'utf8'), /\[assets\]\ndirectory = "\.\/site"/);
-  for (const f of ['live.toml', 'live.remote.toml', 'site.local.toml']) {
-    assert.match(readFileSync(new URL(`../../scripts/neurip-local/${f}`, import.meta.url), 'utf8'), /directory = "\.\.\/\.\.\/relink-onepager\/neurips-site\/site"/, f);
-  }
 });

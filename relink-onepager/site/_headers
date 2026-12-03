@@ -1,8 +1,0 @@
-# report data and the self-hosted d3: let browsers keep them, so a second visit doesn't download them again
-/reports/*.data.json
-  Cache-Control: public, max-age=3600
-/reports/d3.v7.9.0.min.js
-  Cache-Control: public, max-age=31536000, immutable
-/fonts/*
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *

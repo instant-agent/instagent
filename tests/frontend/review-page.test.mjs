@@ -205,22 +205,22 @@ test('in-flight AI writes lock other mutations and duplicate clicks send exactly
 });
 
 // 11-30, the user: "「再说一句」输入后点击+号按钮会有 loading，但是loading 结束后没有任何反应"
-test('a sentence said on Knock says what came of it: tags added light up, a setting reaches the page, the field clears', async () => {
-  const h = setup({ respond: url => url.endsWith('/say') ? Response.json({ aims: [...fresh().aims, { id: 'a2', k: 'interest', t: 'Cycling', q: 'I enjoy cycling' }], changed: [{ op: 'add', id: 'a2' }], settings: { notify: 'digest', when: ['breaks'], contact: 'email' } }) : undefined });
-  await h.controller.load(); await flush(); h.controller.setSay('I enjoy cycling, tell me in the breaks');
+test('a sentence said on the interests page says what came of it: tags added light up, a setting reaches the page, the field clears', async () => {
+  const h = setup({ respond: url => url.endsWith('/say') ? Response.json({ aims: [...fresh().aims, { id: 'a2', k: 'interest', t: 'Cycling', q: 'I enjoy cycling' }], changed: [{ op: 'add', id: 'a2' }], settings: { mode: 'like' } }) : undefined });
+  await h.controller.load(); await flush(); h.controller.setSay('I enjoy cycling, and I want my agent to speak as me');
   assert.equal(await h.controller.say(), true);
   const state = h.controller.getState();
   assert.equal(state.message, 'say_added'); assert.equal(state.messageN, 1); assert.deepEqual(state.fresh, ['a2']);
   assert.equal(state.say, '');
-  assert.equal(state.prefs.notify, 'digest'); assert.deepEqual(state.prefs.when, ['breaks']);
+  assert.equal(state.prefs.mode, 'like');
   assert.equal(state.settingsDirty, false, 'the server saved it; nothing waits on this page');
   h.controller.clearNote();
   assert.deepEqual(h.controller.getState().fresh, []);
   h.controller.destroy();
 });
 
-// 11-30, the user: an upload on Knock spun and then nothing
-test('a file uploaded on Knock is followed until read, then its tags (or none) are said', async () => {
+// 11-30, the user: an upload on the interests page spun and then nothing
+test('a file uploaded on the interests page is followed until read, then its tags (or none) are said', async () => {
   let reading = true, building = true;
   const data = () => ({ ...fresh(), build: { state: building ? 'running' : 'done', handle: 'alice' }, docs: [{ id: 'f1', kind: 'file', label: 'IMG_1.jpeg', status: reading ? 'reading' : 'done', image: true }] });
   const h = setup({ respond: (url, options) => {
@@ -262,12 +262,12 @@ test('failed goal save retains goal edits and unsaved preferences through status
   let fail = true;
   const h = setup({ respond: url => fail && url.endsWith('/aims') ? Response.json({ error: 'unavailable' }, { status: 503 }) : undefined });
   await h.controller.load(); await flush();
-  h.controller.setAim(0, 'Keep my edited goal'); h.controller.setPreference('reach', 'active'); h.controller.setSay('Keep this supplement');
+  h.controller.setAim(0, 'Keep my edited goal'); h.controller.setPreference('mode', 'like'); h.controller.setSay('Keep this supplement');
   await h.controller.saveAims();
   assert.equal(h.controller.getState().uncertain, true);
   await h.controller.load(); await flush();
   assert.equal(h.controller.getState().aims[0].t, 'Keep my edited goal');
-  assert.equal(h.controller.getState().prefs.reach, 'active');
+  assert.equal(h.controller.getState().prefs.mode, 'like');
   assert.equal(h.controller.getState().say, 'Keep this supplement');
   assert.equal(h.controller.getState().message, 'local_preserved');
   fail = false; await h.controller.saveAims();
@@ -328,13 +328,13 @@ test('mount survives restricted storage, escapes profile content and keeps langu
   const win = { location: { hash, search: '', origin: 'https://lab.and.bot', reload() {} }, fetch: h.fetchImpl, history: {}, navigator: { languages: ['zh-CN'] }, addEventListener() {}, get localStorage() { throw new Error('SecurityError'); } };
   const controller = mountReview({ document: doc, window: win }); await flush();
   assert.match(app.innerHTML, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(app.innerHTML, /别人能找到你，你不主动建联/);
+  assert.doesNotMatch(app.innerHTML, /别人能找到你，你不主动建联/);
   // the Notification setting is honoured by the relay (11-03, digest.js): no "not connected yet" line any more
   assert.doesNotMatch(app.innerHTML, /通知节奏还在接入中|not connected yet/);
   assert.doesNotMatch(app.innerHTML, /value="<img/);
   controller.setLanguage('en'); await controller.loadIntro();
   assert.equal(doc.documentElement.lang, 'en');
-  assert.match(app.innerHTML, /<h1 class="step-title">Knock<\/h1>/);
+  assert.match(app.innerHTML, /<h1 class="step-title">Interests and goals<\/h1>/);
   controller.destroy();
 });
 
@@ -375,8 +375,6 @@ test('a missing name does not hold the confirmation; a missing handle does, unti
   assert.match(app.innerHTML, /value="阿里巴巴"/);
   events.get('input')({ target: { id: 'review-handle', value: 'newname', dataset: {} } });
   assert.doesNotMatch(app.innerHTML, /data-next disabled/);
-  // the role is a link, not three buttons: it comes from the link they joined by
-  assert.match(app.innerHTML, /<a class="role-link" href="[^"]*"[^>]*>参会者<\/a>/);
   assert.doesNotMatch(app.innerHTML, /data-set="role:/); controller.destroy();
 });
 
@@ -472,31 +470,30 @@ test('edit.md holds everything: tags with conditions, Touch Mode, contacts, ever
   assert.match(md, /^# @（你的 handle）（Alice）/);
   assert.match(md, /- \[意向\] Meet hardware builders <!-- 原话：I want to meet hardware builders -->/);
   assert.match(md, /- \[口味\] Pour-over coffee ※ only if asked <!-- 资料原文：likes pour-over coffee -->/);
-  assert.match(md, /## Touch Mode\n\n- 身份：参会者[^\n]*\n- 找人：安静[^\n]*\n- 通知：汇总[^\n]*\n- 汇总条件：满 5 条/);
+  assert.match(md, /## Touch Mode\n\n- Bot 语气：介绍我/);
   assert.match(md, /- \[经我同意\] 邮箱 alice@x.dev（来自 GitHub · alice） <!-- #cabc123 -->/);
   assert.match(md, /### \[经我同意\] GitHub · alice — https:\/\/github.com\/alice <!-- #i1 -->\n\n~~~~~\n# alice/);
   assert.match(md, /### ✗ x.com\/alice[^\n]*没读到：打不开[^\n]*<!-- #i2 -->/); assert.match(md, /### … cv.pdf ?（正在读） <!-- #i3 -->/);
   assert.match(md, /主题：evals/); assert.match(md, /4.2k 字/);
   const edited = md.replace('# @（你的 handle）（Alice）', '# @alice-lin（Alice L）').replace('[意向] Meet hardware builders', '[兴趣] Meet hardware makers ※ 有交集才说')
     .replace('- [经我同意] 邮箱', '- [自动] 邮箱').replace('### [经我同意] GitHub', '### [auto] GitHub').replace('- wrong line\n', '')
-    .replace('- 汇总条件：满 5 条', '- 汇总条件：每小时、间隙').replace(/### ✗ x.com[^\n]*\n/, '').replace('- 找人：安静', '- 找人：随便');
+    .replace('- Bot 语气：介绍我', '- Bot 语气：像我说').replace(/### ✗ x.com[^\n]*\n/, '');
   const parsed = parseReviewMarkdown(edited, state);
   assert.equal(parsed.handle, 'alice-lin'); assert.equal(parsed.name, 'Alice L');
   assert.deepEqual(parsed.aims.map(a => [a.id, a.k, a.t, a.note]), [['a1', 'interest', 'Meet hardware makers', '有交集才说'], ['a2', 'taste', 'Pour-over coffee', 'only if asked']]);
   // the chat contact is not a document any more, so edit.md has no line for it (11-03)
   assert.deepEqual(parsed.lanes, { cabc123: 'all', i1: 'all' });
   assert.doesNotMatch(md, /你的聊天联系方式/);
-  // the role line is shown, never read back: it comes from the link they joined by
-  assert.deepEqual(parsed.prefs, { notify: 'digest', when: ['hour', 'breaks'], mode: 'intro' });
+  assert.deepEqual(parsed.prefs, { mode: 'like' });
   assert.equal(parsed.docs.i1, '# alice\n## Projects\n~~~~\nnot a fence of ours\n~~~~\n- evalkit');
-  assert.deepEqual(parsed.removed, ['i2']); assert.equal(parsed.problems.length, 1);
+  assert.deepEqual(parsed.removed, ['i2']); assert.equal(parsed.problems.length, 0);
   const result = await h.controller.saveMarkdown(parsed);
   assert.equal(result.ok, true);
-  assert.deepEqual([...new Set(result.changed)].sort(), ['aims', 'doc', 'handle', 'lane', 'name', 'removed', 'when']);
+  assert.deepEqual([...new Set(result.changed)].sort(), ['aims', 'doc', 'handle', 'lane', 'mode', 'name', 'removed']);
   assert.equal(JSON.parse(h.calls.find(c => c.url.endsWith('/doc/i1') && c.options.method === 'PUT').options.body).text, parsed.docs.i1);
   assert.ok(h.calls.some(c => c.url.endsWith('/doc/i2') && c.options.method === 'DELETE'));
   const after = h.controller.getState();
-  assert.equal(after.handle, 'alice-lin'); assert.equal(after.lanes.cabc123, 'all'); assert.deepEqual(after.prefs.when, ['hour', 'breaks']);
+  assert.equal(after.handle, 'alice-lin'); assert.equal(after.lanes.cabc123, 'all'); assert.equal(after.prefs.mode, 'like');
   assert.equal(h.controller.setLane('cabc123', 'off'), true); assert.equal(h.controller.getState().lanes.cabc123, 'off');
   assert.equal(h.controller.restoreLane('cabc123'), true); assert.equal(h.controller.getState().lanes.cabc123, 'all');
   assert.match(reviewMarkdown({ ...h.controller.getState(), lanes: { ...h.controller.getState().lanes, i1: 'off' } }, {}), /### \[不用\] GitHub/);
@@ -539,14 +536,14 @@ test('the page speaks the system language unless they picked one here or on the 
   assert.equal(pageLanguage({}, null), 'en');
 });
 
-test('what they said in the chat and their chat contact are not documents (11-03); notification starts at Immediate', async () => {
+test('what they said in the chat and their chat contact are not documents (11-03)', async () => {
   const data = fresh(); data.build = null; data.reviewed = null; delete data.prefs;
   data.docs = [{ id: 'i1', kind: 'link', url: 'https://github.com/alice', label: 'GitHub · alice', status: 'done' }, { id: 'i2', kind: 'text', label: '聊天里说的', status: 'done', chat: true }, { id: 'i3', kind: 'text', label: 'From the chat', status: 'done' }];
   data.tiles = [{ id: 'i1', kind: 'link', label: 'GitHub · alice', lane: 'all' }, { id: 'i2', kind: 'text', label: '聊天里说的', lane: 'ask', chat: true }, { id: 'contact', kind: 'contact', lane: 'ask' }];
   assert.equal(chatSaid(data.docs[1]), true); assert.equal(chatSaid(data.docs[2]), true); assert.equal(chatSaid(data.docs[0]), false);
   const h = setup({ data, respond: url => url.endsWith('/docs') ? Response.json({ docs: [] }) : undefined }); await h.controller.load(); await flush();
   const state = h.controller.getState();
-  assert.equal(state.prefs.notify, 'now');
+  assert.equal(state.prefs.mode, 'intro');
   const md = reviewMarkdown(state, {});
   assert.match(md, /GitHub · alice/); assert.doesNotMatch(md, /聊天里说的|From the chat|你的聊天联系方式/);
   // saving edit.md without them does not drop them
@@ -614,42 +611,14 @@ test('current role: shown under the name, optional, kept as typed and sent with 
   controller.destroy();
 });
 
-test('NeurIPS accepts at confirmation only, keeps navigation independent and remembers success', async () => {
-  const data = { ...fresh(), node: 'neurips-2026' }, acceptance = deferred();
-  const h = setup({ data, respond: (url) => url === '/api/invitee/accept' ? acceptance.promise : undefined });
-  const kept = new Map(), events = new Map();
-  const mount = () => {
-    const app = { innerHTML: '', setAttribute() {}, addEventListener: (name, handler) => events.set(name, handler) };
-    return mountReview({ document: { getElementById: () => app, activeElement: null, documentElement: {} }, window: {
-      location: { hash, search: '', origin: 'https://www.neu.rip', hostname: 'www.neu.rip' }, fetch: h.fetchImpl, history: {},
-      localStorage: { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) }, addEventListener() {}, scrollTo() {},
-    } });
-  };
-  const click = (dataset) => events.get('click')({ target: { closest: sel => sel === 'button' ? { disabled: false, dataset } : null } });
-  const accepts = () => h.calls.filter(call => call.url === '/api/invitee/accept');
-  const page = mount();
-  await flush();
-  click({ next: '' });
-  await flush();
-  assert.equal(accepts().length, 0);
-  click({ step: '3' });
-  click({ confirm: '' });
-  await flush();
-  assert.equal(page.getState().phase, 'success');
-  assert.equal(accepts().length, 1);
-  assert.equal(accepts()[0].options.keepalive, true);
-  acceptance.resolve(Response.json({ invitee: { accepted: true } }));
-  await flush();
-  assert.equal(kept.get('andbot-invite-accepted:' + draft.id), '1');
-  page.destroy();
-  const reopened = mount();
-  await flush();
-  click({ step: '3' });
-  click({ confirm: '' });
-  await flush();
-  assert.equal(reopened.getState().phase, 'success');
-  assert.equal(accepts().length, 1);
-  reopened.destroy();
+test('confirming a personal draft only submits the review', async () => {
+  const h = setup({ data: fresh() });
+  await h.controller.load();
+  await h.controller.confirm();
+  assert.equal(h.controller.getState().phase, 'success');
+  assert.ok(h.calls.some(call => call.url.endsWith('/review') && call.options.method === 'POST'));
+  assert.ok(!h.calls.some(call => call.url.includes('/invitee/')));
+  h.controller.destroy();
 });
 
 // 11-04, the user: a box for the terms of use before the first "confirm and create"; the terms on their own page.
@@ -700,16 +669,6 @@ test('Context: a site keeps its row and its state there, refreshes leave the fie
   assert.match(src, /\(data\.docs \|\| \[\]\)\.some\(x => x\.status === 'reading'\)/);
   assert.match(src, /if \(state\.busy\) \{ poll = setTimeout\(look, 2000\)/);
   assert.match(src, /void load\(\{ say: false \}\)/);
-});
-
-test('a prepared speaker\'s draft shows the prepared bot\'s handle fixed and does not check or ask for another', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  const w = await readFile(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
-  // 11-04, a fictional speaker on the test environment: the page asked for a handle, and the prepared one was "taken"
-  assert.match(src, /built = !!d\.build && d\.build\.state !== 'failed' \|\| !!d\.claimed;/);
-  assert.match(src, /&& !s\.data\?\.claimed\) \{/);
-  assert.match(w, /handle: \(meta\.build\?\.handle && await shownOf\(this\.env, meta\.build\.handle\)\) \|\| meta\.role\?\.handle \|\| meta\.handleWish \|\| "", \.\.\.!meta\.build && meta\.role\?\.handle \? \{ claimed: meta\.role\.handle \} : \{\},/);
-  assert.match(w, /&& !meta\.role\?\.handle \? String\(b\.handle/);
 });
 
 test('Context: what was entered says Get at once, and leaving Context while reading shows a passing toast, not a question', async () => {

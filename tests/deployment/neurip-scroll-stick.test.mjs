@@ -25,7 +25,6 @@ test('the feed follows new things only while it sits at the bottom', () => {
 
 test('own acts force the bottom; pictures and streamed parts do not', () => {
   assert.match(html, /outN = add\(esc\(text\), 'msg out'\); down\(true\);/);
-  assert.match(html, /if \(t === 'chat'\) \{ down\(true\);/);
   assert.match(html, /restoring = false; down\(true\);/);
-  assert.ok((html.match(/onload = down;/g) || []).length >= 2);
+  assert.ok((html.match(/onload = down;/g) || []).length >= 1);
 });

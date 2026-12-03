@@ -34,7 +34,7 @@ const Draft = loadJoinWorker(context, 'Draft');
 const plain = (o) => JSON.parse(JSON.stringify(o));
 async function fixture(name = 'Mingke Luo', dir = []) {
   const storage = new Storage(), kv = new Map([['dir', dir]]), asked = [];
-  const env = { RL: { put: async (k, v) => kv.set(k, v), get: async k => kv.get(k) }, BIO_LLM: { chat: async (b) => { asked.push(b); return { ok: true, text: 'tester' }; } } };
+  const env = { RELAY: { fetch: async req => Response.json({ exists: dir.some(x => x.handle === new URL(req.url).pathname.split('/')[3]) }) }, RL: { put: async (k, v) => kv.set(k, v), get: async k => kv.get(k) }, BIO_LLM: { chat: async (b) => { asked.push(b); return { ok: true, text: 'tester' }; } } };
   const draft = new Draft({ storage }, env);
   await draft.init({ id: '0123456789abcdef', name, lang: 'zh', contact: 'web-lf6e296104ea269' }, 'original-hash');
   return { draft, storage, kv, asked };
@@ -62,7 +62,7 @@ test('a confirm already waiting on reading takes the new handle', async () => {
   assert.equal((await storage.get('meta')).buildWanted.handle, 'new-one');
 });
 
-test('a bot built, being built, or prepared for them keeps its handle', async () => {
+test('a bot being built or already built keeps its handle', async () => {
   const { draft, storage } = await fixture();
   const meta = await storage.get('meta');
   await storage.put('meta', { ...meta, build: { handle: 'tester', state: 'done' } });
@@ -70,7 +70,7 @@ test('a bot built, being built, or prepared for them keeps its handle', async ()
   await storage.put('meta', { ...meta, build: { handle: 'tester', state: 'running' } });
   assert.deepEqual(plain(await draft.setHandleWish('mingke')), { error: 'building', handle: 'tester' });
   await storage.put('meta', { ...meta, role: { role: 'speaker', handle: 'prepared-bot' } });
-  assert.deepEqual(plain(await draft.setHandleWish('mingke')), { error: 'claimed', handle: 'prepared-bot' });
+  assert.equal((await draft.setHandleWish('mingke')).ok, true);
   // a failed build is picked again
   await storage.put('meta', { ...meta, build: { handle: 'tester', state: 'failed' } });
   assert.equal((await draft.setHandleWish('mingke')).ok, true);
@@ -86,10 +86,11 @@ test('a confirm in the chat with no handle chosen asks, with one made from their
   await draft.setHandleWish('mingke');
   assert.equal((await draft.chatConfirm()).ok, true);
   assert.equal(called.handle, 'mingke');
-  // a prepared speaker's draft has its handle and is not asked
+  // A retired speaker claim cannot select a handle on this person's behalf.
   const meta = await storage.get('meta'); delete meta.handleWish; meta.role = { role: 'speaker', handle: 'prepared-bot' }; await storage.put('meta', meta);
   called = null;
-  assert.equal((await draft.chatConfirm()).ok, true);
+  assert.equal((await draft.chatConfirm()).error, 'need_handle');
+  assert.equal(called, null);
 });
 
 test('no name, no guessed handle: the model is not asked and nothing is suggested', async () => {
@@ -118,6 +119,6 @@ test('the endpoint and the review page read the same wish', async () => {
   assert.match(source, /p === "\/join\/api\/im\/handle" && req\.method === "POST"/);
   assert.match(source, /const r = await stub\.setHandleWish\(handle\);/);
   // a live bot is shown by the name it goes by now (the relay's handles.js), else as before
-  assert.match(source, /handle: \(meta\.build\?\.handle && await shownOf\(this\.env, meta\.build\.handle\)\) \|\| meta\.role\?\.handle \|\| meta\.handleWish \|\| ""/);
+  assert.match(source, /handle: \(meta\.build\?\.handle && await shownOf\(this\.env, meta\.build\.handle\)\) \|\| meta\.handleWish \|\| ""/);
   assert.match(source, /if \(wish\) fresh\.handleWish = wish;/);
 });

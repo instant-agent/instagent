@@ -2,8 +2,7 @@
 // showed "没连上" and the answer came a minute later, or never on another browser of the same person)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { webTurnBegin, webTurnEnd, webTurnBusy, webBusy, keepMissedReply, WEB_TURN_KEY, WEB_TURN_MS } from '../../relink-relay/live/instant/web-turn.js';
+import { webTurnBegin, webTurnEnd, webTurnBusy, webBusy, WEB_TURN_KEY, WEB_TURN_MS } from '../../relink-relay/live/instant/web-turn.js';
 import { streamWebChat } from '../../relink-relay/live/instant/web-chat-stream.js';
 
 function storage() {
@@ -49,21 +48,6 @@ test('busy is read on this chat, then on the web chat the same person last wrote
   assert.equal(await webBusy(deps({ busyOn: async () => { throw new Error('object reset'); } }), 'web-sfixa'), false);
 });
 
-test('a missed reply waits in the person box with the flag on, else on the chat as before', async () => {
-  const run = async (personBox, person, putPerson) => {
-    const box = [], chat = [];
-    const where = await keepMissedReply({ personBox, personOf: async () => person,
-      putPerson: putPerson || (async (h, t) => box.push([h, t])), putChat: async (t) => chat.push(t) }, 'web-sfixa', ' The answer ');
-    return { where, box, chat };
-  };
-  assert.deepEqual(await run(true, 'fixture-person'), { where: 'person', box: [['fixture-person', 'The answer']], chat: [] });
-  assert.deepEqual(await run(false, 'fixture-person'), { where: 'chat', box: [], chat: ['The answer'] });
-  assert.deepEqual(await run(true, null), { where: 'chat', box: [], chat: ['The answer'] });
-  assert.deepEqual(await run(true, 'fixture-person', async () => { throw new Error('kv down'); }), { where: 'chat', box: [], chat: ['The answer'] });
-  const none = await keepMissedReply({ personBox: true, personOf: async () => 'x', putPerson: async () => assert.fail(), putChat: async () => assert.fail() }, 'web-sfixa', '  ');
-  assert.equal(none, 'none');
-});
-
 test('the turn ends only after its missed reply is kept', async (t) => {
   t.mock.method(console, 'error', () => {});
   const order = [];
@@ -98,10 +82,4 @@ test('a page that stayed sees the reply and the turn still ends; a failing end d
   await work;
   assert.deepEqual(lines, [{ type: 'ack' }, { type: 'reply', reply: 'Answer', parts: 0 }]);
   assert.equal(ended, 1);
-});
-
-test('the person box for missed replies is on for everyone, staging and production (11-30)', () => {
-  const conf = (f) => readFileSync(new URL(`../../relink-relay/live/${f}`, import.meta.url), 'utf8');
-  assert.match(conf('wrangler.staging.toml'), /^WEB_MISSED_PERSON = "on"$/m);
-  assert.match(conf('wrangler.toml'), /^WEB_MISSED_PERSON = "on"$/m);
 });

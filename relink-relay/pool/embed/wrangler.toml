@@ -1,7 +1,0 @@
-# Local only (never deployed): `wrangler dev` here gives pubctx_embed.py a Workers AI endpoint on localhost, so the
-# library's vectors are made with the same model the relay uses at query time (@cf/baai/bge-m3, 1024 dimensions).
-name = "pubctx-embed-local"
-main = "worker.js"
-compatibility_date = "2026-10-01"
-[ai]
-binding = "AI"

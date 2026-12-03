@@ -1,3 +1,4 @@
+import { personalAccess, readPersonalPolicies } from "./personal-access.js";
 // A person's own page (11-30, the user: "owner决定，默认公开，但也可以不启用"): <handle>.neu.rip shows a visitor the person's
 // scene, name and role, and at the bottom a dialog that asks about this one person only. This module holds the relay's
 // side of it, behind SCENE_PAGES ("on" in staging, off in production):
@@ -14,8 +15,6 @@
 // every contact taken out. The test environment answers only with its code (x-testenv), which only neu.rip adds.
 import { createLogger, traceContext } from "../observability.js";
 import { secretEqual } from "../identity-im.js";
-import { presetOf } from "./presets.js";
-import { presetAgentFor } from "../preset-agents.js";
 import { noContacts } from "./share.js";
 import { VISIT_ASKER } from "./visit-downloads.js";
 import { TEMPLATES as MANIFEST_TEMPLATES } from "./scene-manifest.js";
@@ -161,16 +160,10 @@ export function defaultLook(handle) {
   return { handle, template: DEFAULT_TEMPLATES[h % DEFAULT_TEMPLATES.length], ...g, palette: [...g.palette], seed: h, words: [], props: [], default: true };
 }
 
-// the people the network shows (people_status active: they confirmed joining), as personPublic reads it. Before that
-// nothing of a prebuilt person is shown to anyone (the invitee rule, 11-30 review: not even that the address has a
-// person): no scene fields, no page, no visit; neu.rip keeps the door it shows today
-export async function activeOf(env, h) {
-  if (env.INTERCONTEXT_NETWORK === "off") return env.PERSON.get(env.PERSON.idFromName(h)).personalPageActive();
-  const db = env.PEOPLE_DB;
-  if (!db) return false;
-  return Boolean((await db.prepare("SELECT active FROM people_status WHERE handle = ?").bind(h).first())?.active);
+export async function activeOf(env, handle) {
+  return env.PERSON.get(env.PERSON.idFromName(handle)).personalPageActive();
 }
-const ownOnly = async (env, h, prof) => prof?.kind !== "archive" && !presetAgentFor(h) && !await presetOf(env, h).catch(() => null);
+const ownOnly = prof => prof?.kind !== "archive";
 
 // what GET /a/:handle/profile adds while SCENE_PAGES is on, for someone who confirmed joining: the owner's switch, and
 // with it on the scene and whether the dialog answers. Nothing at all while the flag is off or before they confirmed, so
@@ -179,7 +172,7 @@ export async function sceneFields(env, h, prof) {
   if (!sceneOn(env) || !prof?.name || !await activeOf(env, h).catch(() => false)) return {};
   if (prof.scene_page === false) return { scene_page: false };
   const kept = prof.look ? cleanLook(prof.look, h).look : null;
-  return { scene_page: true, look: kept || defaultLook(h), ask: await ownOnly(env, h, prof) };
+  return { scene_page: true, look: kept || defaultLook(h), ask: ownOnly(prof) };
 }
 
 // the page's own few turns, as it sends them back: roles user / assistant, each at most VISIT_MAX characters
@@ -188,10 +181,9 @@ export function cleanHistory(h) {
     .slice(-VISIT_HISTORY).map((m) => ({ role: m.role, content: m.content.slice(0, VISIT_MAX) }));
 }
 // what the person opens to anyone: their rules for everyone ("*") with no event, follow or self; else their public summary
-export function visitorGrant(ns, h, grantFor, grantWire) {
-  const g = grantFor(ns, h, { self: null, events: [], follows: [] });
-  const w = g && g.level !== "none" ? grantWire(g) : { level: "summary", kinds: [], items: [] };
-  return { level: w.level, kinds: w.kinds || [], items: w.items || [] };
+export function visitorGrant(policies, handle) {
+  const grant = personalAccess(policies, handle, null);
+  return grant.level === "none" ? { level: "summary", kinds: [], items: [] } : grant;
 }
 // the options a visit asks with: nobody else, no reach into the network, the hosted agent (never their own service, which
 // keeps its own memory), no markup
@@ -228,12 +220,12 @@ export async function sceneVisit({ request, params: { handle: h }, dependencies:
   const q = typeof b?.q === "string" ? b.q.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").trim() : "";
   if (!q) return json({ error: "question_required" }, 400);
   if (q.length > VISIT_MAX) return json({ error: "too_long", max: VISIT_MAX }, 413);
-  if (!await ownOnly(env, h, prof)) return json({ error: "not_open" }, 403);
+  if (!ownOnly(prof)) return json({ error: "not_open" }, 403);
   const ip = request.headers.get("cf-connecting-ip") || "?";
   if (!await d.hourly(env, `visit:ip:${ip}`, VISIT_IP_HOUR) || !await d.hourly(env, `visit:h:${h}`, VISIT_HANDLE_HOUR)) return json({ error: "rate_limited" }, 429);
-  const ns = await d.nodeState(env).catch(() => null);
-  if (!ns) return json({ error: "unavailable" }, 503);
-  const grant = visitorGrant(ns, h, d.grantFor, d.grantWire), history = cleanHistory(b.history);
+  const policies = await readPersonalPolicies(env, h).catch(() => null);
+  if (!policies) return json({ error: "unavailable" }, 503);
+  const grant = visitorGrant(policies, h), history = cleanHistory(b.history);
   // their own connected bot answers when they have one (11-30, the user: "接入 i.and.bot"), as it does on every channel: the
   // network's askPerson, the same visitor scope (nobody else, no thread, the page's few turns), the hosted agent if it fails
   const own = d.endpointOf ? await d.endpointOf(env, h).catch(() => null) : null;
@@ -270,12 +262,12 @@ export async function sceneVisit({ request, params: { handle: h }, dependencies:
 // when their agent does not answer visitors, or their rule for everyone opens no material
 export async function sceneDownloads({ request, params: { handle: h }, dependencies: d, authorization: prof }) {
   const { env, json } = d;
-  if (!await ownOnly(env, h, prof)) return json({ items: [] });
+  if (!ownOnly(prof)) return json({ items: [] });
   const ip = request.headers.get("cf-connecting-ip") || "?";
   if (!await d.hourly(env, `visit:dl:${ip}`, VISIT_IP_HOUR * 2)) return json({ error: "rate_limited" }, 429);
-  const ns = await d.nodeState(env).catch(() => null);
-  if (!ns) return json({ error: "unavailable" }, 503);
-  const grant = visitorGrant(ns, h, d.grantFor, d.grantWire);
+  const policies = await readPersonalPolicies(env, h).catch(() => null);
+  if (!policies) return json({ error: "unavailable" }, 503);
+  const grant = visitorGrant(policies, h);
   let list;
   try {
     list = await d.doStub(env.PERSON, h).visitDownloads(grant);

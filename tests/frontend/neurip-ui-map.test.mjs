@@ -14,37 +14,8 @@ const selectorAttributes = (selector) => Array.from(
 
 const IGNORED = {
   'index.html': {
-    'data-cat': 'Retired category selector. Mutual currently renders data-mcat.',
-    'data-city': 'Container metadata for the city grid and retired map buttons.',
-    'data-dql': 'Display label for the time preset already covered by data-dq.',
-    'data-facet-text': 'Private topic text on the Knock control, which is covered by data-knock.',
-    'data-fol': 'Only the obsolete person and group variants of Vibe generated it.',
-    'data-full': 'Full-resolution image source used by the image controls.',
-    'data-fullagenda': 'Retired agenda button. Active agenda entry points use data-quick.',
-    'data-gid': 'Target ID for the Go and Ignore controls covered by data-ginvact.',
-    'data-ginv': 'Only the unused gPickHtml renders this old invite control.',
-    'data-ginvnow': 'Old immediate-invite container has no producer.',
-    'data-ginvq': 'Invitation container hidden after Ignore. Actions use data-ginvact.',
-    'data-glet': 'The join approval control is in a disabled render branch.',
-    'data-gmf': 'Retired gathering selection control has no producer.',
-    'data-gskip': 'The join skip control is in a disabled render branch.',
-    'data-gsz': 'Retired size buttons. Active controls use data-gszr and data-dsz.',
-    'data-jump': 'Retired jump control has no producer.',
-    'data-locsend': 'Retired location trigger. Active buttons use data-locfor.',
-    'data-going': 'Only the unused townSettings renders this old attendance control.',
-    'data-name': 'Private person name attached to already registered actions.',
-    'data-note': 'Private note payload attached to data-mact.',
-    'data-notme': 'Retired verification button has no producer.',
-    'data-ok': 'Retired verification button has no producer.',
-    'data-pcknock': 'Retired viewer button. Knock now submits data-pcform.',
-    'data-pclater': 'Retired viewer button has no producer.',
-    'data-pcsay': 'Retired viewer button. Say now submits data-pcform.',
-    'data-pcundo': 'Retired viewer button has no producer.',
-    'data-table': 'Retired Table button has no producer.',
-    'data-tid': 'Local thread message ID attached to data-tretry.',
-    'data-title': 'Display title used to compose messages for already registered actions.',
-    'data-vopen': 'Retired city expansion control has no producer.',
-    'data-want': 'Private name on the Meet button already covered by data-nid.',
+    'data-full': 'Full size image source.',
+    'data-title': 'Title of the selected paper.',
   },
   'context.html': {
     'data-addopen': 'Retired Add control. Active link picker uses data-add-link.',
@@ -121,8 +92,8 @@ test('delegated neu.rip click attributes are registered or documented', () => {
   assert.deepEqual(unmapped.sort(), [], 'Add each new clickable attribute to ui-map.js or explain why it is ignored');
 });
 
-test('all four neu.rip pages identify themselves and load the collector as a module', () => {
-  const pages = { 'index.html': 'home', 'context.html': 'context', 'scenes/visit.html': 'visit', 'official/index.html': 'official' };
+test('personal site pages identify themselves and load the collector as a module', () => {
+  const pages = { 'index.html': 'home', 'context.html': 'context', 'scenes/visit.html': 'visit' };
   for (const [filename, page] of Object.entries(pages)) {
     const html = source(filename);
     const root = /<html\b[^>]*>/i.exec(html)?.[0] ?? '';
@@ -131,24 +102,6 @@ test('all four neu.rip pages identify themselves and load the collector as a mod
     const collectors = scripts.filter((tag) => /\bsrc=["']\/ui\.js["']/.test(tag));
     assert.equal(collectors.length, 1, filename);
     assert.match(collectors[0], /\btype=["']module["']/, filename);
-  }
-});
-
-test('official link groups have registered keys and complete markup coverage', () => {
-  // since 12-01 the chips are shown, not links, and the input bar is a question box (a form): only the footer is a link group
-  const groups = { footer: 1 };
-  const tags = Array.from(source('official/index.html').matchAll(/<a\b[^>]*>/gi), ([tag]) => tag);
-  const instrumented = tags.filter((tag) => /\bdata-ui=/.test(tag));
-  // every link but the mail address (sent as ui.unmapped, structure only) belongs to a group, however many the page has
-  assert.deepEqual(tags.filter((tag) => !/\bdata-ui=/.test(tag) && !/href="mailto:/.test(tag)), []);
-  assert.equal(instrumented.length, Object.values(groups).reduce((a, b) => a + b, 0));
-  for (const [group, count] of Object.entries(groups)) {
-    assert.ok(RULES.some(({ sel, keep }) => sel === `a[data-ui="${group}"]` && keep?.k === 'data-k'), group);
-    const links = instrumented.filter((tag) => tag.includes(`data-ui="${group}"`));
-    assert.equal(links.length, count, group);
-    const keys = links.map((tag) => /\bdata-k="([a-z0-9_-]+)"/.exec(tag)?.[1]);
-    assert.ok(keys.every(Boolean), `${group} has a missing or invalid data-k`);
-    assert.equal(new Set(keys).size, count, `${group} has duplicate keys`);
   }
 });
 

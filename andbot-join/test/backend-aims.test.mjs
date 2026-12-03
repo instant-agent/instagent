@@ -21,7 +21,7 @@ test('settings said in the chat come back as settings, not goals', async () => {
   const text = '联系我只用邮箱，有人找我的话茶歇的时候汇总给我';
   const r = await sayAims(env([{ op: 'set', contact: 'email', when: ['breaks'], q: text }]), [], text, { next });
   assert.deepEqual(r.aims, []);
-  assert.deepEqual(r.settings, { contact: 'email', when: ['breaks'], notify: 'digest' });
+  assert.deepEqual(r.settings, { contact: 'email' });
 });
 
 test('one stretch of their words gives one item, not a goal and an interest quoting the same sentence', async () => {
@@ -58,14 +58,7 @@ test('a long goal line is cut where a clause ends, never mid-sentence; its own w
 });
 
 // 11-05, the user: "默认本来就应该是主动呀": active for everyone until they choose quiet
-test('the review page opens "Reaching out" active for everyone; their own choice stays', () => {
-  const intent = [{ id: 'a1', k: 'intent', t: '认识做 agent 记忆的工程师', q: '想认识做 agent 记忆的工程师' }];
-  assert.equal(reviewPrefs(null, intent).reach, 'active');
-  assert.equal(reviewPrefs(null, [{ id: 'a1', k: 'interest', t: '长上下文', q: '长上下文' }]).reach, 'active');
-  assert.equal(reviewPrefs(null, []).reach, 'active');
-  // a notify said in the chat before the review page: reach still follows what they want
-  assert.deepEqual(reviewPrefs({ notify: 'now' }, intent), { notify: 'now', when: ['count', 'breaks'], mode: null, reach: 'active' });
-  // chosen on the page or said in the chat: kept
-  assert.equal(reviewPrefs({ reach: 'quiet', notify: 'digest' }, intent).reach, 'quiet');
-  assert.equal(reviewPrefs({ reach: 'active' }, []).reach, 'active');
+test('personal review keeps tone and contact preferences from older records', () => {
+  assert.deepEqual(reviewPrefs(null), { mode: 'intro' });
+  assert.deepEqual(reviewPrefs({ mode: 'like', contact: 'email', reach: 'quiet' }), { mode: 'like', contact: 'email' });
 });

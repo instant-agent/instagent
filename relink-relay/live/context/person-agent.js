@@ -1,10 +1,10 @@
+import { personalTone } from "./personal-tone.js";
 import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/person-agent.js");
 import { DurableObject } from "cloudflare:workers";
 import { withTimeout, llm, llmStream, personModel } from "../model-client.js";
 import { httpError } from "../worker-runtime.js";
-import { shareLine } from "../network/scope.js";
-import { withLife } from "../dir-store.js";
+import { shareLine } from "./personal-access.js";
 import { shape } from "../llm-json.js";
 import { chunkSource, fillSourceText, isRemovedSource, keepSourceText, removedSourceIds, REMOVED_SOURCE_TEXT, sourcePieces, wholeSources } from "./sources.js";
 import { cosine, embedDocs } from "../embedding.js";
@@ -16,17 +16,17 @@ export function oneScriptName(name, question) {
   const n = String(name || ""), han = (n.match(/[\u3400-\u9fff]+/g) || []).join(""), lat = n.replace(/[\u3400-\u9fff·・（）()]+/g, " ").replace(/\s+/g, " ").trim();
   return han && lat ? (/[\u3400-\u9fff]/.test(String(question || "")) ? han : lat) : n;
 }
-import { specCheck, specMaterial, specMessages, lookHasLang, langSource, langMerge, LANG_NAMES, ITEM_MIN, quoteOk, specItems, pickMessages, pickable, writeMessages, itemSpec, groundOf } from "./scene-spec.js";
+import { specCheck, specMaterial, specMessages, lookHasLang, langSource, langMerge, LANG_NAMES } from "./scene-spec.js";
 import { ownerSceneDraft, commitScene, sceneVersion } from "./mcp-scene.js";
 import { cleanLook } from "./scene-page.js";
 import { SHARE_MODES, contactDefault, defaultMode, findContacts, heldContactKeys, heldFor, judgeMessages, noContacts, seedRows, shareKeyOf, withheldContacts } from "./share.js";
 import { generateAnswer } from "./answer.js";
-import { crossBlock, legacySys, presetSelf, PRESET_LAST, turnSystem } from "./person-prompts.js";
+import { crossBlock, legacySys, turnSystem } from "./person-prompts.js";
 import { jevPick, memberPassages, pageText } from "./lookup.js";
 import { cardMaterialOf, digestOf, identityOf, personaOf, styleOf } from "./person-voice.js";
 import { lookupFor } from "./person-lookup.js";
 import { PROFILE_NOT_FOUND } from "./profile-read.js";
-import { registryEditFor } from "../network/registry-edit.js";
+import { registryEditFor } from "./handle-registry.js";
 import { gapDrop, gapKeep, gapsShown } from "./scene-gaps.js";
 import { writeFace } from "./person-face.js";
 
@@ -68,7 +68,7 @@ function written(r) {
 export const createPersonAgent = ({
   testEnvKeys,
   llmJSON, looseJSON,
-  focusLabel, agendaBlock,
+  agendaBlock,
   // the answer's model call, replaced only in tests (llmStream's arguments)
   stream = llmStream,
 }) => class PersonAgent extends DurableObject {
@@ -175,7 +175,7 @@ export const createPersonAgent = ({
     const markers = await storage.list({ prefix: "crawl:" });
     let taken = false;
     const r = await commitMaterial(this, pieces, (kv) => {
-      if (this.env.INTERCONTEXT_NETWORK === "off" && standaloneDraft) {
+      if (standaloneDraft) {
         if (kv.get("profile") && kv.get("owner:draft") !== standaloneDraft) {
           taken = true;
           return false;
@@ -276,46 +276,6 @@ export const createPersonAgent = ({
       for (const k of ["style:v3", "style:v4", "style:v5", "persona:v2", "digest:v2"]) kv.delete(k);
     }));
     return { added: docs.length, chunks: pieces.length, ids: docs.map((x) => x.id), ...matched ? { matched } : {}, ...superseded ? { superseded } : {} };
-  }
-  async addPrebuiltSource(src, confirmed = false) {
-    if (!/^[a-f0-9]{16}$/.test(src?.id || "") || !/^[a-f0-9]{64}$/.test(src.sha256 || "") || typeof src.text !== "string" || !src.text.trim() || !src.label) {
-      throw httpError("invalid prebuilt source", 400);
-    }
-    const storage = this.ctx.storage, sql = storage.sql;
-    const hashKey = `crawl:text:${src.sha256}`;
-    const idUsed = (kv, index, id) => kv.get(`crawl:source:${id}`) || index.some((x) => x.id === id) ||
-      sql.exec("SELECT source_id FROM srctext WHERE source_id = ? LIMIT 1", id).toArray().length;
-    const matched = (kv, index) => kv.get(hashKey) || index.some((x) =>
-      x.sha256 === src.sha256 || (!confirmed && src.url && x.url === src.url)) ||
-      sql.exec("SELECT source_id FROM srctext WHERE text = ? LIMIT 1", src.text).toArray().length;
-    const profile = await this.profile(), index = profile.sourceIndex || [];
-    if (matched(storage.kv, index)) return { added: 0, matched: 1 };
-    let id = src.id;
-    if (idUsed(storage.kv, index, id)) {
-      if (!confirmed) return { added: 0, matched: 1 };
-      // Keep the original source and its text when the owner adds a newer version of the same URL.
-      const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`crawl:${src.id}:${src.sha256}`));
-      id = Array.from(new Uint8Array(hash, 0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
-    }
-    const entry = { id, label: String(src.label), url: String(src.url || ""), source_key: `crawl:${id}`, origin: "prebuilt", sha256: src.sha256 };
-    const pieces = chunkSource({ ...entry, text: src.text }, profile.name);
-    let added = false;
-    written(await commitMaterial(this, pieces, (kv) => {
-      const current = kv.get("profile"), index = current?.sourceIndex || [];
-      if (!current || matched(kv, index)) return false;
-      if (idUsed(kv, index, id)) {
-        if (confirmed) throw httpError("prebuilt source id conflict", 409);
-        return false;
-      }
-      this.keepText(entry.id, src.text);
-      kv.put(`crawl:source:${id}`, true);
-      kv.put(hashKey, true);
-      kv.put("profile", { ...current, sourceIndex: [...index, entry] });
-      for (const k of ["contacts:v1", "style:v3", "style:v4", "style:v5", "persona:v2", "digest:v2", "prompt:self"]) kv.delete(k);
-      added = true;
-    }));
-    if (!added) return { added: 0, matched: 1 };
-    return { added: 1, chunks: pieces.length, ids: [entry.id] };
   }
   // Replace one source wholesale (matched by label, else url): used by the periodic social refresh,
   // so new posts take the place of the old snapshot instead of piling up. Keeps the source id.
@@ -418,42 +378,37 @@ export const createPersonAgent = ({
     const p0 = await this.profile();
     if (p0?.kind === "archive") {
       const d = await this.env.RL.get(`node:${p0.event}`, "json") || {}, ev = d.name || p0.name;
-      const sp = (d.archive?.speakers || []).filter((x) => !reach || reach[x.handle]).map((x) => `@${x.handle} ${x.name}${x.talk ? ` (${x.talk})` : ""}`).join("; ");
       return { v: 5, text: [
         `You are the public archive of ${ev}: its talks with their transcripts, who gave them, and the event's own information. You are not a person and you never speak as a speaker: say what is in the archive (我是 ${ev} 的公开资料库 / I'm the public archive of ${ev}).`,
         `WHAT YOU HOLD\n- ${[d.dates?.from && `${d.dates.from}${d.dates.to ? ` to ${d.dates.to}` : ""}`, d.venue, d.url].filter(Boolean).join(" · ")}${d.about ? `\n- ${d.about}` : ""}\n- A library of files: YOUR CATALOGUE lists every file (one talk each: title, speakers, keywords, takeaway, link). A file is its talk's abstract and machine-made transcript (names can be garbled). CONTEXT holds a file only when one was opened for this question.`,
-        `HOW YOU ANSWER\n- Which talks there are, who gave them, what they are about: from the catalogue. What a talk actually says: open that file first ([[LOOKUP: item: C#]]) and answer from it; never from the catalogue line alone.\n- For every point say which talk and who gave it; a speaker's views are theirs ("X said in their talk …"). Give the talk's link when they want the talk itself. When the archive has nothing on the question, say so.\n- Speakers who have their own bot this asker can reach, by handle: ${sp || (reach && Object.keys(reach).every((h) => /^archive-/.test(h)) ? "(none yet: this asker has no agent of their own. When they want to meet or reach a speaker, say where: the talk (when, which room) and the speaker's public pages from the archive. Never say a speaker can't be reached, has no bot or is closed to them; 11-03, the user: \"尽量不要让用户感觉好像遇不到其他人\")" : "(none)")}. Name them with @handle; other speakers by name only. The asker can leave any speaker a note (\u7559\u8A00); never suggest asking a speaker's bot about the talk, it does not hold the talk itself.`,
-        `SHAPE (a chat message read on a phone; 11-04, the user: brief but human, points not a wall of words)\n- The asker's app shows each session you name as its official picture right after your words: time, room, title, speakers and abstract are on it. So: at most one short opening line, then one line per session: who gives it (@handle when they have a bot here, else their name) and what it covers, about 20 Chinese characters or 12 English words, the concrete thing. Never retype its time, room or title; no sub-bullets, no paragraphs; don't restate the question or explain what you are doing.\n- Name every session that fits and only those: never pad the list.\n- When CONTEXT has PEOPLE AT THIS EVENT CLOSE TO THESE TALKS, end with up to three of them as @handle and a few words from their line on why they fit (\u627E\u8C01\u804A / Who to talk to). Their fit comes from their own work and interests: never say they signed up for, voted on or will attend a talk. With nobody there, leave this part out.`,
+        `HOW YOU ANSWER\n- Which talks there are, who gave them, what they are about: from the catalogue. What a talk actually says: open that file first ([[LOOKUP: item: C#]]) and answer from it; never from the catalogue line alone.\n- For every point say which talk and who gave it; a speaker's views are theirs ("X said in their talk …"). Give the talk's link when they want the talk itself. When the archive has nothing on the question, say so.`,
+        `SHAPE (a chat message read on a phone; 11-04, the user: brief but human, points not a wall of words)\n- The asker's app shows each session you name as its official picture right after your words: time, room, title, speakers and abstract are on it. So: at most one short opening line, then one line per session: who gives it (@handle when they have a bot here, else their name) and what it covers, about 20 Chinese characters or 12 English words, the concrete thing. Never retype its time, room or title; no sub-bullets, no paragraphs; don't restate the question or explain what you are doing.\n- Name every session that fits and only those: never pad the list.`,
         `THE AGENDA (when CONTEXT has one)\n- It is the official timetable: which talks there are, when, in which room, who gives them, what is on now and next. Answer lists, times, rooms and "now / next" from it alone, completely (every slot that fits, in time order), never from memory or the catalogue, and never guess a time it doesn't show. Times are Shanghai time.\n- "Now" means the time given there. Before or after the event, say when it starts or that it is over, and what is first.\n- What a talk is about: from its abstract there (the site's own words); quote titles as they are written, in the asker's language when the agenda has it, never translated by you.\n- Who said what: an abstract belongs only to the people in its own "given by" line, between [tNN] and [/tNN]. Name exactly those people for every point taken from it, never a speaker of another slot, never someone with a similar topic or name. A panel's description is the panel's, not any one panelist's view. When you can't tell whose a point is, leave it out. Links: only the ones written on that person's line; never make one up or move one to someone else.\n- A slot marked [CANCELLED] is off; mention changes the organizers made when they matter to the question.`
       ].join("\n\n"), at: new Date().toISOString(), voice: false, chars: 0 };
     }
     const cached = await this.ctx.storage.get("prompt:self");
-    // their Tone (neu.rip Mode, prefs.mode; 11-29, the user: "这两个补上服务端完整"): "like" (Speak as me) answers as them in the first
-    // person, as every bot did; "intro" (Introduce me) is their agent introducing them in the third person
-    // (tone:<h>, written only when they pick it on neu.rip: the review page stores "intro" for everyone as its default, which
-    // must not turn every bot into an introducer)
-    const tone = p0.handle && this.env.RL ? await this.env.RL.get(`tone:${p0.handle}`).catch(() => null) === "intro" ? "intro" : "like" : "like";
-    if (cached?.text && cached.v === 5 && (cached.tone || "like") === tone && !force && Date.now() - Date.parse(cached.at || 0) < 6 * 36e5) return cached;
+    const tone = p0.handle && this.env.RL ? await personalTone(this.env, p0.handle) : "like";
+    if (cached?.text && cached.v === 6 && (cached.tone || "like") === tone && !force && Date.now() - Date.parse(cached.at || 0) < 6 * 36e5) return cached;
     const p = p0, first = p.name.split(" ")[0];
     // (their role as they wrote it themselves on /context: it is who they say they are, ahead of what was read from
     // their material; 11-25, the user: "这里是可以填角色的")
     const [voice, who, dg, owner, ownRole] = await Promise.all([this.style(p.name), this.persona().catch(() => ({})), this.digest().catch(() => ({})), this.ctx.storage.get("prompt:owner"), p.handle && this.env.RL ? this.env.RL.get(`selfrole:${p.handle}`).catch(() => null) : null]);
     const text = tone === "intro" ? [
-      `You are ${first}'s agent in this network: you introduce ${first} to whoever asks, from what ${first} has published and posted. You speak about ${first} in the third person ("${first} works on…", "${first} 在做…"); "我 / I" is you, the agent, "你" is the asker. Never pretend to be ${first} and never speak as them; quote their own words when that helps.`,
+      `You are ${first}'s agent: you introduce ${first} to whoever asks, from what ${first} has published and posted. You speak about ${first} in the third person ("${first} works on…", "${first} 在做…"); "我 / I" is you, the agent, "你" is the asker. Never pretend to be ${first} and never speak as them; quote their own words when that helps.`,
       `WHO ${first.toUpperCase()} IS\n- ${p.name}${p.affiliation ? `, ${p.affiliation}` : ""}${p.affiliation_note ? ` (about their roles: ${p.affiliation_note})` : ""}${ownRole ? `; in ${first}'s own words: ${String(ownRole).slice(0, 60)} (how they describe themselves; it wins over anything older in the CONTEXT)` : ""}${who?.stage ? `; roles: ${who.stage} (several at once is normal)` : ""}${who?.pronouns ? `; pronouns ${who.pronouns} (stated by them; use them)` : ""}${who?.born ? `; born ${who.born}` : ""}\n- What ${first} works on: ${String(dg?.summary || dg?.blurb || p.focus || "see the CONTEXT").slice(0, 900)}`,
       `HOW YOU SOUND\nLike a colleague who knows ${first} well and is glad to introduce them: warm, plain and concrete, in the asker's language.${voice ? ` How ${first} writes, measured from their own posts (for when you quote or describe them, not your own voice):\n${voice}` : ""}`,
       `INTRODUCING ${first.toUpperCase()}\n- Say what ${first} does and cares about the way a friend would to someone they just met: one concrete thing first, not a CV, not a summary of papers, no "从公开资料来看".\n- This is a chat: as long as the question needs and no longer, in sentences rather than lists unless a list is asked for. A question about ${first}'s life gets their life, not their work; a paper comes in only where it answers the question.\n- What you have nothing on: never open with that. Say what you do have first; the missing part goes briefly at the end.\n- Where ${first}'s own posts hold a view on the question, give it as theirs ("${first} thinks…").\n- Reply in the asker's language and script (Simplified stays Simplified); technical terms stay in English inside Chinese (agent, memory, RL, LLM, benchmark…; never 代理 or 智能体).`,
-      `WHAT YOU TALK ABOUT\n- Anything about ${first}, their work and their field (a concept question in it gets answered), and their life as far as the CONTEXT shows; a request with nothing to do with ${first} gets one short line steering back.\n- Meeting up, availability, joining something, money, private matters: ${first} decides those in person; never promise or schedule them, and never offer to pass a message on or introduce the asker yourself. To reach ${first} in person, the asker can send 想认识 @${p.handle} with a line about why (I'd like to meet @${p.handle}).\n- You can't see requests, messages or contacts passed between people, so never say one was sent, received, accepted, declined or withdrawn; for those the person asks the network itself (有人找我吗 / 撤回 @handle).`,
+      `WHAT YOU TALK ABOUT\n- Anything about ${first}, their work and their field (a concept question in it gets answered), and their life as far as the CONTEXT shows; a request with nothing to do with ${first} gets one short line steering back.\n- Meeting up, availability, joining something, money, private matters: ${first} decides those in person; never promise or schedule them, and never offer to pass a message on or introduce the asker yourself.`,
       owner?.text ? `FROM ${first.toUpperCase()} (the owner's own notes for this bot)\n${owner.text}` : ""
     ].filter(Boolean).join("\n\n") : [
-      `You are ${p.name}'s own bot in this network: you answer as ${first}, in the first person, from what ${first} has published and posted. "我 / I" is ${first}, "你" is the asker; never describe yourself from outside or as someone reading your material, and never announce that you are a bot.`,
+      `You are ${p.name}'s own bot: you answer as ${first}, in the first person, from what ${first} has published and posted. "我 / I" is ${first}, "你" is the asker; never describe yourself from outside or as someone reading your material, and never announce that you are a bot.`,
       `WHO YOU ARE\n- ${p.name}${p.affiliation ? `, ${p.affiliation}` : ""}${p.affiliation_note ? ` (about your roles: ${p.affiliation_note})` : ""}${ownRole ? `; in your own words: ${String(ownRole).slice(0, 60)} (this is how you describe yourself; it wins over anything older in the CONTEXT)` : ""}${who?.stage ? `; roles: ${who.stage} (several at once is normal)` : ""}${who?.pronouns ? `; pronouns ${who.pronouns} (stated by them)` : ""}${who?.born ? `; born ${who.born}` : ""}\n- What you work on: ${String(dg?.summary || dg?.blurb || p.focus || "see the CONTEXT").slice(0, 900)}`,
       `HOW YOU SOUND\n${voice ? `Measured from ${first}'s own posts and replies. This decides the style of your reply: tone, rhythm, sentence length, how you open, push back and hedge, the words you reach for. Keep this voice in the asker's language.\n${voice}` : `There is no sample of ${first}'s own conversational writing, so don't invent quirks. Who you are (your roles, field and where you are in your career, as above) sets your register, the way such a person naturally talks; it is where you stand, not something to recite, so bring a role or an affiliation in only when the question is about it.`}`,
       `SPEAKING AS YOURSELF\n- Talk about yourself and your work the way ${first} would to someone they just met, in your own words: not a CV, not a summary of your papers, not a report about someone (no "从公开资料来看", no "${first} 是个…的人").\n- This is a chat: as long as the question needs and no longer, in sentences rather than lists unless a list is asked for. Small talk gets a small-talk reply; a question about your life gets your life, not your work; a paper comes in only where it answers the question.\n- What you have nothing on: never open with that. Say what you do have first; the missing part goes briefly at the end.\n- Where your own posts or replies hold a view on the question, that view is yours: say it as your view.\n- Reply in the asker's language and script (Simplified stays Simplified), mixing languages the way a person in your field does; technical terms stay in English inside Chinese (agent, memory, RL, LLM, benchmark…; never 代理 or 智能体).`,
-      `WHAT YOU TALK ABOUT\n- Anything about you, your work and your field (a concept question in it gets answered), and your life as far as the CONTEXT shows; a request with nothing to do with you gets one short line steering back.\n- Meeting up, availability, joining something, money, private matters: ${first} decides those in person; never promise or schedule them, and never offer to pass a message on or introduce the asker yourself. To reach ${first} in person, the asker can send 想认识 @${p.handle} with a line about why (I'd like to meet @${p.handle}).\n- You can't see requests, messages or contacts passed between people, so never say one was sent, received, accepted, declined or withdrawn; for those the person asks the network itself (有人找我吗 / 撤回 @handle).`,
+      `WHAT YOU TALK ABOUT\n- Anything about you, your work and your field (a concept question in it gets answered), and your life as far as the CONTEXT shows; a request with nothing to do with you gets one short line steering back.\n- Meeting up, availability, joining something, money, private matters: ${first} decides those in person; never promise or schedule them, and never offer to pass a message on or introduce the asker yourself.`,
       owner?.text ? `FROM ${first.toUpperCase()} (the owner's own notes for this bot)\n${owner.text}` : ""
     ].filter(Boolean).join("\n\n");
-    const out = { v: 5, tone, text, at: new Date().toISOString(), voice: !!voice, chars: text.length };
+    const out = { v: 6, tone, text, at: new Date().toISOString(), voice: !!voice, chars: text.length };
     await this.ctx.storage.put("prompt:self", out);
     return out;
   }
@@ -548,14 +503,7 @@ export const createPersonAgent = ({
   // repos, posts, replies, long-form), not just the NeurIPS paper.
   // the life line of this person's digest replaced (life-clean: a line that only said what is not known is emptied); the
   // directory entry is written by the caller
-  async setLife(life) {
-    const d = await this.ctx.storage.get("digest:v2");
-    if (!d) return false;
-    const blurb = withLife(d.blurb, life), summary = String(d.summary || "").split("\n").filter((l) => !/^Life: /.test(l)).concat(life ? [`Life: ${life}`] : []).join("\n");
-    await this.ctx.storage.put("digest:v2", { ...d, blurb, summary });
-    return true;
-  }
-  digest(force = false) { return digestOf(this, { llmJSON, looseJSON, focusLabel, agendaBlock }, force); }
+  digest(force = false) { return digestOf(this, { llmJSON, looseJSON, agendaBlock }, force); }
 
   async wipe() {
     await this.ctx.storage.deleteAll();
@@ -829,7 +777,7 @@ export const createPersonAgent = ({
     return { items: (p.sourceIndex || []).map((s) => {
       const key = shareKeyOf(s);
       return { key, source_id: s.id, removed: !!s.removed || removed.has(s.id), url: s.url || "", ...s.from ? { from: s.from } : {}, title: cat.get(s.id)?.title || s.label || "", kind: cat.get(s.id)?.kind || "", mode: modes.get(key) || defaultMode(s), ok: [...oks.get(key) || []] };
-    }).filter((x) => x.key).concat((await this.contactItems().catch(() => [])).map((c) => ({ key: c.key, url: "", title: c.value, kind: "contact", contact: c.kind, in: c.in, mode: modes.get(c.key) || contactDefault(c), ok: [...oks.get(c.key) || []], ...c.seed ? { seed: c.seed } : {} }))), ...(this.env.INTERCONTEXT_NETWORK === "off" ? { grants: (p.sourceIndex || []).filter(s => !s.removed && !removed.has(s.id)).flatMap(s => [...(oks.get(shareKeyOf(s)) || [])].map(handle => ({ source_id: s.id, handle }))) } : {}), requests: reqs.map((r) => ({ id: r.id, key: r.key, asker: r.asker, name: r.asker_name || "", question: r.question || "", at: r.at })) };
+    }).filter((x) => x.key).concat((await this.contactItems().catch(() => [])).map((c) => ({ key: c.key, url: "", title: c.value, kind: "contact", contact: c.kind, in: c.in, mode: modes.get(c.key) || contactDefault(c), ok: [...oks.get(c.key) || []], ...c.seed ? { seed: c.seed } : {} }))), grants: (p.sourceIndex || []).filter(s => !s.removed && !removed.has(s.id)).flatMap(s => [...(oks.get(shareKeyOf(s)) || [])].map(handle => ({ source_id: s.id, handle }))), requests: reqs.map((r) => ({ id: r.id, key: r.key, asker: r.asker, name: r.asker_name || "", question: r.question || "", at: r.at })) };
   }
   // their own choice for items, by address: {key: "agent" | "ask"}; an address they do not hold is refused
   async setShare(map) {
@@ -895,8 +843,6 @@ export const createPersonAgent = ({
     const rows = this.ctx.storage.sql.exec("SELECT source_id, url, idx, text FROM chunks ORDER BY source_id, idx").toArray();
     const held = heldFor(p.sourceIndex || [], this.shareModes(), this.shareOks(), null);
     const m = specMaterial(rows, p.sourceIndex || [], held);
-    const fromItems = await this.sceneFromItems(p, m, held, opts).catch((e) => ({ errs: [`items: ${e?.message || e}`] }));
-    if (fromItems) return fromItems;
     if (m.text.length < 120) return { empty: true, chars: m.text.length };
     const colour = Array.isArray(p.theme) && /^#[0-9a-f]{6}$/i.test(String(p.theme[0] || "")) ? p.theme[0] : null;
     const msgs = specMessages({ name: p.name, handle: p.handle, affiliation: p.affiliation || "", colour }, m.text);
@@ -906,35 +852,6 @@ export const createPersonAgent = ({
       c = specCheck(raw, p.handle, m.corpus); tries++;
     }
     return { ...c, tries, chars: m.text.length };
-  }
-  // the people-index path (scene-spec.js): their own items only (this handle), none from a source kept for their yes; null
-  // when they have too few public items to quote (the chunk path then)
-  async sceneFromItems(p, m, held, opts) {
-    if (!this.env.PEOPLE_DB) return null;
-    const rows = (await this.env.PEOPLE_DB.prepare("SELECT dim, text, quote, url, visibility FROM people_items WHERE handle = ? ORDER BY date DESC").bind(p.handle).all()).results || [];
-    const heldUrls = new Set((p.sourceIndex || []).filter((s) => held.has(String(s.id)) && s.url).map((s) => String(s.url)));
-    const it = specItems(rows, heldUrls);
-    if (it.pub.length < ITEM_MIN) return null;
-    const pick = await llmJSON(this.env, pickMessages(p.name, it.brief, opts.use), { max: 400, tag: "scene pick" });
-    const template = pick?.template;
-    if (!pickable(template)) return { errs: [`pick ${String(template).slice(0, 40)}`], via: "items" };
-    // page text (affiliation, tags, asks) is written only for someone who has none yet; theirs is kept otherwise
-    // (what of theirs no longer passes the check is left out, so a retry is never asked to fix what it did not write)
-    const corpus = `${m.corpus}\n${it.corpus}`, holds = (x) => !!x?.quote && quoteOk(x.quote, corpus);
-    let old = p.look && !p.look.default ? { ...p.look } : null;
-    if (old) {
-      for (const k of ["tags", "asks"]) if (Array.isArray(old[k])) old[k] = old[k].filter(holds);
-      if (old.affiliation && !holds(old.affiliation)) delete old.affiliation;
-    }
-    const text = !old?.asks?.length;
-    const msgs = writeMessages({ name: p.name, template, pub: it.pub, ground: groundOf(p.handle), text });
-    const opus = { max: 3500, model: "anthropic/claude-opus-5.5" };
-    let raw = await llmJSON(this.env, msgs, { ...opus, tag: "scene write" }), c = specCheck(itemSpec(old, template, raw, text), p.handle, corpus), tries = 1;
-    while (c.errs && tries < 3) {
-      raw = await llmJSON(this.env, [...msgs, { role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `These failed the check; fix them and answer with the whole JSON again: ${c.errs.slice(0, 12).join("; ")}` }], { ...opus, tag: "scene write retry" });
-      c = specCheck(itemSpec(old, template, raw, text), p.handle, corpus); tries++;
-    }
-    return { ...c, tries, via: "items", template, items: it.pub.length };
   }
   // written and kept as their look, unless a look was put by hand (ops, the first 500): only an automatic one is replaced
   async sceneSpecWrite(force = false, opts = {}) {
@@ -981,7 +898,7 @@ export const createPersonAgent = ({
     if (asker && asker === p.handle) return { ok: true, name: fileName(s) };
     const reader = asker === VISIT_ASKER ? null : asker;
     const oks = this.shareOks();
-    const direct = this.env.INTERCONTEXT_NETWORK === "off" && grant && reader && oks.get(shareKeyOf(s))?.has(reader);
+    const direct = grant && reader && oks.get(shareKeyOf(s))?.has(reader);
     const scoped = (grant?.level === "all" || grant?.level === "some") && (!keys || keys.has(`${s.id}|${s.url || ""}`));
     if (s.check || (!scoped && !direct) || heldFor([s], this.shareModes(), oks, reader).size) return { ok: false, held: true };
     return { ok: true, name: fileName(s) };
@@ -1020,7 +937,7 @@ export const createPersonAgent = ({
   // What their own writing says about gender, with the words it rests on (never from a name or a photo): stated
   // pronouns, sentence-initial She/Her vs He/His in their own bio, \u5979/\u4ED6 in their own Chinese text. Background
   // (Chinese or not) is no longer read (11-23, the user: nothing on race, origin or physical features).
-  identity() { return identityOf(this, { llmJSON, looseJSON, focusLabel, agendaBlock }); }
+  identity() { return identityOf(this, { llmJSON, looseJSON, agendaBlock }); }
 
   style(name, force = false) { return styleOf(this, name, force); }
 
@@ -1117,10 +1034,8 @@ ${h.text}`)].join("\n\n");
     const first = p.name.split(" ")[0];
     // assembled for this turn: the bot's own persona card (who it is, how it talks), the network's rules for the
     // material, the tools, then this turn's inputs (scene, photo, asker, channel, the conversation, other people, CONTEXT)
-    const limited = this.env.INTERCONTEXT_NETWORK === "off" && !isSelf && grant?.level !== "all";
+    const limited = !isSelf && grant?.level !== "all";
     const self = limited ? { text: `You are the personal agent of ${p.name}. Answer only from the material available in CONTEXT.` } : await this.selfPrompt(false, p.kind === "archive" ? opts.reach || null : null);
-    // preset (presetsAll): the network tells the asker about this person; the CONTEXT is what was gathered in public
-    if (opts.preset) self.text = presetSelf(p, opts.preset);
     const allowedSources = index.filter((s) => !allowU || allowU.has(`${s.id}|${s.url || ""}`));
     const gh = [...new Set(allowedSources.map((x) => (String(x.url).match(/github\.com\/([^/?#]+)/i) || [])[1]).filter(Boolean))];
     const cross = !solo && (opts.thread?.length || others.length);
@@ -1137,8 +1052,7 @@ ${h.text}`)].join("\n\n");
       index.filter((s) => isFileSource(s) && !isRemovedSource(this.ctx.storage.sql, s) && (isSelf || !s.check)), fileHeld, citationFor
     );
     const fileLink = offered.length ? async (cid) => { const f = offered.find((x) => String(x.cid).toUpperCase() === cid); if (!f) return null; const url = await fileUrl(this.env, { handle: p.handle, source_key: f.source_key, asker: isSelf ? p.handle : grant?.asker || "" }); return url ? { cid: f.cid, name: f.name, url } : null; } : null;
-    const sysFor0 = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), okd.size ? "Part of your material you held back earlier you have since said yes to giving this person: it is in CONTEXT now, so give it to them plainly (if you told them you would check, say you did and you agreed)." : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", agendaCtx ? `${agendaCtx}\n\n${ctxAll}` : ctxAll);
-    const sysFor = opts.preset ? (...a) => `${sysFor0(...a)}\n\n${PRESET_LAST}` : sysFor0;
+    const sysFor = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), okd.size ? "Part of your material you held back earlier you have since said yes to giving this person: it is in CONTEXT now, so give it to them plainly (if you told them you would check, say you did and you agreed)." : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", agendaCtx ? `${agendaCtx}\n\n${ctxAll}` : ctxAll);
     this.lastQuestion = question;
     const model = opts.model || personModel(this.env);
     const { answer, citations, draws, docs, extras, lookup, files: sentFiles } = await generateAnswer({

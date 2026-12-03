@@ -18,7 +18,7 @@ for (const [method, args] of [['html', ['<p>fixture</p>']], ['sheet', ['abcdef12
     const methods = src.slice(src.indexOf('export class Render'), src.indexOf('export default observeWorker')).replace('export class', 'class');
     const Render = new Function('WorkerEntrypoint', 'getBrowser', 'HTML_MAX', 'HTML_TALL', methods + '\nreturn Render;')(
       class { constructor(_ctx, env) { this.env = env; } }, async () => browser, +max, +tall);
-    const render = new Render({}, {});
+    const render = new Render({}, { PUBLIC_ORIGIN: "https://fixture.example" });
     await assert.rejects(render[method](...args), e => e === failure);
     assert.deepEqual(events, ['disconnect']);
   });

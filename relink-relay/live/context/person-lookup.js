@@ -1,8 +1,7 @@
 // Looking something up while answering (11-29, split from person-agent.js): an item of their own by id, a search in their
 // material, a page or a repository, another member's passages. Every look keeps the asker's gate: contacts held from
 // them stay withheld. PersonAgent.lookup calls this with itself.
-import { doStub } from "../worker-runtime.js";
-import { githubRepoText, memberPassages, namedIn, pageText, pronounOf } from "./lookup.js";
+import { githubRepoText, pageText } from "./lookup.js";
 import { materialGrantKeys, settingsOut } from "./retrieval.js";
 import { findContacts, heldContactKeys, noContacts, withheldContacts } from "./share.js";
 
@@ -50,23 +49,7 @@ export async function lookupFor(agent, target, onStart = null, gate = null) {
   };
   const allowed = (it) => !pending.has(String(it.source_id))
     && (!gate?.allow || gate.allow.includes(`${it.source_id}|${it.url || ""}`));
-  const pm = t.match(/^person:\s*@?([^|]+?)\s*(?:\|\s*(.+))?$/i);
-  if (pm) {
-    // a visitor on the person's own page (scene "visit", 11-30) is told about this person only: never another member
-    if (gate.solo || !gate.reach || agent.env.INTERCONTEXT_NETWORK === "off") return null;
-    // another member of the network: their own material, searched with the same retrieval as their own bot's,
-    // for what agent bot asked (else the question)
-    const pool = await agent.env.RL.get("dir", "json") || [];
-    const h = pool.find((a) => a.handle === pm[1].trim().toLowerCase())?.handle || namedIn(pm[1], pool)[0];
-    if (!h || h === p.handle) return null;
-    // another person's material only as far as they open it to agent asker
-    const g = gate.reach[h];
-    if (g?.level !== "all" && g?.level !== "some") return null;
-    if (onStart) await onStart();
-    const [ps, pr, prof] = await Promise.all([memberPassages(agent.env, h, pm[2] || agent.lastQuestion || pm[1], 8, g), pronounOf(agent.env, h), doStub(agent.env.PERSON, h).profile().catch(() => ({}))]);
-    if (!ps.length) return null;
-    return { label: `${prof.name || h} (@${h}), their own material${pm[2] ? ` on: ${pm[2].slice(0, 80)}` : ""}`, text: `${pr ? `Pronoun: ${pr.zh} / ${pr.en} (${pr.basis})` : "Pronoun: none given, so refer to them by name"}\n${ps.map((y) => `- ${y}`).join("\n")}` };
-  }
+  if (/^person:/i.test(t)) return null;
   const iq = t.match(/^item:\s*(C\d+)/i);
   if (iq) {
     const it = items.find((x) => x.id.toLowerCase() === iq[1].toLowerCase());

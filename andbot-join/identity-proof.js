@@ -237,7 +237,7 @@ export async function handleIdentityProof(request, env) {
 
 function completedSteps(build, env) {
   return build.steps?.ingest === "done" && build.steps?.owner === "done" &&
-    (build.steps?.member === "done" || (env.INTERCONTEXT_NETWORK === "off" && build.steps?.member === "skipped"));
+    (build.steps?.member === "done" || (build.steps?.member === "skipped"));
 }
 
 export async function persistOwnerStateIndex(env, meta) {

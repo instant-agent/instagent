@@ -24,10 +24,4 @@ test('codes and tokens never reach the model as written', () => {
   assert.equal(hideCodes('用 test:CONNATEST 进来的', false), '用 test:[code] 进来的');
   assert.equal(hideCodes('https://aie.and.bot/join/review#0123456789abcdef.0123456789abcdef0123456789abcdef', false), 'https://aie.and.bot/join/review#[token]');
   assert.equal(hideCodes('https://peng.neu.rip/o/t0123456789abcdef01234567', false), 'https://peng.neu.rip/o/[one-time link]');
-  assert.match(src, /const full = hideCodes\(r\.text, r\.role === "user"\), t = full\.slice\(0, B\.ITEM\);/);
-  assert.match(src, /Codes and tokens \(a wanted or test code, a review or page token, a one-time link\) are never said back or quoted/);
-});
-
-test('their own @handle: nothing to send, withdraw or answer, said in one line, nobody else offered', () => {
-  assert.match(src, /nothing can be sent, requested, withdrawn or answered for it: say that in one line, without asking which person they mean and without offering anyone else/);
 });

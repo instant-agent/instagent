@@ -83,10 +83,10 @@ test('STATE says it was sent and which handle, so their yes is set_handle then s
 
 test('the relay wires it: armed by setup tools and notices, fired by the alarm, in STATE', () => {
   assert.match(src, /if \(tool !== "setup_confirm" && tool !== "setup_skip"\) await this\.nudgeArm\(C\.contact\)/);
-  assert.match(src, /await this\.nudgeTick\(\)\.catch/);
+  assert.match(src, /await this\.nudgeTick\(\)/);
   assert.match(src, /const nl = nudgeState\(await this\.ctx\.storage\.get\("ob:nudge"\), vnow\);/);
   assert.match(src, /draft: \(\) => wxkfJoinCall\(this\.env, "im\/nudge"/);
-  assert.match(src, /deliver: \(text\) => this\.connDeliver\(contact, text, null, null\)/);
+  assert.match(src, /deliver: \(text\) => this\.personSend\(contact, text\)/);
   assert.match(src, /tools: \["nudge"\]/);
   assert.match(join, /p === "\/join\/api\/im\/nudge"/);
   assert.match(join, /async imNudge\(zhIn = null\)/);

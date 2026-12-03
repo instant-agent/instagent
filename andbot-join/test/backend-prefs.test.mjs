@@ -1,3 +1,5 @@
+import { agent as personAgent } from '../../tests/deployment/support/person-agent-harness.mjs';
+import { personalTone } from '../../relink-relay/live/context/personal-tone.js';
 import * as logging from '../../relink-relay/live/observability.js';
 import test from 'node:test';
 import { relayWithOwners } from './support/relay-owner.mjs';
@@ -68,13 +70,13 @@ const prefs = (env, body, key = 'claim') => worker.fetch(new Request('https://jo
 test('a live bot by handle: the draft changes, prefs:<h> follows from it, every other setting kept', async () => {
   const { env, kv } = network();
   const d = await liveBot(env, kv, 1, 'tester');
-  await d.ctx.storage.put('prefs', { reach: 'active', notify: 'digest', when: ['hour'], mode: 'intro', role: 'speaker' });
+  await d.ctx.storage.put('prefs', { reach: 'active', notify: 'digest', when: ['hour'], mode: 'intro', contact: 'email', role: 'speaker' });
   const [st, r] = await prefs(env, { handle: 'tester', mode: 'like', when: [], hide_co: true });
   assert.equal(st, 200);
-  assert.deepEqual(r.prefs, { reach: 'active', mode: 'like', notify: 'digest', when: ['count', 'breaks'], hide_co: true });
-  assert.deepEqual(await d.ctx.storage.get('prefs'), { reach: 'active', notify: 'digest', when: ['count', 'breaks'], mode: 'like', role: 'speaker', hide_co: true });
+  assert.deepEqual(r.prefs, { mode: 'like', contact: 'email' });
+  assert.deepEqual(await d.ctx.storage.get('prefs'), { mode: 'like', contact: 'email', toneChosen: true });
   const kvp = JSON.parse(kv.get('prefs:tester'));
-  assert.equal(kvp.mode, 'like'); assert.equal(kvp.hide_co, true); assert.equal(kvp.role, 'speaker'); assert.ok(Array.isArray(kvp.aims) && 'lanes' in kvp, 'syncPrefs wrote the whole record');
+  assert.equal(kvp.mode, 'like'); assert.equal(kvp.contact, 'email'); assert.ok(Array.isArray(kvp.aims) && 'lanes' in kvp, 'syncPrefs wrote the whole record');
   // a later syncPrefs (a confirm, an aims change) writes the same, from the draft
   await d.syncPrefs(await d.ctx.storage.get('meta'));
   assert.equal(JSON.parse(kv.get('prefs:tester')).mode, 'like');
@@ -101,29 +103,28 @@ test('an adopted neu.rip draft is found by handle; none is made for a handle wit
   const { env, kv, objects } = network();
   const id = (await hash('adopt:prebuilt')).slice(0, 16);
   await env.DRAFT.get(id).adopt({ id, handle: 'prebuilt', node: 'neurips-2026', name: 'P', lang: 'en', aims: [] });
-  const [st, r] = await prefs(env, { handle: 'prebuilt', reach: 'quiet', notify: 'digest' });
+  const [st, r] = await prefs(env, { handle: 'prebuilt', mode: 'like' });
   assert.equal(st, 200);
-  assert.deepEqual(r.prefs, { reach: 'quiet', mode: 'intro', notify: 'digest', when: ['count', 'breaks'], hide_co: false });
-  assert.equal(JSON.parse(kv.get('prefs:prebuilt')).reach, 'quiet');
+  assert.deepEqual(r.prefs, { mode: 'like' });
+  assert.equal(JSON.parse(kv.get('prefs:prebuilt')).mode, 'like');
   const made = () => [...objects.values()].filter((o) => o.ctx.storage.records.has('meta')).length, before = made();
   assert.deepEqual(await prefs(env, { handle: 'nobody', reach: 'quiet' }), [404, { error: 'no_draft' }]);
   assert.ok(!kv.has('prefs:nobody'));
   assert.equal(made(), before, 'no draft made');
 });
 
-test('invalid values are refused naming the field, nothing written; the chat\'s {contact, reach} works as before', async () => {
+test('invalid values are refused naming the field, nothing written; the chat can change the personal tone', async () => {
   const { env, kv } = network();
   const d = await liveBot(env, kv, 2, 'other');
   kv.set('imdraft:+8613800000002', ids(2));
   const was = await d.ctx.storage.get('prefs');
-  for (const [field, v] of [['reach', 'loud'], ['mode', 'x'], ['notify', 'never'], ['when', ['midnight']], ['hide_co', 'yes']]) {
+  for (const [field, v] of [['mode', 'x']]) {
     assert.deepEqual(await prefs(env, { handle: 'other', mode: 'like', [field]: v }), [400, { error: `bad_${field}`, field }]);
   }
   assert.deepEqual(await d.ctx.storage.get('prefs'), was);
   assert.equal((await prefs(env, { handle: 'other' }, 'nope'))[0], 403);
-  const [st, r] = await prefs(env, { contact: '+8613800000002', reach: 'quiet' });
-  assert.equal(st, 200); assert.equal(r.ok, true); assert.equal(r.reach, 'quiet'); assert.equal(r.handle, 'other');
-  assert.equal((await d.setReach('loud')).error, 'bad_reach');
+  const [st, r] = await prefs(env, { contact: '+8613800000002', mode: 'like' });
+  assert.equal(st, 200); assert.equal(r.ok, true); assert.equal(r.prefs.mode, 'like'); assert.equal(r.handle, 'other');
 });
 
 test('a bare read by handle answers from the draft and writes nothing', async () => {
@@ -133,6 +134,32 @@ test('a bare read by handle answers from the draft and writes nothing', async ()
   kv.delete('prefs:tester');
   const [st, r] = await prefs(env, { handle: 'tester' });
   assert.equal(st, 200);
-  assert.deepEqual(r.prefs, { reach: 'quiet', mode: 'like', notify: 'digest', when: ['hour'], hide_co: true });
+  assert.deepEqual(r.prefs, { mode: 'like' });
   assert.ok(!kv.has('prefs:tester'), 'a read does not rewrite prefs:<h>');
+});
+
+test('a saved voice is read from the rebuilt draft and used by the personal agent after restart', async (t) => {
+  const { env, kv, objects } = network();
+  const handle = 'example-voice';
+  const draft = await liveBot(env, kv, 3, handle);
+  const relay = { RL: env.RL, JOIN_CLAIM_KEY: 'claim', JOIN: { fetch: req => worker.fetch(req, env) } };
+  kv.set('tone:' + handle, 'like');
+  await draft.ctx.storage.put('prefs', { mode: 'intro' });
+  assert.equal(await personalTone(relay, handle), 'like', 'the old explicit preference wins over an implicit draft default');
+
+  const saved = await draft.review({ handle, mode: 'intro', name: 'Tester' }, null);
+  assert.equal(saved.ok, true);
+  objects.set(ids(3), new Draft({ storage: draft.ctx.storage }, env));
+  const { a, kv: profile } = await personAgent(t, { env: relay });
+  profile.put('profile', { handle, name: 'Tester', sourceIndex: [] });
+  profile.put('style:v5', 'Fixture voice');
+  profile.put('persona:v2', {});
+  profile.put('digest:v2', { summary: 'Fixture.' });
+  assert.equal((await a.selfPrompt()).tone, 'intro');
+
+  assert.equal(await personalTone(relay, handle, 'like'), 'like');
+  assert.equal((await a.selfPrompt()).tone, 'like', 'a change in settings refreshes the prior cached prompt');
+  const unreachable = { ...relay, JOIN: { fetch: async () => Response.json({ error: 'unavailable' }, { status: 503 }) } };
+  await assert.rejects(personalTone(unreachable, handle, 'intro'));
+  assert.equal(kv.get('tone:' + handle), 'like', 'a failed lookup never writes around the draft');
 });

@@ -91,7 +91,6 @@ export async function bindingReadsZh(text, threadZh = null) {
 }
 
 export function bindingPage(env) {
-  if (env.INTERCONTEXT_NETWORK !== "off") return "https://aie.and.bot/bind/";
   try {
     const url = new URL("/bind/", env.SELF_ORIGIN);
     if (/^https?:$/.test(url.protocol) && !url.username && !url.password) return url.href;
@@ -111,7 +110,7 @@ function englishBindingLabel(entry) {
 export async function handleImBinding(env, identity, text, legacyContact = identity?.contact, threadZh = null) {
   const command = bindingCommand(text);
   if (!command) return null;
-  const en = env.INTERCONTEXT_NETWORK === "off" && !await bindingReadsZh(text, threadZh);
+  const en = !await bindingReadsZh(text, threadZh);
   const L = (zh, e) => (en ? e : zh);
   if (!env.IDENTITY) return L("绑定功能暂未配置，请稍后再试。", "Binding is not set up yet; please try again later.");
   if (!identity) return L("请在已验证的私聊入口操作绑定；群聊和未验证入口不能授权。", "Bind from a verified one-to-one chat; group chats and unverified chats cannot authorise it.");

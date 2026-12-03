@@ -138,7 +138,7 @@ test('personal draft builds without a directory, binds the owner and leaves even
   assert.equal(kv.get('owner:' + C), 'fixturebot');
   assert.equal(JSON.parse(kv.get('onboarding:fixturebot')).draftId, meta.id);
   assert.equal((await completedBuildProof(meta, env)).ok, true);
-  assert.equal((await completedBuildProof(meta, { ...env, INTERCONTEXT_NETWORK: 'on' })).error, 'bot_not_ready');
+  assert.equal((await completedBuildProof(meta, { ...env, INTERCONTEXT_NETWORK: 'on' })).ok, true);
   assert.equal(await d.isHandleFree('fixturebot'), false);
   assert.equal(requested.includes('/admin/catalog/fixturebot'), true);
   assert.equal(requested.some(path => /\/eroom\/|\/members|\/admin\/list\/|[?&]node=/.test(path)), false);
@@ -196,17 +196,18 @@ test('who owns the contact not read: nothing is built, and a confirm made while 
   const after = await d.ctx.storage.get('meta');
   assert.equal(after.build, undefined); assert.deepEqual(Object.keys(after.buildWanted).sort(), ['at', 'handle']);
   // a relay from before GET /admin/owner (404 "not found") holds the build too
-  env.RELAY = { fetch: async () => Response.json({ error: 'not found' }, { status: 404 }) };
+  env.RELAY = { fetch: async req => req.url.endsWith('/exists') ? Response.json({ exists: false }) : Response.json({ error: 'not found' }, { status: 404 }) };
   assert.equal((await d.startBuild({ handle: 'secondbot', contact: C, by: 'im' })).error, 'identity_unavailable');
 });
 
-test('building onto the bot the contact owns, and a contact with no bot, go on as before', async () => {
+test('a retired speaker claim cannot overwrite a handle and a new contact can build', async () => {
   const { env, kv } = network();
   // a speaker's draft for the bot prepared for them, which their link already made theirs (role.handle)
   const d = await oldDraft(env, kv);
   await d.ctx.storage.put('meta', { ...(await d.ctx.storage.get('meta')), role: { role: 'speaker', handle: 'presetbot' } });
+  env.RELAY = relayWithOwners(env.RELAY.fetch, env.RELAY.owners, h => h === 'presetbot');
   const r = await d.startBuild({ handle: 'presetbot', contact: C, channel: 'imessage', by: 'im' });
-  assert.equal(r.ok, true); assert.equal(r.handle, 'presetbot');
+  assert.equal(r.error, 'handle_taken');
   // someone with no bot yet builds their first
   const other = network({ owners: [] }), d2 = await oldDraft(other.env, other.kv);
   assert.equal((await d2.startBuild({ handle: 'firstbot', contact: C, by: 'im' })).ok, true);
@@ -249,7 +250,7 @@ test('my page as before for someone with no bot, and from a relay before the loo
   await oldDraft(env, kv);
   const [st, r] = await post(env, 'im/review', { contact: C });
   assert.equal(st, 200); assert.equal(r.draft, ids(1));
-  env.RELAY = { fetch: async () => Response.json({ error: 'not found' }, { status: 404 }) };
+  env.RELAY = { fetch: async req => req.url.endsWith('/exists') ? Response.json({ exists: false }) : Response.json({ error: 'not found' }, { status: 404 }) };
   assert.equal((await post(env, 'im/review', { contact: C }))[1].draft, ids(1));
 });
 

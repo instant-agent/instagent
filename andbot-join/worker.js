@@ -12,15 +12,12 @@ import { UA, THIN, PLATFORMS, githubProfile, githubPage, convert, readLink, unde
 export { pinnedRepos, rankRepos, xStatuses, personalSite, substackArchive, metaAuthor, siteLinks } from "./material-reader.js";
 import { strFromU8 } from "fflate";
 import { Container } from "@cloudflare/containers";
-import { crawlCron, crawlRoute, withCrawl } from "./crawl.js";
 import { logXApiFallback, readXApiSource, xApiOn } from "./x-api.js";
 import { linkedinJoinOn, readLinkedInApify } from "./linkedin-apify.js";
 import { joinSource } from "./sources-api.js";
-import { bindInviteeHandle } from "../relink-onepager/neurips-contacts/invitee-handle.js";
-import { crawlCandidates, crawlMergeConfigured, crawlPersonId, decideCrawlCandidate, mergeCrawl } from "./crawl-merge.js";
 import { runReader, cookieSites, readerSites, cookieShape, browserDiag, deskDiag, feishuProbe, feishuImages, pageShot, shrinkPics } from "./reader-cf.js";
-import { SITES, profileOf, preparedPage, siteOfHost, SHORT, feishuToken, FEISHU_HINT, FEISHU_HINT_EN, siteNameEn, paceOf, LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from "./sites.js";
-import { enqueueJob, leaseJob, giveUpJobs, paceKey, completeReaderJob, readerLeaseActive, cloudReadReady, reserveCloudRead } from "./reader-queue.js";
+import { SITES, profileOf, siteOfHost, SHORT, feishuToken, FEISHU_HINT, FEISHU_HINT_EN, siteNameEn, paceOf, LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from "./sites.js";
+import { enqueueJob, leaseJob, giveUpJobs, paceKey, completeReaderJob, readerLeaseActive } from "./reader-queue.js";
 import { activeLines, lineSites, linesShape, localSites } from "./reader-lines.js";
 import { handleBase } from "./handle-base.js";
 import { both, errorOf, failure, langCode, noteIn, putNote, resultNote } from "./note-lang.js";
@@ -41,7 +38,7 @@ import { describe, okMime, PER_PERSON } from "./vision.js";
 import { sayAims, aimsText, tasteFromDocs, MAX_AIMS, reviewPrefs } from "./aims.js";
 import { draftIdentityProof, handleIdentityProof, handleWebEnrollmentProof, webEnrollmentProof, persistOwnerBinding, completedBuildProof, persistOwnerStateIndex, safeOwnerState, handleOwnerState } from "./identity-proof.js";
 import { contactOwner, buildOwnerCheck, draftOfBot, shownHandle } from "./contact-owner.js";
-import { brandReviewHtml, pageBrand } from "./site/join/brand.mjs";
+import { brandReviewHtml } from "./site/join/brand.mjs";
 import { unreadable, dropReposts, splitSaid, chatSaid, staleNote, xPostDates, identityMarks, withWorks, worksDates, dropWorks, WORKS_HEAD, OLDER_HEAD } from "./quality.js";
 
 const MAX_FILES = 300, MAX_LINKS = 40, MAX_TEXT = 200000;
@@ -61,32 +58,17 @@ const PREVIEW = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp:
 const previewMime = (it) => it?.kind === "file" && it.key && !it.removed && PREVIEW[(String(it.path || it.label || "").toLowerCase().match(/\.([a-z0-9]{1,8})$/) || [])[1]] || "";
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
-// the review page a draft's links point to (11-03, the user: "lab.and 后面就放 neurips 那套，aie 的都在新的这个专门域名"): a
-// draft of another event (neurips-2026) on lab.and.bot; an AIE draft on aie.and.bot, and so is one without an event,
-// which is built into AIE Shanghai (startBuild's default); the test environment sets REVIEW_URL so its drafts go
-// to aie.and.bot's test review (11-02). An event with a site of its own takes it first (REVIEW_URLS, a JSON map of
-// event -> review page; 11-29: on staging a NeurIPS draft's link went to aie.and.bot, and that page's own iMessage
-// button joined the chat to AIE Shanghai; neu.rip serves this page at /join/review from andbot-join-staging)
-const reviewUrls = (env) => {
-  const m = env?.REVIEW_URLS;
-  if (m && typeof m === "object") return m;
-  try { const o = m ? JSON.parse(String(m)) : null; return o && typeof o === "object" ? o : {}; } catch { return {}; }
-};
-const reviewUrl = (env, node = "") => {
-  if (env?.INTERCONTEXT_NETWORK === "off") return env.REVIEW_URL || "/join/review";
-  const own = node ? reviewUrls(env)[node] : "";
-  if (typeof own === "string" && /^https:\/\//.test(own)) return own;
-  return env?.REVIEW_URL || (!node || /^aie-/.test(node) ? "https://aie.and.bot/review" : "https://lab.and.bot/join/review");
-};
+const reviewUrl = (env) => env.REVIEW_URL || "/join/review";
 // the review page as its site's own (11-30, B7): a chat's link preview reads this HTML and never runs the page's script,
 // so neu.rip's title and preview tags (and.bot's on lab.and.bot) are written in here; aie.and.bot's page is sent as it is.
 // A rewritten page drops its ETag, so a browser never revalidates it against the plain file's
 const REVIEW_PAGE = /^\/join\/review(?:\.html|\/)?$/;
 async function brandedReview(res, host) {
-  if (!res.ok || pageBrand(host).key === "aie" || !/text\/html/.test(res.headers.get("content-type") || "")) return res;
+  if (!res.ok || !/text\/html/.test(res.headers.get("content-type") || "")) return res;
   const headers = new Headers(res.headers);
   for (const k of ["content-length", "etag", "last-modified"]) headers.delete(k);
-  return new Response(brandReviewHtml(await res.text(), host), { status: res.status, headers });
+  const html = brandReviewHtml(await res.text(), host).replace(/<html\b/, '<html data-personal-brand="' + host + '"');
+  return new Response(html, { status: res.status, headers });
 }
 const responseFor = (value) => json(value, !value?.error ? 200 : value.error === "forbidden" ? 403 : value.error === "not_found" ? 404 : value.error === "too_many" ? 429 : /too_large|too_long|too_many_files|draft_full/.test(value.error) ? 413 : /busy|frozen|pending|conflict|cancelled|deleted|not_retryable|materials_failed|code_used|result_unknown/.test(value.error) ? 409 : /unavailable|upload_failed|model_timeout|model_unreachable|model_no_answer/.test(value.error) ? 503 : 400);
 const hex = (n) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, (x) => x.toString(16).padStart(2, "0")).join(""); };
@@ -116,7 +98,7 @@ function botLive(meta) {
   return !!(meta?.build?.handle && meta.status === "built" && ["done", "warnings"].includes(meta.build.state) && meta.build.steps?.ingest === "done");
 }
 function reviewGoalsFrozen(meta, env) {
-  if (meta.build) return !(botLive(meta) && meta.build.steps?.owner === "done" && (meta.build.steps?.member === "done" || (env.INTERCONTEXT_NETWORK === "off" && meta.build.steps?.member === "skipped")));
+  if (meta.build) return !(botLive(meta) && meta.build.steps?.owner === "done" && (meta.build.steps?.member === "done" || (meta.build.steps?.member === "skipped")));
   return !!(meta.confirm && Date.parse(meta.confirm.until) > Date.now());
 }
 const extOf = (name) => { const m = String(name).toLowerCase().match(/\.([a-z0-9]{1,8})$/); return m ? m[1] : ""; };
@@ -155,16 +137,12 @@ const HANDLE = /^[a-z][a-z0-9-]{2,23}$/, RESERVED = /^(hub|aie-origin|search|img
 // notes never reach real people), so nobody real may take one; sims are made through the relay's admin path, not here
 async function handleFree(env, h) {
   if (!HANDLE.test(h) || RESERVED.test(h) || /^qa-sim-/.test(h)) return false;
-  if (env.INTERCONTEXT_NETWORK === "off") {
-    const status = await admin(env, "GET", `/admin/agent/${h}/exists`);
-    if (typeof status.exists !== "boolean") throw new Error("handle_status_unavailable");
-    return !status.exists;
-  }
-  const dir = (await env.RL.get("dir", "json")) || [];
-  if (dir.some((x) => x.handle === h)) return false;
-  // a name a live bot goes by, or went by, after a rename (the relay's handles.js, KV "handles"): that bot's own
-  const m = await handlesMap(env);
-  return !m.byShown?.[h] && !m.shown?.[h];
+  return !(await handleStatus(env, h)).exists;
+}
+async function handleStatus(env, h) {
+  const status = await admin(env, "GET", `/admin/agent/${encodeURIComponent(h)}/exists`);
+  if (typeof status.exists !== "boolean") throw new Error("handle_status_unavailable");
+  return status;
 }
 // the relay's map of the names renamed bots go by (handles.js): {shown: {id: name}, byShown: {name: id}}
 async function handlesMap(env) {
@@ -193,8 +171,7 @@ async function renameLive(env, { id, to, contact }) {
     const said = ["handle_taken", "bad_handle", "not_owner", "not_found"].includes(r.error) ? r.error : "rename_failed";
     return { error: said, handle: said === "handle_taken" || said === "bad_handle" ? h : id };
   }
-  let domain = "";
-  if (h !== id) { try { domain = await attachDomain(env, h); } catch (e) { domain = String(e && e.message || e).slice(0, 160); } }
+  const domain = h !== id ? "个人站点按本地配置提供地址" : "";
   return { ok: true, renamed: !r.same, id: r.id || id, from: r.from || id, handle: h, ...domain ? { domain } : {}, ...r.same ? { same: true } : {} };
 }
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -244,11 +221,10 @@ async function failureCode(res) {
   return typeof d?.error === "string" ? d.error.slice(0, 60) : `http_${res.status}`;
 }
 const joinRoutes = new Set([
-  "adopt", "claim", "draft", "identity-proof", "web-enrollment-proof", "owner-content", "owner-review", "owner-state", "misses",
-  "im/build", "im/confirm", "im/draft", "im/handle", "im/material", "im/miss", "im/nudge", "im/pics-backfill", "im/prefs", "im/aims", "im/prepared", "im/relate", "im/review", "im/role", "im/roomview", "im/say", "im/text",
+  "claim", "draft", "identity-proof", "web-enrollment-proof", "owner-content", "owner-review", "owner-state", "misses",
+  "im/build", "im/confirm", "im/draft", "im/handle", "im/material", "im/miss", "im/nudge", "im/pics-backfill", "im/prefs", "im/aims", "im/relate", "im/review", "im/say", "im/text",
   "reader/desk", "reader/diag", "reader/done", "reader/feishu-images", "reader/feishu-probe", "reader/next", "reader/page-shot", "reader/release", "reader/run", "reader/status", "reader/vision",
-  "crawl/enqueue", "crawl/merge", "crawl/run", "crawl/status",
-  "mcp/context", "mcp/file", "mcp/items", "prep/read", "prep/texts",
+  "mcp/context", "mcp/file", "mcp/items",
 ]);
 function keyEq(a, b) {
   if (typeof a !== "string" || typeof b !== "string" || !b || a.length !== b.length) return false;
@@ -257,8 +233,7 @@ function keyEq(a, b) {
   return diff === 0;
 }
 
-const canMergeCrawl = (env) => env.INTERCONTEXT_NETWORK !== "off" && env.LOG_ENV !== "production" && crawlMergeConfigured(env);
-const draftRoutes = new Set(["", "/agent", "/agent-key", "/aims", "/batch", "/build", "/build/retry", "/confirm", "/confirm/cancel", "/crawl-candidates", "/docs", "/file", "/handle", "/intro", "/late", "/late-file", "/links", "/review", "/say", "/start", "/taste", "/text"]);
+const draftRoutes = new Set(["", "/agent", "/agent-key", "/aims", "/batch", "/build", "/build/retry", "/confirm", "/confirm/cancel", "/docs", "/file", "/handle", "/intro", "/late", "/late-file", "/links", "/review", "/say", "/start", "/taste", "/text"]);
 
 function joinRequestRoute(request) {
   const path = new URL(request.url).pathname;
@@ -282,7 +257,6 @@ export default observeWorker("andbot-join", {
   async scheduled(event, env, ctx) {
     const q = env.DRAFT.get(env.DRAFT.idFromName("_reader"));
     if (env.READER_PAUSE !== "1") {
-      if (env.INTERCONTEXT_NETWORK !== "off" && env.CRAWL && env.PRIV) ctx.waitUntil(crawlCron(env));
       ctx.waitUntil(runReader(env).then((r) => q.noteRun(r), (e) => q.noteRun({ error: String(e && e.message || e).slice(0, 200) })));
     }
     // a page still unread a day after it was queued (or deferred to the local reader) goes into the misses log
@@ -302,40 +276,22 @@ export default observeWorker("andbot-join", {
   },
   async route(req, env, ctx) {
     const u = new URL(req.url), p = u.pathname;
-    if (env.INTERCONTEXT_NETWORK === "off" && /^\/join\/api\/(?:crawl\/|prep\/|im\/(?:prepared|role|roomview)$)/.test(p)) return json({ error: "not_found" }, 404);
     const workersDev = u.hostname.replace(/\.$/, "").endsWith(".workers.dev");
-    if (workersDev && !p.startsWith("/join/api/crawl/") && p !== "/join/api/reader/status" && p !== "/join/api/reader/unpause") return json({ error: "not_found" }, 404);
+    if (workersDev && p !== "/join/api/reader/status" && p !== "/join/api/reader/unpause") return json({ error: "not_found" }, 404);
     if (!p.startsWith("/join/api/")) {
       const page = await env.ASSETS.fetch(req);
-      if (env.INTERCONTEXT_NETWORK === "off" && /^\/join(?:\/index\.html|\/)?$/.test(p) && page.ok && /text\/html/.test(page.headers.get("content-type") || "")) {
+      if (/^\/join(?:\/index\.html|\/)?$/.test(p) && page.ok && /text\/html/.test(page.headers.get("content-type") || "")) {
         return new HTMLRewriter().on("html", { element(el) { el.setAttribute("data-personal", "true"); } })
           .on("#lede", { element(el) { el.setInnerContent("上传你的资料，让个人 Agent 按你设定的权限回答问题。"); } })
           .on("#p-confirm", { element(el) { el.setInnerContent("选一个用户名。确认后，你可以和自己的 Agent 聊天，也可以把链接分享给认识的人。"); } }).transform(page);
       }
-      if (REVIEW_PAGE.test(p) && env.INTERCONTEXT_NETWORK === "off" && page.ok && /text\/html/.test(page.headers.get("content-type") || "")) {
-        const brand = u.hostname === "lab.localhost" ? "lab.and.bot" : "www.neu.rip";
-        return new HTMLRewriter().on("html", { element(el) { el.setAttribute("data-personal-brand", brand); } })
-          .transform(await brandedReview(page, brand));
+      if (REVIEW_PAGE.test(p)) {
+        return brandedReview(page, u.hostname === "lab.localhost" ? "lab.and.bot" : "www.neu.rip");
       }
-      return REVIEW_PAGE.test(p) ? brandedReview(page, u.hostname) : page;
+      return page;
     }
     const ip = req.headers.get("cf-connecting-ip") || "?";
     try {
-      if (p === "/join/api/crawl/merge") {
-        if (workersDev && (!env.READER_KEY || req.headers.get("x-reader-key") !== env.READER_KEY)) return json({ error: "forbidden" }, 403);
-        if (!keyEq(req.headers.get("x-relay-key"), env.OPS_KEY)) return json({ error: "forbidden" }, 403);
-        if (req.method !== "POST") return json({ error: "not_found" }, 404);
-        if (!canMergeCrawl(env)) return json({ error: "crawl_unavailable" }, 404);
-        const b = await req.json().catch(() => null);
-        const handle = String(b?.handle || "").toLowerCase();
-        if (!HANDLE.test(handle) || !crawlPersonId(b?.person_id)) return json({ error: "invalid_request" }, 400);
-        const id = (await sha("adopt:" + handle)).slice(0, 16);
-        const draft = env.DRAFT.get(env.DRAFT.idFromName(id));
-        const forced = b.force === true;
-        const result = await draft.mergeCrawlMaterial({ handle, personId: b.person_id, manual: true, force: forced, resetProgress: b.reset_progress === true }).catch(() => ({ error: "merge_failed" }));
-        return json({ ...result, forced }, result.skipped === "not_accepted" ? 403 : result.error === "person_conflict" ? 409 : result.error || result.pending ? 503 : 200);
-      }
-      if (p.startsWith("/join/api/crawl/")) return crawlRoute(req, env, p, json);
       if (p === "/join/api/identity-proof") return handleIdentityProof(req, env);
       if (p === "/join/api/web-enrollment-proof") return handleWebEnrollmentProof(req, env);
       // POST /join/api/draft {name, node, lang} -> {id, token}: a new draft for this browser
@@ -351,11 +307,9 @@ export default observeWorker("andbot-join", {
         const device = op ? null : await agentDevice(req, u);
         if (device && device.error) return json(device, 400);
         if (device) { const use = await env.DRAFT.get(env.DRAFT.idFromName("_dev:" + device.bucket)).uses(DEVICE_DRAFTS, 86400e3, await sha(JSON.stringify(input))); if (use.error) return json({ error: "device_too_many", note: `One agent on one device makes ${DEVICE_DRAFTS} drafts a day.` }, 429); }
-        const signedInvitee = req.headers.get("x-join-invitee");
-        const inviteeId = input.node === "neurips-2026" && canMergeCrawl(env) && crawlPersonId(signedInvitee) && keyEq(req.headers.get("x-adopt-key"), env.ADOPT_KEY) ? signedInvitee : null;
-        const creation = await lim.creation(req.headers.get("x-operation-id"), await sha(JSON.stringify({ ...input, ...(inviteeId ? { inviteeId } : {}) })), !!op);
+        const creation = await lim.creation(req.headers.get("x-operation-id"), await sha(JSON.stringify(input)), !!op);
         if (creation.error) return responseFor(creation);
-        const { id, token } = creation, meta = { id, ...input, ...(inviteeId ? { inviteeId } : {}), ...(device ? { device: device.bucket, client: device.client } : {}) };
+        const { id, token } = creation, meta = { id, ...input, ...(device ? { device: device.bucket, client: device.client } : {}) };
         await env.DRAFT.get(env.DRAFT.idFromName(id)).init(meta, await sha(token));
         return json({ id, token });
       }
@@ -379,8 +333,8 @@ export default observeWorker("andbot-join", {
         // sitePauses (12-01): each site's rest until when, which the global READER_PAUSE flag used to hide under the same name
         if (p === "/join/api/reader/status") { const st = await q.status(); return json({ ...st, sitePauses: st.paused || {}, paused: env.READER_PAUSE === "1", cloudSites: readerSites(env), localSites: localSites(env), loginSites: cookieSites(env), cookies: cookieShape(env), lines: linesShape(env) }); }
         if (p === "/join/api/reader/run" && req.method === "POST") {
-          const result = await runReader(env, env.INTERCONTEXT_NETWORK === "off" ? { runMs: 25000, idleMs: 2500 } : {});
-          if (env.INTERCONTEXT_NETWORK === "off") await q.noteRun(result);
+          const result = await runReader(env, { runMs: 25000, idleMs: 2500 });
+          await q.noteRun(result);
           return json(result);
         }
         if (p === "/join/api/reader/diag" && req.method === "POST") return json(await browserDiag(env));
@@ -420,46 +374,6 @@ export default observeWorker("andbot-join", {
       // is a handle free? (the page checks while the person types)
       const hm = p.match(/^\/join\/api\/handle\/([a-z0-9-]{1,30})$/);
       if (hm) return json({ handle: hm[1], free: await handleFree(env, hm[1]) });
-      // a bot built elsewhere (a NeurIPS invitee's, prebuilt in the relay from their public pages, 11-22) gets the review page
-      // aie's people have (the user: "aie本来就已经实现了所有了，只是换了个网络节点…你整个服务跟人家原来已有的交互都可以用呀"):
-      // one draft per handle, marked built, its list seeded from their card once, and a review link for the page that asked
-      // (neu.rip, which checked the person's invite first); the same call later only gives a fresh link
-      if (p === "/join/api/adopt" && req.method === "POST") {
-        // its own key (secret ADOPT_KEY), held by the sites that may ask (neu.rip), apart from the relay's claim key
-        if (!env.ADOPT_KEY || req.headers.get("x-adopt-key") !== env.ADOPT_KEY) return json({ error: "forbidden" }, 403);
-        const b = await req.json().catch(() => null);
-        if (b?.draft && b.merge_only === true) {
-          const token = req.headers.get("x-join-token") || "";
-          if (!/^[a-f0-9]{16}$/.test(b.draft) || !/^[a-f0-9]{32}$/.test(token) || !crawlPersonId(b.person_id)) return json({ error: "invalid_request" }, 400);
-          if (!canMergeCrawl(env)) return json({ queued: false }, 202);
-          const draft = env.DRAFT.get(env.DRAFT.idFromName(b.draft));
-          const result = await draft.attachCrawlInvite(b.person_id, { hash: await sha(token), cookie: req.headers.get("cookie") || "" });
-          return json(result, result.error === "forbidden" ? 403 : result.error ? 409 : 202);
-        }
-        const handle = String(b?.handle || "").toLowerCase();
-        if (!HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
-        if ((env.INTERCONTEXT_NETWORK !== "off" || b.node) && !/^[a-z0-9-]{2,40}$/.test(String(b.node || ""))) return json({ error: "bad_node" }, 400);
-        if (b.person_id != null && (b.node !== "neurips-2026" || !crawlPersonId(b.person_id))) return json({ error: "bad_person" }, 400);
-        const id = (await sha("adopt:" + handle)).slice(0, 16), stub = env.DRAFT.get(env.DRAFT.idFromName(id));
-        if (b.merge_only === true && !b.person_id) return json({ error: "bad_person" }, 400);
-        const merge = b.person_id && canMergeCrawl(env);
-        if (merge) {
-          const invitee = await env.PRIV.prepare("SELECT accepted_at FROM invitee WHERE invitee_id = ?").bind(b.person_id).first();
-          if (!invitee?.accepted_at) return json({ queued: false, skipped: "not_accepted" }, 202);
-          if (!await bindInviteeHandle(env.PRIV, b.person_id, handle)) return json({ error: "person_conflict" }, 409);
-        }
-        const r = b.merge_only === true ? null : await stub.adopt({ id, handle, node: b.node, name: String(b.name || "").trim().slice(0, 80), lang: langCode(b.lang), aims: Array.isArray(b.aims) ? b.aims.slice(0, 30) : [] });
-        if (r?.error) return json(r, 409);
-        if (merge) {
-          ctx?.waitUntil?.(stub.mergeCrawlMaterial({ handle, personId: b.person_id }).then((result) => {
-            if (result.error || result.pending) projectLog.error("crawl_merge_pending", 370, { pending: result.pending, code: result.error });
-          }).catch(() => projectLog.error("crawl_merge_failed", 371, { code: "merge_failed" })));
-        }
-        if (!r) return json({ queued: !!merge }, 202);
-        const t = await stub.reviewToken();
-        if (t.error) return responseFor(t);
-        return json({ draft: id, token: t.token, until: t.until, fresh: !!r.fresh });
-      }
       // their own agent adds to their own bot (11-26, the relay's MCP tool and_bot_add_context, for a connector made from
       // their own page): text and links (mcp/context), files through the one-time upload the relay checks (mcp/file).
       // Into the draft their bot was built from (or the one neu.rip's settings open, adopt), as material added after the
@@ -590,63 +504,14 @@ export default observeWorker("andbot-join", {
         // stay a text item without the link labels left behind ("博客 ，GitHub ，LinkedIn")
         const label = String(b.label || "").slice(0, 80), raw = String(b.text || "");
         const said = chatSaid(label, raw) ? splitSaid(raw) : { links: [], words: raw };
-        // the organizers' prepared links come all of them (11-04); a chat message's at most five
-        const links = [...new Set([...(Array.isArray(b.links) ? b.links.map(String) : []), ...said.links])].slice(0, b.by === "organizers" ? 40 : 5);
+        const links = [...new Set([...(Array.isArray(b.links) ? b.links.map(String) : []), ...said.links])].slice(0, 5);
         const words = String(said.words || "").trim();
-        // links the organizers prepared are marked so (11-02): read as theirs to prepare, not as what the person sent
-        let r = links.length ? await stub.addLinks(links, { whileBusy: true, ...b.by === "organizers" ? { by: "organizers" } : {} }) : null;
+        let r = links.length ? await stub.addLinks(links, { whileBusy: true }) : null;
         if (words || !links.length) {
           const t = await stub.addText(words.slice(0, MAX_TEXT), label, { whileBusy: true });
           r = r ? { ...r, text: t } : t;
         }
         return json({ draft: id, fresh, ...r });
-      }
-      // a standby record's links read ahead (11-04, relay roles.js prepRead): a draft of its own per record (KV
-      // prepdraft:<key>, no contact: nothing is ever sent from it), its links read by the same reader a confirm uses;
-      // prep/texts gives back what is read
-      if ((p === "/join/api/prep/read" || p === "/join/api/prep/texts") && req.method === "POST") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const b = await req.json().catch(() => ({})), key = String(b.key || "");
-        if (!/^[a-z0-9_-]{2,40}$/.test(key)) return json({ error: "bad_key" }, 400);
-        let id = await env.RL.get(`prepdraft:${key}`);
-        let stub = id ? env.DRAFT.get(env.DRAFT.idFromName(id)) : null;
-        const live = stub && await stub.inUse();
-        if (p.endsWith("/texts")) {
-          if (!live) return json({ error: "not_read" }, 404);
-          return json({ draft: id, ...(await stub.prepTexts()) });
-        }
-        if (!live) {
-          id = hex(8);
-          stub = env.DRAFT.get(env.DRAFT.idFromName(id));
-          await stub.init({ id, name: String(b.name || "").trim().slice(0, 80), node: /^[a-z0-9-]{2,40}$/.test(b.node || "") ? b.node : "", lang: langCode(b.lang), contact: "", channel: "prep" }, await sha(hex(16)));
-          await env.RL.put(`prepdraft:${key}`, id);
-        }
-        const links = (Array.isArray(b.links) ? b.links.map(String) : []).slice(0, 40);
-        // read again: every link of it that ended missed (a reader that changed since, 11-04), then any new one
-        const again = await stub.prepAgain({ alt: b.alt, found: b.found });
-        return json({ draft: id, again, ...(links.length ? await stub.addLinks(links, { whileBusy: true, by: "organizers" }) : { added: [] }) });
-      }
-      // a speaker's or organizer's prepared bot, brought in whole and read (11-04, relay roles.js): {contact, items:
-      // [{label, url?, text, role?}], name?}; each becomes a read item marked as the organizers', without the reader
-      if (p === "/join/api/im/prepared" && req.method === "POST") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const b = await req.json().catch(() => ({}));
-        const contact = String(b.contact || "");
-        if (!/^[\w@.+-]{3,80}$/.test(contact)) return json({ error: "bad_contact" }, 400);
-        const { id, stub } = await imDraft(env, contact, b);
-        if (String(b.name || "").trim()) await stub.nameIfEmpty(String(b.name));
-        return json({ draft: id, ...(await stub.addPrepared(Array.isArray(b.items) ? b.items : [])) });
-      }
-      // a speaker or organizer, from their own link's code (11-01, relay roles.js): {contact, role, handle?, area?, name?}.
-      // A speaker's draft builds onto the bot prepared for their talk; the relay checked the code and the name.
-      if (p === "/join/api/im/role" && req.method === "POST") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const b = await req.json().catch(() => ({}));
-        const contact = String(b.contact || "");
-        if (!/^[\w@.+-]{3,80}$/.test(contact)) return json({ error: "bad_contact" }, 400);
-        const { id, stub } = await imDraft(env, contact, b);
-        if (String(b.name || "").trim()) await stub.nameIfEmpty(String(b.name));
-        return json({ draft: id, ...(await stub.setRole({ role: b.role, handle: b.handle, area: b.area, prefs: b.prefs, share: b.share, noshare: b.noshare })) });
       }
       // the chat (11-02): what they said right after hearing a link was not tied to them; those links are read again with it
       if (p === "/join/api/im/relate" && req.method === "POST") {
@@ -656,16 +521,6 @@ export default observeWorker("andbot-join", {
         if (error === "identity_unavailable") return responseFor({ error });
         if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
         return json({ draft: id, ...(await stub.relate(String(b.text || ""))) });
-      }
-      // the event room (11-05, the relay's chat people): what someone said about themselves, for the room to read whole
-      // before any bot is built: {draft, name, current_role, node, lang, live, aims, said (their chat words kept as
-      // material, whole), links (theirs, read)}
-      if (p === "/join/api/im/roomview" && req.method === "GET") {
-        if (!env.CLAIM_KEY || req.headers.get("x-claim-key") !== env.CLAIM_KEY) return json({ error: "forbidden" }, 403);
-        const { id, stub, error } = await chatDraft(env, String(u.searchParams.get("contact") || ""));
-        if (error === "identity_unavailable") return responseFor({ error });
-        if (!stub || !(await stub.alive())) return json({ error: "no_draft" }, 404);
-        return json({ draft: id, ...(await stub.roomView()) });
       }
       // everything a chat draft has read, whole (11-09, the user: the context of everyone who gave the network something,
       // gathered into one page to read): the relay's ops export asks for it; read only, nothing is changed
@@ -826,7 +681,7 @@ export default observeWorker("andbot-join", {
         const set = prefsPatch(b);
         if (set.field) return json({ error: `bad_${set.field}`, field: set.field }, 400);
         let stub = handle ? (await handleDraft(env, handle))?.stub : null;
-        if (!stub) {
+        if (!stub && b.contact) {
           const d = await chatDraft(env, String(b.contact || ""));
           if (d.error === "identity_unavailable") return responseFor(d);
           stub = d.stub || null;
@@ -842,7 +697,7 @@ export default observeWorker("andbot-join", {
         const handle = String(b.handle || "").toLowerCase();
         if (handle && !EXISTING_RELAY_HANDLE.test(handle)) return json({ error: "bad_handle" }, 400);
         let stub = handle ? (await handleDraft(env, handle))?.stub : null;
-        if (!stub) {
+        if (!stub && b.contact) {
           const d = await chatDraft(env, String(b.contact || ""));
           if (d.error === "identity_unavailable") return responseFor(d);
           stub = d.stub || null;
@@ -869,7 +724,7 @@ export default observeWorker("andbot-join", {
       }
       // the review link also adds and removes documents and checks a handle (11-01), as the review page does that now
       // a failed build can be retried from the review link too (11-02: someone who joined in the chat holds only that link)
-      const reviewRoute = ["/review", "/crawl-candidates", "/intro", "/aims", "/say", "/handle", "/links", "/file", "/docs", "/taste", "/late", "/late-file", "/build/retry"].includes(rest) || /^\/doc\/[a-z0-9]{1,12}(\/picture)?$/.test(rest) || (/^\/item\/[a-z0-9]{1,12}$/.test(rest) && req.method === "DELETE");
+      const reviewRoute = ["/review", "/intro", "/aims", "/say", "/handle", "/links", "/file", "/docs", "/taste", "/late", "/late-file", "/build/retry"].includes(rest) || /^\/doc\/[a-z0-9]{1,12}(\/picture)?$/.test(rest) || (/^\/item\/[a-z0-9]{1,12}$/.test(rest) && req.method === "DELETE");
       const reviewAuth = { hash: await sha(req.headers.get("x-join-token") || ""), cookie: req.headers.get("cookie") || "" };
       if (!(await stub.check(reviewAuth.hash, reviewRoute, reviewAuth.cookie))) return json({ error: "forbidden" }, 403);
       const options = { operationId: req.headers.get("x-operation-id") || undefined, revision: req.headers.has("x-draft-revision") ? Number(req.headers.get("x-draft-revision")) : undefined };
@@ -877,7 +732,7 @@ export default observeWorker("andbot-join", {
       const operation = rest.match(/^\/operation\/([\w-]{8,100})$/);
       if (operation && req.method === "GET") return responseFor(await stub.operation(operation[1]));
       if (rest === "/confirm" && req.method === "POST") { const b = await req.json().catch(() => ({})); return reply(await stub.confirm(String(b.handle || "").toLowerCase(), options)); }
-      if (rest === "/confirm/web" && req.method === "POST" && env.INTERCONTEXT_NETWORK === "off") {
+      if (rest === "/confirm/web" && req.method === "POST") {
         const cookie = req.headers.get("cookie");
         if (!cookie) return json({ error: "session_required" }, 401);
         const session = await env.RELAY.fetch(new Request("https://relay/identity/session", { headers: { cookie } }));
@@ -908,10 +763,6 @@ export default observeWorker("andbot-join", {
       // talking to the network is the person's, in their chat (the code they send) or on the web
       if (rest === "/agent-key") return json({ error: "gone", note: "Agents create and set up only. The person talks to the network in their own chat or on their event's page (www.neu.rip for NeurIPS 2026, aie.and.bot for AIE Shanghai)." }, 410);
       if (rest === "/review" && req.method === "GET") return responseFor(await stub.reviewState(reviewAuth));
-      if (rest === "/crawl-candidates" && req.method === "POST") {
-        const body = await req.json().catch(() => null);
-        return responseFor(body ? await stub.reviewCrawlDecision(body, reviewAuth) : { error: "invalid_request" });
-      }
       // edit.md (11-01): every document's parsed text, to read and correct; an edit or a removal reaches the live bot too
       // a live bot takes a new link or file at once (11-01): read now and appended to the bot as a source of its own
       if (rest === "/late" && req.method === "POST") { const b = await req.json().catch(() => ({})); return responseFor(await stub.lateAdd(typeof b.text === "string" && !b.url ? { text: b.text, label: String(b.label || "") } : { url: String(b.url || "") }, reviewAuth, pageLang(req))); }
@@ -1005,41 +856,22 @@ async function checkAgent(env, b, handle) {
   try { return await admin(env, "POST", "/admin/endpoint-check", card ? { card_url: card, handle } : { url, protocol, handle }); }
   catch (e) { return { error: "check_failed", detail: String(e && e.message || e).slice(0, 160) }; }
 }
-// <handle>.and.bot → relink-relay as a Workers custom domain, only when nothing else holds that host. Never touches the
-// zone's fallback origin (Cloudflare for SaaS) or any name with a record of its own.
-async function attachDomain(env, h) {
-  if (env.INTERCONTEXT_NETWORK === "off") return "个人站点按本地配置提供地址";
-  if (!env.CF_API_TOKEN || !env.CF_ACCOUNT_ID || !env.CF_ZONE_ID) return "地址未配置（缺 CF_API_TOKEN）";
-  if (RESERVED.test(h) || !HANDLE.test(h)) return "这个名字不能做地址";
-  const host = `${h}.and.bot`, api = `https://api.cloudflare.com/client/v4/accounts/${env.CF_ACCOUNT_ID}/workers/domains`, H = { authorization: `Bearer ${String(env.CF_API_TOKEN).trim()}`, "content-type": "application/json" };
-  // an answer that is not JSON (or no answer) is "could not check", never "nothing there" (11-23, security audit 4.5)
-  const unread = () => ({ success: false, errors: [{ code: "", message: "no JSON answer" }] });
-  const have = await fetch(`${api}?hostname=${host}`, { headers: H }).then((r) => r.json()).catch(unread);
-  const why = (r) => (r.errors || []).map((e) => `${e.code} ${e.message}`).join("; ").slice(0, 100) || "无响应";
-  if (have.success !== true) return `查不了现有地址，没动（${why(have)}）`;
-  const cur = (have.result || []).find((d) => d.hostname === host);
-  if (cur) return cur.service === "relink-relay" ? `已有 ${host}` : `${host} 已被别的服务占用，没动`;
-  const dns = await fetch(`https://api.cloudflare.com/client/v4/zones/${env.CF_ZONE_ID}/dns_records?name=${host}`, { headers: H }).then((r) => r.json()).catch(unread);
-  if (dns.success !== true) return `查不了 DNS，没动（${why(dns)}）`;
-  if ((dns.result || []).length) return `${host} 已有记录，没动`;
-  const r = await (await fetch(api, { method: "PUT", headers: H, body: JSON.stringify({ hostname: host, service: "relink-relay", zone_id: env.CF_ZONE_ID, environment: "production" }) })).json().catch(() => ({}));
-  if (!r.success) throw new Error(`地址没接上：${JSON.stringify(r.errors || r).slice(0, 120)}`);
-  return `接上了 ${host}`;
-}
 // the draft a live bot was built from (KV onboarding:<handle>, persistOwnerStateIndex), or else the one neu.rip's
-// settings open for a bot built elsewhere (/join/api/adopt: one per handle, marked built, starting empty)
+// settings open for a bot built elsewhere (one per handle, marked built, starting empty)
 async function ownDraft(env, handle, o = {}) {
   const index = await env.RL.get(`onboarding:${handle}`, "json");
   if (/^[a-f0-9]{16}$/.test(index?.draftId || "")) { const stub = env.DRAFT.get(env.DRAFT.idFromName(index.draftId)); if (await stub.alive()) return { id: index.draftId, stub }; }
+  const status = await handleStatus(env, handle);
+  if (typeof status.live !== "boolean") return { error: "identity_unavailable" };
+  if (!status.live) return { error: "no_draft" };
   const node = /^[a-z0-9-]{2,40}$/.test(String(o.node || "")) ? String(o.node) : "";
-  if (!node && env.INTERCONTEXT_NETWORK !== "off") return { error: "no_draft" };
   const id = (await sha("adopt:" + handle)).slice(0, 16), stub = env.DRAFT.get(env.DRAFT.idFromName(id));
   const r = await stub.adopt({ id, handle, node, name: String(o.name || "").trim().slice(0, 80), lang: langCode(o.lang), aims: [] });
   return r.error ? r : { id, stub };
 }
 // the draft a live bot was built from or adopted, only found: none is made (11-26, im/prefs by handle)
 async function handleDraft(env, handle) {
-  const index = await env.RL.get(`onboarding:${handle}`, "json").catch(() => null);
+  const index = await env.RL.get(`onboarding:${handle}`, "json");
   for (const id of [/^[a-f0-9]{16}$/.test(index?.draftId || "") ? index.draftId : "", (await sha("adopt:" + handle)).slice(0, 16)].filter(Boolean)) {
     const stub = env.DRAFT.get(env.DRAFT.idFromName(id));
     if (await stub.alive()) return { id, stub };
@@ -1050,24 +882,10 @@ async function handleDraft(env, handle) {
 // not allowed (nothing is then written); when [] is the page's default, count + breaks
 // Relay can already own a 30-character handle, including prebuilt invitees.
 const EXISTING_RELAY_HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
-const PREF_VALUES = { reach: ["active", "quiet"], mode: ["intro", "like"], notify: ["now", "digest"] };
 function prefsPatch(b) {
-  const patch = {};
-  for (const k of ["reach", "mode", "notify", "when", "hide_co"]) {
-    if (!b || typeof b !== "object" || !(k in b)) continue;
-    const v = b[k];
-    if (k === "when") {
-      if (!Array.isArray(v) || v.some((x) => !["hour", "count", "breaks", "ask"].includes(x))) return { field: k };
-      patch.when = v.length ? [...new Set(v)] : ["count", "breaks"];
-    } else if (k === "hide_co") {
-      if (typeof v !== "boolean") return { field: k };
-      patch.hide_co = v;
-    } else if (PREF_VALUES[k].includes(v)) patch[k] = v;
-    else return { field: k };
-  }
-  return { patch };
+  if (!b || typeof b !== "object" || !("mode" in b)) return { patch: {} };
+  return ["intro", "like"].includes(b.mode) ? { patch: { mode: b.mode } } : { field: "mode" };
 }
-const prefsShown = (p) => ({ reach: p.reach, mode: p.mode || "intro", notify: p.notify, when: p.when, hide_co: p.hide_co === true });
 // this contact's own draft, made on first use and found again through KV imdraft:<contact>; a deleted one (expired
 // unbuilt at KEEP_DAYS, or wiped) keeps a scrubbed meta, so it is passed over and a new draft is made (11-28: the contact
 // kept landing on the deleted draft, draft_deleted on every message)
@@ -1146,7 +964,7 @@ function originOf(it, zh) {
 }
 // a contact's lane from what they said in the chat (a speaker's "只给邮箱，微信先不给"): given out, or not used
 const CHAT_KIND = { wxkf: "wechat", imessage: "phone", whatsapp: "phone" };
-const markedLane = (role, kind) => { const k = String(kind || "").toLowerCase(), has = (l) => (l || []).some((x) => String(x).toLowerCase() === k); return !k || !role ? "" : has(role.noshare) ? "off" : has(role.share) ? "all" : ""; };
+const markedLane = (role, kind) => { const k = String(kind || "").toLowerCase(), has = (l) => (l || []).some((x) => String(x).toLowerCase() === k); return !k || !role ? "" : has(role.noshare) ? "off" : ""; };
 // the introduction they wrote themselves on the review page, as a source of their bot (always public: it is how they
 // want to be introduced)
 const DOC_MAX = 120000;
@@ -1181,79 +999,8 @@ export function fileMime(it, name) {
   if (/^[\w.+-]+\/[\w.+-]+(;.*)?$/.test(t) && t !== "application/octet-stream") return t;
   return FILE_MIME[(String(name || "").match(/\.([a-z0-9]{1,5})$/i) || [])[1]?.toLowerCase()] || "application/octet-stream";
 }
-export class Draft extends withCrawl(ReliableDraft) {
+export class Draft extends ReliableDraft {
   constructor(ctx, env) { super(ctx, observeEnv(env)); }
-
-  async attachCrawlInvite(personId, auth) {
-    const storage = this.ctx.storage;
-    if (!auth?.hash || !this.env.PRIV) return { error: "forbidden" };
-    const credential = await storage.get("tok") === auth.hash
-      ? { owner: await storage.get("draftCredentialOwner") } : await this.reviewCredential(auth.hash);
-    const owner = credential?.owner;
-    if (!owner) return { error: "forbidden" };
-    const invitee = await this.env.PRIV.prepare("SELECT handle FROM invitee WHERE invitee_id = ? AND accepted_at IS NOT NULL").bind(personId).first();
-    if (!invitee) return { error: "forbidden" };
-    if (owner.inviteeId ? owner.inviteeId !== personId
-      : !owner.handle || invitee.handle !== owner.handle || !await this.checkReviewOwner(owner, auth.cookie)) return { error: "forbidden" };
-    const result = await storage.transaction(async (txn) => {
-      const meta = await txn.get("meta"), previous = await txn.get("crawlInvite");
-      if (!meta || meta.deleted || meta.node !== "neurips-2026" || (owner.handle && meta.handle !== owner.handle)) return { error: "draft_unavailable" };
-      const handle = this.liveHandle(meta);
-      if (handle && invitee.handle && invitee.handle !== handle) return { error: "person_conflict" };
-      if (previous?.personId && previous.personId !== personId) return { error: "person_conflict" };
-      if (!previous?.personId) await txn.put("crawlInvite", { personId });
-      return { queued: true };
-    });
-    if (result.queued) this.ctx.waitUntil?.(this.mergeBuiltCrawl().catch(() => projectLog.error("crawl_merge_failed", 1000, { code: "merge_failed" })));
-    return result;
-  }
-
-  async mergeBuiltCrawl() {
-    const storage = this.ctx.storage, { personId } = await storage.get("crawlInvite") || {};
-    if (!personId) return;
-    const meta = await storage.get("meta"), handle = this.liveHandle(meta);
-    if (!handle || meta.deleted) return;
-    const id = (await sha("adopt:" + handle)).slice(0, 16);
-    const result = id === meta.id ? await this.mergeCrawlMaterial({ handle, personId })
-      : await this.env.DRAFT.get(this.env.DRAFT.idFromName(id)).mergeCrawlMaterial({ handle, personId });
-    if (result.error || result.pending) projectLog.error("crawl_merge_pending", 1017, { pending: result.pending, code: result.error });
-  }
-
-  async mergeCrawlMaterial(input) {
-    if (!canMergeCrawl(this.env)) return { skipped: "unavailable" };
-    return this._serializeCrawl(() => mergeCrawl(this.env, this.ctx.storage, input, shrinkPics));
-  }
-
-  async _serializeCrawl(operation) {
-    const previous = this.crawlMergeRun;
-    const run = (previous?.catch(() => null) || Promise.resolve()).then(operation);
-    this.crawlMergeRun = run;
-    try { return await run; }
-    finally { if (this.crawlMergeRun === run) this.crawlMergeRun = null; }
-  }
-
-  async crawlReviewMaterial(handle, decision, auth) {
-    return this._serializeCrawl(async () => {
-      if (!await this.reviewAuthorized(auth)) return { error: "forbidden" };
-      return decision ? decideCrawlCandidate(this.env, this.ctx.storage, handle, decision, shrinkPics)
-        : { candidates: await crawlCandidates(this.env, this.ctx.storage) };
-    });
-  }
-
-  async _reviewCrawl(meta, auth, decision) {
-    const handle = this.liveHandle(meta);
-    if (!handle || meta.deleted || meta.node !== "neurips-2026" || !canMergeCrawl(this.env)) return { candidates: [] };
-    const id = (await sha("adopt:" + handle)).slice(0, 16);
-    if (id === meta.id) return this.crawlReviewMaterial(handle, decision, auth);
-    if (!await this.reviewAuthorized(auth)) return { error: "forbidden" };
-    return this.env.DRAFT.get(this.env.DRAFT.idFromName(id)).crawlReviewMaterial(handle, decision);
-  }
-
-  async reviewCrawlDecision(decision, auth) {
-    if (!auth || !await this.reviewAuthorized(auth)) return { error: "forbidden" };
-    const result = await this._reviewCrawl(await this.ctx.storage.get("meta"), auth, decision);
-    return result.candidates ? { error: "not_found" } : result;
-  }
 
   async addLinks(links, options, remoteLogContext = undefined) {
     return withService("andbot-join", this.env, () => boundarySpan("rpc.addLinks", {}, async () => {
@@ -1387,7 +1134,7 @@ export class Draft extends withCrawl(ReliableDraft) {
     }
     const urls = items.filter((x) => x.kind === "link" && !x.removed && x.iid !== it.iid && !["skipped", "cancelled", "ignored"].includes(x.status)).map((x) => x.url);
     const github = items.find(x => x.iid === it.githubVia && !x.removed && ["reading", "done"].includes(x.status) && (x.version || 1) === it.githubVersion && githubProfile(x.url) === x.githubLogin && githubPage(it.url, x.githubLogin));
-    return { name: meta.name || "", lang: meta.lang, marks: identityMarks({ name: meta.name || "", said, urls, except: it.url || "" }), ...it.said ? { said: it.said } : {}, ...github ? { githubAccount: github.githubLogin } : {}, ...it.by === "organizers" && !it.depth ? { vouched: true } : {} };
+    return { name: meta.name || "", lang: meta.lang, marks: identityMarks({ name: meta.name || "", said, urls, except: it.url || "" }), ...it.said ? { said: it.said } : {}, ...github ? { githubAccount: github.githubLogin } : {} };
   }
   async inferName(meta, items) {
     if (!this.env.BIO_LLM) return "";
@@ -1468,7 +1215,7 @@ export class Draft extends withCrawl(ReliableDraft) {
     for (const item of state.items) item.contentAvailable &&= !!items.find(original => original.iid === item.iid)?.textKey;
     return { ok: true, state };
   }
-  // see /join/api/adopt: a draft for a bot that is already built and live; its list starts from their card
+  // a draft for a bot that is already built and live; its list starts from their card
   async adopt(a) {
     const out = await this.ctx.storage.transaction(async storage => {
       const was = await storage.get("meta");
@@ -1479,7 +1226,7 @@ export class Draft extends withCrawl(ReliableDraft) {
         const t = clip(x && x.t, 40), k = ["interest", "taste"].includes(x && x.k) ? x.k : "intent";
         return t ? { id: "a" + (++n).toString(36), k, t, q: clip(x.q || t, 240), note: "", src: "docs", at: now } : null;
       }).filter(Boolean).slice(0, MAX_AIMS);
-      const build = { id: null, handle: a.handle, state: "done", started: now, done: now, node: a.node, adopted: true, steps: { ingest: "done", member: this.env.INTERCONTEXT_NETWORK === "off" ? "skipped" : "done", owner: "done" }, notes: {} };
+      const build = { id: null, handle: a.handle, state: "done", started: now, done: now, node: a.node, adopted: true, steps: { ingest: "done", member: "skipped", owner: "done" }, notes: {} };
       const meta = { id: a.id, name: a.name, nameSource: a.name ? "manual" : undefined, node: a.node, lang: a.lang, handle: a.handle, created: now, status: "built", revision: 0, stateSeq: 0, build };
       await storage.put({ meta, tok: await sha(hex(16)), items: [], n: 0, bytes: 0, aims, an: n, aimsPushed: aimsText(aims, a.lang !== "en") });
       return { ok: true, fresh: true };
@@ -1497,37 +1244,6 @@ export class Draft extends withCrawl(ReliableDraft) {
     const credential = await this.reviewToken(snapshot, owner);
     if (credential.error) return { ok: false, error: credential.error };
     return { ok: true, handle, draftId: meta.id, ...credential };
-  }
-  async setRole(r) {
-    if (!["speaker", "organizer"].includes(r.role)) return { error: "bad_role" };
-    // a link may name a bot already in the directory, which the review then builds onto; prepared context alone
-    // names none, and their bot is made like anyone's once they confirm
-    const handle = String(r.handle || "").toLowerCase();
-    if (handle && !HANDLE.test(handle)) return { error: "bad_handle" };
-    // the contacts they share or hold back (11-02, "只给邮箱，微信先不给"): kept with their mark, they set the lane of their
-    // chat contact and of the contacts found in their material (now or later), until the review page sets one
-    const keep = Array.isArray(r.noshare) ? r.noshare.map((x) => String(x).slice(0, 20)).filter(Boolean).slice(0, 8) : [];
-    return this.ctx.storage.transaction(async storage => {
-      const meta = await storage.get("meta");
-      if (!meta || meta.deleted) return { error: "not_found" };
-      if (meta.build) return { error: "draft_frozen" };
-      // a later call (a speaker's answer on how to hear from the audience) adds to the mark it does not restate
-      const was = meta.role && meta.role.role === r.role ? meta.role : {};
-      const share = Array.isArray(r.share) ? r.share.map((x) => String(x).slice(0, 20)).filter(Boolean).slice(0, 8) : null;
-      meta.role = { ...was, role: r.role, ...handle ? { handle } : {}, ...r.area ? { area: String(r.area).slice(0, 300) } : {}, ...share && share.length ? { share } : {}, ...keep.length ? { noshare: keep } : {} };
-      // how they want to hear (11-01): said in the chat, it becomes their preference until the review page sets one
-      const p = r.prefs || {};
-      if (!meta.reviewed && (p.notify === "now" || p.notify === "digest")) {
-        // when a digest goes out is the review page's "when" (in the breaks, every hour, once a few wait)
-        // reach is left unset: the review page opens it from what they want (reviewPrefs), not as quiet
-        const cur = (await storage.get("prefs")) || { notify: "now", when: ["count", "breaks"], mode: null };
-        const when = (Array.isArray(p.when) ? p.when : []).filter((x) => ["hour", "count", "breaks", "ask"].includes(x));
-        await storage.put("prefs", { ...cur, notify: p.notify, ...when.length ? { when } : {} });
-      }
-      meta.stateSeq = (meta.stateSeq || 0) + 1;
-      await storage.put("meta", meta);
-      return { ok: true, role: meta.role };
-    });
   }
   // they said how a link that was not used relates to them (11-02): each such link is read again, once, with their
   // words, which the reading then goes by
@@ -1577,7 +1293,7 @@ export class Draft extends withCrawl(ReliableDraft) {
     // or a 404 in passing (10-31 sim: a public repo of someone else's read as "couldn't open it")
     const state = await this.state(), b = state.meta?.build;
     if (state.error) return { error: "no_draft" };
-    return { name: state.meta?.name || "", wanted: state.meta?.role?.handle || state.meta?.handleWish || state.meta?.buildWanted?.handle || "", node: state.meta?.node || "", aims: ((await this.ctx.storage.get("aims")) || []).length, reviewed: state.meta?.reviewed || null, items_done: state.activity.done,
+    return { name: state.meta?.name || "", wanted: state.meta?.handleWish || state.meta?.buildWanted?.handle || "", node: state.meta?.node || "", aims: ((await this.ctx.storage.get("aims")) || []).length, reviewed: state.meta?.reviewed || null, items_done: state.activity.done,
       // how many done items the "reading is done" notice already announced (with its link), so "that's all" needn't repeat it
       noticed: (await this.ctx.storage.get("imNoticed")) || 0,
       items_pending: state.activity.queued + state.activity.reading + state.activity.waiting + state.activity.uploading,
@@ -1590,23 +1306,6 @@ export class Draft extends withCrawl(ReliableDraft) {
   }
   // what they said about themselves, for the event room (11-05): their words kept from the chat whole (not the
   // organizers' and not pages found through their links), their aims, their own links that were read
-  async roomView() {
-    const meta = await this.ctx.storage.get("meta");
-    if (!meta || meta.deleted) return { error: "no_draft" };
-    const items = ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed && !x.by && !x.depth);
-    const said = [];
-    for (const it of items.filter((x) => x.kind === "text" && !/^(活动方准备的|Prepared by the organizers)/.test(String(x.label || "")))) {
-      let t = it.text || "";
-      if (!t && it.textKey) t = await (await this.env.FILES.get(it.textKey))?.text() || "";
-      if (!t && it.sourceKey) t = await (await this.env.FILES.get(it.sourceKey))?.text() || "";
-      if (String(t).trim()) said.push(String(t).trim().slice(0, 20000));
-    }
-    const links = items.filter((x) => x.kind === "link" && x.status === "done").slice(0, 8).map((x) => ({ url: String(x.url || "").slice(0, 300), label: String(x.title || x.label || "").slice(0, 120) }));
-    const aims = ((await this.ctx.storage.get("aims")) || []).map((a) => ({ t: String(a.t || "").slice(0, 300), ...a.k ? { k: a.k } : {}, ...a.note ? { note: String(a.note).slice(0, 200) } : {} })).filter((a) => a.t);
-    return { name: meta.name || "", current_role: typeof meta.current_role === "string" ? meta.current_role : "", node: meta.node || "", lang: meta.lang || "zh", live: this.liveHandle(meta), building: meta.build?.state === "running", aims, said, links };
-  }
-  // every item read so far, whole and in the order given, with what they said they want and their own introduction
-  // (11-09, the ops export of everyone's context); read only
   async material() {
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted) return { error: "no_draft" };
@@ -1630,7 +1329,7 @@ export class Draft extends withCrawl(ReliableDraft) {
     const items = all.filter((x) => x.status === "done" && x.textKey), aims = (await this.ctx.storage.get("aims")) || [];
     if (!items.length && !aims.length) return { error: "nothing_read" };
     const pending = all.filter((x) => ACTIVE.has(x.status)).length;
-    const own = meta.role?.handle || meta.buildWanted?.handle || meta.handleWish || "";
+    const own = meta.buildWanted?.handle || meta.handleWish || "";
     let handle = own;
     if (!handle) { const s = await this.freeHandle(meta.name || "").catch(() => null); if (s && !/^p[0-9a-f]{6}$/.test(s)) handle = s; }
     const zh = typeof zhIn === "boolean" ? zhIn : meta.lang !== "en";
@@ -1663,10 +1362,8 @@ ${aimsText(aims, true) || "（没说）"}
     const state = await this.state();
     if (o.late && !state.allowedActions.confirm && !state.activity.queued && !state.activity.reading && !state.activity.uploading && (state.activity.done || ((await this.ctx.storage.get("aims")) || []).length)) { /* only pages waiting on the logged-in reader are left */ }
     else if (!state.allowedActions.confirm) return { error: state.activity.failed ? "materials_failed" : state.activity.done || state.activity.queued || state.activity.reading || state.activity.waiting || state.activity.uploading ? "still_reading" : "nothing_read" };
-    // a speaker (or an organizer whose link names one) builds onto the bot already in the directory
-    const claim = meta.role && meta.role.handle;
-    const handle = claim || o.handle || meta.handleWish || await this.freeHandle(meta.name || "");
-    if (!handle || (!claim && !(await this.isHandleFree(handle)))) return { error: "handle_taken" };
+    const handle = o.handle || meta.handleWish || await this.freeHandle(meta.name || "");
+    if (!handle || !(await this.isHandleFree(handle))) return { error: "handle_taken" };
     const named = await this.chooseName(handle); if (named?.error) return named;
     return this.startBuild({ handle, contact: o.contact, channel: o.channel, node: o.node, by: "im", ...(o.late ? { late: true } : {}) });
   }
@@ -1711,7 +1408,7 @@ ${aimsText(aims, true) || "（没说）"}
         if ((fresh.revision || 0) !== (meta.revision || 0) || JSON.stringify((await storage.get("aims")) || []) !== JSON.stringify(before)) return { error: "revision_conflict" };
         fresh.revision = (fresh.revision || 0) + 1; fresh.stateSeq = (fresh.stateSeq || 0) + 1;
         // settings said in the chat ("联系方式只用邮箱", "茶歇时汇总给我") become the review page's defaults, not goals
-        const prefs = r.settings ? { ...((await storage.get("prefs")) || {}), ...r.settings } : null;
+        const prefs = r.settings ? { ...((await storage.get("prefs")) || {}), ...r.settings, ...(r.settings.mode ? { toneChosen: true } : {}) } : null;
         await storage.put({ aims: r.aims, an: n, meta: fresh, ...prefs ? { prefs } : {} });
         return r;
       });
@@ -1816,25 +1513,17 @@ ${aimsText(aims, true) || "（没说）"}
     if (!meta) return { error: "not_found" };
     const st = await this.imStatus();
     const result = { name: meta.name || "", current_role: meta.current_role || "", lang: meta.lang || "en", node: meta.node || "", channel: meta.channel || "", role: meta.role ? { role: meta.role.role, area: meta.role.area || "" } : null, agent: meta.agent ? { name: meta.agent.name, card: meta.agent.card } : null, aims: (await this.ctx.storage.get("aims")) || [], tiles: await this.tiles(),
-      prefs: reviewPrefs(await this.ctx.storage.get("prefs"), (await this.ctx.storage.get("aims")) || []), reviewed: meta.reviewed || null, build_wanted: meta.buildWanted && !meta.build ? { at: meta.buildWanted.at, ...(meta.buildWanted.error ? { error: meta.buildWanted.error } : {}) } : null,
+      prefs: await this.personalPrefs(meta), reviewed: meta.reviewed || null, build_wanted: meta.buildWanted && !meta.build ? { at: meta.buildWanted.at, ...(meta.buildWanted.error ? { error: meta.buildWanted.error } : {}) } : null,
       items_done: st.items_done, items_pending: st.items_pending, build: st.build, intro: ((await this.ctx.storage.get("intro")) || {}).text || "", intro_manual: !!((await this.ctx.storage.get("intro")) || {}).manual,
-      // a prepared speaker's or organizer's draft builds onto that bot (imBuild's claim): its handle, fixed, before the build
       // a handle they named in the chat (11-05) is shown too, in the field, still theirs to change before the build
       // a live bot is shown by the name it goes by now (the relay's handles.js), never its id once renamed
-      handle: (meta.build?.handle && await shownOf(this.env, meta.build.handle)) || meta.role?.handle || meta.handleWish || "", ...!meta.build && meta.role?.handle ? { claimed: meta.role.handle } : {},
+      handle: (meta.build?.handle && await shownOf(this.env, meta.build.handle)) || meta.handleWish || "",
       // every document they gave, read or not (11-01, the review page's directory and its Markdown view): what was parsed,
       // what is still being read, and what could not be used and why, so they can see what to add again
       docs: ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed).map((x) => ({ id: x.iid, kind: x.kind, ...fromChat(x) ? { chat: true } : {}, site: x.site || "", url: x.url || "", label: String(x.title || x.label || x.path || x.url || "").slice(0, 80),
         status: x.status === "done" || x.status === "held" ? "done" : MISSED.has(x.status) ? "missed" : "reading", ...x.status === "held" ? { held: true } : {}, ...previewMime(x) ? { image: true } : {}, ...MISSED.has(x.status) ? { why: missWhy(x), ...missNote(x) } : {}, ...x.by ? { by: x.by } : {} })),
       context: await this.liveContext(meta), contacts: await this.contactsWithLanes(), avatar: await this.avatarOf(meta) };
-    if (this.env.INTERCONTEXT_NETWORK === "off") result.network = false;
-    if (auth && this.env.INTERCONTEXT_NETWORK !== "off") {
-      const crawl = await this._reviewCrawl(meta, auth).catch(() => {
-        projectLog.error("crawl_candidates_unavailable", 1614, { code: "candidate_unavailable" });
-        return null;
-      });
-      if (crawl?.candidates?.length) result.crawl_candidates = crawl.candidates;
-    }
+    result.network = false;
     return await this.reviewAuthorized(auth) ? result : { error: "forbidden" };
   }
   // once per set of documents: taste tags pulled from them (src "docs"), added to the list; {aims} when any were added
@@ -1941,69 +1630,11 @@ ${aimsText(aims, true) || "（没说）"}
     if (n) await this.pushLateSources();
     return n;
   }
-  // a prepared bot's material (11-04, im/prepared): each source with the text the bot already holds, kept as a read item
-  // (no reader), marked as the organizers'; a link the draft already has is left as it is. The texts are written first,
-  // each under its own key, then the items are added in one change
-  async addPrepared(list) {
-    const meta = await this.ctx.storage.get("meta");
-    if (!meta || meta.deleted) return { error: "not_found" };
-    if (meta.build) return { error: "draft_frozen" };
-    const norm = (u) => String(u || "").trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/+$/, "");
-    const have = new Set(((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed && x.url).map((x) => norm(x.url)));
-    const ready = [];
-    for (const x of (Array.isArray(list) ? list : []).slice(0, 60)) {
-      const text = String(x?.text || "").trim().slice(0, 200000), url = String(x?.url || "").trim(), link = /^https?:\/\//i.test(url);
-      if (!text || (link && have.has(norm(url)))) continue;
-      if (link) have.add(norm(url));
-      const textKey = `drafts/${meta.id}/text/prep-${crypto.randomUUID()}.md`;
-      await this.env.FILES.put(textKey, text, { httpMetadata: { contentType: "text/markdown; charset=utf-8" } });
-      const label = String(x.label || (link ? url.replace(/^https?:\/\//, "") : "")).slice(0, 120) || (meta.lang === "en" ? "Prepared by the organizers" : "活动方准备的");
-      ready.push({ kind: link ? "link" : "text", ...link ? { url } : {}, label: label.slice(0, 80), title: label, status: "done", textKey, chars: text.length, preview: text.replace(/\s+/g, " ").slice(0, 160), by: "organizers", ...x.role === "about" ? { role: "about" } : {} });
-    }
-    if (!ready.length) return { ok: true, added: [] };
-    const r = await this._change("prepared", {}, {}, (data) => {
-      const blocked = this._guard(data, { busy: false }); if (blocked) return blocked;
-      const added = ready.map((item) => this._append(data, item));
-      data.meta.revision = (data.meta.revision || 0) + 1;
-      data.meta.status = data.items.some((x) => ACTIVE.has(x.status)) ? "reading" : "ready";
-      return { ok: true, added };
-    });
-    if (r.error) for (const x of ready) await this.queueCleanup(x.textKey);
-    return r;
-  }
-  // whose LinkedIn this draft is: the vanity of its /in/ link, or of one found from a post confirmed theirs, and its
-  // names (11-04, liVerdict)
   async liWho() {
     const meta = (await this.ctx.storage.get("meta")) || {}, items = (await this.ctx.storage.get("items")) || [];
     return liWho([...items.filter((x) => x.kind === "link" && !x.removed).map((x) => x.url), ...meta.liFound || []], [meta.name || "", meta.nameAlt || ""]);
   }
   async liVerdict(url) { return liVerdict(url, await this.liWho()); }
-  // a read-ahead draft: its missed links queued once more, each a new version (the reader takes the newest)
-  async prepAgain(o = {}) {
-    const r = await this._change("prep-again", {}, {}, (data) => {
-      let n = 0;
-      // the record's other name and the LinkedIn profile found for it before, for whose posts are theirs (11-04)
-      if (o.alt) data.meta.nameAlt = String(o.alt).slice(0, 80);
-      if (Array.isArray(o.found) && o.found.length) data.meta.liFound = [...new Set([...data.meta.liFound || [], ...o.found.map(String).slice(0, 4)])];
-      for (const it of data.items) if (!it.removed && it.kind === "link" && MISSED.has(it.status)) { it.version = (it.version || 1) + 1; it.status = "queued"; delete it.note; delete it.waiting; n++; }
-      if (n) { data.meta.revision = (data.meta.revision || 0) + 1; data.meta.status = "reading"; }
-      return { ok: true, n };
-    });
-    return r.n || 0;
-  }
-  // a read-ahead draft's links and what was read from each (the relay's prepRead collect): pages it found from them too
-  async prepTexts() {
-    const items = ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed && x.kind === "link"), out = [];
-    for (const it of items) {
-      const status = it.status === "done" ? "done" : MISSED.has(it.status) ? "missed" : "reading";
-      const o = status === "done" && it.textKey ? await this.env.FILES.get(it.textKey) : null;
-      out.push({ url: it.url, label: String(it.title || it.label || it.url || "").slice(0, 120), status, ...o ? { text: await o.text() } : {}, ...status === "missed" ? { note: String(it.note || it.status).slice(0, 200), ...it.note_en ? { note_en: String(it.note_en).slice(0, 200) } : {} } : {} });
-    }
-    const meta = (await this.ctx.storage.get("meta")) || {};
-    return { pending: out.filter((x) => x.status === "reading").length, items: out, ...meta.liFound?.length ? { found: meta.liFound } : {} };
-  }
-  // one uploaded file of this draft, for its owner's bot (/join/api/im/file): the draft must be theirs (built as that handle,
-  // or adopted for it), the item a file with stored bytes, not removed and not set aside ("off")
   async fileFor(iid, handle, path = "") {
     const meta = (await this.ctx.storage.get("meta")) || {};
     if (meta.deleted) return { error: "not_found" };
@@ -2086,12 +1717,11 @@ ${aimsText(aims, true) || "（没说）"}
   }
   // the handle said in the chat (11-05): checked as the review page checks one, kept as theirs until the build, which
   // takes it (also when the confirm already came and the build waits on reading). Fixed once built or building, and on
-  // a prepared speaker's or organizer's draft, which builds onto that bot
   async setHandleWish(raw) {
     const h = String(raw || "").trim().toLowerCase().replace(/^[@＠]/, "").replace(/\.and\.bot$/, "");
     if (!HANDLE.test(h) || RESERVED.test(h)) return { error: "bad_handle", handle: h };
     const fixed = meta => !meta || meta.deleted ? { error: "not_found" } : meta.build?.state === "running" ? { error: "building", handle: meta.build.handle }
-      : meta.build && meta.build.state !== "failed" ? { error: "live", handle: meta.build.handle } : meta.role?.handle ? { error: "claimed", handle: meta.role.handle } : null;
+      : meta.build && meta.build.state !== "failed" ? { error: "live", handle: meta.build.handle } : null;
     const before = await this.ctx.storage.get("meta"), no = fixed(before);
     if (no) return no;
     if (h !== before.handleWish && !(await this.isHandleFree(h))) return { error: "handle_taken", handle: h };
@@ -2286,7 +1916,7 @@ ${aimsText(aims, zh) || "（没说）"}
     if (!meta || meta.deleted || meta.build || meta.reviewed || !meta.contact) return null;
     const items = ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed);
     if (!items.some((x) => x.status === "done" && !x.by)) return null;
-    let handle = meta.role?.handle || meta.buildWanted?.handle || meta.handleWish || (String(meta.name || "").trim() ? await this.freeHandle(meta.name).catch(() => null) : null);
+    let handle = meta.buildWanted?.handle || meta.handleWish || (String(meta.name || "").trim() ? await this.freeHandle(meta.name).catch(() => null) : null);
     if (!handle || /^p[0-9a-f]{6}$/.test(handle)) return null;
     // meta is read again after the wait for a handle (KV, perhaps a model): a handle they asked for meanwhile is the one
     // used, and what was written meanwhile is not put back to how it had been (11-18)
@@ -2298,11 +1928,11 @@ ${aimsText(aims, zh) || "（没说）"}
       return fresh;
     });
     if (!now) return null;
-    const asked = now.role?.handle || now.buildWanted?.handle || now.handleWish;
+    const asked = now.buildWanted?.handle || now.handleWish;
     if (asked && !/^p[0-9a-f]{6}$/.test(asked)) handle = asked;
     Object.assign(meta, now);
-    const prefs = (await this.ctx.storage.get("prefs")) || { reach: "active", notify: "now", when: ["count", "breaks"], mode: null };
-    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle, reach: prefs.reach, notify: prefs.notify, when: prefs.when, mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
+    const prefs = (await this.ctx.storage.get("prefs")) || {};
+    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle, mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
     projectLog.log("auto confirm", 1824, JSON.stringify({ draft: meta.id, handle, ok: !r.error, error: r.error || null }));
     return r.error ? r : { ...r, ok: true, via: "auto", handle };
   }
@@ -2313,14 +1943,14 @@ ${aimsText(aims, zh) || "（没说）"}
     // wrote "我想改handle": "handle 里面不要有这种自己给人家预填的，导致人家改不了"): a confirm said in the chat with no
     // handle chosen (on the page or in the chat) builds nothing yet; it gives one made from their name for the chat to
     // put to them, which they take or change (relay set_handle), and the confirm after that builds
-    if (!meta.build && !meta.role?.handle && !meta.buildWanted?.handle && !meta.handleWish) {
+    if (!meta.build && !meta.buildWanted?.handle && !meta.handleWish) {
       const suggested = await this.freeHandle(meta.name || "").catch(() => null);
       return { error: "need_handle", ...(suggested && !/^p[0-9a-f]{6}$/.test(suggested) ? { suggested } : {}) };
     }
     // nothing chosen yet: Immediate, as the review page starts (11-05, the user: "默认应该选实时推送，而不是 digest")
     // active unless they chose quiet (11-05, the user: "默认本来就应该是主动呀")
-    const prefs = (await this.ctx.storage.get("prefs")) || { reach: "active", notify: "now", when: ["count", "breaks"], mode: null };
-    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle: meta.buildWanted?.handle || meta.handleWish || "", reach: prefs.reach, notify: prefs.notify, when: prefs.when, mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
+    const prefs = (await this.ctx.storage.get("prefs")) || {};
+    const r = await this.review({ name: meta.name || "", ...(typeof meta.current_role === "string" ? { current_role: meta.current_role } : {}), handle: meta.buildWanted?.handle || meta.handleWish || "", mode: prefs.mode, lanes: (await this.ctx.storage.get("lanes")) || {} }, null);
     return r.error ? r : { ...r, via: "chat" };
   }
   // "确认，上线": keep what they set, build the bot if it is not built yet, and mark the contact reviewed
@@ -2335,23 +1965,15 @@ ${aimsText(aims, zh) || "（没说）"}
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted) return { error: "not_found" };
     if (meta.build?.state === "running") return { error: "building", handle: meta.build.handle };
-    const pick = (v, ok, d) => ok.includes(v) ? v : d;
-    // Push Window (11-01): immediate, or a digest sent when any chosen condition is met (every hour, 5 waiting, at the
-    // event's breaks and meals); mode is the tone (the bot introduces them, or talks like them)
-    const when = [...new Set((Array.isArray(b.when) ? b.when : []).filter((x) => ["hour", "count", "breaks", "ask"].includes(x)))];
-    // role: who they are at this event (speaker, organizer, participant), from the link they joined by (meta.role, set by
-    // its code); the page shows it and cannot change it (11-02, the user)
-    const prefs = { reach: pick(b.reach, ["active", "quiet"], "active"), notify: pick(b.notify, ["now", "digest"], "now"), when: when.length ? when : ["count", "breaks"], mode: pick(b.mode, ["intro", "like"], "intro"), role: pick(meta.role?.role === "guest" ? "participant" : meta.role?.role, ["speaker", "organizer", "participant"], "participant") };
     // the handle is needed, the name is not: without one they are called by their handle (11-02, the user)
-    const hasHandle = String(meta.role?.handle || b.handle || meta.build?.handle || "").trim().toLowerCase().replace(/^@/, "");
+    const hasHandle = String(b.handle || meta.build?.handle || "").trim().toLowerCase().replace(/^@/, "");
     const given = String(b.name || meta.name || "").trim(), name = (given || hasHandle).slice(0, 80);
     if (!name) return { error: "need_handle" };
     // a name changed after the bot is live goes to the bot too (its profile and the directory); the handle stays
     const live = meta.build && ["done", "warnings"].includes(meta.build.state) ? meta.build.handle : "";
     if (meta.build && given && name !== meta.name && !live) return { error: "draft_frozen" };
     // a handle of their own, before the build: the bot's address (<handle>.and.bot), so it is fixed once built
-    // a prepared speaker's or organizer's draft has its handle already (imBuild builds onto it): no other is asked for
-    const wish = (!meta.build || meta.build.state === "failed") && !meta.role?.handle ? String(b.handle || "").trim().toLowerCase().replace(/^@/, "") : "";
+    const wish = (!meta.build || meta.build.state === "failed") ? String(b.handle || "").trim().toLowerCase().replace(/^@/, "") : "";
     if (wish && !(await this.isHandleFree(wish))) return { error: "handle_taken" };
     const lanes = {};
     for (const [k, v] of Object.entries(b.lanes || {})) if (/^[a-z0-9]{1,8}$|^contact$|^c[a-f0-9]{6}$/.test(k) && ["all", "ask", "off"].includes(v)) lanes[k] = v;
@@ -2368,9 +1990,10 @@ ${aimsText(aims, zh) || "（没说）"}
       // 现职 / Current role (11-03): a title, an organisation or a kind of role, optional; the line under their name on cards
       if (typeof b.current_role === "string") fresh.current_role = b.current_role.replace(/\s+/g, " ").trim().slice(0, 80);
       fresh.revision = (fresh.revision || 0) + 1; fresh.stateSeq = (fresh.stateSeq || 0) + 1;
-      // hide_co is not on the review page (neu.rip's /context sets it): a confirm keeps it
-      const was = await storage.get("prefs");
-      await storage.put({ prefs: typeof was?.hide_co === "boolean" ? { ...prefs, hide_co: was.hide_co } : prefs, lanes, meta: fresh });
+      const saved = await storage.get("prefs");
+      const prefs = { ...reviewPrefs(saved), ...prefsPatch(b).patch };
+      if (saved?.toneChosen || ["like", "intro"].includes(b.mode)) prefs.toneChosen = true;
+      await storage.put({ prefs, lanes, meta: fresh });
       return { ok: true };
     });
     if (input.error) return input;
@@ -2398,10 +2021,6 @@ ${aimsText(aims, zh) || "（没说）"}
       await storage.put("meta", fresh); return fresh;
     });
     if (!m2) return { error: "not_found" };
-    if (this.env.INTERCONTEXT_NETWORK !== "off" && m2.build?.unlisted && m2.build.steps?.member === "done") {
-      await admin(this.env, "POST", `/admin/list/${m2.build.handle}?node=${encodeURIComponent(m2.build.node || "aie-shanghai-2026")}`);
-      await this.ctx.storage.transaction(async storage => { const f = await storage.get("meta"); if (f?.build) { f.build.unlisted = false; await storage.put("meta", f); } });
-    }
     if (live && name !== meta.name) await admin(this.env, "PATCH", `/admin/profile/${live}`, { name }).catch(() => null);
     if (live && typeof b.current_role === "string" && m2.current_role !== (meta.current_role || "")) await admin(this.env, "PATCH", `/admin/profile/${live}`, { current_role: m2.current_role || "" }).catch(() => null);
     if (live) await this.pushIntro(live);
@@ -2431,28 +2050,34 @@ ${aimsText(aims, zh) || "（没说）"}
     try { await admin(this.env, "POST", `/admin/sources/${h}/replace`, { source: introSource(meta, own.text) }); await this.ctx.storage.put("intro", { ...own, pushed: own.text }); } catch (e) { /* tried again on the next confirm */ }
   }
   // what the relay reads: review:<contact> (reviewed, which bot) and prefs:<handle> (how they want to be reached, this time)
-  async setReach(reach) { return this.setPrefs({ reach: String(reach || "") }); }
   // some of the review page's settings, changed elsewhere (the chat's set_reach, neu.rip's /context through the relay):
   // into this draft's prefs, which syncPrefs carries to prefs:<handle>, every other setting kept
+  async personalPrefs(meta) {
+    const stored = await this.ctx.storage.get("prefs");
+    const prefs = reviewPrefs(stored);
+    if (!meta.build?.handle || stored?.toneChosen) return prefs;
+    // Old drafts defaulted to an introduction even when the bot spoke in first person.
+    const legacy = await this.env.RL.get(`tone:${meta.build.handle}`);
+    return { ...prefs, mode: legacy === "intro" ? "intro" : "like" };
+  }
   async setPrefs(b, handle = "") {
     const set = prefsPatch(b);
     if (set.field) return { error: `bad_${set.field}`, field: set.field };
     const meta = await this.ctx.storage.get("meta");
     if (!meta || meta.deleted) return { error: "not_found" };
     if (handle && meta.build?.handle !== handle) return { error: "no_draft" };
-    const aims = (await this.ctx.storage.get("aims")) || [];
     // nothing to change: a read from the draft itself (the relay's POST {} right after a write; prefs:<h> in KV can lag
     // a few seconds behind, 11-26)
     if (!Object.keys(set.patch).length) {
-      const cur = reviewPrefs(await this.ctx.storage.get("prefs"), aims);
-      return { ok: true, reach: cur.reach, handle: meta.build?.handle || "", prefs: prefsShown(cur) };
+      const cur = await this.personalPrefs(meta);
+      return { ok: true, handle: meta.build?.handle || "", prefs: cur };
     }
     const prefs = await this.ctx.storage.transaction(async storage => {
-      const next = { ...reviewPrefs(await storage.get("prefs"), aims), ...set.patch };
-      await storage.put("prefs", next); return next;
+      const next = { ...reviewPrefs(await storage.get("prefs")), ...set.patch };
+      await storage.put("prefs", { ...next, toneChosen: true }); return next;
     });
     await this.syncPrefs(meta);
-    return { ok: true, reach: prefs.reach, handle: meta.build?.handle || "", prefs: prefsShown(prefs) };
+    return { ok: true, handle: meta.build?.handle || "", prefs };
   }
   async syncPrefs(meta) {
     const h = meta.build && meta.build.handle;
@@ -2460,10 +2085,7 @@ ${aimsText(aims, zh) || "（没说）"}
     const prefs = (await this.ctx.storage.get("prefs")) || null, aims = (await this.ctx.storage.get("aims")) || [];
     const reading = !h && meta.buildWanted ? ((await this.ctx.storage.get("items")) || []).filter((x) => !x.removed && ACTIVE.has(x.status)).length : 0;
     if (meta.reviewed && meta.contact) await this.env.RL.put(`review:${meta.contact.toLowerCase()}`, JSON.stringify({ handle: h || "", at: meta.reviewed, draft: meta.id, ...(reading ? { reading } : {}) }));
-    if (h) await this.env.RL.put(`prefs:${h}`, JSON.stringify({ ...prefs && !prefs.reach ? reviewPrefs(prefs, aims) : prefs, reviewed: meta.reviewed || null, lanes: await this.tiles(), aims: aims.map(({ id, k, t, q, note }) => ({ id, k, t, q, note })), at: Date.now() }));
-    // the relay's event room looks again at whom they fit when what it reads of them changed (it compares their
-    // fingerprint, so a write with nothing new is no turn); off there unless EVENT_ROOM=on
-    if (h && this.env.INTERCONTEXT_NETWORK !== "off") await admin(this.env, "POST", `/admin/eroom/update/${h}`).catch(() => null);
+    if (h) await this.env.RL.put(`prefs:${h}`, JSON.stringify({ ...reviewPrefs(prefs), reviewed: meta.reviewed || null, lanes: await this.tiles(), aims: aims.map(({ id, k, t, q, note }) => ({ id, k, t, q, note })), at: Date.now() }));
     if (botLive(meta) && aimsText(aims, meta.lang !== "en") !== ((await this.ctx.storage.get("aimsPushed")) ?? "")) {
       await this.ctx.storage.put("aimsDue", { at: Date.now() + 3000, tries: 0 });
       await this.schedule();
@@ -2491,12 +2113,9 @@ ${aimsText(aims, zh) || "（没说）"}
   async read(it) {
     if (it.kind === "text") return { text: it.text || (it.sourceKey ? await (await this.env.FILES.get(it.sourceKey))?.text() : "") || "" };
     if (it.kind === "link") {
+      if (it.by === "organizers") return both("skip", "请本人提交资料链接", "Submit your own material link");
       const url = await expandShort(it.url);
-      // a Zhihu article or answer the organizers prepared, a LinkedIn post or article they wrote: the logged-in reader
-      // too (11-04); a LinkedIn company page, or a post by someone else, is never opened
-      const who = it.by === "organizers" && !it.depth ? await this.liWho() : null, liNo = who ? liSkip(liVerdict(url, who)) : "";
-      if (liNo) return { skip: liNo };
-      const ls = loginSite(url) || (who ? preparedPage(url, who) : null);
+      const ls = loginSite(url);
       // 即刻's public share page usually carries the profile and recent posts: read it before queueing for the browser
       // 小宇宙: the plain read first; when Cloudflare's fetch is refused, the cloud browser reads the same page
       if (ls && ls.site === "xiaoyuzhou") { try { const r = await readSource(new URL(url), {}); if (r && r.text) return r; } catch (e) { /* the browser queue */ } }
@@ -2525,7 +2144,7 @@ ${aimsText(aims, zh) || "（没说）"}
         }
       }
       if (ls && (this.env.READER_COOKIES || this.env.READER_COOKIES_B || this.env.READER_STORAGE_B || this.env.READER_KEY || this.env.READER_FAKE === "1")) {
-        if (this.env.INTERCONTEXT_NETWORK === "off" && !readerSites(this.env).includes(ls.site) && !(this.env.READER_LOCAL_SITES && localSites(this.env).includes(ls.site))) {
+        if (!readerSites(this.env).includes(ls.site) && !(this.env.READER_LOCAL_SITES && localSites(this.env).includes(ls.site))) {
           return both("skip", "尚未配置这个网站的读取账号。可以粘贴正文，或配置后重试。", "No reader account is configured for this site. Paste its text or retry after configuring the reader.");
         }
         const items = (await this.ctx.storage.get("items")) || [];
@@ -2533,7 +2152,7 @@ ${aimsText(aims, zh) || "（没说）"}
         if (!ls.page && !SITES[ls.site].multi && items.some((x) => x.iid !== it.iid && x.site === ls.site && (x.status === "waiting" || x.waiting))) return both("skip", "每个网站只读一个主页（应该是你自己的那个）", "Only one profile per site is read (it should be your own)");
         const meta = await this.ctx.storage.get("meta");
         // a speaker's or organizer's pages are read first (11-02)
-        const queued = await this.env.DRAFT.get(this.env.DRAFT.idFromName("_reader")).enqueue({ draft: meta.id, iid: it.iid, version: it.version || 1, site: ls.site, url: ls.url, ...ls.page ? { page: true } : {}, ...ls.li ? { li: ls.li } : {}, ...it.depth || it.by ? { depth: it.depth || 1 } : {}, ...meta.channel === "prep" ? { bulk: true } : {}, ...meta.role && meta.role.role ? { prio: 1 } : {} });
+        const queued = await this.env.DRAFT.get(this.env.DRAFT.idFromName("_reader")).enqueue({ draft: meta.id, iid: it.iid, version: it.version || 1, site: ls.site, url: ls.url, ...ls.page ? { page: true } : {}, ...ls.li ? { li: ls.li } : {}, ...it.depth || it.by ? { depth: it.depth || 1 } : {} });
         if (!queued.ok) return queued.error === "queue_full" ? both("error", ...QUEUE_FULL) : { error: queued.error };
         let first = {};
         if (ls.site === "x" && this.env.READER_FAKE !== "1") { try { first = await readLink(this.env, it.url); } catch (e) { first = {}; } }
@@ -2580,7 +2199,7 @@ ${aimsText(aims, zh) || "（没说）"}
     return { text: await convert(this.env, baseName(it.path), new Blob([await obj.arrayBuffer()], { type: it.type || "application/octet-stream" })) };
   }
   /* ---------- confirm it is you, then build ---------- */
-  // what goes to the relay: the same shape build_speaker.py sends (handle, name, links, sources S1…)
+  // Build payload for the Relay with the selected personal material.
   async composeDoc(meta) {
     const items = ((await this.ctx.storage.get("items")) || []).filter((x) => x.status === "done" && x.textKey && !x.removed && (!meta.build.sourceItems || meta.build.sourceItems.some((source) => source.iid === x.iid && source.version === (x.version || 1))));
     const sources = [], links = {}, lanes = Object.fromEntries((await this.tiles()).map((t) => [t.id, t.lane]));
@@ -2633,11 +2252,8 @@ ${aimsText(aims, zh) || "（没说）"}
     remoteLogContext = meta?.build?.logContext || remoteLogContext;
     return withService("andbot-join", this.env, () => boundarySpan("rpc.buildStep", {}, async () => {
     if (this._building) return;
-    const personal = this.env.INTERCONTEXT_NETWORK === "off";
-    if (personal) {
       meta.build.steps.member = "skipped";
       meta.build.steps.domain = "skipped";
-    }
     const interrupted = STEPS.find((step) => meta.build.steps[step] === "running");
     // an extra cut off mid-way is an error on that step; the build goes on
     if (interrupted && !STEP_RULES[interrupted]?.need) {
@@ -2651,7 +2267,7 @@ ${aimsText(aims, zh) || "（没说）"}
       await this.saveBuild(meta); return;
     }
     const b = meta.build, step = STEPS.find((s) => b.steps[s] === "pending");
-    if (personal && step === "ingest" && b.contact) {
+    if (step === "ingest" && b.contact) {
       const guard = this.env.DRAFT.get(this.env.DRAFT.idFromName("_c:" + b.contact.toLowerCase()));
       const reserved = await guard.reservePersonalBuild(meta.id, b.handle);
       if (!reserved.ok) {
@@ -2667,46 +2283,19 @@ ${aimsText(aims, zh) || "（没说）"}
       await this.syncPrefs(meta);
       // tell the person on the channel that confirmed (the relay's /admin/notify); a web page confirm has no channel
       if (b.contact && (!b.contact.startsWith("web-") || b.by === "im") && !b.notified) {
-        const zh = personal
-          ? (meta.lang ? langCode(meta.lang) === "zh" : /^\+?86/.test(b.contact))
-          : /^\+?86/.test(b.contact) || /[\u4e00-\u9fff]/.test(meta.name || "") || (b.contact.startsWith("web-") && meta.lang === "zh");
-        // the same last line on every channel (docs/ONBOARDING-FLOW.md step 5), by how they chose to be reached (11-03,
-        // the user: just after setup "想认识谁，直接说" asks again for what they already said; active is told the bot
-        // has started on it, quiet that it is findable and reaches out for nobody)
-        let text;
-        if (personal) {
+        const zh = meta.lang ? langCode(meta.lang) === "zh" : /^\+?86/.test(b.contact);
           const review = await this.reviewToken();
           const url = review.error ? "" : `\n${reviewUrl(this.env, meta.node)}#${meta.id}.${review.token}`;
-          text = zh ? `你的个人 bot @${b.handle} 已经开启。你可以继续聊天或查看资料。${url}` : `Your personal bot @${b.handle} is ready. Continue chatting or review your material.${url}`;
-        } else {
-          const active = reviewPrefs(await this.ctx.storage.get("prefs"), (await this.ctx.storage.get("aims")) || []).reach === "active";
-          text = active
-            ? (zh ? "你的 bot 已经开启，开始帮你找人了，遇到合适的会来告诉你。想认识谁，也可以随时直接说。" : "Your bot is on. I've started looking for people who fit what you told me and will tell you when I find someone. You can also name anyone you want to meet, any time.")
-            : (zh ? "你的 bot 已经开启，别人找相关的人时能找到你，我不会替你主动联系谁。想认识谁，随时直接说。" : "Your bot is on. People looking for someone like you can find you now; I won't reach out to anyone for you. Tell me any time who you want to meet.");
-          // built without their review (autoConfirm): its handle, that it can change, and the page with edit.md
-          if (meta.autoConfirm || !meta.reviewed) { const t = await this.reviewToken(); const url = t.error ? "" : `\n${reviewUrl(this.env, meta.node)}#${meta.id}.${t.token}`; text = zh ? `${text}\n\n你的 bot 是 @${b.handle}，handle 想换随时跟我说。想看看网络怎么理解你、改你说过的话，打开这里，顶上的 edit.md 就是全部内容：${url}` : `${text}\n\nYour bot is @${b.handle}; tell me any time if you want another handle. To see how the network reads you or change what you said, open this; edit.md at the top has all of it:${url}`; }
-        }
+          const text = zh ? `你的个人 bot @${b.handle} 已经开启。你可以继续聊天或查看资料。${url}` : `Your personal bot @${b.handle} is ready. Continue chatting or review your material.${url}`;
         try { await admin(this.env, "POST", "/admin/notify", { contact: b.contact, text }); b.notified = Date.now(); } catch (e) { b.notes.notify = String(e && e.message || e).slice(0, 160); }
-      }
-      // a speaker (or organizer) who took up the bot prepared for them has joined (11-05): it is no longer preset, and the
-      // requests to meet held for it while it was come to them now as knock cards (the relay's /admin/list,
-      // connHeldFlush), after the line above
-      if (!personal && meta.role && meta.role.handle && meta.role.handle === b.handle && !b.unlisted && !b.joined) {
-        try { await admin(this.env, "POST", `/admin/list/${b.handle}?node=${encodeURIComponent(b.node || "aie-shanghai-2026")}`, { contact: b.contact || "" }); b.joined = Date.now(); } catch (e) { b.notes.joined = String(e && e.message || e).slice(0, 160); }
       }
       await this.saveBuild(meta);
       await persistOwnerStateIndex(this.env, meta);
-      this.ctx.waitUntil?.(this.mergeBuiltCrawl().catch(() => projectLog.error("crawl_merge_failed", 2389, { code: "merge_failed" })));
       return;
     }
     b.steps[step] = "running"; await this.saveBuild(meta);
     this._building = true;
-    const h = b.handle, node = b.node || "aie-shanghai-2026";
-    // no confirming first (11-06, the user: "不要在 review 页里确认。他只要有上下文、有自己输入讲他自己的东西，bot 就先开启…
-    // 直接推'你的 bot 已经开启'就好了"): built from what they said, it is listed at once; the page is only for looking and
-    // changing. (From 11-01 to 11-06 it stayed unlisted until the review page was submitted, and 20 never were.)
-    const role = (meta.role && meta.role.role) || "attendee";
-    const hidden = false;
+    const h = b.handle;
     let note = "", ok = true, materialError = false;
     const cardsDone = new Set(), rule = STEP_RULES[step] || { tries: 1 };
     for (let attempt = 1; ; attempt++) {
@@ -2718,17 +2307,10 @@ ${aimsText(aims, zh) || "（没说）"}
       if (step === "ingest") {
         const doc = await this.composeDoc(meta);
         if (!doc.sources.length) throw new Error("没有读好的材料");
-        const q = [!personal && b.node ? `node=${encodeURIComponent(b.node)}&role=${role}` : "", hidden ? "listed=0" : ""].filter(Boolean).join("&");
-        const r = await admin(this.env, "PUT", `/admin/agent/${h}${q ? "?" + q : ""}`, doc);
+        const r = await admin(this.env, "PUT", `/admin/agent/${h}`, doc);
         if (r.ok !== true || r.handle !== h || !Number.isSafeInteger(r.chunks) || r.chunks <= 0 || r.embedded !== r.chunks)
           throw new Error("未确认全部材料分段已完成索引");
         note = `${doc.sources.length} 份材料，${r.chunks} 段`;
-      }
-      // a person who opted in themselves is not "simulated"; one who has not reviewed yet is not listed at all
-      if (step === "member") {
-        if (hidden) { b.unlisted = true; note = "确认页提交后才能被搜到"; }
-        else if (b.unlisted) { await admin(this.env, "POST", `/admin/list/${h}?node=${encodeURIComponent(node)}`); b.unlisted = false; }
-        else await admin(this.env, "POST", `/admin/node/${node}/members`, { add: [{ handle: h, role, status: "claimed" }], remove: [] });
       }
       if (step === "catalog") { const r = await admin(this.env, "POST", `/admin/catalog/${h}`); note = `${(r.items || []).length} 条目录`; }
       if (step === "style") await admin(this.env, "POST", `/admin/style/${h}`);
@@ -2778,7 +2360,7 @@ ${aimsText(aims, zh) || "（没说）"}
       if (step === "owner") {
         const owned = await buildOwnerCheck(this.env, b.contact, h);
         if (owned) throw new Error(owned.error === "contact_has_bot" ? `这个聊天账号已经有 @${owned.handle}，没有改它的归属` : "查不到这个聊天账号的归属，没有绑定，稍后重试");
-        if (personal && b.by === "code" && b.channel === "web") {
+        if (b.by === "code" && b.channel === "web") {
           const attached = await admin(this.env, "POST", "/admin/owner/attach", { contact: b.contact, handle: h, draftId: meta.id });
           if (attached.ok !== true || attached.handle !== h) throw new Error("网页账号归属未确认");
         }
@@ -2791,7 +2373,7 @@ ${aimsText(aims, zh) || "（没说）"}
         else note = "没有自己的 agent，用托管的 bot";
       }
       // <handle>.and.bot as a Workers custom domain on the relay: an A2A address for agents, not a page for search engines
-      if (step === "domain") note = await attachDomain(this.env, h);
+
     } catch (e) { ok = false; materialError = /^build_material_/.test(e?.code || ""); note = String(e && e.message || e).slice(0, 400) || `${step} failed without a message`; }
     // a busy or broken service is tried again (STEP_RULES); anything else counts at once
     if (ok || attempt >= rule.tries || !TRANSIENT.test(note)) break;
@@ -2826,8 +2408,6 @@ ${aimsText(aims, zh) || "（没说）"}
   async noteRun(r) { await this.ctx.storage.put("lastRun", { at: new Date().toISOString(), ...r }); }
   async unlease(draft, iid, version) { const q = (await this.ctx.storage.get("q")) || [], j = q.find((x) => x.draft === draft && x.iid === iid && (version === undefined || (x.version || 1) === version)); if (j) { delete j.lease; await this.ctx.storage.put("q", q); await this.env.DRAFT.get(this.env.DRAFT.idFromName(draft)).releaseReader(iid, j.version || 1); } }
   async giveUp(sites) { return giveUpJobs(this.ctx.storage, sites); }
-  async crawlReadReady(site, line, roundStart) { return cloudReadReady(this.ctx.storage, this.env, site, line, Date.now(), roundStart); }
-  async reserveCrawlRead(site, line, roundStart) { return reserveCloudRead(this.ctx.storage, this.env, site, line, Date.now(), roundStart); }
   async pause(site, ms, line) {
     const until = Date.now() + ms;
     const lines = Array.isArray(line) ? line : [line];

@@ -21,21 +21,10 @@ test('what the chat says back after the confirm', async () => {
   assert.match(await run(true, { error: 'unreachable' }), /确认页上点一下确认/);
 });
 
-test('setup reads a go-ahead after the review link, by Jev, before "that\'s all"', () => {
-  const at = src.indexOf('// after the review link, their go-ahead in words is the page\'s confirm (11-03)');
-  assert.ok(at > 0 && at < src.indexOf('if (OB_DONE.test(t) || STATUS_Q.test(t)) return review();'));
-  const blk = src.slice(at, at + 700);
-  assert.match(blk, /ob\.reviewAt \|\| \/\\\/review\\b\/\.test\(asked\)/);
-  assert.match(blk, /jevConfirm\(this\.env, t, asked\)/);
-  assert.match(blk, /go >= 0\.8/);
-  assert.match(src, /await save\(\{ reviewAt: Date\.now\(\) \}\);\n      return reply\(\[OB\.review\(/);
-});
-
 test('the harness has the same step as a tool', () => {
-  assert.match(src, /- setup_confirm \{\}/);
-  assert.match(src, /\|setup_finish\|setup_confirm\|/);
+  const tools = readFileSync(new URL("../../relink-relay/live/instant/personal-capabilities.js", import.meta.url), "utf8");
+  assert.match(tools, /- setup_confirm \{\}/);
   assert.match(src, /if \(tool === "setup_confirm"\) \{\n      const ask = \{\};\n      const m = await this\.chatConfirm\(zh, call, ask\);/);
-  assert.match(src, /confirm: "After the review link was sent: approves it as it stands/);
 });
 
 // 11-05, the user: "它不需要用户真的非得点进去确认。你甚至可以在链接上面确定一下名字 handle 准不准确，其实就可以直接确认创建了。
@@ -57,9 +46,4 @@ test('the review link shows the name and handle, a reply confirms, and the page 
   assert.match(en, /You'd go live as "Jun Lv", handle @junlv\. If that's right, just reply "confirm"/);
   assert.match(en, /social pages, documents and work/);
   assert.match(en, /2 more still reading/);
-  assert.match(src, /OB\.review\(zh, r\.items_done \|\| r\.aims, r\.url, r\.items_pending, \{ name: r\.name, handle: r\.build\?\.handle \|\| r\.wanted \}\)/);
-  assert.match(src, /setup_confirm when they approve going live in words .*whether or not they opened the review link/);
-  assert.match(src, /people who may fit them are already here/);
-  const join = readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
-  assert.match(join, /wanted: state\.meta\?\.role\?\.handle \|\| state\.meta\?\.handleWish \|\| state\.meta\?\.buildWanted\?\.handle/);
 });

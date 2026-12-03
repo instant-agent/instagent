@@ -1,3 +1,4 @@
+import { personalAccess, readPersonalPolicies } from "./context/personal-access.js";
 import { resolveRoute } from './http-routing.js';
 import { readRpcBody, tooLargeRpc } from './rpc-limits.js';
 import { namedProfile, profileOrNull, PROFILE_UNAVAILABLE } from './context/profile-read.js';
@@ -84,55 +85,30 @@ export async function personalKey(input) {
   const profile = await publicProfile(input);
   if (profile instanceof Response) return profile;
   const { request: req, params: { handle: ah }, dependencies: d } = input;
-  const { env, json, hourly, nodeState, doStub, grantFor, eventsOf, inviteOnly, flagOn, ownerOf, grantWire } = d;
+  const { env, json, hourly, doStub } = d;
   const key = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const body = await readRpcBody(req);
   if (body.tooLarge) return json(tooLargeRpc(), 413);
   const rpc = body.value;
   const deny = (code, message, status) => json({ jsonrpc: "2.0", id: rpc?.id ?? null, error: { code, message } }, status);
-  if (env.INTERCONTEXT_NETWORK === "off") {
-    if (!/^mk_[a-f0-9]{24}$/.test(key)) return deny(-32001, "A personal connector key is required.", 401);
-    try {
-      const rec = await env.RL.get(`mcpkey:${key}`, "json");
-      if (!rec?.contact || !rec.handle || await d.personOf(env, rec.contact) !== rec.handle) return deny(-32001, "Unknown connector owner.", 401);
-      if (!await hourly(env, `a2a:${key}`, 60)) return deny(-32002, "rate limited", 429);
-      const scope = await nodeState(env);
-      const g = grantFor(scope, ah, { self: rec.handle, events: [], follows: [] });
-      const grant = await doStub(env.PERSON, ah).personalGrant(grantWire(g), rec.handle);
-      if (grant.level === "none") return deny(-32003, "The owner has not shared this agent with the caller.", 403);
-      return { rpc, grant, caller: { contact: rec.contact, key } };
-    } catch {
-      return deny(-32000, "Permission check unavailable.", 503);
-    }
+  if (!/^mk_[a-f0-9]{24}$/.test(key)) return deny(-32001, "A personal connector key is required.", 401);
+  try {
+    const rec = await env.RL.get(`mcpkey:${key}`, "json");
+    if (!rec?.contact || !rec.handle || await d.personOf(env, rec.contact) !== rec.handle) return deny(-32001, "Unknown connector owner.", 401);
+    if (!await hourly(env, `a2a:${key}`, 60)) return deny(-32002, "rate limited", 429);
+    const policies = await readPersonalPolicies(env, ah);
+    const grant = await doStub(env.PERSON, ah).personalGrant(personalAccess(policies, ah, rec.handle), rec.handle);
+    if (grant.level === "none") return deny(-32003, "The owner has not shared this agent with the caller.", 403);
+    return { rpc, grant, caller: { contact: rec.contact, key } };
+  } catch {
+    return deny(-32000, "Permission check unavailable.", 503);
   }
-  if (!/^mk_[a-f0-9]{24}$/.test(key) || !await env.RL.get(`mcpkey:${key}`)) return deny(-32001, "Authorization: Bearer <key> required. Get a key at https://relay.and.bot/mcp-key", 401);
-  if (!await hourly(env, `a2a:${key}`, 60)) return deny(-32002, "rate limited: 60 calls an hour per key", 429);
-  // the key is a contact like any other (11-21, the user: "这个不行的，任何人进入，如果没有从特邀token进入，就必须去进行相关的
-  // 注册"): the bot answers with what it opens to that contact, by the events both are in and its own rules. A key
-  // nobody invited anywhere shares no event with anyone, so an invitation-only event's bots (listed or not) do not
-  // answer it. Before, no grant was passed and every bot answered every key in full.
-  const rec = await env.RL.get(`mcpkey:${key}`, "json").catch(() => null);
-  if (env.RELAY_ENV === "staging" && !rec?.t) return deny(-32001, "Authorization: Bearer <key> required", 401);
-  const ns = await nodeState(env).catch(() => null);
-  if (!ns) return deny(-32000, "temporarily unavailable", 503);
-  const events = rec?.contact ? await doStub(env.CONTACT, rec.contact + "|enam").nodesOf().catch(() => []) : [];
-  const g = grantFor(ns, ah, { self: null, events, follows: [] });
-  // (an event whose member list is not written counts everyone as a member, so it says nothing about this bot)
-  if (!g || g.level === "none" || !g.shared?.length && eventsOf(ns, ah).some((e) => ns.members[e] !== null && inviteOnly(env, e))) return deny(-32003, "this bot is not open to this key: it answers the people it shares an event with", 403);
-  const track = rec?.contact && await flagOn(env, "A2A_CONTEXT", rec.contact, () => ownerOf(env, rec.contact));
-  return { rpc, grant: grantWire(g), caller: track ? { contact: rec.contact, key } : null };
 }
 
 async function adminAsk({ request, params: { handle }, dependencies: d }) {
-  const { env, json, crossContext, askPerson } = d, b = await request.json();
-  let about = {};
-  if (Array.isArray(b.about) && b.about.length) {
-    const pool = await env.RL.get('dir', 'json') || [];
-    const cx = await crossContext(env, { log: [] }, pool, b.about, String(b.question || ''), handle).catch(() => ({}));
-    about = { others: cx.others || [] };
-  }
+  const { env, json, askPerson } = d, b = await request.json();
   const t0 = Date.now();
   const result = await askPerson(env, handle, String(b.question || ''), b.history || [], b.asker_role, null,
-    { scene: b.scene || 'a2a', ...about, prefetch: b.prefetch !== false }, { via: 'api' });
+    { scene: b.scene || 'a2a', prefetch: b.prefetch !== false }, { via: 'api' });
   return json({ ...result, ms: Date.now() - t0 });
 }

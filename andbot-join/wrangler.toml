@@ -27,15 +27,6 @@ binding = "AI"
 binding = "FILES"
 bucket_name = "andbot-join"
 
-[[r2_buckets]]
-binding = "CRAWL"
-bucket_name = "neurips-crawl"
-
-[[d1_databases]]
-binding = "PRIV"
-database_name = "instagent-neurips-private-rnd"
-database_id = "69a91883-4ea2-434a-90a0-919d73b10e2f"
-
 [[durable_objects.bindings]]
 name = "DRAFT"
 class_name = "Draft"
@@ -88,20 +79,10 @@ service = "relink-relay"
 
 [vars]
 LOG_ENV = "production"
-# NeurIPS crawl on production: X only for now. LinkedIn's cloud login is revoked (11-05; the first crawl reads on
-# 11-30 hit the login wall on both lines), so it stays local-only (READER_LOCAL_SITES) until another way is chosen.
-CRAWL_PLATFORMS = "x"
-# an event with a site of its own: its drafts' review page (12-01; staging has had this since 11-29). Without it a
-# production NeurIPS draft linked to lab.and.bot/join/review, which is not public
-REVIEW_URLS = '{"neurips-2026":"https://www.neu.rip/join/review"}'
 # no "Done reading … check how I introduce you" link for these nodes: their own site holds the settings (12-01)
 NO_REVIEW_NOTICE = "neurips-2026"
 # "1" once the relay hands confirmation codes back (POST /join/api/claim); until then the page does not ask for one
 CONFIRM_LIVE = "1"
-# each new bot gets <handle>.and.bot as a Workers custom domain on relink-relay (build step "domain"); the token is the
-# secret CF_API_TOKEN (Zone and.bot > Workers Routes > Write, plus Editor on relink-relay, + DNS read)
-CF_ACCOUNT_ID = "9703892dd87aa43afd6c5ee96cf21c44"
-CF_ZONE_ID = "c9dce9032dca5a58edc1205629b4a6f5"
 
 # Workers Logs (11-01): every request and console line kept in Cloudflare, searchable in the dashboard
 [observability]

@@ -116,12 +116,15 @@ test('a personal download checks the current signed-in reader, scope, direct gra
   assert.deepEqual(delivered, [{ handle: 'ana', source_key: KEY }, { handle: 'ana', source_key: KEY }]);
 });
 
-test('the routes: the relay serves /f/<token>, neu.rip passes /f/ to production and /fs/ to the test relay, Join gives the bytes of a file of that handle', () => {
+test('the personal site forwards download links to Relay and Join serves the owner’s file', async () => {
   const pub = fs.readFileSync(new URL('../../relink-relay/live/public-http-routes.js', import.meta.url), 'utf8');
   assert.match(pub, /id: 'file\.get', path: '\/f\/:token'/);
   assert.match(pub, /fileAllowed\(t\.source_key, t\.asker, grant\)/);
-  const nr = fs.readFileSync(new URL('../../relink-onepager/neurips-site/worker.js', import.meta.url), 'utf8');
-  assert.match(nr, /\(st \? env\.STAGING : env\.RELAY\)\.fetch\(new Request\(`https:\/\/\$\{st \? STAGING_HOST : RELAY_HOST\}\/f\/\$\{fl\[2\]\}`/);
+  const { default: site } = await import('../../relink-onepager/neurips-site/worker.js');
+  const response = await site.fetch(new Request('http://localhost/f/sample'), {
+    RELAY: { fetch: req => new Response(new URL(req.url).pathname) },
+  }, { waitUntil() {} });
+  assert.equal(await response.text(), '/f/sample');
   const join = fs.readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
   assert.match(join, /p === "\/join\/api\/im\/file" && req\.method === "POST"/);
   assert.match(join, /if \(!\[meta\.build\?\.handle, meta\.handle\]\.includes\(handle\)\) return \{ error: "forbidden" \};/);

@@ -1,39 +1,13 @@
-// neu.rip, testing's walk on 193a11f7 (11-27): an open thread follows replies, a message sent during a turn goes after it, 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 const page = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
-test('only an open single conversation on a visible page polls its thread', () => {
-  const start = page.indexOf('  // an open thread follows');
-  const calls = [];
-  let tick;
-  const context = {
-    PERSON: null,
-    document: { visibilityState: 'visible' },
-    thrLoad: handle => calls.push(handle),
-    setInterval(callback, delay) { tick = callback; assert.equal(delay, 4000); },
-  };
-  vm.runInNewContext(page.slice(start, page.indexOf('  function thrHtml(', start)), context);
-  tick();
-  const thread = { dataset: { thr: 'fixture-peer' } };
-  context.PERSON = { sheet: { querySelector: selector => selector === '[data-thr]' ? thread : null } };
-  context.document.visibilityState = 'hidden';
-  tick();
-  context.document.visibilityState = 'visible';
-  context.PERSON.sheet.inert = true;
-  tick();
-  context.PERSON.sheet.inert = false;
-  tick();
-  context.PERSON = null;
-  tick();
-  assert.deepEqual(calls, ['fixture-peer']);
-});
 test('the first send shows immediately and a second send waits through account preparation', async () => {
   const claim = Promise.withResolvers();
-  const intro = Promise.withResolvers();
+
   const sent = [], bubbles = [], replies = [], timers = [];
-  let confirmed = false, preparing = false, pending = false;
+  let pending = false;
   const q = { value: 'First message', focus() {} };
   const send = {};
   const from = page.indexOf("  var busy = false, PENDQ = '';");
@@ -47,16 +21,9 @@ test('the first send shows immediately and a second send waits through account p
       return { remove() {} };
     },
     bot: (text) => replies.push(text),
-    claimWait: () => claim.promise,
-    confirmed: () => confirmed,
-    confirmCard() {
-      confirmed = true;
-      preparing = true;
-      return intro.promise;
-    },
     pendSet() { pending = true; return 'one'; },
     pendClear() { pending = false; },
-    session: async () => ({ principal: { contact: 'fixture' } }),
+    session: () => claim.promise,
     API: '/api', NODE: 'neurips-2026', lang: 'en', TextDecoder,
     fetch(_url, options) {
       const { text } = JSON.parse(options.body);
@@ -71,16 +38,13 @@ test('the first send shows immediately and a second send waits through account p
   assert.equal(send.disabled, true);
   assert.deepEqual(bubbles.map((bubble) => bubble.kind), ['msg out', 'msg in typing']);
   assert.equal(bubbles[0].text, 'First message');
-  assert.equal(pending, false);
-  claim.resolve();
-  await new Promise((resolve) => setImmediate(resolve));
-  assert.equal(preparing, true);
+  assert.equal(pending, true);
   q.value = 'Second message';
   await ask(q.value);
   assert.deepEqual(sent, []);
   assert.equal(bubbles.length, 2);
 
-  intro.resolve();
+  claim.resolve({ principal: { contact: 'fixture' } });
   await first;
   assert.deepEqual(sent, ['First message']);
   assert.equal(timers.length, 1);

@@ -1,6 +1,7 @@
 export interface LogContext { trace_id: string; span_id: string }
 export function setLogSink(sink: (record: Record<string, unknown>) => void): void;
 export function logEvent(event: string, fields?: Record<string, unknown>, level?: string): void;
+export function failureStep<T>(event: string, step: string, operation: () => T | Promise<T>): Promise<T>;
 export function traceContext(): LogContext | undefined;
 export function logSpan<T>(event: string, fields: Record<string, unknown>, operation: () => T | Promise<T>, remote?: LogContext, service?: string): Promise<T>;
 export function withService<T>(service: string, env: unknown, operation: () => T): T;

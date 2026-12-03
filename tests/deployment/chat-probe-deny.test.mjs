@@ -38,6 +38,4 @@ test('one probe silences only that message; a second from the session locks it; 
 test('only visitors without a bot are read, and the silence is an empty reply with no turn', () => {
   assert.match(src, /if \(!await isMember\(\) && await chatLocked\(env, contact, bridge \? null : req\.headers\.get\("cf-connecting-ip"\), text\)\) \{/);
   assert.match(fn, /if \(p < 0\.85\) return false;/);
-  const pulse = readFileSync(new URL('../../relink-relay/live/pulse.js', import.meta.url), 'utf8');
-  assert.match(pulse, /"conn", "deny", "open"\]/);
 });

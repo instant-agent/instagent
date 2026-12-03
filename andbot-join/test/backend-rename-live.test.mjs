@@ -12,13 +12,17 @@ import { shownAlias } from '../../relink-relay/live/handles.js';
 const source = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
 const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Headers, console, JSON });
 const cut = (from, to) => { const a = source.indexOf(from), b = source.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return source.slice(a, b); };
-const part = [cut('const HANDLE = /^[a-z]', '\n'), cut('async function handleFree(env, h) {', 'const CODE_CHARS'), cut('async function attachDomain(env, h) {', '// this contact\'s own draft')].join('\n');
+const part = [cut('const HANDLE = /^[a-z]', '\n'), cut('async function handleFree(env, h) {', 'const CODE_CHARS'), cut('async function admin(env, method, path, body, ctype', 'const HANDLE =')].join('\n');
 const { handleFree, renameLive, shownOf } = vm.runInContext(`(() => { ${part}; return { handleFree, renameLive, shownOf }; })()`, context);
 
 function env({ map = null, relay = { ok: true, id: 'tester', from: 'tester', handle: 'mingke' } } = {}) {
   const kv = new Map([['dir', [{ handle: 'tester' }, { handle: 'yipeng' }]], ...map ? [['handles', map]] : []]), calls = [];
   return { calls, RL: { get: async (k) => kv.get(k) ?? null }, OPS_KEY: 'k',
-    RELAY: { fetch: async (req) => { calls.push({ url: req.url, body: await req.json() }); return new Response(JSON.stringify(typeof relay === 'function' ? relay() : relay)); } } };
+    RELAY: { fetch: async (req) => { if (req.method === 'GET') {
+      const handle = new URL(req.url).pathname.split('/')[3];
+      return Response.json({ exists: kv.get('dir').some(x => x.handle === handle) || !!map?.byShown?.[handle] });
+    }
+    calls.push({ url: req.url, body: await req.json() }); return new Response(JSON.stringify(typeof relay === 'function' ? relay() : relay)); } } };
 }
 
 test('a name a bot goes or went by is not free for a new build; nobody renamed: as before', async () => {
@@ -44,7 +48,7 @@ test('renameLive asks the relay with the id and the contact, then the address; r
   assert.equal(r.handle, 'mingke');
   assert.equal(r.id, 'tester');
   // no Cloudflare token in the test: the address step says so and the rename stands
-  assert.match(r.domain, /CF_API_TOKEN/);
+  assert.match(r.domain, /本地配置/);
   for (const error of ['handle_taken', 'not_owner', 'not_found']) assert.equal((await renameLive(env({ relay: { error } }), { id: 'tester', to: 'mingke', contact: 'c' })).error, error);
   assert.equal((await renameLive(env({ relay: { error: 'boom' } }), { id: 'tester', to: 'mingke', contact: 'c' })).error, 'rename_failed');
   const bad = env();
@@ -66,9 +70,7 @@ test('im/handle: a live bot (current, or the draft saying live) is renamed; the 
 test('a bot folded into another (the relay\'s /admin/fold): its handle is never free for a new build, out of the directory too', async () => {
   // 11-30: @presetbot folded into @ownbot; the directory no longer lists @presetbot, the name map keeps it as @ownbot's
   const { map } = shownAlias({ shown: {}, byShown: {} }, 'presetbot', 'ownbot');
-  const kv = new Map([['dir', [{ handle: 'ownbot' }]], ['handles', map]]), e = { RL: { get: async (k) => kv.get(k) ?? null } };
+  const e = env({ map });
   assert.equal(await handleFree(e, 'presetbot'), false);
-  assert.equal(await handleFree(e, 'ownbot'), false);
-  assert.equal(await shownOf(e, 'ownbot'), 'ownbot', 'the bot it folded into keeps its own name');
-  assert.equal(await handleFree({ RL: { get: async (k) => k === 'dir' ? [{ handle: 'ownbot' }] : null } }, 'presetbot'), true, 'without the map the name would be free');
+  assert.equal(await shownOf(e, 'ownbot'), 'ownbot');
 });

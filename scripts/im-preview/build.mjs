@@ -17,10 +17,10 @@ import { feishuOutbox, feishuStream } from "../../relink-relay/live/instant/feis
 import { feishuText } from "../../relink-relay/live/instant/feishu.js";
 import { dingtalkOutbox } from "../../relink-relay/live/instant/dingtalk.js";
 import { sendLoopBinding } from "../../relink-relay/live/identity-im.js";
-import { readPart, deckUrl } from "../../relink-relay/live/instant/parts.js";
+import { readPart } from "../../relink-relay/live/instant/parts.js";
 import { textOfTurn, imMarkup, urlSpace } from "../../relink-relay/live/instant/text.js";
 import { handlesLoad } from "../../relink-relay/live/handles.js";
-import { SCENARIOS, DECK, PEOPLE, PHOTO_TOKEN, PROGRAMME } from "./scenarios.mjs";
+import { SCENARIOS, HANDLE, PHOTO_TOKEN, PROGRAMME } from "./scenarios.mjs";
 
 const out = process.argv[2] || fileURLToPath(new URL("../../im-preview.html", import.meta.url));
 // the entry's programme marker and addresses (index.js PROG_IMG / progUrl)
@@ -34,9 +34,7 @@ const photoUrl = (token) => `https://relink-relay.luckily-app.workers.dev/p/${to
 function world() {
   const data = new Map([["feishu:tat", "fixture"], ["dingtalk:token", "fixture"], ["wxkf:at", "fixture"],
     ["wxkf:q:fixture-user", JSON.stringify({ n: 0, at: Date.now() })],
-    [`deck:${DECK}`, JSON.stringify({ handle: "", cards: PEOPLE.map((p) => ({ handle: p.handle, name: p.name, point: p.point })) })],
-    [`photo:tok:${PHOTO_TOKEN}`, PEOPLE[0].handle], [`photo:${PEOPLE[0].handle}`, new Uint8Array([1]).buffer]]);
-  PEOPLE.forEach((_, i) => data.set(`deckimg:${DECK}:c${i}:jpg`, new Uint8Array([2]).buffer));
+    [`photo:tok:${PHOTO_TOKEN}`, HANDLE], [`photo:${HANDLE}`, new Uint8Array([1]).buffer]]);
   const requests = [];
   let lastImage = null, n = 0;
   const env = {
@@ -45,7 +43,7 @@ function world() {
     RL: {
       get: async (k, type) => {
         const v = data.get(k);
-        if (v != null && /^(deckimg|photo):/.test(k) && type === "arrayBuffer") lastImage = k;
+        if (v != null && /^photo:/.test(k) && type === "arrayBuffer") lastImage = k;
         return v == null ? null : type === "json" ? JSON.parse(v) : v;
       },
       put: async (k, v) => { data.set(k, v); }, delete: async (k) => { data.delete(k); },
@@ -69,14 +67,14 @@ const CHANNELS = [
   { id: "imessage", name: "iMessage", note: "loopOutbox（instant/loop.js）",
     run: async (env, turn) => { const box = loopOutbox(env, { kind: "loop", chat: "+15550100001" }, null, { programImage: PROG_IMG, programUrl: progUrl, turnText, markup: imMarkup, urlSpace, keep: async () => {} }); for (const p of turn.parts) await box.part(p); await box.flush(); } },
   { id: "whatsapp", name: "WhatsApp", note: "index.js imTurn 里的 WhatsApp 分支（没有自己的发送器）",
-    // index.js imTurn, for loop + whatsapp: no box; a deck card or programme picture as one picture with its line,
+    // index.js imTurn, for loop + whatsapp: no box; a programme picture as one picture with its line,
     // anything else as text through imSend (sendLoopBinding with the conversation's channel); a menu is not shown
     run: async (env, turn) => {
       const im = { kind: "loop", chat: "+15550100002", channel: "whatsapp" };
       for (const t of turn.parts) {
         const p = readPart(t, PROG_IMG);
-        if (p.kind === "deck" || p.kind === "programme") {
-          const url = p.kind === "deck" ? deckUrl(p.deck, p.card) : progUrl(p.match), cap = turnText([p.caption.trim()], "") || "";
+        if (p.kind === "programme") {
+          const url = progUrl(p.match), cap = turnText([p.caption.trim()], "") || "";
           await sendLoopBinding(env, im.chat, cap, null, [url]);
           continue;
         }
@@ -162,11 +160,9 @@ function shown(channel, requests, local) {
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 function picOf(src) {
   const s = String(src || "").replace(/^IMG:/, "");
-  let m = s.match(/deckimg:[a-f0-9]+:c(\d+)|\/d\/[a-f0-9]+\/[a-f0-9]+-c(\d+)\.jpg/);
-  if (m) { const p = PEOPLE[+(m[1] ?? m[2])]; return `<div class="ph card"><b>人物卡</b><span>${esc(p?.name || "?")}</span><small>@${esc(p?.handle || "")}</small></div>`; }
-  if (/\/p\/[a-f0-9]{16,32}\.jpg$/.test(s)) return `<div class="ph photo"><b>照片</b><span>${esc(PEOPLE[0].handle)}</span></div>`;
+  if (/\/p\/[a-f0-9]{16,32}\.jpg$/.test(s)) return `<div class="ph photo"><b>照片</b><span>${esc(HANDLE)}</span></div>`;
   if (/^photo:/.test(s)) return `<div class="ph photo"><b>照片</b><span>${esc(s.slice(6))}</span></div>`;
-  m = s.match(/\/(program|posters)\/(en|zh)\/([a-z0-9-]+)\./);
+  const m = s.match(/\/(program|posters)\/(en|zh)\/([a-z0-9-]+)\./);
   if (m) { const p = PROGRAMME[m[3]]; return `<div class="ph prog"><b>${m[1] === "posters" ? "海报" : "议程图"}</b><span>${esc(p || m[3])}</span></div>`; }
   return `<div class="ph"><b>图片</b><span>${esc(s.slice(0, 40))}</span></div>`;
 }

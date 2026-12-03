@@ -30,6 +30,7 @@ export default {
             return { reply, to: 'fixture', parts: 1 };
           },
           imNudge: (...args) => thread.imNudge(...args),
+          keepPersonalWebReply: (...args) => thread.keepPersonalWebReply(...args),
           connTakeOver: (...args) => thread.connTakeOver(...args),
           pulseAdd: (...args) => thread.pulseAdd(...args),
           // the still-answering note (11-28); an older relay never asks for these

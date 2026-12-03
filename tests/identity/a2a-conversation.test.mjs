@@ -10,14 +10,14 @@ const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', imp
 const relay = fileURLToPath(new URL('../../relink-relay/live/', import.meta.url));
 const keys = ['mk_' + '1'.repeat(24), 'mk_' + '2'.repeat(24)];
 
-async function fixture(t, peer, mode = 'on') {
+async function fixture(t, peer) {
   const directory = await mkdtemp(join(tmpdir(), 'a2a-conversation-'));
   const options = {
     modules: true, modulesRoot: relay, scriptPath: relay + 'index.js',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }], compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
-    durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true }, PERSON: { className: 'PersonAgent', useSQLite: true } },
+    durableObjects: { IDENTITY: { className: 'IdentityRegistry', useSQLite: true }, CONTACT: { className: 'ContactThread', useSQLite: true }, PERSON: { className: 'PersonAgent', useSQLite: true } },
     kvNamespaces: ['RL'],
-    bindings: { A2A_CONTEXT: mode, OPS_KEY: 'fixture-ops' },
+    bindings: { OPS_KEY: 'fixture-ops' },
     outboundService: async (req) => {
       assert.equal(new URL(req.url).hostname, 'peer.test');
       const { id, params } = await req.json();
@@ -44,9 +44,13 @@ async function fixture(t, peer, mode = 'on') {
   const people = await runtime.getDurableObjectNamespace('PERSON');
   const profile = { handle: 'rowan', name: 'Rowan', sourceIndex: [] };
   await people.get(people.idFromName('rowan')).patchProfile(profile);
-  await kv.put('dir', JSON.stringify([profile]));
-  await kv.put('policies', JSON.stringify({ rowan: { rules: [{ to: '*', open: 'all' }] } }));
-  for (const [i, key] of keys.entries()) await kv.put('mcpkey:' + key, JSON.stringify({ contact: 'web-s' + String(i + 1).repeat(12) }));
+  await kv.put('personal-policy:rowan', JSON.stringify({ policy: { default: 'all' } }));
+  for (const [i, key] of keys.entries()) {
+    const handle = 'reader' + i, contact = 'web-s' + String(i + 1).repeat(12);
+    await people.get(people.idFromName(handle)).patchProfile({ handle, name: 'Reader', sourceIndex: [] });
+    await kv.put('owner:' + contact, handle);
+    await kv.put('mcpkey:' + key, JSON.stringify({ handle, contact }));
+  }
   async function endpoint(path) {
     const db = await runtime.getKVNamespace('RL');
     await db.put('endpoint:rowan', JSON.stringify({ protocol: 'a2a', url: 'https://peer.test' + path }));
@@ -77,13 +81,7 @@ async function fixture(t, peer, mode = 'on') {
     runtime = start();
     await runtime.ready;
   }
-  async function inviteOnlyTarget() {
-    const db = await runtime.getKVNamespace('RL');
-    await db.put('nodes', JSON.stringify(['neurips-2026']));
-    await db.put('node:neurips-2026:members', JSON.stringify([{ handle: 'rowan' }]));
-    await restart();
-  }
-  return { ask, endpoint, policy, reset, restart, inviteOnlyTarget };
+  return { ask, endpoint, policy, reset, restart };
 }
 
 const parts = (text) => [{ kind: 'text', text }];
@@ -119,7 +117,7 @@ test('overlapping turns, permission changes and a reset cannot mix conversations
   });
   const first = ask('waiting', 'thread');
   try {
-    await started.promise;
+    await Promise.race([started.promise, first.then(() => { throw new Error("first call did not reach the peer"); })]);
     assert.match((await ask('overlap', 'thread')).error?.message || '', /in progress/);
     assert.equal(received.length, 1);
     await reset();
@@ -133,11 +131,11 @@ test('overlapping turns, permission changes and a reset cannot mix conversations
   assert.equal(envelope.ext['https://and.bot/ext/v0'].grant.level, 'summary');
 });
 
-test('a personal key outside the invite-only event cannot resume a previous conversation', async (t) => {
+test('revoking personal access prevents resuming a previous conversation', async (t) => {
   let deliveries = 0;
-  const { ask, inviteOnlyTarget } = await fixture(t, () => { deliveries++; return { parts: parts('open answer') }; });
+  const { ask, policy } = await fixture(t, () => { deliveries++; return { parts: parts('open answer') }; });
   await ask('hello', 'known-thread');
-  await inviteOnlyTarget();
+  await policy('none');
   const denied = await ask('follow-up', 'known-thread', keys[0], 'after-change', 403);
   assert.equal(denied.error.code, -32003);
   assert.equal(deliveries, 1);
@@ -162,13 +160,6 @@ test('a peer without context IDs receives prior turns and a repeated message is 
   assert.deepEqual(histories(received[2]), []);
 });
 
-test('switching off A2A continuity keeps one-shot forwarding', async (t) => {
-  const received = [];
-  const { ask } = await fixture(t, (p) => { received.push(p); return { contextId: 'peer-1', parts: parts('ok') }; }, 'off');
-  await ask('first', 'old-client');
-  await ask('second', 'old-client');
-  assert.deepEqual(received.map((p) => [p.message.contextId, histories(p)]), [[undefined, []], [undefined, []]]);
-});
 
 test('a reset starts fresh at a deduplicating peer, including after a Worker restart', async (t) => {
   const answers = new Map(), deliveries = [];

@@ -159,7 +159,7 @@ export async function shownStored(storage, kv) {
   let m = await storage.get("handles");
   if (m === undefined || m === null) {
     // first use: whatever KV has (written by an earlier version), kept from now on in the registry's own storage
-    m = clean(await kv.get("handles", "json").catch(() => null));
+    m = clean(await kv.get("handles", "json"));
     m = { shown: { ...m.shown }, byShown: { ...m.byShown } };
     await storage.put("handles", m);
   }
@@ -225,20 +225,19 @@ export async function shownTaken(env, id, to, d, map = cache.map) {
   const m = clean(map);
   if (m.byShown[to]) return m.byShown[to] === id ? null : "shown";
   if (m.shown[to] !== undefined) return "bot";
-  if ((await env.RL.get("dir", "json").catch(() => null) || []).some((x) => x?.handle === to)) return "dir";
-  if (await env.RL.get(`unlisted:${to}`)) return "unlisted";
-  if ((await env.RL.get("presets", "json").catch(() => null) || {})[to]) return "preset";
   if (await d.isBot(to)) return "bot";
   if (d.identity) {
     const s = await d.identity("handleStatus", { handle: to });
-    if (s?.retired && s.heldFor !== id) return "retired";
+    if (!s?.ok) throw new Error("identity_unavailable");
+    if (s.retired && s.heldFor !== id) return "retired";
     const b = await d.identity("bindingsOf", { handle: to });
-    if (b?.bindings?.length) return "bound";
+    if (!b?.ok || !Array.isArray(b.bindings)) throw new Error("identity_unavailable");
+    if (b.bindings.length) return "bound";
   }
   return null;
 }
 // renameShown(env, {id, to, contact, admin}, d): the bot <id> (or a name it goes by) is shown as <to> from now on.
-// Only the contact that owns it (d.ownerOf(contact) === id, or KV ownerc:<id>), unless admin (the operator). Writes
+// Only the contact that owns it (d.ownerOf(contact) === id), unless admin (the operator). Writes
 // the identity store's hold on the new name (d.identity "holdHandle") and then the map, once, through d.edit(id, to)
 // (the registry's one-edit-at-a-time queue runs shownEdit and writes KV "handles"). Nothing else is written. The same
 // call again changes nothing.
@@ -255,7 +254,7 @@ export async function renameShown(env, o, d) {
   if (!o.admin && SIM_PREFIX.test(to)) return { error: "bad_handle", handle: to };
   if (!o.admin) {
     const c = String(o.contact || "");
-    const own = !!c && (await Promise.resolve(d.ownerOf(c)).catch(() => null) === id || await env.RL.get(`ownerc:${id}`) === c);
+    const own = !!c && await d.ownerOf(c) === id;
     if (!own) return { error: "not_owner" };
   }
   if (shownHandle(id, map) === to) return { ok: true, id, from: to, handle: to, same: true };

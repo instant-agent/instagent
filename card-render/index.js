@@ -30,12 +30,8 @@ async function getBrowser(env) {
 export class Render extends WorkerEntrypoint {
   constructor(ctx, env) { super(ctx, observeEnv(env)); }
   #destination(requested) {
-    if (this.env.INTERCONTEXT_NETWORK === "off") {
-      if (!this.env.PUBLIC_ORIGIN) throw new Error("card_origin_not_configured");
-      return { base: new URL(this.env.PUBLIC_ORIGIN).origin, returnBytes: !!requested };
-    }
-    const accepted = /^https:\/\/relink-relay-[a-z0-9-]+\.luckily-app\.workers\.dev$/.test(requested || "");
-    return { base: accepted ? requested : "https://instagent.network", returnBytes: accepted };
+    if (!this.env.PUBLIC_ORIGIN) throw new Error("card_origin_not_configured");
+    return { base: new URL(this.env.PUBLIC_ORIGIN).origin, returnBytes: !!requested };
   }
 
   async ping(remoteLogContext = undefined) {

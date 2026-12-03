@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const page = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
-const from = page.indexOf('  // what waited on them while they were away');
-const to = page.indexOf('  /* ---------- the welcome ---------- */');
+const from = page.indexOf('  function held(){');
+const to = page.indexOf('  function apps(){');
 assert.ok(from > 0 && to > from, 'the held block is where it was');
 const block = page.slice(from, to);
 
@@ -40,15 +40,6 @@ function pageWith({ answers = [{}], bridge = false, pend = null, kept = [], loca
   const step = async () => { clock += 4000; timers.shift()(); await settle(); };
   return { api: sandbox.api, feed, shown, asked, store, drain, step, settle, setBusy: (v) => { sandbox.busy = v; }, tick: (ms) => { clock += ms; } };
 }
-
-test('held cards appear with or without accompanying chat text', async () => {
-  const people = [{ id: 'fixture-peer' }];
-  const p = pageWith({ answers: [{ people }, { text: 'A knock', people }, {}] });
-  await p.api.heldOnce(false);
-  await p.api.heldOnce(false);
-  await p.api.heldOnce(false);
-  assert.deepEqual(p.shown(), ['[fixture-peer]', 'A knock[fixture-peer]']);
-});
 
 test('a page reloaded mid-answer shows it is still answering and takes the answer within seconds', async () => {
   const p = pageWith({ pend: { id: 'p1', at: 99000 }, answers: [{ busy: true }, { busy: true }, { text: 'The answer' }] });
@@ -202,8 +193,7 @@ test('leaving the page or a broken line after the relay took it is not reported 
   // only a read that failed is the line breaking; an error while drawing what came still says so as before
   assert.ok(before('if (streamed && e && e.net) { later = true; return; }'));
   assert.ok(ask.includes('try { c = await reader.read(); } catch (x) { throw { net: true'));
-  assert.ok(ask.indexOf('var pid = lay ? null : pendSet()') >= 0 && ask.indexOf('var pid = lay ? null : pendSet()') < ask.indexOf("fetch(API + (intro ? '/intro' : '/chat')"), 'noted before it goes');
-  assert.match(page, /if \(pendGet\(\)\) catchUp\(pendGet\(\)\.id\);\n\s+else if \(ME\.invited && confirmed\(\)\) held\(\);/);
+  assert.ok(ask.indexOf('var pid = lay ? null : pendSet()') >= 0 && ask.indexOf('var pid = lay ? null : pendSet()') < ask.indexOf("fetch(API + '/chat'"), 'noted before it goes');
 });
 
 test('a buffered reply recovers only the missing paragraphs of the pending turn', async () => {

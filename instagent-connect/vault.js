@@ -18,7 +18,6 @@ const IDLE = 14 * DAY;              // no refresh for someone we have not heard 
 const FAILS_EXPIRE = 48;            // a day of failed refreshes → expired, ask to reconnect once
 const WINDOW = { back: DAY, ahead: 28 * DAY };
 const RUNS_A_DAY = 200;               // a person's runs of services' own tools in a day
-const MAIL_DOMAIN = "instagent.network";
 const MAILS_A_DAY = 100;              // forwarded mails one person's address takes in a day
 const MAIL_TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 const SENDS_A_DAY = 10;               // mails sent for one person in a day (11-23: sent on their word, no review step)
@@ -613,7 +612,7 @@ export class Vault extends DurableObject {
 
   async mailAddress(owner, rotate = false, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.mailAddress", {}, async () => {
-    if (this.env.INTERCONTEXT_NETWORK === "off" && !this.env.MAIL_DOMAIN) return { error: "mail_forwarding_not_configured" };
+    if (!this.env.MAIL_DOMAIN) return { error: "mail_forwarding_not_configured" };
     await this.meta(owner);
     const { m, old, changed } = await this.s.transaction(async storage => {
       const previous = await storage.get("mailin");
@@ -627,7 +626,7 @@ export class Vault extends DurableObject {
     if (old) await this.env.VAULT.get(this.env.VAULT.idFromName(`mail:${old}`)).point(null).catch(() => {});
     if (changed) await this.audit({ by: "owner", action: rotate ? "new forwarding address" : "forwarding address" });
     await this.env.VAULT.get(this.env.VAULT.idFromName(`mail:${m.t}`)).point(owner);
-    return { address: `cal-${m.t}@${this.env.MAIL_DOMAIN || MAIL_DOMAIN}`, mails: m.n || 0 };
+    return { address: `cal-${m.t}@${this.env.MAIL_DOMAIN}`, mails: m.n || 0 };
 
     }, remoteLogContext, "instagent-connect"));
   }

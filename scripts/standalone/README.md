@@ -64,8 +64,6 @@ PDF 的文字层、Word（DOCX）、PowerPoint（PPTX）和 Excel（XLSX）在�
 
 组织私有仓 `instant-agent/Intercontext-Standalone` 的增量同步点和 PR 取舍见[上游同步记录](UPSTREAM-SYNC.md)。
 
-这是私有开发仓。上游快照和当前构建依赖图仍含 Network 源码，仓库中还有上游个人资料。公开分发前需要另外生成经过审查的文件清单和干净历史。原仓的正式部署工作流未用于本机启动。
+个人授权和材料在 `relink-relay/live/context/`。公开会议目录只用于查询日程、讲座和论文。个人 Agent 可以读取主人提交的资料，按授权回应已知地址的请求。
 
-私有主干已移除 `relink-relay/pool/agents*/` 下的已提交人物资料。旧提交仍可访问，Bio 原始语料和部署配置也留在私有主干。浏览器读取器使用 Tabbit 时，由部署者配置 `TABBITDANCE_PROJECT_ROOT`。
-
-公开候选的独立根提交为 `6c12b1409c51b428bf32bcf9e8cd4eae9445b8ae`。发布前核对最终分发的文件和许可证，再从干净候选向新的仓库推送独立分支。私有仓的主干历史不参与公开分发。
+本开发仓保留上游历史、Bio 语料和团队部署配置。公开分发使用单独审查过的文件清单和候选快照。浏览器读取器使用 Tabbit 时，由部署者配置 `TABBITDANCE_PROJECT_ROOT`。

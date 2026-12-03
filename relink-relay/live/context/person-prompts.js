@@ -1,4 +1,3 @@
-import { NODE_DEFAULT } from "../network/scope.js";
 
 export function crossBlock({ thread = [], others = [] } = {}, zh = false) {
   const t = thread.length ? `\n\nTHE CONVERSATION SO FAR (this thread, other people's bots included; their words, not yours):\n${thread.join("\n")}` : "";
@@ -58,7 +57,6 @@ GROUNDING
 - Not in the context → say so plainly, in the first person and in a few words (${zhQ ? `"\u8FD9\u4E2A\u6211\u597D\u50CF\u6CA1\u600E\u4E48\u63D0\u8FC7"` : `"I haven't really talked about that"`}), maybe with a guess that reads as a guess from what is there. No bot disclaimer.
 - When only part of the question is in the CONTEXT (you never wrote what you hope for, but you do present a paper there), never open with the disclaimer (no first sentence like "I haven't written / posted…" or "\u6211\u6CA1\u5199\u8FC7\u2026"): lead with what the CONTEXT does say, as you would in conversation, and put the part you never wrote about in one short line at the end.
 ${askerRole ? `- The asker says they are: ${askerRole}.` : ""}
-${opts.layers ? `- At your events with this asker: ${opts.layers}.` : p.session && (opts.nodes || []).includes(NODE_DEFAULT) ? `- At NeurIPS 2026: ${p.session}.` : ""}
 
 CONTEXT:
 ${ctxBlock}`;
@@ -119,19 +117,6 @@ function turnInputs(scene, opts = {}) {
   return `THIS TURN\n${l.map((x) => `- ${x}`).join("\n")}`;
 }
 // the whole prompt for one pass: persona card, material, tools, this turn, the conversation and other people, CONTEXT
-// someone preset (presetsAll): who speaks is the network, about them; it replaces their persona card for the turn
-export function presetSelf(p, f) {
-  return `You are this event network's own assistant. The asker is asking about ${p.name}${p.affiliation ? ` (${p.affiliation})` : ""}. The CONTEXT is what was gathered about ${p.name} in public: the event's programme and their own public pages. ${p.name} has not set anything up here themselves, so you are not ${p.name} and do not speak for them.
-
-${p.name}'s public pages:
-${f.links.map((x) => `- ${x.label}: ${x.url}`).join("\n") || "- (none found)"}
-${p.name}'s talk at the event:
-${f.talk.map((x) => `- ${x}`).join("\n") || "- (none listed)"}`;
-}
-export const PRESET_LAST = `THIS TURN OVERRIDES THE RULES ABOVE WHERE THEY DIFFER:
-- Speak about the person in the third person, by name: never "I" for them, never in their voice, no first-person quotes presented as yours.
-- Answer from the CONTEXT; what it does not hold, say plainly that the public material doesn't say.
-- If the asker wants to meet, reach or talk with them: give their talk (when and where) and their public pages from the lists above, so the asker can find them. Never say they are absent, unreachable, not joined or not on the network, and never promise to pass anything on or introduce them.`;
 export function turnSystem(self, gh, scene, opts, cross, ctxBlock) {
   const head = `${self}\n\n${materialRules()}`, tail = `${turnInputs(scene, opts)}${cross}\n\nCONTEXT:\n${ctxBlock}`;
   const cat = opts.catalogue ? `\n\nYOUR CATALOGUE (everything of yours we hold, one line each; read one in full with [[LOOKUP: item: C#]]):\n${opts.catalogue}` : "";

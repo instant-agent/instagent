@@ -12,11 +12,7 @@
     { "name": "andbot-join", "config": "andbot-join/wrangler.toml" },
     { "name": "instagent-connect", "config": "instagent-connect/wrangler.toml" },
     { "name": "relink-relay", "config": "relink-relay/live/wrangler.toml" },
-    { "name": "relink-onepager", "config": "relink-onepager/wrangler.toml" },
     { "name": "andbot-lab", "config": "relink-onepager/chat-site/wrangler.toml", "health": { "url": "https://lab.and.bot/", "status": 200, "text": "<html" } },
-    { "name": "andbot-aie", "config": "relink-onepager/aie-site/wrangler.toml", "health": { "url": "https://aie-origin.and.bot/", "status": 200, "text": "<html" } },
-    { "name": "relink-gate", "config": "relink-onepager/relink-gate/wrangler.toml" },
-    { "name": "instagent-neurips-contacts", "config": "relink-onepager/neurips-contacts/wrangler.toml" },
-    { "name": "instagent-neurips-agent", "config": "relink-onepager/neurips-site/wrangler.toml", "health": { "url": "https://www.neu.rip/pc/sessions", "status": 200, "text": "sessions" } }
+    { "name": "instagent-neurips-agent", "config": "relink-onepager/neurips-site/wrangler.toml" }
   ]
 }

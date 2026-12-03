@@ -24,8 +24,7 @@ test('any other account is exactly as before', async () => {
   assert.deepEqual(wxkfIm(env, 'wkAIE', 'wmU', shared), { bindingContext: { provider: 'wxkf', scope: 'ww1', subject: 'wmU' } });
 });
 
-test('imContact keys and joins by the app when the im carries one', () => {
+test('imContact keys the contact by the app when the im carries one', () => {
   assert.match(src, /im\.app \? `\$\{kind\}:\$\{im\.app\}:\$\{who\}` : `\$\{kind\}:\$\{who\}`/);
-  assert.match(src, /env\.RL\.get\(im\.app \? `imcfg:\$\{kind\}:\$\{im\.app\}` : `imcfg:\$\{kind\}`/);
   assert.doesNotMatch(cut('async function wxkfOne(', '__name(wxkfOne'), /wxkfContact\(env, who\)/);
 });

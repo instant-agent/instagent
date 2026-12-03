@@ -1,4 +1,0 @@
-# Optional. Copy to .dev.vars (gitignored) beside this file only to make start-live.sh talk to the test relay directly.
-# Without it (the usual case), test mode takes its data through the real www.neu.rip, which holds this code itself.
-# TESTENV_CODE is a Cloudflare secret shared by the neu.rip site, the aie site and both relays; it cannot be read back.
-TESTENV_CODE=

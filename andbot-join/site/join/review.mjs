@@ -34,11 +34,6 @@ export const KINDS = ['intent', 'interest', 'taste'];
 // chat context，这个肯定绝对不会拿去公开……最多是 agent to agent 可以呼唤"): the Context card and edit.md leave them out, and
 // their agent keeps using what they said when another agent asks
 export const chatSaid = x => !!x && (x.chat === true || (x.kind === 'text' && /^(聊天里说的|From the chat|自我介绍（)/.test(String(x.label || ''))));
-// Notification: immediate, or a digest sent when any chosen condition is met
-export const WHEN = ['hour', 'count', 'breaks'];
-// who they are at this event, as they say it (11-01): not checked, so it changes nothing the event decides
-export const ROLES = ['speaker', 'organizer', 'participant'];
-
 export function createReviewController({ fetchImpl = globalThis.fetch, storage = globalThis.localStorage, location = globalThis.location,
   history = globalThis.history, timeout = 20000, language = 'en', onChange = () => {} } = {}) {
   const state = { phase: 'loading', lang: language === 'zh' ? 'zh' : 'en', data: null, aims: [], lanes: {}, prefs: {}, name: '', handle: '', handleCheck: { handle: '', status: '' },
@@ -48,7 +43,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
   // tasteAsked: the documents (read ones) the taste pass last looked at, so a document read later is looked at too
   // tagReads: files uploaded on Knock, followed until read, so the page can say what came of them (11-30, the user: the
   // upload there spun and then nothing happened)
-  let credential, generation = 0, introGeneration = 0, destroyed = false, loadingTask, poll, tasteAsked = null, acceptingInvite = false, inviteAccepted = false, tagReads = [];
+  let credential, generation = 0, introGeneration = 0, destroyed = false, loadingTask, poll, tasteAsked = null, tagReads = [];
   const emit = () => { if (!destroyed) onChange(clone(state)); };
   async function request(url, options = {}, validate = () => true) {
     const controller = new AbortController(); controllers.add(controller);
@@ -80,14 +75,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     state.aims = clone(data.aims);
     state.lanes = Object.fromEntries([...data.tiles, ...(data.contacts || [])].map(item => [item.id, item.lane || 'ask']));
     state.settingsDirty = false;
-    // Notification starts at Immediate (11-03, the user: "notification 默认是选 immediate")
-    const prefs = { reach: 'active', notify: 'now', when: ['count', 'breaks'], role: 'participant', ...data.prefs };
-    if (!prefs.mode) prefs.mode = 'intro';
-    if (prefs.role === 'guest') prefs.role = 'participant';
-    // a speaker's or organizer's own link (11-01) marks them; that is where the choice starts until they pick another
-    if (!data.prefs?.role && ROLES.includes(data.role?.role)) prefs.role = data.role.role;
-    if (!Array.isArray(prefs.when)) prefs.when = ['count', 'breaks'];
-    state.prefs = prefs;
+    state.prefs = { mode: data.prefs?.mode === 'like' ? 'like' : 'intro' };
     state.intro = data.intro || ''; state.introManual = !!data.intro_manual; state.introEdited = false; state.handle = data.handle || data.build?.handle || ''; state.dirty = false; state.uncertain = false; state.error = ''; state.errorRequestId = ''; state.errorStatus = 0; state.phase = 'ready';
   }
   async function resolve() {
@@ -290,7 +278,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
       const fresh = data.aims.filter(aim => !had.has(aim.id)).map(aim => aim.id);
       const edited = Array.isArray(data.changed) ? data.changed.some(c => c?.op === 'edit' || c?.op === 'remove') : JSON.stringify(data.aims) !== JSON.stringify(state.aims);
       // a setting said here ("茶歇时汇总给我") is saved by the server; the page shows it, and its own confirm keeps it
-      const set = data.settings && typeof data.settings === 'object' ? Object.entries(data.settings).filter(([k, v]) => k === 'when' ? Array.isArray(v) && v.length && v.every(x => WHEN.includes(x)) : CHOICES[k]?.includes(v)) : [];
+      const set = data.settings && typeof data.settings === 'object' ? Object.entries(data.settings).filter(([k, v]) => CHOICES[k]?.includes(v)) : [];
       for (const [k, v] of set) state.prefs[k] = v;
       state.aims = data.aims; state.dirty = false; state.fresh = fresh; state.messageN = fresh.length;
       state.message = fresh.length ? 'say_added' : edited ? 'say_edited' : set.length ? 'say_set' : 'say_none';
@@ -330,16 +318,10 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
       state.intro = data.intro; state.introManual = !!data.manual; state.introEdited = false; state.message = 'saved';
     });
   }
-  const CHOICES = { reach: ['active', 'quiet'], notify: ['now', 'digest'], mode: ['intro', 'like'], role: ROLES };
+  const CHOICES = { mode: ['intro', 'like'] };
   function setPreference(key, value) {
     if (!editable() || !CHOICES[key]?.includes(value)) return false;
     state.prefs[key] = value; state.settingsDirty = true; emit(); return true;
-  }
-  function toggleWhen(key) {
-    if (!editable() || !WHEN.includes(key)) return false;
-    const now = new Set(state.prefs.when || []);
-    if (now.has(key)) { if (now.size === 1) return false; now.delete(key); } else now.add(key);
-    state.prefs.when = WHEN.filter(k => now.has(k)); state.settingsDirty = true; emit(); return true;
   }
   const laneIds = () => [...(state.data?.tiles || []), ...(state.data?.contacts || []), ...(state.data?.docs || [])].map(item => item.id);
   // all: the agent shares it on its own; ask: after they accept; off: set aside (×), the bot does not use it
@@ -398,15 +380,6 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     if (ok) await load();
     return ok;
   }
-  async function decideCrawl(candidate, decision) {
-    const ok = await perform('crawl', () => api('/crawl-candidates', 'POST', {
-      id: candidate.id, sha256: candidate.sha256, decision,
-    }, data => !!data?.ok), () => {
-      state.data.crawl_candidates = state.data.crawl_candidates.filter(row => row.id !== candidate.id);
-    });
-    if (ok) await load({ say: false });
-    return ok;
-  }
   // edit.md: every document's parsed text, to read and correct
   // (11-06, @maggie on WeChat: "为什么我点击这个edit.md显示不出来") a failed load is tried again by itself, a little later
   // each time, while the page keeps its loading line; it never tells them it failed (11-06, the user: "不要谈任何这种处理
@@ -432,8 +405,7 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     if (parsed.name && parsed.name !== state.name) { state.name = parsed.name.slice(0, 80); state.settingsDirty = true; changed.push('name'); }
     if (parsed.handle && handleOpen() && parsed.handle !== state.handle) { setHandle(parsed.handle); changed.push('handle'); }
     for (const [key, value] of Object.entries(parsed.prefs || {})) {
-      if (key === 'when' && Array.isArray(value) && value.length && JSON.stringify(value) !== JSON.stringify(state.prefs.when)) { state.prefs.when = value; state.settingsDirty = true; changed.push('when'); }
-      else if (CHOICES[key]?.includes(value) && state.prefs[key] !== value) { state.prefs[key] = value; state.settingsDirty = true; changed.push(key); }
+      if (CHOICES[key]?.includes(value) && state.prefs[key] !== value) { state.prefs[key] = value; state.settingsDirty = true; changed.push(key); }
     }
     for (const [id, lane] of Object.entries(parsed.lanes || {})) if (['all', 'ask'].includes(lane) && Object.hasOwn(state.lanes, id) && state.lanes[id] !== lane) { state.lanes[id] = lane; state.settingsDirty = true; changed.push('lane'); }
     const shape = list => JSON.stringify(list.map(({ k, t, note }) => [KINDS.includes(k) ? k : 'intent', t, note || '']));
@@ -469,42 +441,24 @@ export function createReviewController({ fetchImpl = globalThis.fetch, storage =
     if (state.introEdited && !(await saveIntro())) return false;
     // still reading is fine: confirming is their consent, and the bot is built once the rest is read (11-03)
     if (state.source === 'local' && !state.data.build) { state.error = 'no_contact'; emit(); return false; }
-    void acceptInvite();
     return perform('review', () => api('/review', 'POST', { name: state.name, current_role: state.currentRole.trim(), ...(handleOpen() && state.handle ? { handle: state.handle } : {}), aims: clone(state.aims), lanes: clone(state.lanes), ...state.prefs }, data => !!data?.ok), data => {
       state.done = data; state.dirty = false; state.settingsDirty = false; state.phase = 'success'; clearTimeout(poll);
     });
   }
-  async function acceptInvite() {
-    if (state.data?.network === false || acceptingInvite || inviteAccepted || !credential || !onNeurips(location.hostname) || state.data?.node !== 'neurips-2026') return;
-    const key = `andbot-invite-accepted:${credential.id}`;
-    try { if (storage?.getItem(key) === '1') return; } catch { /* Storage can be disabled. */ }
-    acceptingInvite = true;
-    try {
-      const response = await fetchImpl('/api/invitee/accept', {
-        method: 'POST', credentials: 'same-origin', keepalive: true, headers: { 'content-type': 'application/json', 'x-andbot-request': '1', 'x-join-token': credential.token },
-        body: JSON.stringify({ draft: credential.id }),
-      });
-      if (response.ok && (await response.json())?.invitee?.accepted) {
-        inviteAccepted = true;
-        storage?.setItem(key, '1');
-      }
-    } catch { /* The invitation may be unavailable for a regular Join draft. */ }
-    finally { acceptingInvite = false; }
-  }
   function destroy() { destroyed = true; clearTimeout(poll); clearTimeout(docsTimer); ++generation; ++introGeneration; for (const controller of controllers) controller.abort(); controllers.clear(); }
   // a new language: the server writes their introduction and tags in it, so the page loads them again (11-03)
   function setLanguage(lang) { if (destroyed) return; const was = state.lang; state.lang = lang === 'en' ? 'en' : 'zh'; emit(); if (was !== state.lang && credential && state.phase === 'ready' && !state.busy) load(); }
-  return { clearNote, load, loadIntro, loadTaste, setLanguage, setAim, saveAims, changeAim, setSay, say, setName, setCurrentRole, setHandle, checkHandle, setIntroText, saveIntro, setPreference, toggleWhen,
-    setLane, restoreLane, toggleLane, addLink, uploadFile, picture, removeDoc, decideCrawl, loadDocs, saveMarkdown, confirm, destroy, getState: () => clone(state) };
+  return { clearNote, load, loadIntro, loadTaste, setLanguage, setAim, saveAims, changeAim, setSay, say, setName, setCurrentRole, setHandle, checkHandle, setIntroText, saveIntro, setPreference,
+    setLane, restoreLane, toggleLane, addLink, uploadFile, picture, removeDoc, loadDocs, saveMarkdown, confirm, destroy, getState: () => clone(state) };
 }
 
 /* ---------- edit.md (11-01): everything the network holds about them, as one Markdown page to correct ---------- */
 // One vocabulary per language for what can be edited; the parser takes either, whatever the page language.
 const MD = {
-  zh: { intent: '意向', interest: '兴趣', taste: '口味', all: '自动', ask: '经我同意', off: '不用', role: '身份', reach: '找人', notify: '通知', when: '汇总条件', mode: 'Bot 语气',
-    v: { active: '主动', quiet: '安静', now: '马上', digest: '汇总', hour: '每小时', count: '满 5 条', breaks: '间隙', intro: '介绍我', like: '像我说', speaker: '讲者', organizer: '组织者', participant: '参会者' } },
-  en: { intent: 'intent', interest: 'interest', taste: 'taste', all: 'auto', ask: 'on approval', off: 'off', role: 'Role', reach: 'Reaching out', notify: 'Notification', when: 'Digest when', mode: 'Bot tone',
-    v: { active: 'active', quiet: 'quiet', now: 'immediate', digest: 'digest', hour: 'hourly', count: '5 waiting', breaks: 'breaks', intro: 'introduces me', like: 'speaks like me', speaker: 'speaker', organizer: 'organizer', participant: 'participant' } },
+  zh: { intent: '意向', interest: '兴趣', taste: '口味', all: '自动', ask: '经我同意', off: '不用', mode: 'Bot 语气',
+    v: { intro: '介绍我', like: '像我说' } },
+  en: { intent: 'intent', interest: 'interest', taste: 'taste', all: 'auto', ask: 'on approval', off: 'off', mode: 'Bot tone',
+    v: { intro: 'introduces me', like: 'speaks like me' } },
 };
 const WHY = { not_yours: ['看起来不是你的页面', 'does not look like yours'], unreachable: ['打不开（可能要登录）', 'could not open it (maybe behind a login)'], unreadable: ['读不出内容', 'nothing readable in it'] };
 // the reader's own words for a document it missed (11-27), in the page's language: the server sends note (Chinese) and
@@ -521,11 +475,7 @@ export function reviewMarkdown(view, docTexts = {}) {
   const zh = view.lang !== 'en', w = zh ? MD.zh : MD.en, d = view.data || {}, ctx = d.context || null, dg = ctx?.digest, c = zh ? '：' : ': ';
   const docs = (Array.isArray(d.docs) ? d.docs : (d.tiles || []).filter(tile => tile.kind !== 'contact').map(tile => ({ ...tile, status: 'done' }))).filter(x => !chatSaid(x));
   const out = [`# ${view.handle ? '@' + view.handle : (zh ? '@（你的 handle）' : '@(your handle)')}${view.name ? (zh ? `（${one(view.name)}）` : ` (${one(view.name)})`) : ''}`, '',
-    // what the page is (11-03, the user): their context's table of contents in the network, not "the page others read";
-    // not every document is shown in full below, and they add what to stress and drop what to leave unsaid
-    d.network === false ? (zh ? '<!-- 这是你的个人资料目录。可编辑介绍、资料和使用权限，然后保存。 -->' : '<!-- Your personal material. Edit your introduction, documents and access settings, then save. -->')
-      : zh ? '<!-- 这是你在 network 里的上下文目录：有哪些东西大概都列在这里，下面的资料不一定每份都完整展开。\n想重点说的加上，不想说的删掉，改完点「保存」。标签、Touch Mode、[自动]/[经我同意]/[不用] 直接改；\n整份资料不要了，就连同它的 ### 那行一起删掉。Digest 和索引是 network 生成的，只读。 -->'
-      : '<!-- This is the table of contents of your context in the network: roughly everything there is, listed; not every document below is shown in full.\nAdd what you want stressed, delete what you would rather leave unsaid, then Save. Edit tags, Touch Mode and [auto]/[accept]/[off] in place;\ndelete a whole document with its ### line to drop it. Digest and index are written by the network, read only. -->', ''];
+    zh ? '<!-- 这是你的个人资料目录。可编辑介绍、资料和使用权限，然后保存。 -->' : '<!-- Your personal material. Edit your introduction, documents and access settings, then save. -->', ''];
   out.push(zh ? '## 介绍' : '## Introduction', '', ...(view.intro ? String(view.intro).split('\n').map(l => '> ' + l) : [zh ? '> （还没生成）' : '> (not written yet)']), '');
   out.push(zh ? `## 意向 · 兴趣 · 口味（${view.aims.length}）` : `## Intent · Interest · Taste (${view.aims.length})`, '');
   if (view.aims.length) for (const k of KINDS) for (const aim of view.aims.filter(a => (KINDS.includes(a.k) ? a.k : 'intent') === k)) out.push(`- [${w[k]}] ${one(aim.t)}${aim.note ? ' ※ ' + one(aim.note) : ''}${aim.q && aim.q !== aim.t ? ` <!-- ${aim.src === 'docs' ? (zh ? '资料原文：' : 'from your documents: ') : (zh ? '原话：' : 'your words: ')}${one(aim.q).replace(/--/g, '—')} -->` : ''}`);
@@ -533,11 +483,6 @@ export function reviewMarkdown(view, docTexts = {}) {
   out.push(zh ? '<!-- ※ 后面是条件，比如「有交集才说」：对方的意图和这条对上了才提 -->' : '<!-- after ※ is a condition, e.g. "only on overlap": said only when the other side\'s intent meets it -->');
   const p = view.prefs || {}, opts = keys => keys.map(key => w.v[key]).join(' | ');
   out.push('', '## Touch Mode', '',
-    ...(d.network === false ? [] : [
-      `- ${w.role}${c}${w.v[p.role] || w.v.participant} <!-- ${opts(ROLES)} -->`,
-      `- ${w.reach}${c}${w.v[p.reach] || w.v.quiet} <!-- ${opts(['active', 'quiet'])} -->`]),
-    `- ${w.notify}${c}${w.v[p.notify] || w.v.now} <!-- ${opts(['now', 'digest'])} -->`,
-    `- ${w.when}${c}${(p.when || []).map(k => w.v[k]).join(zh ? '、' : ', ') || w.v.count} <!-- ${zh ? '可多选' : 'any of'}: ${opts(WHEN)} -->`,
     `- ${w.mode}${c}${w.v[p.mode] || w.v.intro} <!-- ${opts(['intro', 'like'])}${zh ? '：第三人称介绍你，或用第一人称像你在说' : ': introduces you in the third person, or speaks like you in the first'} -->`, '');
   const done = docs.filter(x => x.status === 'done'), reading = docs.filter(x => x.status === 'reading'), missed = docs.filter(x => x.status === 'missed');
   out.push(zh ? `## Context（${done.length} 份已解析${reading.length ? ` · ${reading.length} 份在读` : ''}${missed.length ? ` · ${missed.length} 份没读到` : ''}）` : `## Context (${done.length} parsed${reading.length ? ` · ${reading.length} reading` : ''}${missed.length ? ` · ${missed.length} missed` : ''})`, '');
@@ -557,7 +502,7 @@ export function reviewMarkdown(view, docTexts = {}) {
     const said = readerNote(x, view.lang);
     out.push(`### ✗ ${one(x.label)}${where(x)} ${zh ? '（没读到：' : '(missed: '}${(WHY[x.why] || WHY.unreadable)[zh ? 0 : 1]}${zh ? '）' : ')'} <!-- #${x.id} -->`, ...said ? [`<!-- ${one(said).replace(/--/g, '—')} -->`] : [], '');
   }
-  out.push(d.network === false ? '## Digest' : zh ? '## Digest（只读 · network 从上面生成，people-search 用它找到你）' : '## Digest (read only · written by the network from the above; people-search finds you by it)', '');
+  out.push('## Digest', '');
   if (dg) {
     if (dg.oneliner) out.push((zh ? '一句话' : 'In one line') + c + one(dg.oneliner), '');
     for (const [label, list] of [[zh ? '主题' : 'Themes', dg.themes], [zh ? '项目' : 'Projects', dg.projects], [zh ? '观点' : 'Views', dg.views]]) out.push(`- ${label}${c}${(list || []).length ? list.map(one).join(' · ') : (zh ? '（没解析出来）' : '(none found)')}`);
@@ -575,10 +520,10 @@ export function parseReviewMarkdown(text, view) {
   const norm = value => one(value).toLowerCase();
   const OLD = { 'bot 介绍': 'intro', 'bot intro': 'intro', '像我': 'like', 'like me': 'like', '会议间隙': 'breaks', 'breaks & meals': 'breaks', 'speaks as me': 'like', '观众': 'participant', guest: 'participant' };
   const word = (value, set) => { const v = norm(value); return set.find(key => norm(MD.zh.v[key]) === v || norm(MD.en.v[key]) === v) || (set.includes(OLD[v]) ? OLD[v] : undefined); };
-  const keyOf = label => { const l = norm(label); return ['role', 'reach', 'notify', 'when', 'mode'].find(key => norm(MD.zh[key]) === l || norm(MD.en[key]) === l) || (/^(怎么出现|show up as|how you show up|语气|tone)$/.test(l) ? 'mode' : /^(push|push window)$/.test(l) ? 'notify' : ''); };
+  const keyOf = label => /^(bot 语气|bot tone|怎么出现|show up as|how you show up|语气|tone)$/i.test(norm(label)) ? 'mode' : '';
   const kindOf = tag => { const l = norm(tag); return /^(兴趣|interest)$/.test(l) ? 'interest' : /^(口味|taste)$/.test(l) ? 'taste' : /^(意向|目标|intent|goal)$/.test(l) ? 'intent' : ''; };
   const laneOf = tag => { const l = norm(tag); return /^(自动|auto|公开|public)$/.test(l) ? 'all' : /^(待同意|经我同意|on approval|approval|accept|问我|ask me|agent)/.test(l) ? 'ask' : /^(不用|off)$/.test(l) ? 'off' : ''; };
-  const sets = { role: ROLES, reach: ['active', 'quiet'], notify: ['now', 'digest'], mode: ['intro', 'like'] };
+  const sets = { mode: ['intro', 'like'] };
   const result = { name: '', handle: '', aims: [], lanes: {}, prefs: {}, docs: {}, removed: [], problems: [] };
   let section = '', sawTags = false, sawDocs = false, fence = '', fenceId = '', buffer = [];
   const seen = new Set();
@@ -616,8 +561,7 @@ export function parseReviewMarkdown(text, view) {
       if (head && id) fenceId = l ? id : '';
     } else if (section === 'touch' && item) {
       const pair = item[1].match(/^([^:：]+)[:：]\s*(.+)$/), key = pair && keyOf(pair[1]);
-      if (key === 'when') { const v = pair[2].split(/\s*[、,，]\s*/).map(x => word(x, WHEN)).filter(Boolean); if (v.length) result.prefs.when = WHEN.filter(k => v.includes(k)); else result.problems.push(line); }
-      else if (key) { const v = word(pair[2], sets[key]); if (v) result.prefs[key] = v; else result.problems.push(line); }
+      if (key) { const v = word(pair[2], sets[key]); if (v) result.prefs[key] = v; else result.problems.push(line); }
       else result.problems.push(line);
     }
   }
@@ -850,7 +794,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
   function header() {
     const pick = (lang, word, label) => `<button type="button" role="menuitemradio" data-lang="${lang}" aria-label="${label}" aria-checked="${(view.lang === 'en') === (lang === 'en')}">${word}</button>`;
     const lang = `<div class="langwrap"><button type="button" class="lang" data-langmenu aria-haspopup="true" aria-expanded="${langOpen}" aria-label="${t('语言', 'Language')}" title="${t('语言', 'Language')}">${icon('globe')}</button><div class="langmenu" role="menu"${langOpen ? '' : ' hidden'}>${pick('en', 'EN', 'English')}${pick('zh', '简', '简体中文')}</div></div>`;
-    return `<header class="top"><a class="brand" href="${attr(links.home)}" title="${t('返回聊天', 'Back to chat')}">${aie ? `<img class="logo" src="/join/icons/a-network-black.svg" alt=""><span class="wordtext net">a network@aie.sh</span>` : brand.key === 'neurips' ? `<img class="logo" src="${attr(brand.icon)}" alt=""><span class="wordtext">${esc(brand.word)}</span>` : `<span class="logo tile" aria-hidden="true">${octoLines('octo')}</span><span class="wordtext">and.bot</span>`}</a><nav>${view.phase === 'ready' && page === 'main' ? `<button class="btn small mdbtn" type="button" data-md title="${view.data?.network === false ? t('编辑个人资料', 'Edit your material') : t('network 读到的全部内容，直接改', 'Everything the network reads about you, to edit')}">edit.md</button>` : ''}${lang}</nav></header>`;
+    return `<header class="top"><a class="brand" href="${attr(links.home)}" title="${t('返回聊天', 'Back to chat')}">${aie ? `<img class="logo" src="/join/icons/a-network-black.svg" alt=""><span class="wordtext net">a network@aie.sh</span>` : brand.key === 'neurips' ? `<img class="logo" src="${attr(brand.icon)}" alt=""><span class="wordtext">${esc(brand.word)}</span>` : `<span class="logo tile" aria-hidden="true">${octoLines('octo')}</span><span class="wordtext">and.bot</span>`}</a><nav>${view.phase === 'ready' && page === 'main' ? `<button class="btn small mdbtn" type="button" data-md title="${t('编辑个人资料', 'Edit your material')}">edit.md</button>` : ''}${lang}</nav></header>`;
   }
   // a passing note: what a sentence, an upload or a refresh came to (11-30, the user: each of them "没有任何反应")
   function note(message) {
@@ -875,9 +819,9 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     if (!view.docTexts) return `<section class="card loading" role="status">${t('正在取每份资料的原文…', 'Loading the text of each document…')}<div class="row"><button class="btn small" type="button" data-back>${icon('back')}${t('返回', 'Back')}</button></div></section>`;
     if (!mdText || (!mdNote && mdText === mdBase)) { mdBase = reviewMarkdown(view, view.docTexts); mdText = mdBase; }
     const changed = mdText !== mdBase;
-    return `<section class="md"><div class="md-bar"><button class="btn small" type="button" data-back>${icon('back')}${t('返回', 'Back')}</button><span class="md-name">edit.md</span><span class="md-state">${mdNote ? esc(mdNote) : changed ? t('有改动，未保存', 'Unsaved changes') : view.data?.network === false ? t('你的个人资料目录', 'Your personal material') : t('你在 network 里的上下文目录', 'Your context in the network, as a table of contents')}</span><button class="btn small" type="button" data-md-reset${changed ? '' : ' disabled'}>${icon('refresh')}${t('还原', 'Reset')}</button><button class="btn small primary" type="button" data-md-save${disabled || !changed ? ' disabled' : ''}>${icon('check')}${t('保存', 'Save')}</button></div><label class="sr" for="review-md">edit.md</label><textarea id="review-md" spellcheck="false"${disabled}>${esc(mdText)}</textarea></section>`;
+    return `<section class="md"><div class="md-bar"><button class="btn small" type="button" data-back>${icon('back')}${t('返回', 'Back')}</button><span class="md-name">edit.md</span><span class="md-state">${mdNote ? esc(mdNote) : changed ? t('有改动，未保存', 'Unsaved changes') : t('你的个人资料目录', 'Your personal material')}</span><button class="btn small" type="button" data-md-reset${changed ? '' : ' disabled'}>${icon('refresh')}${t('还原', 'Reset')}</button><button class="btn small primary" type="button" data-md-save${disabled || !changed ? ' disabled' : ''}>${icon('check')}${t('保存', 'Save')}</button></div><label class="sr" for="review-md">edit.md</label><textarea id="review-md" spellcheck="false"${disabled}>${esc(mdText)}</textarea></section>`;
   }
-  const stepNames = () => [t('称号', 'Handle'), t('触点', 'Knock'), t('上下文', 'Context'), t('模式', 'Mode')];
+  const stepNames = () => [t('称号', 'Handle'), t('兴趣与目标', 'Interests and goals'), t('上下文', 'Context'), t('模式', 'Mode')];
   function steps() {
     return `<nav class="steps" aria-label="${t('步骤', 'Steps')}">${stepNames().map((name, i) => `<button type="button" data-step="${i}"${i === step ? ' aria-current="step"' : ''}${i < step ? ' class="done"' : ''}><i></i><span>${esc(name)}</span></button>`).join('')}</nav>`;
   }
@@ -886,15 +830,13 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const hc = view.handleCheck.handle === view.handle ? view.handleCheck.status : '';
     const handleNote = hc === 'checking' ? `<span class="hc">${t('在查…', 'Checking…')}</span>` : hc === 'free' ? `<span class="hc ok">${icon('check')}${t('可以用', 'Available')}</span>` : hc === 'taken' ? `<span class="hc bad">${t('已经有人用了，换一个', 'Taken; pick another')}</span>` : hc === 'invalid' ? `<span class="hc bad">${t('3–24 位小写字母、数字或 -，字母开头', '3–24 lowercase letters, digits or -, starting with a letter')}</span>` : '';
     const face = d.avatar ? `<img class="avatar" src="${attr(d.avatar)}" alt="">` : `<span class="avatar mono">${octoLines('octo')}</span>`;
-    const suffix = d.network === false ? '' : '.' + esc(links.domain);
-    const domain = `<span class="node">${view.handle ? `<b>${esc(view.handle)}</b>` : `<i>${t('称号', 'handle')}</i>`}${suffix}</span>`;
+    const domain = `<span class="node">${view.handle ? `<b>${esc(view.handle)}</b>` : `<i>${t('称号', 'handle')}</i>`}</span>`;
     const handle = built
       ? `<div class="field"><span class="field-label">${t('称号', 'Handle')}</span><button type="button" class="handle-fixed" data-handle-fixed>@${esc(view.handle)}</button>${fixedNote ? `<span class="hc">${esc(t('称号就是你的 bot 地址，上线后不能改。', "Your handle is your bot's address and is fixed once live."))}</span>` : ''}</div>`
-      : `<div class="field"><label class="field-label" for="review-handle">${t('称号', 'Handle')} <span class="req">${t('必填', 'required')}</span></label><div class="handle-box"><span class="at" aria-hidden="true">@</span><input id="review-handle" class="handle-input" maxlength="24" value="${attr(view.handle)}" placeholder="${t('比如 alice', 'e.g. alice')}" required aria-required="true" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"${disabled}><span class="sfx" aria-hidden="true">${suffix}</span></div>${handleNote}</div>`;
+      : `<div class="field"><label class="field-label" for="review-handle">${t('称号', 'Handle')} <span class="req">${t('必填', 'required')}</span></label><div class="handle-box"><span class="at" aria-hidden="true">@</span><input id="review-handle" class="handle-input" maxlength="24" value="${attr(view.handle)}" placeholder="${t('比如 alice', 'e.g. alice')}" required aria-required="true" autocapitalize="off" autocomplete="off" spellcheck="false" enterkeyhint="done"${disabled}></div>${handleNote}</div>`;
     const name = `<div class="field"><label class="field-label" for="review-name">${t('名字', 'Preferred Name')} <span class="opt-tag">${t('可以不填', 'optional')}</span></label><input id="review-name" class="name-input" maxlength="80" value="${attr(view.name)}" placeholder="${t('别人怎么称呼你，不填就用称号', 'What people call you; your handle if empty')}"${disabled}></div>`;
     const current = `<div class="field"><label class="field-label" for="review-current">${t('现职', 'Current role')} <span class="opt-tag">${t('可以不填', 'optional')}</span></label><input id="review-current" class="name-input" maxlength="80" value="${attr(view.currentRole)}" placeholder="${t('职务、机构或岗位类型，可不填', 'Title, organisation or kind of role (optional)')}"${disabled}></div>`;
-    const role = `<div class="role"><span>${t('身份', 'Role')}</span><a class="role-link" href="${attr(links.home)}" title="${t('身份由你进入的入口决定；讲者、组织者请用收到的专属链接进入', 'Your role comes from the link you joined by; speakers and organizers use the link they were sent')}">${esc({ speaker: t('讲者', 'Speaker'), organizer: t('组织者', 'Organizer') }[view.prefs.role] || t('参会者', 'Participant'))}</a></div>`;
-    return `<h1 class="step-title">${built ? t('你的称号', 'Your handle') : t('先定个称号', 'Pick your handle')}</h1><section class="card who"><div class="who-top">${face}${domain}</div>${handle}${name}${current}${d.network === false ? '' : role}</section>`;
+    return `<h1 class="step-title">${built ? t('你的称号', 'Your handle') : t('先定个称号', 'Pick your handle')}</h1><section class="card who"><div class="who-top">${face}${domain}</div>${handle}${name}${current}</section>`;
   }
   // step 2, Knock: intent (target), interest (heart), taste (cup) in one flow of small chips; the mark changes the
   // kind, the words are the input, × drops it; the words they came from show under the chips while one is in focus
@@ -908,19 +850,7 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     const ghost = text => `<span class="chip ghost"><span class="spin" aria-hidden="true"></span>${esc(text)}</span>`;
     const pending = (view.busy === 'say' ? ghost(t('拆分中…', 'Splitting…')) : '') + (view.busy === 'upload' && STEPS[step] === 'knock' ? ghost(t('正在上传…', 'Uploading…')) : '')
       + (view.tagReads || []).map(name => ghost(t(`正在读 ${name}…`, `Reading ${name}…`))).join('');
-    return `<h1 class="step-title">${t('触点', 'Knock')}</h1><section class="card drop-zone" data-zone="tags">${legend}<div class="chips">${chips || (pending ? '' : `<span class="empty">${t('还没有', 'Nothing yet')}</span>`)}${pending}</div>${quote}<div class="say"><label class="sr" for="review-say">${t('再说一句', 'Say one more thing')}</label><input id="review-say" maxlength="1500" value="${attr(view.say)}" placeholder="${t('再说一句，比如：想找做评测的人', 'Say one more thing, e.g. looking for people who do evals')}" enterkeyhint="send"${disabled}><label class="icon-btn upload${disabled ? ' off' : ''}" title="${t('传一张图或一个文件，从里面读', 'Upload a picture or a file to read from')}">${view.busy === 'upload' ? '<span class="spin" aria-hidden="true"></span>' : icon('image')}<span class="sr">${t('上传', 'Upload')}</span><input type="file" id="review-tag-file" hidden${disabled}></label><button class="icon-btn solid" type="button" data-say title="${t('加上', 'Add')}" aria-label="${t('加上', 'Add')}"${disabled}>${view.busy === 'say' ? '<span class="spin" aria-hidden="true"></span>' : icon('plus')}</button></div></section>`;
-  }
-  function crawlSection(candidates, disabled) {
-    if (!candidates?.length) return '';
-    const rows = candidates.map(candidate => {
-      const profile = PROFILES.find(p => p.k === candidate.platform);
-      const platform = profile ? tw(profile.n) : candidate.platform === 'homepage' ? t('个人网站', 'Personal website') : candidate.platform;
-      const title = candidate.preview || (candidate.kind === 'avatar' ? t('头像', 'Profile picture') : candidate.kind === 'photo' ? t('照片', 'Photo') : t('资料', 'Material'));
-      const source = /^https?:\/\//i.test(candidate.url) ? `<a class="back" href="${attr(candidate.url)}" target="_blank" rel="noopener noreferrer">${t('查看来源', 'View source')}</a>` : '';
-      const action = (decision, label) => `<button type="button" class="btn small" data-candidate="${attr(candidate.id)}" data-decision="${decision}"${disabled}>${label}</button>`;
-      return `<div class="doc"><span class="dic" aria-hidden="true">${siteMark(candidate.platform)}</span><span class="dl"><b>${esc(platform)}</b><small>${esc(title)}</small>${source}</span>${action('add', t('加入', 'Add'))}${action('reject', t('不要', 'Skip'))}</div>`;
-    }).join('');
-    return `<section class="card docs crawl-candidates"><h2>${t('新找到的资料', 'Newly found material')}</h2>${rows}</section>`;
+    return `<h1 class="step-title">${t('兴趣与目标', 'Interests and goals')}</h1><section class="card drop-zone" data-zone="tags">${legend}<div class="chips">${chips || (pending ? '' : `<span class="empty">${t('还没有', 'Nothing yet')}</span>`)}${pending}</div>${quote}<div class="say"><label class="sr" for="review-say">${t('再说一句', 'Say one more thing')}</label><input id="review-say" maxlength="1500" value="${attr(view.say)}" placeholder="${t('再说一句，比如：想找做评测的人', 'Say one more thing, e.g. looking for people who do evals')}" enterkeyhint="send"${disabled}><label class="icon-btn upload${disabled ? ' off' : ''}" title="${t('传一张图或一个文件，从里面读', 'Upload a picture or a file to read from')}">${view.busy === 'upload' ? '<span class="spin" aria-hidden="true"></span>' : icon('image')}<span class="sr">${t('上传', 'Upload')}</span><input type="file" id="review-tag-file" hidden${disabled}></label><button class="icon-btn solid" type="button" data-say title="${t('加上', 'Add')}" aria-label="${t('加上', 'Add')}"${disabled}>${view.busy === 'say' ? '<span class="spin" aria-hidden="true"></span>' : icon('plus')}</button></div></section>`;
   }
   // step 3, Context: what is read on top (a site's own mark, its state, × to set it aside); then each site the reader
   // handles as its mark and address, the ID typed right after it; a whole link or a local file at the bottom
@@ -956,17 +886,12 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     // other link and upload sit by the title, in sight on a phone however far the list scrolls (11-03, the user: 更多 / 上传)
     const acts = `<div class="title-acts"><button type="button" class="btn small ghost" data-add-link${disabled}>${icon('link')}${t('更多', 'More')}</button><label class="btn small ghost upload${disabled ? ' off' : ''}">${icon('upload')}${t('上传', 'Upload')}<input type="file" id="review-file" multiple hidden${disabled}></label></div>`;
     const add = linkOpen ? `<div class="add"><label class="sr" for="review-link">${t('链接', 'Link')}</label><input id="review-link" placeholder="${t('粘贴链接，回车添加', 'Paste a link, press Enter')}" inputmode="url" autocomplete="off" enterkeyhint="go"${disabled}><button type="button" class="icon-btn" data-add-close aria-label="${t('收起', 'Close')}">${icon('close')}</button></div>` : '';
-    return `<div class="title-row"><h1 class="step-title">${t('上下文', 'Context')}</h1>${acts}</div>${add}${got ? `<section class="card docs drop-zone" data-zone="context"><h2>${t('已经读到的', 'Already read')}</h2>${got}</section>` : ''}${crawlSection(d.crawl_candidates, disabled)}<section class="card sites drop-zone" data-zone="context">${left.map(row).join('')}</section>`;
+    return `<div class="title-row"><h1 class="step-title">${t('上下文', 'Context')}</h1>${acts}</div>${add}${got ? `<section class="card docs drop-zone" data-zone="context"><h2>${t('已经读到的', 'Already read')}</h2>${got}</section>` : ''}<section class="card sites drop-zone" data-zone="context">${left.map(row).join('')}</section>`;
   }
-  // step 4, Mode: reaching out, the tone, Notification (immediate, or a digest on any of its conditions)
+  // step 4: personal voice
   function modeStep(disabled) {
-    const when = new Set(view.prefs.when || []);
-    const conds = view.prefs.notify === 'digest' ? `<div class="conds" role="group" aria-label="${t('汇总条件', 'Digest conditions')}">${[['hour', 'clock', t('每小时', 'Hourly')], ['count', 'stack', t('满 5 条', 'Every 5')], ['breaks', 'coffee', t('茶歇和午餐', 'Breaks and lunch')]].map(([k, mark, label]) => `<button type="button" class="cond" data-when="${k}" aria-pressed="${when.has(k)}"${disabled}>${icon(when.has(k) ? 'check' : mark)}${esc(label)}</button>`).join('')}</div>` : '';
     return `<h1 class="step-title">${t('模式', 'Mode')}</h1><section class="card prefs">`
-      + (view.data?.network === false ? '' : `<div class="pref"><h3>${t('找人', 'Finding people')}</h3>${option('reach', [['active', 'out', t('主动', 'Active'), t('替你找合适的人，推荐给你', 'Finds the right people and suggests them to you')], ['quiet', 'moon', t('安静', 'Quiet'), t('别人能找到你，你不主动建联', 'People can find you; you don’t reach out')]], disabled)}</div>`)
-      + `<div class="pref"><h3>${t('语气', 'Tone')}</h3>${option('mode', [['intro', 'bot', t('介绍我', 'Introduce me'), t('第三人称，像别人介绍你', 'Third person, as if someone introduces you')], ['like', 'person', t('像我说', 'Speak as me'), t('第一人称，像你自己在说', 'First person, as if you were speaking')]], disabled)}</div>`
-      + `<div class="pref"><h3>${t('通知', 'Notifications')}</h3>${option('notify', [['now', 'bolt', t('马上', 'Right away'), t('有人找你就告诉你', 'Tell me as soon as someone reaches out')], ['digest', 'inbox', t('汇总', 'Digest'), t('攒着，满足任一条件一起发', 'Collected, sent together when any one is met')]], disabled)}${conds}</div></section>`
-      + `<p class="node-line">${view.handle && view.data?.network !== false ? `${t('你的 bot 地址', "Your bot's address")} <b>${esc(view.handle)}.${esc(links.domain)}</b> · ${t('只有你能打开', 'only you can open it')}` : ''}</p>`;
+      + `<div class="pref"><h3>${t('语气', 'Tone')}</h3>${option('mode', [['intro', 'bot', t('介绍我', 'Introduce me'), t('第三人称，像别人介绍你', 'Third person, as if someone introduces you')], ['like', 'person', t('像我说', 'Speak as me'), t('第一人称，像你自己在说', 'First person, as if you were speaking')]], disabled)}</div></section>`;
   }
   function render(next) {
     view = next;
@@ -993,7 +918,6 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       return;
     }
     const d = view.data, building = d.build?.state === 'running', disabled = view.busy || view.uncertain || building ? ' disabled' : '';
-    // a speaker's or organizer's draft builds onto the bot prepared for them (11-04): its handle is theirs already, shown fixed
     const needsIdentity = view.source === 'local' && !d.build, built = !!d.build && d.build.state !== 'failed' || !!d.claimed;
     const statusText = view.busy ? ({ aims: t('正在保存…', 'Saving…'), intro: t('正在保存介绍…', 'Saving the introduction…'), say: t('正在拆成触点…', 'Splitting it up…'), review: t('后端正在保存设置并核对创建状态…', 'The server is saving settings and checking the build status…'), links: t('正在加链接…', 'Adding the link…'), upload: t('正在上传…', 'Uploading…'), crawl: t('正在保存…', 'Saving…'), remove: t('正在删除…', 'Removing…'), doc: t('正在保存资料原文…', 'Saving the document text…') })[view.busy]
       : view.refreshing ? t('正在同步最新状态…', 'Refreshing…')
@@ -1158,10 +1082,11 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       if (ni && ci && ni.readOnly !== ci.readOnly) { ci.readOnly = ni.readOnly; if (ni.readOnly) ci.value = ni.value; }
       const nr = st.closest('.srow'), cr = cur.closest('.srow'); if (nr && cr) cr.classList.toggle('aside', nr.classList.contains('aside'));
     }
-    for (const selector of ['.card.docs.drop-zone', '.crawl-candidates']) {
+    {
+      const selector = '.card.docs.drop-zone';
       const next = tpl.content.querySelector(selector), current = scr.querySelector(selector);
       if (next && current) { if (next.innerHTML !== current.innerHTML) current.replaceWith(next); }
-      else if (next) scr.querySelector(selector === '.crawl-candidates' ? '.card.sites' : '.crawl-candidates, .card.sites')?.before(next);
+      else if (next) scr.querySelector('.card.sites')?.before(next);
       else current?.remove();
     }
     return true;
@@ -1212,11 +1137,6 @@ export function mountReview({ document: doc = globalThis.document, window: win =
       return;
     }
     if (Object.hasOwn(data, 'preview')) { showPicture(data.preview); return; }
-    if (Object.hasOwn(data, 'candidate')) {
-      const candidate = view.data?.crawl_candidates?.find(row => row.id === data.candidate);
-      if (candidate) void controller.decideCrawl(candidate, data.decision);
-      return;
-    }
     if (Object.hasOwn(data, 'step')) { goTo(Number(data.step)); return; }
     if (Object.hasOwn(data, 'next')) { void next(); return; }
     if (Object.hasOwn(data, 'prev')) { goTo(step - 1); return; }
@@ -1230,7 +1150,6 @@ export function mountReview({ document: doc = globalThis.document, window: win =
     if (Object.hasOwn(data, 'lane')) { const [id, lane] = data.lane.split(':'); controller.setLane(id, lane); return; }
     if (Object.hasOwn(data, 'restore')) { controller.restoreLane(data.restore); return; }
     if (Object.hasOwn(data, 'set')) { const [key, value] = data.set.split(':'); controller.setPreference(key, value); return; }
-    if (Object.hasOwn(data, 'when')) { controller.toggleWhen(data.when); return; }
     if (Object.hasOwn(data, 'say')) { void controller.say(); return; }
     if (Object.hasOwn(data, 'confirm')) void controller.confirm();
   });

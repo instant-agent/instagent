@@ -20,7 +20,7 @@ const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, pr
   fetch: async (url, init = {}) => { calls.push([init.method || 'GET', String(url), init.body]); return net(String(url), init); },
 });
 context.ReliableDraft = vm.runInContext(`(() => { ${stateSource.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
-const { checkAgent, attachDomain } = loadJoinWorker(context, '{ checkAgent, attachDomain }');
+const { checkAgent } = loadJoinWorker(context, '{ checkAgent }');
 
 // the join API checks the address, then the relay (which signs every call) sends the one-time code
 const CARD = 'https://agent.example/.well-known/agent-card.json';
@@ -56,22 +56,3 @@ test('plain http, and.bot hosts and empty input never reach the relay', async ()
 
 const ENV = { CF_API_TOKEN: 't', CF_ACCOUNT_ID: 'acc', CF_ZONE_ID: 'zone' };
 const ok = (result) => new Response(JSON.stringify({ success: true, result }));
-
-test('a free handle gets its address on the relay', async () => {
-  calls.length = 0;
-  net = async (url, init) => init.method === 'PUT' ? ok({}) : ok([]);
-  assert.match(await attachDomain(ENV, 'zhou-ke'), /接上了 zhou-ke\.and\.bot/);
-  const put = calls.find(([m]) => m === 'PUT');
-  assert.deepEqual(JSON.parse(put[2]), { hostname: 'zhou-ke.and.bot', service: 'relink-relay', zone_id: 'zone', environment: 'production' });
-});
-
-test('a host held by another Worker, a host with its own DNS record, or a reserved name is never touched', async () => {
-  calls.length = 0;
-  net = async (url) => url.includes('workers/domains') ? ok([{ hostname: 'zhou-ke.and.bot', service: 'tabbit-gateway' }]) : ok([]);
-  assert.match(await attachDomain(ENV, 'zhou-ke'), /别的服务占用/);
-  net = async (url) => url.includes('dns_records') ? ok([{ type: 'CNAME' }]) : ok([]);
-  assert.match(await attachDomain(ENV, 'zhou-ke'), /已有记录/);
-  for (const h of ['tabbit', 'saas-fallback', 'relay-cn', 'lab', 'login']) assert.match(await attachDomain(ENV, h), /不能做地址/);
-  assert.equal(calls.filter(([m]) => m === 'PUT').length, 0);
-  assert.match(await attachDomain({}, 'zhou-ke'), /未配置/);
-});

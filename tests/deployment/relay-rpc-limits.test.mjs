@@ -38,7 +38,7 @@ test('a batch is one error when empty or over the cap, otherwise nothing', () =>
 
 test('/mcp/<key> in the worker: single calls and small batches answer, large batches and bodies do not run', async (t) => {
   const runtime = new Miniflare({
-    modules: true, modulesRoot: root, scriptPath: root + 'relink-relay/live/index.js',
+    modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/mcp-scene-worker.mjs',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }],
     compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
     kvNamespaces: ['RL'],
@@ -49,7 +49,8 @@ test('/mcp/<key> in the worker: single calls and small batches answer, large bat
     outboundService: async () => new Response(null, { status: 503 }),
   });
   t.after(() => runtime.dispose());
-  await (await runtime.getKVNamespace('RL')).put(`mcpkey:${KEY}`, JSON.stringify({ contact: 'web-fixture' }));
+  await runtime.dispatchFetch('https://relay.test/__fixture/seed');
+  await (await runtime.getKVNamespace('RL')).put(`mcpkey:${KEY}`, JSON.stringify({ contact: 'web-mfixture', handle: 'fixture-alice' }));
   const post = async (body, headers = {}) => {
     const r = await runtime.dispatchFetch(`https://relay.test/mcp/${KEY}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: typeof body === 'string' ? body : JSON.stringify(body) });
     return [r.status, r.status === 202 ? null : await r.json()];

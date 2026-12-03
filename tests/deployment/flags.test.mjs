@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { flagOn, quietSet } from '../../relink-relay/live/instant/flags.js';
 
 // 11-26, AGENTS.md §改动分三类: experiments run "sims" (QUIET_SENDERS only) until the user's "上"
@@ -29,10 +28,4 @@ test('the owner is not looked up unless the flag is "sims"', async () => {
   await flagOn(env('off'), 'X', 'web-1', own);
   assert.equal(asked, 0);
   assert.equal(quietSet(env('')).has('simkai'), true);
-});
-
-test('CARDS_FLASH is read only through the helper', () => {
-  const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
-  assert.equal(/env\.CARDS_FLASH\s*===/.test(src), false);
-  assert.ok(src.includes('this.flag("CARDS_FLASH", contact)'));
 });

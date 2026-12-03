@@ -69,9 +69,9 @@ async function setup() {
       if (url.pathname.startsWith('/admin/generic/') && failGeneric > 0) { failGeneric--; return Response.json({ error: 'Unexpected non-whitespace character after JSON at position 242 (line 3 column 1)' }, { status: 500 }); }
       return Response.json({ items: [] });
     } },
-    DRAFT: { idFromName: x => x, get: () => ({ missAdd: async () => ({}), bots: async () => [], botAdd: async () => ({ ok: true }) }) },
+    DRAFT: { idFromName: x => x, get: () => ({ missAdd: async () => ({}), bots: async () => [], reservePersonalBuild: async () => ({ ok: true }), botAdd: async () => ({ ok: true }) }) },
   };
-  env.RELAY = relayWithOwners(env.RELAY.fetch);
+  env.RELAY = relayWithOwners(env.RELAY.fetch, new Map(), async h => agents.has(h) || (await RL.get('dir', 'json') || []).some(x => x.handle === h));
   const draft = new Draft({ storage }, env);
   await draft.init({ id: '0123456789abcdef', name: 'Tester', lang: 'zh' }, 'hash');
   return { draft, storage, FILES, env, calls, failCatalog: (n = 9) => { failCatalog = n; }, failGeneric: (n = 9) => { failGeneric = n; } };
@@ -259,7 +259,7 @@ test('incomplete or missing ingest counts keep the build unfinished', async () =
     await draft.alarm();
     const { build } = (await draft.state()).meta;
     assert.equal(build.steps.ingest, 'error');
-    assert.equal(build.steps.member, 'pending');
+    assert.equal(build.steps.member, 'skipped');
     assert.equal(build.state, 'failed');
   }
 });
@@ -335,10 +335,10 @@ test('a catalogue call that fails once is tried again within the step, and the b
   assert.equal(calls.filter(([m, p]) => m === 'POST' && p === '/admin/catalog/valid-handle').length, 2);
 });
 
-test('the owner is bound right after the listing, before any extra', async () => {
+test('the owner is bound after ingest, before any extra', async () => {
   const { draft, calls } = await setup(); await ready(draft);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-local-test', 'test');
-  await draft.alarm(); await draft.alarm(); await draft.alarm();
+  await draft.alarm(); await draft.alarm();
   const st = await draft.state();
   assert.equal(st.meta.build.steps.owner, 'done');
   assert.equal(st.meta.build.steps.catalog, 'pending');
@@ -464,9 +464,10 @@ test('uncertain import recovery verifies stored build provenance and never impor
 });
 
 test('missing provenance never authorizes repeating an uncertain import', async () => {
-  const { draft, storage, calls } = await setup(); await ready(draft);
+  const { draft, storage, calls, env } = await setup(); await ready(draft);
   const confirmed = await draft.confirm('valid-handle', op()); await draft.claim(confirmed.code, 'web-test', 'test');
   const meta = await storage.get('meta'); meta.build.steps.ingest = 'error'; meta.build.state = 'failed'; meta.build.uncertain = 'ingest'; await storage.put('meta', meta);
+  await env.RL.put('dir', JSON.stringify([{ handle: 'valid-handle' }]));
   assert.equal((await draft.retryBuild(op())).error, 'build_result_unknown');
   assert.equal(calls.filter(([method]) => method === 'PUT').length, 0);
 });
@@ -1035,85 +1036,7 @@ test('slow review reads withhold material when the browser identity is revoked b
   assert.doesNotMatch(await response.text(), /Material|owner-demo|owner-session/);
 });
 
-test('crawl adoption refuses another invitee’s review link but queues the matching owner', async () => {
-  const { env } = await setup();
-  const waits = [], drafts = new Map(), stores = new Map();
-  env.ADOPT_KEY = 'fixture-adopt';
-  env.CRAWL = {};
-  env.PRIV = { prepare: () => ({ bind: () => ({ first: async () => ({ handle: null }) }) }) };
-  env.DRAFT.get = (id) => {
-    if (!drafts.has(id)) {
-      const storage = new MemoryStorage();
-      stores.set(id, storage);
-      drafts.set(id, new Draft({ storage, waitUntil: (promise) => waits.push(promise) }, env));
-    }
-    return drafts.get(id);
-  };
-  const post = (path, body, headers) => worker.fetch(new Request('https://join/join/api/' + path, {
-    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
-  }), env, {});
-  const signed = { 'x-adopt-key': env.ADOPT_KEY, 'x-join-invitee': 'p11' };
-  const create = async (headers) => {
-    const response = await post('draft', { node: 'neurips-2026' }, { origin: 'https://join', ...headers });
-    assert.equal(response.status, 200);
-    return response.json();
-  };
-  const own = await create(signed);
-  const unscoped = await create({ 'x-join-invitee': 'p11' });
-  const review = await drafts.get(own.id).reviewToken();
-  const attach = (draft, token, person_id) => post('adopt', { draft, person_id, merge_only: true }, { 'x-adopt-key': env.ADOPT_KEY, 'x-join-token': token });
-  assert.equal((await attach(own.id, review.token, 'p22')).status, 403);
-  assert.equal((await attach(unscoped.id, unscoped.token, 'p11')).status, 403);
-  assert.equal(await stores.get(own.id).get('crawlInvite'), undefined);
-  assert.equal(await stores.get(unscoped.id).get('crawlInvite'), undefined);
-  assert.equal(waits.length, 0);
-  assert.equal((await attach(own.id, review.token, 'p11')).status, 202);
-  await Promise.all(waits);
-  assert.deepEqual(await stores.get(own.id).get('crawlInvite'), { personId: 'p11' });
-});
 
-test('crawl operators need acceptance unless forcing, and adopt rejects conflicting handles', async () => {
-  const { env } = await setup();
-  const waits = [], handles = new Map(), drafts = new Map();
-  const accepted = new Map([['p11', '2026-11-29T00:00:00Z'], ['p22', '2026-11-29T00:00:00Z']]);
-  env.ADOPT_KEY = 'fixture-adopt';
-  env.CRAWL = {};
-  env.PRIV = {
-    prepare: (query) => ({ bind: (first, id) => ({ first: async () => ({ accepted_at: accepted.get(first) }), run: async () => {
-      if ((handles.has(id) && handles.get(id) !== first) || [...handles].some(([other, handle]) => handle === first && other !== id)) return { meta: { changes: 0 } };
-      handles.set(id, first);
-      return { meta: { changes: 1 } };
-    } }) }),
-    batch: async () => [{ results: [] }, { results: [] }, { results: [{ run_id: 'fixture' }] }],
-  };
-  env.DRAFT.get = (id) => {
-    if (!drafts.has(id)) drafts.set(id, new Draft({ storage: new MemoryStorage() }, env));
-    return drafts.get(id);
-  };
-  const post = (path, body, headers) => worker.fetch(new Request('https://join/join/api/' + path, {
-    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body),
-  }), env, { waitUntil: (promise) => waits.push(promise) });
-  const manual = { handle: 'manual-fixture', person_id: 'p33' }, ops = { 'x-relay-key': env.OPS_KEY };
-  assert.equal((await post('crawl/merge', manual, { 'x-relay-key': 'wrongkey' })).status, 403);
-  const denied = await post('crawl/merge', { ...manual, force: 'true' }, ops);
-  assert.equal(denied.status, 403);
-  assert.deepEqual(await denied.json(), { skipped: 'not_accepted', forced: false });
-  assert.equal(handles.size, 0);
-  const forced = await post('crawl/merge', { ...manual, force: true }, ops);
-  assert.equal(forced.status, 200);
-  assert.equal((await forced.json()).forced, true);
-  assert.equal(handles.get('p33'), manual.handle);
-  assert.equal((await post('crawl/merge', manual, ops)).status, 403);
-  const adopt = (handle, person_id) => post('adopt', { handle, person_id, node: 'neurips-2026', merge_only: true }, { 'x-adopt-key': env.ADOPT_KEY });
-  assert.equal((await adopt('first-fixture', 'p11')).status, 202);
-  await Promise.all(waits);
-  for (const [handle, id] of [['second-fixture', 'p11'], ['first-fixture', 'p22']]) {
-    const conflict = await adopt(handle, id);
-    assert.equal(conflict.status, 409);
-    assert.deepEqual(await conflict.json(), { error: 'person_conflict' });
-  }
-  assert.equal(waits.length, 1);
-});
 
 test('a chat draft is told once when reading is done, 90 s after the last item, with the review link', async () => {
   const { draft, storage, env } = await setup();
@@ -1129,7 +1052,7 @@ test('a chat draft is told once when reading is done, 90 s after the last item, 
   q.due = Date.now() - 1; await storage.put('imQuiet', q);
   await draft.alarm();
   assert.equal(sent.length, 1); assert.equal(sent[0].contact, 'web-ktest00001');
-  assert.match(sent[0].text, /1 样东西/); assert.match(sent[0].text, /aie\.and\.bot\/review#0123456789abcdef\./);
+  assert.match(sent[0].text, /1 样东西/); assert.match(sent[0].text, /\/join\/review#0123456789abcdef\./);
   await draft.alarm(); await draft.alarm();
   assert.equal(sent.length, 1, 'once per batch');
   // a draft from the web join page (no chat contact) is never told
@@ -1148,29 +1071,10 @@ test('a review without a name is called by its handle, and the role it sends is 
   assert.equal(r.error, undefined, JSON.stringify(r));
   const after = await storage.get('meta');
   assert.equal(after.name, 'valid-handle');
-  assert.equal((await storage.get('prefs')).role, 'participant');
+  assert.equal((await storage.get('prefs')).role, undefined);
 });
 
-test('the review link goes to the event\'s own site (11-03): AIE drafts (and those without an event) to aie.and.bot, NeurIPS to lab.and.bot; the test environment keeps its own', () => {
-  for (const node of ['aie-shanghai-2026', '', undefined]) assert.equal(reviewUrl({}, node), 'https://aie.and.bot/review', 'no event is built into AIE Shanghai');
-  assert.equal(reviewUrl({}, 'neurips-2026'), 'https://lab.and.bot/join/review');
-  assert.equal(reviewUrl({ REVIEW_URL: 'https://aie.and.bot/review?env=test' }, ''), 'https://aie.and.bot/review?env=test');
-});
 
-test('on staging a NeurIPS draft\'s review is on neu.rip, an AIE one on aie.and.bot\'s test review (11-29, iMessage from shaoxuan.neu.rip went on as AIE)', async () => {
-  // the staging config as deployed: REVIEW_URL for AIE and drafts without an event, REVIEW_URLS for the events with a site of their own
-  const toml = await readFile(new URL('../wrangler.staging.toml', import.meta.url), 'utf8');
-  const v = (k) => (toml.match(new RegExp(`^${k} = '([^']*)'|^${k} = "([^"]*)"`, 'm')) || []).slice(1).find((x) => x != null);
-  const staging = { REVIEW_URL: v('REVIEW_URL'), REVIEW_URLS: v('REVIEW_URLS') };
-  assert.equal(reviewUrl(staging, 'neurips-2026'), 'https://www.neu.rip/join/review');
-  assert.equal(reviewUrl(staging, 'aie-shanghai-2026'), 'https://aie.and.bot/review?env=test');
-  assert.equal(reviewUrl(staging, ''), 'https://aie.and.bot/review?env=test');
-  assert.equal(reviewUrl(staging, 'other-test-node'), 'https://aie.and.bot/review?env=test', 'an event without its own site keeps REVIEW_URL');
-  // production sets neither: its links are as before; a map that does not parse is no map
-  assert.equal(reviewUrl({}, 'neurips-2026'), 'https://lab.and.bot/join/review');
-  assert.equal(reviewUrl({ REVIEW_URLS: '{not json', REVIEW_URL: 'https://x.test/r' }, 'neurips-2026'), 'https://x.test/r');
-  assert.equal(reviewUrl({ REVIEW_URLS: { 'neurips-2026': 'https://www.neu.rip/join/review' } }, 'neurips-2026'), 'https://www.neu.rip/join/review');
-});
 
 test('staging reads real pages: the load test\'s fake reader is off, said in the file so keep_vars cannot keep the old "1" (11-29)', async () => {
   const toml = await readFile(new URL('../wrangler.staging.toml', import.meta.url), 'utf8');
@@ -1202,7 +1106,7 @@ test('a confirm said in the chat confirms what the review page holds, as pressin
   const after = await storage.get('meta');
   assert.ok(after.reviewed); assert.equal(after.name, 'Tester'); assert.equal(after.current_role, 'PM');
   const prefs = await storage.get('prefs');
-  assert.equal(prefs.reach, 'active'); assert.equal(prefs.notify, 'now'); assert.deepEqual(prefs.when, ['hour']); assert.equal(prefs.mode, 'like');
+  assert.equal(prefs.mode, 'like');
   assert.ok(await env.RL.get('review:web-abcdef'));
 });
 
@@ -1413,34 +1317,6 @@ test('texts within the caps still build', async () => {
   assert.ok(calls.some(([method, path]) => method === 'PUT' && path === '/admin/agent/valid-handle'));
 });
 
-test('organizer preparation can reread an expired record without reviving its deleted draft', async () => {
-  const { env } = await setup();
-  const drafts = new Map();
-  env.CLAIM_KEY = 'fixture-prep';
-  env.DRAFT.get = id => {
-    if (!drafts.has(id)) drafts.set(id, new Draft({ storage: new MemoryStorage() }, env));
-    return drafts.get(id);
-  };
-  const post = (action, fields = {}) => worker.fetch(new Request('https://join/join/api/prep/' + action, {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-claim-key': env.CLAIM_KEY },
-    body: JSON.stringify({ key: 'fixture-prep', ...fields }),
-  }), env);
-  const initial = await (await post('read')).json();
-  const old = drafts.get(initial.draft), meta = await old.ctx.storage.get('meta');
-  await old.ctx.storage.put('meta', { ...meta, created: Date.now() - 8 * 86400e3 });
-  await old.alarm();
-  assert.equal(await old.inUse(), false);
-  const texts = await post('texts');
-  assert.equal(texts.status, 404);
-  assert.deepEqual(await texts.json(), { error: 'not_read' });
-  assert.equal(await env.RL.get('prepdraft:fixture-prep'), initial.draft);
-  const again = await (await post('read', { links: ['https://example.test/fixture'] })).json();
-  assert.notEqual(again.draft, initial.draft);
-  assert.equal(again.added.length, 1);
-  assert.equal((await (await post('texts')).json()).draft, again.draft);
-  assert.equal((await (await post('read')).json()).draft, again.draft);
-  assert.equal(await old.inUse(), false);
-});
 
 // 11-28: an unbuilt chat draft is wiped at created + 7 days but keeps a scrubbed meta, so it still "exists". The
 // contact's next message must start a new draft, not keep landing on the deleted one (draft_deleted on every message).

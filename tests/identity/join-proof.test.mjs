@@ -86,8 +86,7 @@ test('Web Chat enrollment requires the fresh marker, exact contact, and original
   f.meta.build.steps.owner = 'done';
   assert.deepEqual(await webEnrollmentProof(f.storage, f.env, contact), { ok: true, handle: 'alice', contact, proofId: DRAFT_ID });
   f.meta.build.steps.member = 'skipped';
-  assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');
-  f.env.INTERCONTEXT_NETWORK = 'off';
+
   assert.deepEqual(await webEnrollmentProof(f.storage, f.env, contact), { ok: true, handle: 'alice', contact, proofId: DRAFT_ID });
   delete f.meta.build.id;
   assert.equal((await webEnrollmentProof(f.storage, f.env, contact)).error, 'bot_not_ready');

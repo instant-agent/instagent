@@ -48,8 +48,8 @@ async function cloudflareMarkdown(env, name, blob) {
 }
 
 export async function convert(env, name, blob) {
-  const useCloud = env.INTERCONTEXT_NETWORK === "off" && env.DOCUMENT_PROVIDER === "cloudflare";
-  if (!useCloud && env.INTERCONTEXT_NETWORK === "off" && env.LOCAL_DOCUMENTS_URL && env.LOCAL_DOCUMENTS_KEY && /\.(pdf|docx|pptx|xlsx)$/i.test(name)) {
+  const useCloud = env.DOCUMENT_PROVIDER === "cloudflare";
+  if (!useCloud && env.LOCAL_DOCUMENTS_URL && env.LOCAL_DOCUMENTS_KEY && /\.(pdf|docx|pptx|xlsx)$/i.test(name)) {
     const type = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
     const url = new URL("/" + type, env.LOCAL_DOCUMENTS_URL);
     if (url.protocol !== "http:" || url.hostname !== "127.0.0.1") throw new Error("Document converter must be local");
@@ -368,7 +368,7 @@ async function readArxiv(env, aid, ctx = {}) {
   const title = tag("title"), authors = [...e.matchAll(/<author>\s*<name>([\s\S]*?)<\/name>/g)].map((m) => xmlText(m[1])).filter(Boolean);
   if (!title) throw failure(`arXiv 上没找到 ${aid}`, `${aid} was not found on arXiv`);
   const marks = ctx.marks || [];
-  if (marks.length && !ctx.said && !ctx.vouched && authors.length && !hasMark(authors.join(", "), marks)) {
+  if (marks.length && !ctx.said && authors.length && !hasMark(authors.join(", "), marks)) {
     return both("skip", `这篇论文（${title}）的作者里没看到你的名字（作者：${authors.slice(0, 5).join("、")}${authors.length > 5 ? " 等" : ""}）。我还没理解它和你的关系。${RELATE_ASK}`,
       `I didn't see your name among the authors of this paper (${title}; authors: ${authors.slice(0, 5).join(", ")}${authors.length > 5 ? " et al." : ""}), so I don't yet see how it relates to you. ${RELATE_ASK_EN}`);
   }
@@ -401,12 +401,6 @@ export const notTheirs = (l, kind = "page") => {
   return both("skip", `${zh}${l && l.unverified ? "上没看到你的名字或账号，" : ""}我还没理解它和你的关系（它是：${it}）。${RELATE_ASK}`,
     `${l && l.unverified ? `I didn't see your name or account on ${en}, and I` : "I"} don't yet see how ${l && l.unverified ? "it" : en} relates to you (it is: ${it}). ${RELATE_ASK_EN}`);
 };
-// a link the organizers prepared for someone is theirs to have, whatever the page says of them (11-04, the user: a
-// company's or product's own site is that person's product background, kept and called their project; nothing a person
-// or the organizers give is "unrelated"): the relation gate never holds it back, it is labelled instead; a repost of
-// someone else's words is still not theirs
-const vouchedKeeps = (ctx, l) => !!ctx.vouched && !(l && l.relation === "repost");
-const vouchedHead = (l, en) => en ? `(This page: ${(l && l.what) || "?"}; prepared by the organizers as their project, not a page about them)` : `（这一页是：${(l && l.what) || "?"}；活动方准备的，是 TA 的项目，不是写 TA 本人的）`;
 const titlesOnly = (text) => text.split("\n").filter((l) => /^#{1,4} |^- \S/.test(l)).slice(0, 300).join("\n");
 const DIRECTORY_PATH = /\/(?:people|faculty|members|staff|team|directory)(?:\/(?:index\.html?)?)?$/i;
 const DIRECTORY_TITLE = /(?:^|[>\s|\u2014\u2013:-])(?:our team|our people|people directory|faculty directory|faculty and staff|lab members)(?:[<\s|\u2014\u2013:-]|$)/i;
@@ -617,17 +611,16 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
   let used = pages, dropped = 0;
   if (u && !u.failed && Array.isArray(u.pages)) {
     const label = new Map(u.pages.map((x) => [Number(x.n), x]));
-    used = pages.filter((p, i) => { const l = label.get(i + 1); return l && (l.relation === "self" || l.relation === "about") || vouchedKeeps(ctx, l); });
+    used = pages.filter((p, i) => { const l = label.get(i + 1); return l && (l.relation === "self" || l.relation === "about"); });
     dropped = pages.length - used.length;
     parts.push(`## 解读\n\n${u.who || ""}\n\n` + pages.map((p, i) => { const l = label.get(i + 1) || {}; return `- ${p.path}：${l.what || "?"}（${l.relation === "self" || l.relation === "about" ? `角色：${l.role || "看不出"}` : l.relation === "unrelated" ? "无关，没用" : l.relation === "repost" ? "转发或转载别人的，没用" : l.unverified ? "页面上没有出现这个人的名字或账号，没用" : "看不出关系，没用"}）`; }).join("\n"));
     for (const p of used) {
       const l = label.get(pages.indexOf(p) + 1);
       const body = p.text.length > 40000 ? titlesOnly(p.text) + "\n（这一页很长，只留了标题）" : p.text;
-      const theirs = l && (l.relation === "self" || l.relation === "about");
-      parts.push(`## ${p.path} ${p.url}\n${theirs ? `（这一页是：${l.what}；角色：${l.role || "看不出"}${l.evidence ? `；依据：“${String(l.evidence).slice(0, 200)}”` : ""}）` : vouchedHead(l, ctx.lang === "en")}\n\n${body}`);
+      parts.push(`## ${p.path} ${p.url}\n（这一页是：${l.what}；角色：${l.role || "看不出"}${l.evidence ? `；依据：“${String(l.evidence).slice(0, 200)}”` : ""}）\n\n${body}`);
     }
   } else for (const p of pages) parts.push(`## ${p.path} ${p.url}\n\n${p.text.length > 40000 ? titlesOnly(p.text) : p.text}`);
-  const postsOk = posts.length && (!u || u.failed || !u.posts || u.posts.relation === "self" || u.posts.relation === "about" || vouchedKeeps(ctx, u.posts));
+  const postsOk = posts.length && (!u || u.failed || !u.posts || u.posts.relation === "self" || u.posts.relation === "about");
   if (postsOk) {
     let n = 0;
     const works = [];
@@ -726,7 +719,7 @@ async function keepIfTheirs(env, ctx, url, r) {
   const u = await understand(env, ctx, url.href, [{ path: url.pathname, url: url.href, text: r.text }], []);
   const l = u && !u.failed && Array.isArray(u.pages) ? u.pages.find((x) => Number(x.n) === 1) : null;
   if (!l) return { ...r, ...both("note", `${r.note || ""}；没能解读（${u && u.failed || "?"}），先原样保存`, joinEn(r.note_en || r.note, `could not make sense of it (${u && (u.failed_en || u.failed) || "?"}), kept as it is`)) };
-  if (l.relation !== "self" && l.relation !== "about") return vouchedKeeps(ctx, l) ? { ...r, text: `${vouchedHead(l, ctx.lang === "en")}\n\n${r.text}` } : notTheirs(l);
+  if (l.relation !== "self" && l.relation !== "about") return notTheirs(l);
   return { ...r, text: `${pageHead(l)}\n\n${r.text}` };
 }
 // why a Bluesky / Hugging Face profile was not read, as {skip, skip_en} (note-lang.js)
@@ -793,6 +786,6 @@ export async function readLink(env, raw, ctx = {}, renderPage = readPublicPage) 
   const u = await understand(env, ctx, url.href, [{ path: url.pathname, url: url.href, text: pg.text }], []);
   const l = u && !u.failed && Array.isArray(u.pages) ? u.pages.find((x) => Number(x.n) === 1) : null;
   if (!l) return { ...pg, ...both("note", `没能解读（${u && u.failed || "?"}），先原样保存`, `Could not make sense of it (${u && (u.failed_en || u.failed) || "?"}); kept as it is`) };
-  if (l.relation !== "self" && l.relation !== "about") return vouchedKeeps(ctx, l) ? { text: `${vouchedHead(l, ctx.lang === "en")}\n\n${pg.text}`, title: pg.title, ...both("note", joinZh(l.what, "TA 的项目（活动方准备）"), joinEn(l.what, "their project (prepared by the organizers)")) } : notTheirs(l);
+  if (l.relation !== "self" && l.relation !== "about") return notTheirs(l);
   return { text: `${pageHead(l)}\n\n${pg.text}`, title: pg.title, ...both("note", `${l.what}；角色：${l.role || "看不出"}`, `${l.what}; role: ${l.role || "unclear"}`) };
 }

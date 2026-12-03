@@ -1,4 +1,3 @@
-import { CARD_OPT, cardOptLabel } from "./card-options.js";
 
 // A card set as a phone web page: aie.and.bot/d/<id> (11-03, the user: the links should all be aie.and.bot; it serves
 // production's cards and, when production has none by that id, the test environment's) (CSP: no script but ours, nothing loaded from elsewhere).
@@ -104,8 +103,7 @@ ${mdHtml(d.md)}</main>
 // skin-only photo keeps the base colour. Images are same-origin, so the canvas can be read; it runs on load,
 // before card-render's shot (that waits for every image, then takes two more round trips).
 const DECK_PHOTO_TINT = `(()=>{const B=[251,250,246];const hsl=(r,g,b)=>{r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn;if(!d)return[0,0,l];const s=d/(1-Math.abs(2*l-1));const h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;return[h*60,s,l]};const rgb=(h,s,l)=>{const c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs(h/60%2-1)),m=l-c/2;const[a,b,e]=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];return[a,b,e].map(v=>Math.round((v+m)*255))};const hex=a=>"#"+a.map(v=>v.toString(16).padStart(2,"0")).join("");const pick=im=>{try{const c=document.createElement("canvas");c.width=c.height=40;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(im,0,0,40,40);const p=x.getImageData(0,0,40,40).data,bins=Array.from({length:12},()=>({w:0,h:0,s:0}));let all=0;for(let i=0;i<p.length;i+=4){all++;const[h,s,l]=hsl(p[i],p[i+1],p[i+2]);if(s<.25||l<.16||l>.9)continue;if(h>=5&&h<=45&&s<.7&&l>.3)continue;const b=bins[Math.floor(h/30)%12];b.w+=s;b.h+=h*s;b.s+=s*s}const t=bins.reduce((a,b)=>b.w>a.w?b:a);if(t.w<all*.06)return"";const h=t.h/t.w,s=Math.min(.5,Math.max(.3,t.s/t.w));return hex(rgb(h,s,.45))}catch(e){return""}};const tint=(card,c)=>{const n=parseInt(c.slice(1),16),a=[n>>16&255,n>>8&255,n&255];card.style.background=hex(a.map((v,i)=>Math.round(B[i]*.82+v*.18)));card.style.setProperty("--acc",c)};document.querySelectorAll(".card:not([data-own])").forEach(card=>{const im=card.querySelector(".hero img")||card.querySelector("img.hav")||card.querySelector("img.av");if(!im)return;const go=()=>{const c=pick(im);if(c)tint(card,c)};im.complete&&im.naturalWidth?go():im.addEventListener("load",go)})})()`;
-export function deckPage(d, id, { hasAvatar, render = false, avatars = [], photos = [], only = -1, ans = null, localOrigin = "", toHant } = {}) {
-  if (render) ans = null;
+export function deckPage(d, id, { hasAvatar, render = false, avatars = [], photos = [], only = -1, localOrigin = "", toHant } = {}) {
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   const nonce = crypto.randomUUID().replace(/-/g, "");
   const n = d.cards.length, G = localOrigin ? "/fonts/geist" : "https://instagent.network/fonts/geist";
@@ -177,24 +175,10 @@ html,body{background:var(--page-bg)}
 </style></head><body>
 <main class="deck">${d.cards.map((c, i) => only >= 0 && i !== only ? "" : `<section class="card${c.name && !(photos || [])[i] ? " nohero" : ""}" data-i="${i}"${((a) => a.hex ? ` style="background:${a.paper};--acc:${a.hex}"${a.own ? " data-own" : ""}` : "")(deckAccent(c, d))}>${(photos || [])[i] ? `<div class="hero"><img src="/d/${id}/p${i}.jpg" alt=""></div>` : ""}${c.name ? `<div class="hd">${!(photos || [])[i] && (avatars || [])[i] ? `<img class="hav" src="/d/${id}/a${i}.jpg" alt="">` : ""}<span class="who"><span class="nm">${esc(c.name)}</span>${c.aff ? `<span class="af">${esc(c.aff)}</span>` : ""}</span></div>` : ""}${fill(cleanCard(c.html))}${linkRow(c, i)}${c.handle ? `<div class="foot">${(avatars || [])[i] && !(photos || [])[i] && !c.name ? `<img class="av" src="/d/${id}/a${i}.jpg" alt="">` : ""}<span>@${esc(c.handle)}</span></div>` : footer}</section>`).join("")}</main>
 <script nonce="${nonce}">${DECK_PHOTO_TINT}</script>
-${ans ? deckAnswerBar(ans.zh, nonce) : ""}
 ${n > 1 ? `<nav class="dots" aria-hidden="true">${d.cards.map((_, i) => `<i${i ? "" : ' class="on"'}></i>`).join("")}</nav>
 <script nonce="${nonce}">(()=>{const d=document.querySelector(".deck"),b=[...document.querySelectorAll(".dots i")];d.addEventListener("scroll",()=>{const i=Math.round(d.scrollLeft/412);b.forEach((x,k)=>x.classList.toggle("on",k===i))},{passive:true})})()</script>` : ""}
 </body></html>`;
   // PuHuiTi Heavy has no Traditional characters: a Traditional deck uses ExtraBold (puhuiti-700t, 10-14)
-  return new Response(d.hant ? toHant(html) : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": ans ? "private, no-store" : "public, max-age=300", "x-robots-tag": "noindex",
-    ...ans ? { "referrer-policy": "no-referrer" } : {},
-    "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'${localOrigin ? "" : " https://instagent.network"}; img-src 'self' data:; script-src 'nonce-${nonce}';${ans ? " connect-src 'self';" : ""} base-uri 'none'; form-action 'none'` } });
-}
-
-function deckAnswerBar(zh, nonce) {
-  const L = (act) => cardOptLabel(act, zh), ok = zh ? "收到" : "Got it", err = zh ? "没有发出去，再点一次试试。" : "That didn't go through. Try again.";
-  return `<style>.ans{max-width:400px;margin:0 auto;padding:4px 16px 20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.ans button{flex:1 1 0;min-width:88px;min-height:44px;font:600 16px/1.2 system-ui,-apple-system,"PingFang SC",sans-serif;border-radius:10px;border:1px solid var(--page-line,#e2e6ec);background:var(--page-accent-bg,#edf3ff);color:var(--page-accent,#2767d9);cursor:pointer}
-.ans button.pri{background:var(--page-accent,#2767d9);border-color:var(--page-accent,#2767d9);color:#fff}
-.ans button:disabled{opacity:.5;cursor:default}.ans button:focus-visible{outline:3px solid var(--page-accent,#2767d9);outline-offset:2px}
-.ans .msg{flex-basis:100%;margin:4px 0 0;font:15px/1.6 system-ui,-apple-system,"PingFang SC",sans-serif;color:inherit;white-space:pre-wrap;text-align:left}
-.ans .msg:empty{display:none}</style>
-<div class="ans" role="group" aria-label="${zh ? "回复这张卡片" : "Answer this card"}">${CARD_OPT.map(([, act], i) => `<button type="button" data-a="${act}"${i ? "" : ' class="pri"'}>${L(act)}</button>`).join("")}<p class="msg" role="status" aria-live="polite"></p></div>
-<script nonce="${nonce}">(()=>{const b=document.querySelector(".ans"),o=b.querySelector(".msg"),bs=[...b.querySelectorAll("button")],a=new URLSearchParams(location.search).get("a");b.addEventListener("click",async(e)=>{const x=e.target.closest("button[data-a]");if(!x||!a)return;bs.forEach((y)=>y.disabled=true);let j=null;try{const r=await fetch(location.pathname.replace(/\/$/,"")+"/answer",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a,act:x.dataset.a})});j=await r.json().catch(()=>null);if(r.ok&&j&&j.ok){bs.forEach((y)=>y.remove());o.textContent=j.text||${JSON.stringify(ok)};return}}catch(_){}o.textContent=(j&&j.text)||${JSON.stringify(err)};if(!(j&&j.done))bs.forEach((y)=>y.disabled=false)})})()</script>`;
+  return new Response(d.hant ? toHant(html) : html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex",
+    "content-security-policy": `default-src 'none'; style-src 'unsafe-inline'; font-src 'self'${localOrigin ? "" : " https://instagent.network"}; img-src 'self' data:; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'` } });
 }

@@ -11,6 +11,7 @@ export default {
     const u = new URL(request.url);
     const p = env.PERSON.get(env.PERSON.idFromName('fixture-alice'));
     if (u.pathname === '/__fixture/seed') {
+      await env.RL.put('owner:web-mfixture', 'fixture-alice');
       await p.patchProfile({ handle: 'fixture-alice', name: 'Fictional Alice', scene_page: true });
       return Response.json({ ok: true });
     }

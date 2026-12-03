@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { agent } from './support/person-agent-harness.mjs';
 import { live } from './support/live-modules.mjs';
 import { personalKey } from '../../relink-relay/live/agent-http-routes.js';
-import { grantFor, grantWire, nodeState } from '../../relink-relay/live/network/scope.js';
-import { runRoute } from '../../relink-relay/live/http-routing.js';
+import { readdir } from 'node:fs/promises';
+import { matchAdminHttpRoute } from '../../relink-relay/live/admin-http-routes.js';
+import { matchPolicyRoute } from '../../relink-relay/live/context/policy-route.js';
+import { readPersonalPolicies, personalAccess } from '../../relink-relay/live/context/personal-access.js';
 
-const env = { INTERCONTEXT_NETWORK: 'off' };
+const env = {};
 const doc = (draft, name) => ({
   handle: 'fixture', name, standaloneDraft: draft, standaloneConfirmed: true,
   sources: [{ id: 'S1', label: 'Fixture note', url: '', text: 'Fictional personal note about stars' }],
@@ -32,11 +34,12 @@ test('a personal connector reads current identity and shares, without inferring 
   const guard = () => personalKey({
     params: { handle: 'fixture' }, request: request(), dependencies: {
       env: { ...env, RL: { get: async (key) => {
+        if (key.startsWith('personal-policy:')) return null;
         if (key === 'policies') return policies;
         if (key.startsWith('mcpkey:')) return { contact: 'fixture-contact', handle: 'reader' };
         throw new Error('unexpected read');
       } } }, json: (body, status = 200) => Response.json(body, { status }), doStub: () => a, hourly: async () => true,
-      personOf: async () => { if (actor === 'unavailable') throw new Error(); return actor; }, nodeState, grantFor, grantWire,
+      personOf: async () => { if (actor === 'unavailable') throw new Error(); return actor; },
     },
   });
   assert.equal((await guard()).status, 403);
@@ -53,12 +56,34 @@ test('a personal connector reads current identity and shares, without inferring 
 });
 
 test('without Network, old membership routes and scheduled match jobs cannot write', async () => {
-  let ran = false;
-  const r = await runRoute({ route: { id: 'network.node.members', auth: 'admin', handle: () => { ran = true; } } },
-    new Request('http://localhost/admin/node/x/members'), new URL('http://localhost'), { env }, { admin: () => null });
-  assert.equal(r.status, 404);
-  assert.equal(ran, false);
+  const files = await readdir(new URL('../../relink-relay/live/network/', import.meta.url)).catch(error => {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  });
+  assert.deepEqual(files.filter(name => /\.(?:js|mjs|ts)$/.test(name)), []);
+  for (const path of ['/admin/node/x/members', '/admin/find-compare', '/admin/pairs']) {
+    const request = new Request(new URL(path, 'http://localhost'));
+    assert.equal(matchAdminHttpRoute(request, new URL(request.url), env), null);
+  }
   const { runScheduled } = await live('scheduled.js');
   await runScheduled({ scheduledTime: 1 }, { ...env, MATCH_CRON: 'legacy', RELAY_ENV: 'staging' },
     { waitUntil: () => assert.fail('unexpected background task') }, {});
+});
+
+test('separate owner policies preserve older shares and a cleared policy stays cleared', async () => {
+  const old = { a: { rules: [{ to: 'bot:reader', open: 'all' }] }, b: { default: 'summary' } };
+  const records = new Map([['policies', old]]);
+  const env = { RL: { get: async k => records.get(k) ?? null, put: async (k, v) => records.set(k, JSON.parse(v)) } };
+  const write = async (handle, policy) => {
+    const req = new Request('https://fixture.invalid/admin/policy/' + handle, { method: 'PUT', body: JSON.stringify(policy) });
+    const { route, params } = matchPolicyRoute(req, new URL(req.url));
+    await route.handle({ request: req, params, dependencies: { env, json: Response.json } });
+  };
+  const grant = async (h, reader) => personalAccess(await readPersonalPolicies(env, h), h, reader).level;
+  assert.equal(await grant('a', 'reader'), 'all');
+  assert.equal(await grant('a', null), 'none');
+  await Promise.all([write('a', null), write('b', { default: 'all' })]);
+  assert.equal(await grant('a', 'reader'), 'none');
+  assert.equal(await grant('b', null), 'all');
+  assert.equal(await grant('a', 'a'), 'all');
 });

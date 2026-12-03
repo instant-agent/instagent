@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { handlesNow, handlesSet } from '../../relink-relay/live/handles.js';
 import { streamWebChat } from '../../relink-relay/live/instant/web-chat-stream.js';
 
@@ -29,14 +28,14 @@ test('the page sees display names, ordered paragraphs, the final reply, and its 
   handlesSet({ shown: { oldname: 'newname' }, byShown: { newname: 'oldname' } });
   t.mock.method(Date, 'now', () => 1020);
   const turn = stream({ staging: true, run: async (part, status) => {
-    await status('Looking for @oldname');
-    await part('Found @oldname');
+    await status('Reading the note from @oldname');
+    await part('Reply from @oldname');
     await part('Second paragraph');
     return {
       reply: 'Ask @oldname', to: 'oldname', message_id: 'fixture', parts: 2, apps: true,
       about: { handle: 'oldname', name: 'A'.repeat(81) },
-      layer: 'model', decision: { action: 'find' },
-      trace: { at: 'fixture-time', said: 'Find a speaker', as: 'guest', t0: 1000, steps: ['find'] },
+      layer: 'model', decision: { action: 'ask_person' },
+      trace: { at: 'fixture-time', said: 'Ask their agent', t0: 1000, steps: ['ask_person'] },
     };
   } });
   assert.equal(turn.response.headers.get('content-type'), 'application/x-ndjson; charset=utf-8');
@@ -44,13 +43,13 @@ test('the page sees display names, ordered paragraphs, the final reply, and its 
   assert.equal(turn.response.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(turn.response.headers.get('access-control-allow-origin'), '*');
   assert.deepEqual(await frames(turn), [
-    { type: 'ack' }, { type: 'status', text: 'Looking for @newname' },
-    { type: 'part', text: 'Found @newname' }, { type: 'part', text: 'Second paragraph' },
+    { type: 'ack' }, { type: 'status', text: 'Reading the note from @newname' },
+    { type: 'part', text: 'Reply from @newname' }, { type: 'part', text: 'Second paragraph' },
     { type: 'reply', reply: 'Ask @newname', to: 'newname', message_id: 'fixture', parts: 2, apps: true,
       about: { handle: 'newname', name: 'A'.repeat(80) } },
-    { type: 'trace', at: 'fixture-time', said: 'Find a speaker', as: 'guest',
-      exit: { layer: 'model', action: 'find', to: 'newname' }, parts: 2, total_ms: 20,
-      steps: ['find'], held: [], judge: null, jev: null, find: null },
+    { type: 'trace', at: 'fixture-time', said: 'Ask their agent',
+      exit: { layer: 'model', action: 'ask_person', to: 'newname' }, parts: 2, total_ms: 20,
+      steps: ['ask_person'], held: [], jev: null },
   ]);
   assert.deepEqual(turn.missed, []);
   assert.deepEqual(turn.errors, []);
@@ -128,11 +127,4 @@ test('a waiting page gets a heartbeat; leaving it lets the turn finish and saves
   await turn.work;
   assert.deepEqual(turn.missed, ['The full answer']);
   assert.deepEqual(turn.errors, []);
-});
-
-test('the existing feed and inbox expose the missed reply on return', () => {
-  const pulse = readFileSync(new URL('../../relink-relay/live/pulse.js', import.meta.url), 'utf8');
-  const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
-  assert.match(pulse, /if\(r\.kind==='out'&&r\.gone\)return esc\('↳ 没等到回复就离开了/);
-  assert.match(src, /for \(const m of inbox\) \{ if \(m\.match\) continue;/);
 });

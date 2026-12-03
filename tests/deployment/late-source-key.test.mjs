@@ -38,15 +38,15 @@ test('a keyed replace finds its own source; only_if_present leaves an absent one
   assert.deepEqual((await a.sourcesWhole()).map((s) => [s.id, s.text]), [['S1', 'Own page.'], ['S2', '(They removed this document.)'], ['S3', 'Other notes.']]);
 });
 
-test('the source routes refresh the directory for a keyed retry and not for a skipped removal', async () => {
-  const published = [];
+test('the source routes refresh the digest for a keyed retry and not for a skipped removal', async () => {
+  const digested = [];
   const run = async (path, payload, result) => {
-    const person = () => ({ addSources: async () => result, replaceSource: async () => result, profile: async () => ({ name: 'P' }), digest: async () => ({ blurb: '', summary: '' }) });
-    await sourceRoutes(new Request('https://relay' + path, { method: 'POST', body: JSON.stringify(payload) }), new URL('https://relay' + path), { person, publish: async (row) => published.push(row.handle), json: (x) => x }, { admin: () => null });
+    const person = handle => ({ addSources: async () => result, replaceSource: async () => result, digest: async () => digested.push(handle) });
+    await sourceRoutes(new Request('https://relay' + path, { method: 'POST', body: JSON.stringify(payload) }), new URL('https://relay' + path), { person, json: (x) => x }, { admin: () => null });
   };
   await run('/admin/sources/p1', { sources: [typed('x')] }, { added: 0, chunks: 0, matched: 1 });
   await run('/admin/sources/p2', { sources: [{ label: 'l', url: 'https://example.org/x', text: 'x' }] }, { added: 0, chunks: 0, matched: 1 });
   await run('/admin/sources/p3/replace', { source: typed('x', { only_if_present: true }) }, { skipped: true });
   await run('/admin/sources/p4/replace', { source: typed('x') }, { id: 'S2', replaced: true, chunks: 1 });
-  assert.deepEqual(published, ['p1', 'p4']);
+  assert.deepEqual(digested, ['p1', 'p4']);
 });

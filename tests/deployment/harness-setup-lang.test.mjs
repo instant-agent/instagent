@@ -8,7 +8,7 @@ const relay = readFileSync(new URL('../../relink-relay/live/index.js', import.me
 
 test('a word or term answering a question is not a language switch', () => {
   assert.match(relay, /zh: zhSaid\(text\) \? true : langOfText\(text\) === "en" \? false :/);
-  assert.match(relay, /a word or term answering your question, like Founder, RAG or PM/);
+  assert.match(readFileSync(new URL("../../relink-relay/live/instant/personal-capabilities.js", import.meta.url), "utf8"), /a word or term answering your question, like Founder, RAG or PM/);
   const src = relay.slice(relay.indexOf('var EN_WORDS'), relay.indexOf('__name(langOfText'));
   const isHello = (t) => /^(hi|hello|hey)$/i.test(t);
   const langOfText = new Function('isHello', `${src.replace(/^var /, 'const ')}; return langOfText;`)(isHello);

@@ -10,12 +10,9 @@ function section(start, end) {
   return html.slice(from, to);
 }
 const source = [
-  section('  var IMS =', '  function imOnce('),
-  section('  function howHtml(', '  function howOnce('),
-  section('  var CONN =', '  // the one picked, small inside the box'),
   section('  function apps(', '  // the whole profile page'),
-  section('  var FLASH', '  // how to bring one\'s own agent'),
-  section("  document.addEventListener('click', function(e){\n    if (e.target.closest('[data-hclose2]')", '  var langBtn ='),
+  section('  var FLASH', '  function agentHow('),
+  section("  document.addEventListener('click', function(e){\n    var km = document.getElementById('kitmenu');", '  var langBtn ='),
 ].join('\n');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const connectorUrl = 'https://connector.example.invalid/mcp';
@@ -128,11 +125,11 @@ function page({ cached = {}, clipboard = {}, popup = null, respond } = {}) {
     requests, timers, statuses, flashes, context, dispatch,
     get flash() { return flashes.at(-1); },
     renderAgent() {
-      const b = button(context.imStep(), 'data-go', 'agent');
+      const b = button(context.apps().map(context.row).join(''), 'data-go', 'agent');
       agents.splice(0, agents.length, b);
       return b;
     },
-    connectors: button(context.howHtml(), 'data-hwctx'),
+
     get panel() { return panel; },
     get drawer() { return drawer; },
     get opened() { return opened; },
@@ -243,120 +240,6 @@ test('BYO Agents retries clipboard writes with the join instruction and replaces
   assert.equal(b.getAttribute('aria-disabled'), null);
 });
 
-test('Connectors opens with its cache and waits for overlapping foreground status reads', async () => {
-  const p = page({ cached: { outlook: 1 } });
-  const opened = p.dispatch('click', p.connectors);
-  const { status, switches } = p.panel;
-  assert.equal(switches.outlook.checked, true);
-  assert.equal(status.getAttribute('role'), 'status');
-  assert.match(status.innerHTML, /action-spinner.*Loading connector status/);
-  const focused = p.dispatch('focus');
-  const poll = p.context.connRead();
-  await tick();
-  assert.equal(p.requests.length, 3);
-  assert.ok(p.requests.every(r => r.url === '/api/connect' && r.op === 'status'));
-  p.requests[2].resolve(Response.json({ connections: [] }));
-  await poll;
-  assert.equal(switches.luma.checked, false);
-  assert.equal(p.context.lsGet('nr-conn').luma, 0);
-  assert.match(status.innerHTML, /action-spinner/);
-  p.requests[0].resolve(Response.json({ connections: [{ provider: 'luma', ok: true }] }));
-  await opened;
-  assert.equal(switches.luma.checked, true, 'the earlier request arrives with the completed authorization');
-  assert.equal(p.context.lsGet('nr-conn').luma, 1);
-  assert.match(status.innerHTML, /action-spinner/);
-  p.requests[1].reject(new Error('Offline'));
-  await focused;
-  assert.equal(status.innerHTML, '');
-});
-
-test('a late success refreshes reopened Connectors while its own status request is pending', async () => {
-  const p = page({ cached: { outlook: 1 } });
-  const old = p.dispatch('click', p.connectors);
-  const oldPanel = p.panel;
-  p.dispatch('click', p.drawer);
-  assert.equal(p.panel, null);
-  const reopened = p.dispatch('click', p.connectors);
-  assert.equal(p.panel.switches.outlook.checked, true, 'the reopened panel starts with cached values');
-  await tick();
-  p.requests[0].resolve(Response.json({ connections: [] }));
-  await old;
-  assert.equal(oldPanel.status.innerHTML, '');
-  assert.match(p.panel.status.innerHTML, /action-spinner/);
-  assert.equal(p.panel.switches.outlook.checked, false, 'the old success refreshes the current panel');
-  p.requests[1].resolve(Response.json({}, { status: 503 }));
-  await reopened;
-  assert.equal(p.panel.status.innerHTML, '');
-  assert.equal(p.context.lsGet('nr-conn').outlook, 0);
-  assert.equal(p.panel.switches.outlook.checked, !!p.context.lsGet('nr-conn').outlook);
-});
-
-test('a fast status response clears the indicator and replaces cached switch values', async () => {
-  const p = page({
-    cached: { outlook: 1 },
-    respond: () => Response.json({ connections: [{ provider: 'luma', ok: true }] }),
-  });
-  const opened = p.dispatch('click', p.connectors);
-  assert.match(p.panel.status.innerHTML, /action-spinner/);
-  await opened;
-  assert.equal(p.panel.status.innerHTML, '');
-  assert.equal(p.panel.switches.outlook.checked, false);
-  assert.equal(p.panel.switches.luma.checked, true);
-});
-
-test('connector authorization keeps the switch waiting until status confirms the connection', async () => {
-  const popup = { document: { body: { style: {} } }, location: {}, close() { this.closed = true; } };
-  const p = page({ popup });
-  const opened = p.dispatch('click', p.connectors);
-  const { luma } = p.panel.switches;
-  luma.checked = true;
-  p.dispatch('change', luma);
-  assert.equal(p.opened, 1, 'the authorization window opens during the change event');
-  assert.equal(luma.lab.classList.has('busy'), true);
-  await tick();
-  assert.deepEqual(p.requests.map(r => r.op), ['status', 'link']);
-  p.requests[0].resolve(Response.json({ connections: [] }));
-  await opened;
-  p.requests[1].resolve(Response.json({ url: loginUrl }));
-  await tick();
-  assert.equal(popup.location.href, loginUrl);
-  assert.equal(luma.lab.classList.has('busy'), true);
-  assert.equal(luma.checked, true);
-  assert.equal(p.context.lsGet('nr-conn').luma, 0);
-  assert.equal(p.panel.status.innerHTML, '');
-
-  const confirmation = p.context.connRead();
-  await tick();
-  p.requests[2].resolve(Response.json({ connections: [{ provider: 'luma', ok: true }] }));
-  await confirmation;
-  assert.equal(luma.lab.classList.has('busy'), false);
-  assert.equal(luma.checked, true);
-  assert.equal(p.context.lsGet('nr-conn').luma, 1);
-});
-
-test('a failed disconnect and status recheck leave the switch waiting and retain cached state', async () => {
-  const p = page({ cached: { outlook: 1 } });
-  const opened = p.dispatch('click', p.connectors);
-  const { outlook } = p.panel.switches;
-  await tick();
-  p.requests[0].resolve(Response.json({ connections: [{ provider: 'outlook', ok: true }] }));
-  await opened;
-  outlook.checked = false;
-  p.dispatch('change', outlook);
-  await tick();
-  assert.equal(p.requests[1].op, 'off');
-  p.requests[1].reject(new Error('Offline'));
-  await tick();
-  assert.equal(p.requests[2].op, 'status');
-  assert.equal(p.panel.status.innerHTML, '');
-  p.requests[2].reject(new Error('Offline'));
-  await tick();
-  assert.equal(outlook.lab.classList.has('busy'), true);
-  assert.equal(p.panel.status.innerHTML, '');
-  assert.equal(p.context.lsGet('nr-conn').outlook, 1);
-});
-
-// a plain button the delegated click handler reads: data-* attributes and a label
 function plainButton(attrs, label = '') {
   const map = new Map(Object.entries(attrs));
   const b = {
@@ -405,13 +288,4 @@ test('the connector address button gives its label back and says it missed, also
   for (let i = 0; i < 5; i++) await tick();
   assert.match(b.replacedWith, /connector\.example\.invalid/);
   assert.equal(p.flash, undefined);
-});
-
-test('a mode that could not be saved is a message at the top, not a line in the chat', async () => {
-  const said = [];
-  const p = page({ respond: request => request.url === '/api/self' ? new Response('', { status: 500 }) : Response.json({}) });
-  Object.assign(p.context, { paintTodo() {}, add: (markup, cls) => said.push([markup, cls]), pendAdd() {} });
-  await p.dispatch('click', plainButton({ 'data-mode': 'active' }));
-  assert.deepEqual(said, []);
-  assert.deepEqual(p.flash, { kind: 'bad', text: 'Couldn’t save that. Try again shortly' });
 });

@@ -1,6 +1,0 @@
-node_modules/
-.venv/
-pdf_todo.json
-api_pdf.limit
-pdf_todo_*.json
-api_accounts.json

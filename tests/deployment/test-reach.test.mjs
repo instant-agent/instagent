@@ -46,25 +46,6 @@ test('staging raw sends check production instead of using an older object author
   }
 });
 
-test('staging match pictures require the new RPC before rendering and use its checked send RPC', async () => {
-  const path = '/admin/matchpics/' + encodeURIComponent(contact), env = staging(true), calls = [];
-  const legacy = {
-    testBound: () => assert.fail('legacy testBound is permissive'),
-    loopMedia: () => assert.fail('legacy loopMedia can send without checking'),
-    matchPics: () => assert.fail('deny before rendering'),
-  };
-  const denied = await invoke(path, 'POST', { send: true }, { env, connThread: () => legacy });
-  assert.equal(denied.status, 409);
-  assert.deepEqual(await denied.json(), NOT_IN_TEST);
-  const current = { ...legacy,
-    operatorLoopMediaAllowed: async () => { calls.push('check'); return true; },
-    matchPics: async (c, _, send) => { assert.equal(c, contact); calls.push('render'); return send(media); },
-    operatorLoopMedia: async files => { assert.deepEqual(files, media); calls.push('send'); return { ok: true }; },
-  };
-  assert.deepEqual(await (await invoke(path, 'POST', { send: true }, { env, connThread: () => current })).json(), { ok: true });
-  assert.deepEqual(calls, ['check', 'render', 'send']);
-});
-
 test('staging web notices verify the actual WeChat recipient and decline group or unknown destinations', async () => {
   const checks = [], env = staging(true, request => checks.push(request)), who = { kind: 'wxkf', id: 'member' };
   for (const me of [null, { ch: 'feishu', chat: 'group' }, { ch: 'dingtalk', chat: 'group' }, { ch: 'wxkf', chat: 'account|other' }]) {
@@ -92,14 +73,4 @@ test('staging web notices verify the actual WeChat recipient and decline group o
     const res = await invoke('/admin/notify', 'POST', { contact: web, text }, { env, doStub: () => stub });
     assert.equal(res.status, 503);
   }
-});
-
-test('staging allows inspecting or rendering match pictures without sending', async () => {
-  const env = staging(false), path = '/admin/matchpics/fixture';
-  const deps = { env, connThread: () => ({
-    matchPics: async (_, options, render) => ({ ...options, media: await render(media) }),
-    matchPicsLog: async () => ({ media }),
-  }) };
-  assert.deepEqual(await (await invoke(path, 'GET', undefined, deps)).json(), { media });
-  assert.deepEqual(await (await invoke(path, 'POST', { people: ['fixture'] }, deps)).json(), { people: ['fixture'], media });
 });

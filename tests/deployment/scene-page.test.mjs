@@ -65,23 +65,23 @@ test('someone with no spec gets the same default every time, from the handle alo
   assert.ok(a.template !== c.template || a.palette.join() !== c.palette.join() || a.seed !== c.seed);
 });
 
-const db = (active) => ({ prepare: () => ({ bind: () => ({ first: async () => ({ active: active ? 1 : 0 }) }) }) });
+const personStatus = (active) => ({ idFromName: h => h, get: () => ({ personalPageActive: async () => active }) });
 test('the profile carries the switch, the scene and whether the agent answers only while SCENE_PAGES is on', async () => {
   const prof = { name: 'Ann', look: SPEC };
-  assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'off', PEOPLE_DB: db(true) }, 'ann', prof), {});
-  assert.deepEqual(await S.sceneFields({ PEOPLE_DB: db(true) }, 'ann', prof), {});
-  const on = await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: db(true), RL: { get: async () => null } }, 'ann', prof);
+  assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'off', PERSON: personStatus(true) }, 'ann', prof), {});
+  assert.deepEqual(await S.sceneFields({ PERSON: personStatus(true) }, 'ann', prof), {});
+  const on = await S.sceneFields({ SCENE_PAGES: 'on', PERSON: personStatus(true), RL: { get: async () => null } }, 'ann', prof);
   assert.equal(on.scene_page, true, 'on by default');
   assert.equal(on.ask, true);
   assert.equal(on.look.template, 'orbit');
-  const off = await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: db(true), RL: { get: async () => null } }, 'ann', { ...prof, scene_page: false });
+  const off = await S.sceneFields({ SCENE_PAGES: 'on', PERSON: personStatus(true), RL: { get: async () => null } }, 'ann', { ...prof, scene_page: false });
   assert.deepEqual(off, { scene_page: false }, 'switched off: no scene at all');
-  const none = await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: db(true), RL: { get: async () => null } }, 'ann', { name: 'Ann' });
+  const none = await S.sceneFields({ SCENE_PAGES: 'on', PERSON: personStatus(true), RL: { get: async () => null } }, 'ann', { name: 'Ann' });
   assert.equal(none.look.default, true); assert.deepEqual(none.look.words, []);
   // prebuilt or unconfirmed (the invitee rule): nothing, as if the flag were off; neu.rip keeps its door
-  assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: db(false), RL: { get: async () => null } }, 'ann', prof), {});
+  assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'on', PERSON: personStatus(false), RL: { get: async () => null } }, 'ann', prof), {});
   assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'on', RL: { get: async () => null } }, 'ann', prof), {}, 'no people index: nobody counts as confirmed');
-  const arch = await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: db(true), RL: { get: async () => null } }, 'ann', { ...prof, kind: 'archive' });
+  const arch = await S.sceneFields({ SCENE_PAGES: 'on', PERSON: personStatus(true), RL: { get: async () => null } }, 'ann', { ...prof, kind: 'archive' });
   assert.equal(arch.ask, false);
 });
 
@@ -103,11 +103,10 @@ test('routes: a public POST /a/:handle/visit and an ops PUT /a/:handle/look', ()
 // the route's dependencies, as index.js gives them; every Durable Object asked is recorded
 function deps(over = {}) {
   const stubs = [], hours = [];
-  const env = { SCENE_PAGES: 'on', PEOPLE_DB: db(true), RL: { get: async () => null, put: async () => assert.fail('no KV write') }, PERSON: {}, ...over.env };
+  const env = { SCENE_PAGES: 'on', PERSON: personStatus(true), RL: { get: async () => null, put: async () => assert.fail('no KV write') }, ...over.env };
   const d = {
     env, stubs, hours, gaps: [], json: (v, s = 200) => Response.json(v, { status: s }),
     hourly: over.hourly || (async (_e, k) => { hours.push(k); return true; }),
-    nodeState: async () => ({}), grantFor: over.grantFor || (() => ({ level: 'none', kinds: [], items: [] })), grantWire: (g) => ({ level: g.level, kinds: g.kinds, items: g.items, ...g.self ? { self: true } : {}, ...g.asker ? { asker: g.asker } : {} }),
     doStub: (_ns, h) => { stubs.push(h); return {
       profile: async () => over.profile === undefined ? { name: 'Ann' } : over.profile,
       ask: over.ask || (async (q, history, role, onPara, opts) => { d.last = { q, history, role, opts }; if (onPara) { await onPara('Para one [S1].'); await onPara('Write to ann@example.com or +1 415 555 0134.'); } return { answer: 'Para one [S1].\n\nWrite to ann@example.com.' }; }),
@@ -138,13 +137,13 @@ test('the visit route: off with the flag, test code on staging, the owner\'s swi
   assert.equal((await visit(deps(), { q: 'x'.repeat(501) })).status, 413);
   assert.equal((await visit(deps(), { q: 'x'.repeat(500) })).status, 200);
   assert.equal((await visit(deps(), 'x'.repeat(9000))).status, 413);
-  const pre = deps({ env: { PEOPLE_DB: db(false) } }), pr = await visit(pre, { q: 'hi' });
+  const pre = deps({ env: { PERSON: personStatus(false) } }), pr = await visit(pre, { q: 'hi' });
   assert.equal(pr.status, 404, 'an unconfirmed person is nobody to a visitor');
   assert.equal((await pr.json()).error, 'not_found');
-  const unreadable = { prepare() { throw new Error('fixture people status unavailable'); } };
-  const failure = await visit(deps({ env: { PEOPLE_DB: unreadable } }), { q: 'hi' });
+  const unreadable = { get() { throw new Error('fixture people status unavailable'); } };
+  const failure = await visit(deps({ env: { PERSON: unreadable } }), { q: 'hi' });
   assert.equal(failure.status, 503);
-  assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: unreadable }, 'ann', { name: 'Ann' }), {});
+  assert.deepEqual(await S.sceneFields({ SCENE_PAGES: 'on', PERSON: unreadable }, 'ann', { name: 'Ann' }), {});
   const lim = deps({ hourly: async (_e, k) => !k.startsWith('visit:ip:') });
   assert.equal((await visit(lim, { q: 'hi' })).status, 429);
   const d = deps();
@@ -185,7 +184,7 @@ test('the visit asks this handle\'s agent only, as an anonymous visitor, and giv
   assert.equal(d.last.opts.scene, 'visit'); assert.deepEqual(d.last.opts.others, []); assert.deepEqual(d.last.opts.reach, {}); assert.equal(d.last.opts.hostedOnly, true);
   assert.deepEqual(d.last.opts.grant, { level: 'summary', kinds: [], items: [] });
   // what they open to everyone ("*"), never as a member or as themselves
-  const all = deps({ grantFor: (_ns, h, asker) => { assert.deepEqual(asker, { self: null, events: [], follows: [] }); return { level: 'all', kinds: [], items: [], shared: [] }; } });
+  const all = deps({ env: { RL: { get: async key => key === 'policies' ? { ann: { rules: [{ to: '*', open: 'all' }] } } : null } } });
   await visit(all, { q: 'hi' });
   assert.deepEqual(all.last.opts.grant, { level: 'all', kinds: [], items: [] });
 });
@@ -242,7 +241,7 @@ test('a gap: one sentence out, the mark never shown, the question kept for that 
   assert.equal((await (await visit(ok, { q: 'What do you do?' })).json()).gap, undefined);
   assert.deepEqual(ok.gaps, []);
   // the list never reaches a visitor or the public profile
-  const prof = await S.sceneFields({ SCENE_PAGES: 'on', PEOPLE_DB: db(true), RL: { get: async () => null } }, 'ann', { name: 'Ann', visit: 1 });
+  const prof = await S.sceneFields({ SCENE_PAGES: 'on', PERSON: personStatus(true), RL: { get: async () => null } }, 'ann', { name: 'Ann', visit: 1 });
   assert.equal('visit_gaps' in prof, false);
 });
 

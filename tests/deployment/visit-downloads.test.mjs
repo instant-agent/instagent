@@ -49,7 +49,7 @@ test('the routes: the relay\'s downloads behind the visit guard, the link re-che
   const r = (f) => fs.readFileSync(new URL('../../' + f, import.meta.url), 'utf8');
   assert.match(r('relink-relay/live/agent-http-routes.js'), /path: '\/a\/:handle\/downloads', methods: \['GET'\], auth: 'scene-visit'/);
   assert.match(r('relink-relay/live/public-http-routes.js'), /if \(t\.asker === VISIT_ASKER && !vg\) return gone\(404\);/);
-  assert.match(r('relink-relay/live/context/scene-page.js'), /if \(!await ownOnly\(env, h, prof\)\) return json\(\{ items: \[\] \}\);/);
+  assert.match(r('relink-relay/live/context/scene-page.js'), /if \(!ownOnly\(prof\)\) return json\(\{ items: \[\] \}\);/);
   assert.match(r('relink-onepager/neurips-site/worker.js'), /\/a\/\$\{h\}\/downloads`, \{ headers: hd \}/);
   const v = r('relink-onepager/neurips-site/site/scenes/visit.html');
   assert.match(v, /m\.addEventListener\("click", dlOpen\)/);

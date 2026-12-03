@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import { live } from './support/live-modules.mjs';
 
 const { createAskPerson } = await live('context/ask-person.js');
-const { presetCache } = await live('context/presets.js');
 
 function kv(init = {}) {
   const m = new Map(Object.entries(init).map(([k, v]) => [k, typeof v === 'string' ? v : JSON.stringify(v)]));
@@ -35,7 +34,6 @@ function persons(people) {
 }
 
 function setup({ endpoint = null, people = {}, presets = {}, presetAnswer, model } = {}) {
-  presetCache.v = null; // presets are cached per isolate for a minute
   const calls = { endpoint: [], share: [] };
   const env = { RL: kv({ presets }), PERSON: persons(people) };
   const { askPerson, crossContext } = createAskPerson({
@@ -83,45 +81,6 @@ test('hosted only, or a picture asked for: the service is never asked', async ()
   }
 });
 
-test('someone preset: the network answers from their public facts, their service is not asked', async () => {
-  const { env, calls, askPerson } = setup({ presets: { dana: { node: 'n1', name: 'Dana' } }, endpoint: { reply: { answer: 'no' } } });
-  const r = await askPerson(env, 'dana', '她讲什么？', [], undefined, null, {});
-  assert.equal(r.answered_by, 'network');
-  assert.equal(r.preset, true);
-  assert.equal(calls.endpoint.length, 0);
-  assert.equal(env.PERSON.asked[0].opts.preset.handle, 'dana', 'the facts go with the question');
-});
-
-// 11-23 (neu.rip): an event's preset agents (the agenda, the papers) answer from the event's library: never a profile,
-// never the person's own service; plan C's early flag goes through, the reply goes out at once as one shaped part, and
-// each model call says what it is for (bio-proxy's src) except on the test relay, whose calls are marked test there
-test('an event\'s preset agent answers from the library, early when asked, its calls named by what they are for', async () => {
-  for (const relayEnv of ['production', 'staging']) {
-    const seen = {}, modelCalls = [];
-    const { env, calls, askPerson } = setup({
-      presetAnswer: async (_env, agent, question, _history, o) => {
-        Object.assign(seen, { agent: agent.handle, question, early: o.early, people: o.people.map((p) => p.handle) });
-        await o.llm([{ role: 'user', content: 'x' }], 200, 'paper-more');
-        return { answer: '  Session 3, Hall 1.  ', answered_by: 'preset' };
-      },
-      model: async (...a) => { modelCalls.push(a); return 'ok'; },
-    });
-    env.RELAY_ENV = relayEnv;
-    env.RL.m.set('dir', JSON.stringify([{ handle: 'neurips-papers', name: 'Papers' }, { handle: 'ann', name: 'Ann' }]));
-    const parts = [];
-    const r = await askPerson(env, 'neurips-papers', 'Where is paper 7?', [], undefined, async (t) => parts.push(t), { early: true });
-    assert.equal(r.answered_by, 'preset');
-    assert.deepEqual(parts, ['shaped:Session 3, Hall 1.'], 'one part, shaped for chat');
-    assert.equal(seen.agent, 'neurips-papers');
-    assert.equal(seen.early, true);
-    assert.ok(!seen.people.includes('neurips-papers'), 'it never names itself');
-    assert.equal(calls.endpoint.length, 0);
-    assert.equal(env.PERSON.asked.length, 0, 'no profile is asked');
-    assert.equal(modelCalls[0][2], 200);
-    assert.equal(modelCalls[0].at(-1), relayEnv === 'staging' ? null : 'paper-more');
-  }
-});
-
 test('crossContext: the thread since the last break, the people asked about, never the bot itself', async () => {
   const pool = [{ handle: 'alice', name: 'Alice' }, { handle: 'bob', name: 'Bob' }, { handle: 'carol', name: 'Carol' }];
   const people = { carol: { profile: { name: 'Carol C', affiliation: 'Lab' }, digest: { blurb: 'works on robots' } } };
@@ -135,7 +94,7 @@ test('crossContext: the thread since the last break, the people asked about, nev
     { from: 'alice', text: 'I do a bit' },
   ] };
   const cx = await crossContext(env, route, pool, ['@Carol', 'alice', 'nobody'], 'who knows robots?', 'alice');
-  assert.deepEqual(cx.turns.map((t) => t.speaker), ['asker', 'people-search', 'you']);
+  assert.deepEqual(cx.turns.map((t) => t.speaker), ['asker', 'assistant', 'you']);
   assert.ok(!cx.thread.some((l) => l.includes('old question')), 'nothing from before the break');
   assert.match(cx.thread[2], /Alice \(@alice\) — that was you: I do a bit/);
   assert.deepEqual(cx.others.map((o) => [o.handle, o.name, o.affiliation, o.summary]), [['carol', 'Carol C', 'Lab', 'works on robots']]);

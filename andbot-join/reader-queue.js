@@ -17,55 +17,17 @@ async function cloudPace(storage, env, site, line, now) {
   return { open, ready: open && now - last >= pace.gap, pace, keys, hourly, daily };
 }
 
-async function crawlBudget(storage, env, site, line, now, roundStart) {
-  const shared = await cloudPace(storage, env, site, line, now);
-  if (!shared.ready) return null;
-  const [queued, lastJoin] = await Promise.all([storage.get("q"), storage.get(`join:last:${site}`)]);
-  if (lastJoin != null && lastJoin >= roundStart) return null;
-  const jobs = queued || [];
-  if (jobs.some((job) => job.site === site && !job.local && (readerLeaseActive(job, now) || !readerExpired(job, now)))) return null;
-
-  const day = hourOf(now).slice(0, 10);
-  const lineKey = `crawl:cnt:${paceKey(line, site)}:${day}`;
-  const siteKey = `crawl:total:${site}:${day}`;
-  const [lineCount, siteCount] = await Promise.all([storage.get(lineKey), storage.get(siteKey)]);
-  const { pace } = shared;
-  // Sites without an explicit daily cap (X) are bounded by 24 hourly budgets.
-  const daily = pace.daily || 24 * pace.hourly;
-  const cap = Number.isSafeInteger(pace.crawlDaily) && pace.crawlDaily >= 0 ? pace.crawlDaily : Math.floor(daily / 2);
-  let override;
-  try { override = JSON.parse(env.CRAWL_DAILY_OVERRIDE || "{}")[site]; } catch { /* use the normal limit */ }
-  if ((lineCount || 0) >= cap || (Number.isSafeInteger(override) && override >= 0 && (siteCount || 0) >= override)) return null;
-  return { ...shared, lineKey, siteKey, lineCount: lineCount || 0, siteCount: siteCount || 0 };
-}
-
-export async function cloudReadReady(storage, env, site, line, now = Date.now(), roundStart = now) {
-  return !!await crawlBudget(storage, env, site, line, now, roundStart);
-}
-
-// Join leases and crawl navigations consume the same account budget.
-async function reserveRead(storage, env, site, line, now, roundStart) {
-  const crawl = roundStart != null;
+async function reserveRead(storage, env, site, line, now) {
   return storage.transaction(async (tx) => {
-    const budget = await (crawl ? crawlBudget : cloudPace)(tx, env, site, line, now, roundStart);
+    const budget = await cloudPace(tx, env, site, line, now);
     if (!budget?.ready) return { ok: false };
-    const { pace, keys, hourly, daily, lineKey, siteKey, lineCount, siteCount } = budget;
+    const { pace, keys, hourly, daily } = budget;
     const next = now + pace.gap + Math.round(Math.random() * pace.jitter);
     await tx.put(keys[1], next - pace.gap);
     await tx.put(keys[2], hourly + 1);
     await tx.put(keys[3], daily + 1);
-    if (crawl) {
-      await tx.put(lineKey, lineCount + 1);
-      await tx.put(siteKey, siteCount + 1);
-    } else if (site === "linkedin" || site === "x") {
-      await tx.put(`join:last:${site}`, now);
-    }
     return { ok: true, next };
   });
-}
-
-export function reserveCloudRead(storage, env, site, line, now = Date.now(), roundStart = now) {
-  return reserveRead(storage, env, site, line, now, roundStart);
 }
 
 const same = (j) => (x) => x.draft === j.draft && x.iid === j.iid && (x.version || 1) === (j.version || 1);

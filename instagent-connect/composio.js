@@ -5,11 +5,11 @@
 
 const API = "https://backend.composio.dev/api/v3.1";
 
-// auth configs set up 11-16 in the instagent project (memory: composio-instagent-project)
+// Provider auth configuration belongs to the installation.
 export const TOOLKITS = {
-  google: { toolkit: "googlecalendar", auth: "ac_wifXgHqgBiJU" },
-  gmail: { toolkit: "gmail", auth: "ac_CrasFAxHqpoe" },
-  outlook: { toolkit: "outlook", auth: "ac_WTFBQ60-bw-M" },
+  google: { toolkit: "googlecalendar" },
+  gmail: { toolkit: "gmail" },
+  outlook: { toolkit: "outlook" },
 };
 
 async function call(env, path, { method = "GET", body, fetcher = fetch } = {}) {
@@ -22,8 +22,7 @@ async function call(env, path, { method = "GET", body, fetcher = fetch } = {}) {
 
 // a Connect Link for one provider → {url, account}
 export function authConfig(env, provider) {
-  if (env.INTERCONTEXT_NETWORK === "off") return env[`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`] || "";
-  return TOOLKITS[provider]?.auth || "";
+  return env[`COMPOSIO_${provider.toUpperCase()}_AUTH_CONFIG`] || "";
 }
 
 export async function link(env, userId, provider, callbackUrl, fetcher) {
@@ -243,8 +242,8 @@ export async function toolRun(env, userId, accountId, slug, args, fetcher) {
 // every toolkit with a managed auth config in the instagent project (memory: composio-instagent-project); the first three
 // also feed the agenda, the rest are reached only through their own tools
 Object.assign(TOOLKITS, {
-  calendly: { toolkit: "calendly", auth: "ac_v7S4NdYJl219" }, calcom: { toolkit: "cal", auth: "ac_177mvGuqXc7C" }, eventbrite: { toolkit: "eventbrite", auth: "ac_4T_cxZNQ5Vod" },
-  zoom: { toolkit: "zoom", auth: "ac_RhMVGIBQSW0_" }, googlemeet: { toolkit: "googlemeet", auth: "ac_p9IcmaUbdl-v" }, notion: { toolkit: "notion", auth: "ac_4MoYkJzd8vax" },
-  github: { toolkit: "github", auth: "ac_tmduWKkPnmFY" }, googledrive: { toolkit: "googledrive", auth: "ac_cGIOJjn-AwP9" }, googledocs: { toolkit: "googledocs", auth: "ac_Ntvzg5JzE4Fl" },
-  youtube: { toolkit: "youtube", auth: "ac_T956ehuEA_QI" }, linkedin: { toolkit: "linkedin", auth: "ac_a_UmU-jxx_y_" }, hubspot: { toolkit: "hubspot", auth: "ac_PfHnlcvj9Pnt" },
+  calendly: { toolkit: "calendly" }, calcom: { toolkit: "cal" }, eventbrite: { toolkit: "eventbrite" },
+  zoom: { toolkit: "zoom" }, googlemeet: { toolkit: "googlemeet" }, notion: { toolkit: "notion" },
+  github: { toolkit: "github" }, googledrive: { toolkit: "googledrive" }, googledocs: { toolkit: "googledocs" },
+  youtube: { toolkit: "youtube" }, linkedin: { toolkit: "linkedin" }, hubspot: { toolkit: "hubspot" },
 });

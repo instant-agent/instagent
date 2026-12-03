@@ -5,7 +5,7 @@ import { runRoute, withHttpRouting, httpRouteFields } from '../../relink-relay/l
 const json = (value, status = 200) => Response.json(value, { status });
 const request = (path, method = 'POST', headers = {}) => new Request('https://relay.and.bot' + path,
   { method, headers, ...(['GET', 'HEAD'].includes(method) ? {} : { body: 'PRIVATE malformed body' }) });
-const forwardedWeb = ['/chat', '/visitor/chat', '/handoff', '/held', '/conn', '/conn/act', '/conn/seen', '/conn/thread', '/viewed', '/self', '/connect'];
+const forwardedWeb = ['/chat', '/handoff', '/held', '/self', '/self/file', '/whoami', '/connect'];
 
 test('staging rejects every gated web method and channel POST before consuming a body or calling handlers', async () => {
   for (const path of [...forwardedWeb, '/loop', '/feishu', '/dingtalk', '/wxkf']) {
@@ -26,15 +26,13 @@ test('staging rejects every gated web method and channel POST before consuming a
   }
 });
 
-test('web dispatch preserves request, environment, ctx, conn action, demo mode and unconsumed streams', async () => {
+test('web dispatch preserves request, environment, ctx and unconsumed streams', async () => {
   const endpoints = [
-    ['/chat', 'publicChat', 'web.chat'], ['/demo/chat', 'publicChat', 'web.chat.demo', true], ['/visitor/chat', 'publicChat', 'web.chat.visitor', false, true],
+    ['/chat', 'publicChat', 'web.chat'],
     ['/handoff', 'publicHandoff', 'web.handoff'], ['/held', 'publicHeld', 'web.held'],
-    ['/conn', 'publicConn', 'web.connections', ''], ['/conn/act', 'publicConn', 'web.connections.act', '/act'],
-    ['/conn/seen', 'publicConn', 'web.connections.seen', '/seen'], ['/conn/thread', 'publicConn', 'web.connections.thread', '/thread'], ['/viewed', 'publicViewed', 'web.viewed'],
     ['/self', 'publicSelf', 'web.self'], ['/connect', 'publicConnect', 'web.connect'],
-    ['/settings', 'publicSettings', 'web.settings'], ['/pulse', 'publicPulse', 'web.pulse'],
-    ['/shown', 'publicShown', 'web.shown'], ['/whoami', 'publicWhoami', 'web.whoami'], ['/gathers', 'publicGathers', 'web.gathers'],
+    ['/settings', 'publicSettings', 'web.settings'], ['/self/file', 'publicSelfFile', 'web.self.file'],
+    ['/whoami', 'publicWhoami', 'web.whoami'],
   ];
   for (const environment of ['production', 'staging']) {
     for (const [path, handler, id, extra, visitor] of endpoints) {
@@ -50,7 +48,7 @@ test('web dispatch preserves request, environment, ctx, conn action, demo mode a
           assert.equal(args[2], ctx);
           assert.equal(args[3], extra);
           assert.equal(args[4], visitor);
-        } else if (handler === 'publicConn') assert.equal(args[2], extra);
+        }
         return expected;
       } };
       const match = matchInstantRoute(req, new URL(req.url));
@@ -66,7 +64,7 @@ test('web dispatch preserves request, environment, ctx, conn action, demo mode a
 });
 
 test('web exemptions retain their own session checks; channel GET/HEAD bypass only the forwarding gate', async () => {
-  for (const [path, method] of [['/demo/chat', 'POST'], ['/settings', 'POST'], ['/pulse', 'POST'], ['/dingtalk', 'GET'], ['/dingtalk', 'HEAD'], ['/wxkf', 'GET'], ['/dingtalk/status', 'GET']]) {
+  for (const [path, method] of [['/settings', 'POST'], ['/dingtalk', 'GET'], ['/dingtalk', 'HEAD'], ['/wxkf', 'GET'], ['/dingtalk/status', 'GET']]) {
     const req = request(path, method), match = matchInstantRoute(req, new URL(req.url));
     const allowed = await instantRouteGuards[match.route.auth]({ request: req, dependencies: { env: { RELAY_ENV: 'staging', TESTENV_CODE: 'fixture-forward' }, json } });
     assert.equal(allowed, null);

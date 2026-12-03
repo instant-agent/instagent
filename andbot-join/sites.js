@@ -90,7 +90,7 @@ export const gapOf = (site) => SITE_GAP[site] ?? SITE_GAP_MS;
 // READER_PACE = '{"linkedin":{"gap":20000,"jitter":10000,"hourly":180,"daily":1000}}', any part left out keeps the above
 export function paceOf(env, site) {
   let o = {}; try { o = (JSON.parse((env && env.READER_PACE) || "{}") || {})[site] || {}; } catch (e) { o = {}; }
-  return { gap: o.gap ?? gapOf(site), jitter: o.jitter ?? (SITE_JITTER[site] || 0), hourly: o.hourly ?? (SITE_HOURLY[site] ?? HOURLY_DEFAULT), daily: o.daily ?? SITE_DAILY[site], crawlDaily: o.crawlDaily };
+  return { gap: o.gap ?? gapOf(site), jitter: o.jitter ?? (SITE_JITTER[site] || 0), hourly: o.hourly ?? (SITE_HOURLY[site] ?? HOURLY_DEFAULT), daily: o.daily ?? SITE_DAILY[site] };
 }
 
 export const SITES = {
@@ -180,24 +180,6 @@ export function profileOf(raw) {
       const url = s.profile(u, seg);
       return url ? { site, url } : null;
     }
-  } catch (e) { /* not a link */ }
-  return null;
-}
-// pages that are no one's profile but that the logged-in reader opens when the organizers prepared them (11-04, the
-// user: a speaker's company page on LinkedIn, an article on Zhihu, never opened before): a LinkedIn company page, post
-// or article, a Zhihu column article or answer; read as a plain page by the same account, at the same pace, stopping at
-// a login wall or a verification page as for any other
-export function preparedPage(raw, who = {}) {
-  try {
-    const u = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw), host = u.hostname.replace(/^(www|m)\./, "").toLowerCase(), seg = u.pathname.split("/").filter(Boolean);
-    const part = (x) => /^[\w%.~-]{1,200}$/.test(x || "");
-    if (host === "linkedin.com") {
-      const v = liVerdict(u.href, who);
-      if (v !== "read" && v !== "check") return null;
-      return { site: "linkedin", url: `https://www.linkedin.com/${seg.slice(0, seg[0] === "feed" ? 3 : 2).join("/")}/`, page: true, li: v };
-    }
-    if (host === "zhuanlan.zhihu.com" && seg[0] === "p" && /^\d{3,20}$/.test(seg[1] || "")) return { site: "zhihu", url: `https://zhuanlan.zhihu.com/p/${seg[1]}`, page: true };
-    if (host === "zhihu.com" && seg[0] === "question" && /^\d{3,20}$/.test(seg[1] || "") && seg[2] === "answer" && /^\d{3,20}$/.test(seg[3] || "")) return { site: "zhihu", url: `https://www.zhihu.com/question/${seg[1]}/answer/${seg[3]}`, page: true };
   } catch (e) { /* not a link */ }
   return null;
 }

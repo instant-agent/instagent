@@ -24,13 +24,11 @@ test('the limits are stated in the tools, and the module is uploaded', () => {
   assert.equal(CONTEXT_TOOL.inputSchema.properties.links.maxItems, 40);
   assert.ok(!/truncat/i.test(MESSAGE_TOOL.description + CONTEXT_TOOL.description));
   // never cut: 4,000 passes whole, 4,001 is refused with its length
-  assert.equal(sendable('and_bot_message', { message: 'é'.repeat(4000) }).text.length, 4000);
-  const over = sendable('and_bot_message', { message: '字'.repeat(4001) }).error;
+  assert.equal(sendable({ message: 'é'.repeat(4000) }).text.length, 4000);
+  const over = sendable({ message: '字'.repeat(4001) }).error;
   assert.equal(over.isError, true);
   assert.match(over.content[0].text, /4,001 characters/); assert.match(over.content[0].text, /at most 4,000/); assert.match(over.content[0].text, /and_bot_add_context/);
   assert.ok(!/truncat/i.test(over.content[0].text));
-  assert.equal(sendable('and_bot_join_event', { code: 'AIE26' }).text, 'AIE26');
-  assert.equal(sendable('and_bot_join_event', { code: 'X'.repeat(41) }).error.isError, true);
   const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
   const handler = src.slice(src.indexOf('async function mcpHandle('), src.indexOf('__name(mcpHandle,'));
   assert.ok(handler.length > 100 && !/slice\(0, 500\)/.test(handler), 'no silent cut of MCP messages');
@@ -42,23 +40,23 @@ test('an upload over 25 MB is refused by its length before anything is sent on',
   let sentOn = 0;
   const env = { JOIN_CLAIM_KEY: 'claim', JOIN: { fetch: async () => { sentOn++; return Response.json({}); } }, RL: { get: async (k, type) => type === 'json' ? JSON.parse(kv.get(k) ?? 'null') : kv.get(k), put: async (k, v) => kv.set(k, v), delete: async (k) => kv.delete(k) } };
   const req = { method: 'POST', url: 'https://relay.test/mcp-upload/mu_x', headers: new Headers({ 'content-type': 'application/pdf', 'content-length': String(27 * 1024 * 1024) }), body: null };
-  const r = await mcpUpload(req, env, 'mu_x');
+  const r = await mcpUpload(req, env, 'mu_x', async () => 'own-person');
   assert.equal(r.status, 413); assert.match((await r.json()).message, /at most 25 MB; this upload is 27\.0 MB/);
-  const noLength = await mcpUpload({ ...req, headers: new Headers({ 'content-type': 'application/pdf' }) }, env, 'mu_x');
+  const noLength = await mcpUpload({ ...req, headers: new Headers({ 'content-type': 'application/pdf' }) }, env, 'mu_x', async () => 'own-person');
   assert.equal(noLength.status, 411);
   assert.equal(sentOn, 0); assert.equal(JSON.parse(kv.get('mcpup:mu_x')).n, 1, 'nothing counted');
   // a key that is no longer the person's: the URL stops working
   kv.set(`mcpkey:${OWN}`, JSON.stringify({ handle: 'someone-else' }));
-  assert.equal((await mcpUpload({ ...req, headers: new Headers({ 'content-length': '10' }) }, env, 'mu_x')).status, 403);
+  assert.equal((await mcpUpload({ ...req, headers: new Headers({ 'content-length': '10' }) }, env, 'mu_x', async () => 'own-person')).status, 403);
   // staging: an unmarked key does nothing there (t:1)
   kv.set(`mcpkey:${OWN}`, JSON.stringify({ handle: 'own-person' }));
-  assert.equal((await mcpUpload({ ...req, headers: new Headers({ 'content-length': '10' }) }, { ...env, RELAY_ENV: 'staging' }, 'mu_x')).status, 403);
+  assert.equal((await mcpUpload({ ...req, headers: new Headers({ 'content-length': '10' }) }, { ...env, RELAY_ENV: 'staging' }, 'mu_x', async () => 'own-person')).status, 403);
 });
 
 test('/mcp/<key> in the worker: message limit, add_context only for a person, files through a one-time upload URL', async (t) => {
   const joined = [];
   const runtime = new Miniflare({
-    modules: true, modulesRoot: root, scriptPath: root + 'relink-relay/live/index.js',
+    modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/mcp-scene-worker.mjs',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }],
     compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
     kvNamespaces: ['RL'],
@@ -89,27 +87,29 @@ test('/mcp/<key> in the worker: message limit, add_context only for a person, fi
   });
   t.after(() => runtime.dispose());
   const kv = await runtime.getKVNamespace('RL');
-  await kv.put(`mcpkey:${OWN}`, JSON.stringify({ contact: 'web-mown', node: 'neurips-2026', handle: 'own-person' }));
+  await runtime.dispatchFetch('https://relay.test/__fixture/seed');
+  await kv.put(`mcpkey:${OWN}`, JSON.stringify({ contact: 'web-mfixture', handle: 'fixture-alice' }));
   await kv.put(`mcpkey:${OTHER}`, JSON.stringify({ contact: 'web-mother', node: null }));
   const call = async (key, name, args, id = 1) => {
     const r = await runtime.dispatchFetch(`https://relay.test/mcp/${key}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name, arguments: args } }) });
-    return (await r.json()).result;
+    const response = await r.json();
+    return response.result || response.error;
   };
 
   const list = await (await runtime.dispatchFetch(`https://relay.test/mcp/${OWN}`, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json();
-  assert.deepEqual(list.result.tools.slice(0, 3).map((x) => x.name), ['and_bot_message', 'and_bot_join_event', 'and_bot_add_context']);
+  assert.deepEqual(list.result.tools.slice(0, 2).map((x) => x.name), ['and_bot_message', 'and_bot_add_context']);
   assert.ok(list.result.tools.some((x) => x.name === 'and_bot_my_agenda'), 'the box tools are still there');
   const init = await (await runtime.dispatchFetch(`https://relay.test/mcp/${OWN}`, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) })).json();
   assert.match(init.result.instructions, /4,000 characters/);
 
   // over the message limit: refused whole, nothing sent
-  const over = await call(OTHER, 'and_bot_message', { message: 'x'.repeat(4001) });
+  const over = await call(OWN, 'and_bot_message', { message: 'x'.repeat(4001) });
   assert.equal(over.isError, true); assert.match(over.content[0].text, /4,001 characters/);
-  assert.equal((await call(OTHER, 'and_bot_message', { message: '' })).isError, true);
+  assert.equal((await call(OWN, 'and_bot_message', { message: '' })).isError, true);
 
   // a connector that is not a person's own adds nothing
   const notOwn = await call(OTHER, 'and_bot_add_context', { text: 'my CV' });
-  assert.equal(notOwn.isError, true); assert.match(notOwn.content[0].text, /own page/);
+  assert.equal(notOwn.code, -32001);
   assert.equal(joined.length, 0);
 
   // text over its limit: refused, andbot-join not asked
@@ -121,14 +121,14 @@ test('/mcp/<key> in the worker: message limit, add_context only for a person, fi
   const added = await call(OWN, 'and_bot_add_context', { text: 'Ten years of agent evals', label: 'CV', links: ['https://example.com/me'] });
   assert.ok(!added.isError, added.content[0].text);
   const sent = joined.at(-1);
-  assert.deepEqual([sent.path, sent.key, sent.query.handle, sent.query.node], ['/join/api/mcp/context', 'claim', 'own-person', 'neurips-2026']);
+  assert.deepEqual([sent.path, sent.key, sent.query.handle, sent.query.node], ['/join/api/mcp/context', 'claim', 'fixture-alice', undefined]);
   assert.match(added.content[0].text, /Received 2 items/);
   assert.match(added.content[0].text, /waiting for confirmation/);
   assert.match(added.content[0].text, /https:\/\/aie\.and\.bot\/review#/);
 
   // files: an upload URL for two, each one request; a third is refused
   const files = await call(OWN, 'and_bot_add_context', { files: 2 });
-  const url = files.content[0].text.match(/https:\/\/relay\.and\.bot\/mcp-upload\/(mu_[a-f0-9]{32})/);
+  const url = files.content[0].text.match(/https:\/\/relay\.test\/mcp-upload\/(mu_[a-f0-9]{32})/);
   assert.ok(url, files.content[0].text);
   assert.match(files.content[0].text, /curl -F file=@<path> /);
   const up = `https://relay.test/mcp-upload/${url[1]}`;
@@ -144,7 +144,7 @@ test('/mcp/<key> in the worker: message limit, add_context only for a person, fi
   assert.deepEqual([fb.ok, fb.files_left], [true, 1]);
   assert.match(fb.message, /confirms it on their page/);
   const toJoin = joined.at(-1);
-  assert.deepEqual([toJoin.path, toJoin.query.handle, toJoin.key], ['/join/api/mcp/file', 'own-person', 'claim']);
+  assert.deepEqual([toJoin.path, toJoin.query.handle, toJoin.key], ['/join/api/mcp/file', 'fixture-alice', 'claim']);
   assert.match(toJoin.type, /^multipart\/form-data/);
   assert.ok(new TextDecoder().decode(toJoin.body).includes('%PDF one'), 'the file goes on as it came');
   assert.equal((await send('%PDF two')).status, 200);

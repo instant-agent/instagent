@@ -8,7 +8,7 @@ const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match =>
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const me = { invited: true, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' },
   facets: { interest: [{ name: 'Browser testing', quote: 'Retain an expanded source quote.' }] } };
-const defaults = { reach: 'quiet', mode: 'like', notify: 'now', when: ['count', 'breaks'], hide_co: false, take_direct: false,
+const defaults = { mode: 'like', notify: 'now', when: ['count', 'breaks'], hide_co: false, take_direct: false,
   name: 'Casey Fixture', institution: 'Example Lab', venue: 'Paris', role: 'Researcher', scene_page: true };
 
 function server() {
@@ -111,33 +111,18 @@ test('a blank preferred name blocks Confirm and clicking a later step until corr
   assert.equal(api.saved.name, 'Casey Corrected');
 });
 
-test('returning from Mode keeps the LoRA quote and scroll position', async () => {
-  const view = await page(server());
-  view.step(2);
-  view.quote('interest:0');
-  assert.match(view.markup(), /class="tag named on"/);
-  view.scroll(160);
-  view.confirm();
-  assert.equal(view.onStep(), '3');
-  assert.equal(view.scroll(), 0);
-  view.back();
-  assert.equal(view.onStep(), '2');
-  assert.equal(view.scroll(), 160);
-  assert.match(view.markup(), /class="tag named on"/);
-});
-
 for (const embedded of [false, true]) test(`Mode waits for confirmed retry and reloads it (${embedded ? 'iframe' : 'standalone'})`, async () => {
   const api = server(), view = await page(api, { embedded });
-  view.step(3);
-  assert.equal(view.pressed('reach', 'quiet'), true);
+  view.step(2);
+  assert.equal(view.pressed('notify', 'now'), true);
   api.responses.push(() => Response.json({ error: 'unavailable' }, { status: 503 }));
-  view.pick('reach', 'active');
+  view.pick('notify', 'digest');
   assert.equal(view.blocked(), true);
   assert.match(view.status(), /Saving settings/);
   await settle();
-  assert.match(view.status(), /Save not confirmed for Finding people/);
-  assert.equal(view.pressed('reach', 'active'), true);
-  assert.equal(view.storage.get('nr-mode'), 'quiet');
+  assert.match(view.status(), /Save not confirmed for Notifications/);
+  assert.equal(view.pressed('notify', 'digest'), true);
+  assert.equal(view.storage.get('nr-notify'), 'now');
   assert.equal(view.retryHidden(), false);
   view.confirm();
   assert.deepEqual([view.navigations, view.posted], [[], []]);
@@ -145,12 +130,12 @@ for (const embedded of [false, true]) test(`Mode waits for confirmed retry and r
   await settle();
   assert.equal(view.blocked(), false);
   assert.equal(view.retryHidden(), true);
-  assert.equal(view.storage.get('nr-mode'), 'active');
+  assert.equal(view.storage.get('nr-notify'), 'digest');
   view.confirm();
   assert.deepEqual(embedded ? view.posted : view.navigations, embedded ? ['close'] : ['/']);
-  const reloaded = await page(api, { storage: new Map([['nr-mode', 'quiet']]) });
-  reloaded.step(3);
-  assert.equal(reloaded.pressed('reach', 'active'), true);
+  const reloaded = await page(api, { storage: new Map([['nr-notify', 'now']]) });
+  reloaded.step(2);
+  assert.equal(reloaded.pressed('notify', 'digest'), true);
 });
 
 test('a failed name can be re-submitted unchanged on blur, and an older response preserves ongoing edits', async () => {
@@ -179,76 +164,68 @@ test('a failed name can be re-submitted unchanged on blur, and an older response
 
 test('saves across fields run in order and response snapshots confirm only the requested field', async () => {
   const api = server(), view = await page(api);
-  view.step(3);
-  let finishReach, finishMode;
-  api.responses.push(() => new Promise(resolve => { finishReach = resolve; }), () => new Promise(resolve => { finishMode = resolve; }));
-  view.pick('reach', 'active');
+  view.step(2);
+  let finishNotify, finishMode;
+  api.responses.push(() => new Promise(resolve => { finishNotify = resolve; }), () => new Promise(resolve => { finishMode = resolve; }));
+  view.pick('notify', 'digest');
   await settle();
   view.pick('mode', 'intro');
-  view.pick('reach', 'quiet');
+  view.pick('notify', 'now');
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }]);
-  finishReach(Response.json({ reach: 'active', mode: 'intro' }));
+  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }]);
+  finishNotify(Response.json({ notify: 'digest', mode: 'intro' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { mode: 'intro' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }, { mode: 'intro' }]);
   assert.equal(view.storage.get('nr-tone'), 'like');
-  finishMode(Response.json({ mode: 'intro', reach: 'active' }));
+  finishMode(Response.json({ mode: 'intro', notify: 'digest' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { mode: 'intro' }, { reach: 'quiet' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }, { mode: 'intro' }, { notify: 'now' }]);
   assert.equal(view.pressed('mode', 'intro'), true);
-  assert.equal(view.pressed('reach', 'quiet'), true);
-  view.pick('accept', 'agent');
-  await settle();
-  assert.deepEqual(api.calls.at(-1).change, { accept: 'agent', take_direct: true });
-  assert.equal(view.storage.get('nr-accept'), 'agent');
-  assert.equal(view.blocked(), false);
-  const reloaded = await page(api);
-  reloaded.step(3);
-  assert.equal(reloaded.pressed('accept', 'agent'), true);
+  assert.equal(view.pressed('notify', 'now'), true);
 });
 
 test('a response arriving after the deadline cannot undo a newer save', async () => {
   const api = server(), view = await page(api);
-  view.step(3);
+  view.step(2);
   let late;
   api.responses.push(() => new Promise(resolve => { late = resolve; }));
-  view.pick('reach', 'active');
+  view.pick('notify', 'digest');
   await settle();
   view.timeout();
   await settle();
-  view.pick('reach', 'quiet');
+  view.pick('notify', 'now');
   await settle();
-  late(Response.json({ reach: 'active' }));
+  late(Response.json({ notify: 'digest' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { reach: 'quiet' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ notify: 'digest' }, { notify: 'now' }]);
   assert.equal(view.blocked(), false);
-  assert.equal(view.storage.get('nr-mode'), 'quiet');
-  assert.equal(view.pressed('reach', 'quiet'), true);
+  assert.equal(view.storage.get('nr-notify'), 'now');
+  assert.equal(view.pressed('notify', 'now'), true);
 });
 
 for (const [label, fail] of [
   ['transport error', () => { throw new TypeError('Failed to fetch'); }],
   ['invalid JSON', () => new Response('not JSON')],
-  ['missing field', () => Response.json({ notify: 'now' })],
-  ['mismatched field', () => Response.json({ reach: 'quiet' })],
+  ['missing field', () => Response.json({ mode: 'like' })],
+  ['mismatched field', () => Response.json({ notify: 'now' })],
   ['request deadline', () => new Promise(() => {})],
 ]) test(`settings keep the draft when a write gets ${label}`, async () => {
   const api = server(), view = await page(api);
-  view.step(3);
+  view.step(2);
   api.responses.push(fail);
-  view.pick('reach', 'active');
+  view.pick('notify', 'digest');
   await settle();
   if (label === 'request deadline') {
     view.timeout();
     assert.equal(api.calls[0].signal.aborted, true);
     await settle();
   }
-  assert.equal(view.pressed('reach', 'active'), true);
+  assert.equal(view.pressed('notify', 'digest'), true);
   assert.equal(view.blocked(), true);
-  assert.equal(view.storage.get('nr-mode'), 'quiet');
+  assert.equal(view.storage.get('nr-notify'), 'now');
   assert.equal(view.retryHidden(), false);
   view.retry();
   await settle();
   assert.equal(view.blocked(), false);
-  assert.equal(view.storage.get('nr-mode'), 'active');
+  assert.equal(view.storage.get('nr-notify'), 'digest');
 });

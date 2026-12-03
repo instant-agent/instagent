@@ -51,6 +51,17 @@ function fixtureEnv(env) {
     RELAY: {
       async fetch(request) {
         const path = new URL(request.url).pathname;
+        const profile = path.match(/^\/admin\/agent\/([^/]+)\/exists$/);
+        if (profile && request.method === 'GET') {
+          const live = !!await env.RL.get('local:agent:' + profile[1]);
+          return json({ exists: live, live });
+        }
+        if (path === '/admin/owner/attach' && request.method === 'POST') {
+          const body = await request.json();
+          const identity = env.IDENTITY.get(env.IDENTITY.idFromName('registry-v1'));
+          const result = await identity.call('attachPersonalBuild', body);
+          return result.ok ? json({ ok: true, handle: result.principal.handle }) : json({ error: result.error }, 409);
+        }
         if (path === '/identity/session') return handleIdentityRequest(request, env);
         // who owns a chat contact (contact-owner.js): here the build's owner binding, as the relay reads it for a
         // contact its registry has no handle for
@@ -59,12 +70,6 @@ function fixtureEnv(env) {
           return json({ contact, handle: (await env.RL.get(`owner:${contact}`)) || null });
         }
         await delay(400);
-        const sources = path.match(/^\/admin\/sources\/(fixture-crawl-(?:live|new))$/);
-        if (sources) {
-          if (request.method === 'GET') return json({ crawl_merge: 1 });
-          await env.RL.put(`local:crawl:${sources[1]}`, JSON.stringify(await request.json()));
-          return json({ added: 1 });
-        }
         if (path.startsWith('/admin/catalog/') && consumeFault('build')) return json({ error: 'local_catalog_failure' }, 503);
         const match = path.match(/^\/admin\/agent\/([^/]+)$/);
         if (match && request.method === 'PUT') {
@@ -182,7 +187,6 @@ export default {
       }
       return relay.fetch(request, env, ctx);
     }
-    if (url.hostname === 'prod.join.example.test') return worker.fetch(request, { ...fixtureEnv(env), LOG_ENV: 'production', CRAWL_PLATFORMS: 'linkedin,x' }, ctx);
     if (['andbot-join-staging.luckily-app.workers.dev', 'www.neu.rip'].includes(url.hostname)) return worker.fetch(request, fixtureEnv(env), ctx);
     if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return new Response('Local development only', { status: 403 });
     const local = fixtureEnv(env);
@@ -241,10 +245,6 @@ export default {
       if (url.pathname === '/__local/file') return json({ text: await env.DRAFT.get(env.DRAFT.idFromName(draft)).localRawFile(url.searchParams.get('iid')) });
       const listed = await env.FILES.list({ prefix: `drafts/${draft}/` });
       return json({ objects: listed.objects.map(({ key }) => key) });
-    }
-    if (url.pathname === '/__local/crawl') {
-      const kind = url.searchParams.get('kind') === 'new' ? 'new' : 'live';
-      return json(await env.RL.get(`local:crawl:fixture-crawl-${kind}`, 'json'));
     }
     if (url.pathname === '/__local/agent') {
       if (request.headers.get('x-reader-key') !== 'local-fixture-only') return json({ error: 'forbidden' }, 403);

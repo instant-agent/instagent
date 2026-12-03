@@ -28,7 +28,7 @@ test('links issued by Connect reach their owner’s Vault through the public HTT
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test' },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', PUBLIC_ORIGIN: 'https://www.neu.rip' },
       outboundService: () => new Response('Unexpected external call', { status: 503 }),
     },
   ] });
@@ -70,7 +70,7 @@ test('a sign-in started with ?back= offers the way back to neu.rip, and only to 
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test' },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', PUBLIC_ORIGIN: 'https://www.neu.rip' },
       outboundService: () => new Response('Unexpected external call', { status: 503 }),
     },
   ] });
@@ -139,7 +139,7 @@ test('every connector on /context ends on a done page that goes back to neu.rip'
       scriptPath: fileURLToPath(new URL('../worker.js', import.meta.url)),
       modulesRules: [{ type: 'ESModule', include: ['**/*.js'] }],
       durableObjects: { VAULT: { className: 'Vault', useSQLite: true } },
-      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', COMPOSIO_API_KEY: 'test-key' },
+      bindings: { VAULT_KEY: Buffer.alloc(32, 5).toString('base64'), ORIGIN: 'https://connect.test', PUBLIC_ORIGIN: 'https://www.neu.rip', MAIL_DOMAIN: 'fixture.example', COMPOSIO_API_KEY: 'test-key', ...Object.fromEntries(['gmail', 'google', 'outlook', 'calendly', 'calcom', 'eventbrite', 'zoom', 'googlemeet', 'notion', 'github', 'googledrive', 'googledocs', 'youtube', 'linkedin', 'hubspot'].map(p => ['COMPOSIO_' + p.toUpperCase() + '_AUTH_CONFIG', 'fixture-' + p])) },
       outboundService: outbound,
     },
   ] });
