@@ -2,11 +2,10 @@ import { open, token } from "./crypto.js";
 import { HOUR } from "./ics.js";
 
 export const CODE_TTL = 24 * HOUR;          // a connect link lasts a day (11-17: 30 minutes ran out before people tapped it)
-const ORIGIN = "https://connect.instagent.network";
 
 export const origin = (env) => {
-  if (!env.ORIGIN && env.INTERCONTEXT_NETWORK === "off") throw new Error("calendar_origin_not_configured");
-  return env.ORIGIN || ORIGIN;
+  if (!env.ORIGIN) throw new Error("calendar_origin_not_configured");
+  return env.ORIGIN;
 };
 export const vault = (env, owner) => env.VAULT.get(env.VAULT.idFromName(String(owner)));
 

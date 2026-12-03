@@ -13,7 +13,7 @@ const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PROVIDERS = new Set(["web", "feishu", "wecom", "wxkf", "dingtalk", "imessage", "whatsapp"]);
 const HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
 export const MAX_IDENTITY_CONTACT_LENGTH = 80;
-const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "webEnrollmentEligibility", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
+const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "webEnrollmentEligibility", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle"]);
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const randomHex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -337,61 +337,17 @@ export class IdentityStore {
   // a name a live bot goes by after a rename (relink-relay handles.js, 11-05): held for that bot the way a retired
   // handle is kept, so no claim, import or new bot can take it. The bot's own principal stays on the handle it was built
   // with (its id); nothing moves. The same call again is a no-op; a handle anyone has held before is refused.
-  // fold (11-30, relink-relay network/fold.js): a bot's own handle, folded into another, is held the same way although it
-  // has a record: kept as it is (its bindings and userId stay, nothing is revoked or deleted), marked held for <for>, so
-  // no claim, import or new bot takes it. Its record as it was comes back (before)
-  async holdHandle({ handle, for: id, fold = false }) {
+  async holdHandle({ handle, for: id }) {
     if (!HANDLE.test(String(handle || "")) || !HANDLE.test(String(id || "")) || handle === id) return fail("invalid_handle");
     return this.storage.transaction(async (tx) => {
       const user = await tx.get(`handle:${handle}`);
-      if (user?.heldFor === id) return { ok: true, handle, heldFor: id, already: true, ...fold ? { before: user } : {} };
-      if (user && fold && !user.retired) {
-        await tx.put(`handle:${handle}`, { ...user, retired: true, retiredAt: this.now(), heldFor: id, foldedAt: this.now() });
-        await this.audit(tx, "fold-hold", null, null, handle);
-        return { ok: true, handle, heldFor: id, before: user };
-      }
+      if (user?.heldFor === id) return { ok: true, handle, heldFor: id, already: true };
       if (user) return fail("handle_taken");
       await tx.put(`handle:${handle}`, { handle, bindings: [], retired: true, retiredAt: this.now(), heldFor: id });
       return { ok: true, handle, heldFor: id };
     });
   }
 
-  // one bot folded into another by the operator (relink-relay fold.js, 11-30: someone owned the prepared @shaoxuan and then
-  // built @qsx; the user: fold @shaoxuan into @qsx, keep @shaoxuan as another name): this contact's identity moves from
-  // `from` to `to` in one transaction. Only the relay's admin route calls it. The records as they were come back (before)
-  // for the operator to keep; dry changes nothing. `from` is never retired, and its other bindings stay where they are.
-  async foldContact({ contact, from, to, dry = true }) {
-    if (typeof contact !== "string" || !contact || contact.length > 80) return fail("invalid_identity");
-    if (!HANDLE.test(String(from || "")) || !HANDLE.test(String(to || "")) || from === to) return fail("invalid_handle");
-    return this.storage.transaction(async (tx) => {
-      const c = contact.toLowerCase(), id = await tx.get(`contact:${c}`) || null;
-      const identity = id ? await tx.get(`identity:${id}`) || null : null;
-      const fromUser = await tx.get(`handle:${from}`) || null, toUser = await tx.get(`handle:${to}`) || null;
-      const before = { contact: c, id, identity, from: fromUser, to: toUser };
-      if (!identity) return { ok: true, known: false, before };
-      if (identity.revoked || (identity.expiresAt && identity.expiresAt <= this.now())) return fail("revoked", { before });
-      if (identity.handle && identity.handle !== from && identity.handle !== to) return fail("binding_conflict", { before });
-      if (toUser?.retired) return fail("bot_retired", { before });
-      if (identity.handle === to) return { ok: true, already: true, before };
-      if (dry) return { ok: true, dry: true, before, after: { handle: to } };
-      // copies: `before` goes back as it was read
-      const user = toUser ? { ...toUser, bindings: [...(toUser.bindings || [])] } : { userId: `u_${randomHex(16)}`, handle: to, bindings: [] };
-      const next = { ...identity, handle: to, userId: user.userId, revoked: false, verifiedAt: this.now() };
-      if (!user.bindings.includes(identity.id)) user.bindings.push(identity.id);
-      const puts = { [`identity:${identity.id}`]: next, [`handle:${to}`]: user };
-      if (fromUser) puts[`handle:${from}`] = { ...fromUser, bindings: (fromUser.bindings || []).filter((b) => b !== identity.id) };
-      await tx.put(puts);
-      await this.audit(tx, "fold", identity.id, identity.id, to);
-      return { ok: true, before, after: { handle: to, principal: publicIdentity(next) } };
-    });
-  }
-
-  // Handles are not incarnation identifiers. Preserve their retirement forever
-  // so old owner: indexes and draft credentials cannot claim a future bot that
-  // happens to reuse a deleted handle.
-  // the test environment only (the relay gates it): this contact becomes someone new. Its identity and the contact
-  // index go, and the bot it owned loses this binding, so the next message registers a fresh identity with no bot.
-  // every chat account bound to a handle (11-04, for a tester starting over as one person): contacts only, read only
   async bindingsOf({ handle }) {
     if (!HANDLE.test(String(handle || ""))) return fail("invalid_handle");
     const user = await this.storage.get(`handle:${handle}`);

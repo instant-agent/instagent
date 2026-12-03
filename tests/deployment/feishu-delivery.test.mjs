@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handlesLoad } from '../../relink-relay/live/handles.js';
-import { feishuOutbox, feishuStream } from '../../relink-relay/live/instant/feishu-cards.js';
+import { feishuStream } from '../../relink-relay/live/instant/feishu-cards.js';
 import { feishuText } from '../../relink-relay/live/instant/feishu.js';
 
 async function channel(t, reject = () => false) {
@@ -59,26 +59,11 @@ test('a refused link card falls back to the whole message with its original URL 
   assert.deepEqual(JSON.parse(calls[1].body.content), { text: 'Hi @display-name https://aie.and.bot/review' });
 });
 
-test('bio link destinations keep URL punctuation inside their rendered links', async (t) => {
+test('external profile links stay readable in an ordinary message', async t => {
   const { env, calls } = await channel(t);
-  const url = 'https://example.org/bio';
-  const box = feishuOutbox(env, { chat: 'fixture-chat' }, null, {
-    linkKey: (href) => href,
-    stripLinks: (text) => text,
-    bioRead: async () => ({
-      url, name: 'Fixture', host: 'example.org', links: [
-        { title: 'Paper', url: 'https://example.org/paper(v2).pdf#part (draft)' },
-        { title: 'Home', url: 'https://example.org/?a=1&b=2' },
-        { title: 'Invalid', url: 'https://example.org/line\nbreak' },
-        { title: 'Non-web', url: 'mailto:fixture@example.org' },
-      ],
-    }),
-  });
-  await box.bio(url, 'Profile links');
-  const card = JSON.parse(calls[0].body.content);
-  assert.equal(card.elements[1].content, [
-    '[Paper](https://example.org/paper%28v2%29.pdf#part%20%28draft%29)',
-    '[Home](https://example.org/?a=1&b=2)',
-  ].join('\n'));
-  assert.equal(card.elements[2].actions[0].url, url);
+  const text = 'My paper: https://example.org/paper(v2).pdf#draft';
+  await feishuText(env, { chat: 'fixture-chat' }, text);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].body.msg_type, 'text');
+  assert.deepEqual(JSON.parse(calls[0].body.content), { text });
 });

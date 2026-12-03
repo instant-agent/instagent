@@ -66,7 +66,7 @@ async function fixture(t, overrides = {}) {
 }
 
 test('targets are a fixed ordered allowlist and never the legacy relay config', () => {
-  assert.equal(SETTINGS.targets.length, 13);
+  assert.equal(SETTINGS.targets.length, 9);
   // the test environment goes out first from the same commit, and production only if it deployed (11-23, the user: staging and
   // production updated together; production just has fewer simulated attendees)
   const order = SETTINGS.targets.map(({ name }) => name);
@@ -75,10 +75,9 @@ test('targets are a fixed ordered allowlist and never the legacy relay config', 
   // a worker the relay binds to goes out before the relay (11-17: instagent-connect, entrypoint Connect)
   const names = SETTINGS.targets.map(({ name }) => name);
   assert.ok(names.indexOf('instagent-connect') < names.indexOf('relink-relay'));
-  // the contacts service before the site that binds it (11-29, docs/INVITEE-CONTEXT.md: entrypoint Contacts)
-  assert.ok(names.indexOf('instagent-neurips-contacts') < names.indexOf('instagent-neurips-agent'));
+  assert.ok(!names.includes('instagent-neurips-contacts'));
   assert.equal(selectTargets('relink-relay')[0].config, 'relink-relay/live/wrangler.toml');
-  assert.deepEqual(selectTargets('relink-gate,bio-proxy').map(({ name }) => name), ['bio-proxy', 'relink-gate']);
+  assert.deepEqual(selectTargets('andbot-lab,bio-proxy').map(({ name }) => name), ['bio-proxy', 'andbot-lab']);
   for (const value of ['../../worker', '', 'relink', 'router', 'bio-proxy,unknown']) {
     if (value === '') continue;
     assert.throws(() => selectTargets(value), /Unknown deployment target/);
@@ -423,13 +422,13 @@ test('a 5xx from the Cloudflare API is tried again', async () => {
 
 test("relay harness: the agenda tools pass the harness's tool filter (11-17: they were dropped, a link never made)", async () => {
   const src = await readFile(new URL("../../relink-relay/live/index.js", import.meta.url), "utf8");
-  assert.match(src, /TOOLS\.test\(String\(c\.tool \|\| ""\)\)\) \|\| env\.CONNECT && AGENDA_TOOLS\.has\(/);
+  assert.match(src, /personalTools\.has\(c\.tool\) \|\| env\.CONNECT && AGENDA_TOOLS\.has\(c\.tool\)/);
 });
 
 test("relay harness: a turn that called an agenda tool is written after its result (11-17: an invented link went out)", async () => {
   const src = await readFile(new URL("../../relink-relay/live/index.js", import.meta.url), "utf8");
   assert.match(src, /const read = calls\.some\(\(c\) => AGENDA_TOOLS\.has\(/);
-  assert.match(src, /if \(step === 0 && !bad && !read && /);
+  assert.match(src, /step === 0 && !bad && !read/);
 });
 
 // 11-19: two releases stopped at "No new active deployment recorded" for Workers that had in fact deployed; the

@@ -34,14 +34,3 @@ test('the WeCom kf bridge keeps its in-memory seen set as small as its saved lis
   assert.ok(!seen.has('m0'));
   assert.deepEqual([...seen], state.seen);
 });
-
-test('the event-room whole-text cache holds at most 2,000 people, dropping the oldest', async () => {
-  const room = read('../../relink-relay/live/event-room.js');
-  const a = room.indexOf('const WHOLE = new Map();'), b = room.indexOf('export const wholeForget', a);
-  const { wholeOf, WHOLE } = new Function('FULL', 'withTimeout', 'wholeText', `${room.slice(a, b)}\nreturn { wholeOf, WHOLE };`)(
-    { TTL: 6e5 }, (p) => p, (p) => `text of ${p.handle}`);
-  for (let i = 0; i < 2500; i++) await wholeOf({}, { handle: `h${i}`, chat: true, fp: 'f' }, 1000);
-  assert.ok(WHOLE.size <= 2001);
-  assert.ok(!WHOLE.has('h0'));
-  assert.ok(WHOLE.has('h2499'));
-});

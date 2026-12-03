@@ -7,7 +7,7 @@
 
 export const FILE_LINK_TTL = 14 * 864e5;
 // served from www.neu.rip (its worker passes /f/ to production and /fs/ to the test environment, whose tokens only it opens)
-export const fileBase = (env) => env?.INTERCONTEXT_NETWORK === "off" ? new URL("/f/", env.SELF_ORIGIN).href : env?.RELAY_ENV === "staging" ? "https://www.neu.rip/fs/" : "https://www.neu.rip/f/";
+export const fileBase = (env) => env?.SELF_ORIGIN ? new URL("/f/", env.SELF_ORIGIN).href : env?.RELAY_ENV === "staging" ? "https://www.neu.rip/fs/" : "https://www.neu.rip/f/";
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (t) => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 

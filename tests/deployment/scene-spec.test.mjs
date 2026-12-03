@@ -13,8 +13,17 @@ const TEXT = 'I am a PhD student at MIT working on optimal transport and diffusi
 
 test('the manifest the writer reads is the site\'s', () => {
   const site = JSON.parse(fs.readFileSync(new URL('../../relink-onepager/neurips-site/site/scenes/manifest.json', import.meta.url), 'utf8'));
-  assert.deepEqual(M.TEMPLATES.map((t) => t.id), site.templates.map((t) => t.id));
-  assert.deepEqual(M.PROPS.map((p) => p.id), site.props.map((p) => p.id));
+  assert.equal(M.MANIFEST_VERSION, site.version);
+  assert.deepEqual(Object.keys(site.modes).sort(), ['card', 'mark', 'node', 'page']);
+  assert.equal(M.TEMPLATES.length, site.templates.length);
+  for (const [i, template] of M.TEMPLATES.entries()) {
+    for (const [key, value] of Object.entries(template)) assert.deepEqual(value, site.templates[i][key]);
+  }
+  assert.deepEqual(M.PROPS, site.props);
+  // The writer works in the base language. Translations are filled separately.
+  const fields = Object.fromEntries(Object.keys(M.SHAPE).map((key) => [key, site.spec.shape[key]]));
+  const baseShape = JSON.parse(JSON.stringify(fields, (key, value) => key === 't' ? undefined : value));
+  assert.deepEqual(M.SHAPE, baseShape);
 });
 
 test('material: only their public pages, never an upload, a note, or an item kept for their yes', () => {
@@ -143,57 +152,3 @@ test('a question\'s capsule is at most 24 characters', () => {
 });
 
 // 12-01, one pipeline: the scene from their people-index items (pick by Sonnet over every template, write by Opus)
-test('items: public quotes only for words; avoid, credential and held sources never read; fiesta never picked', () => {
-  const rows = [
-    { dim: 'taste', text: 'surfing', quote: 'I surf at Bondi every weekend', url: 'https://ana.org', visibility: 'public' },
-    { dim: 'skills', text: 'OT', quote: 'working on optimal transport', url: 'https://ana.org', visibility: 'public' },
-    { dim: 'interest', text: 'CV ONLY', quote: 'CV SECRET', url: 'file:cv.pdf', visibility: 'search_only' },
-    { dim: 'avoid', text: 'AVOID', quote: 'AVOID SECRET', url: 'https://ana.org', visibility: 'public' },
-    { dim: 'credential', text: 'CRED', quote: 'CRED SECRET', url: 'https://ana.org', visibility: 'public' },
-    { dim: 'taste', text: 'HELD', quote: 'HELD SECRET', url: 'https://ana.org/private', visibility: 'public' }];
-  const it = S.specItems(rows, new Set(['https://ana.org/private']));
-  assert.deepEqual(it.pub.map((x) => x.text), ['surfing', 'OT']);
-  assert.deepEqual(it.brief.map((x) => x.text), ['surfing', 'OT', 'CV ONLY']);
-  assert.doesNotMatch(it.corpus, /SECRET/);
-  const pick = JSON.parse(S.pickMessages('Ana', it.brief, { water: 7 })[1].content);
-  assert.ok(pick.templates.some((t) => t.id === 'water' && t.life && t.use === 7));
-  assert.ok(pick.templates.some((t) => t.id === 'orbit' && !t.life));
-  assert.equal(S.pickable('fiesta'), false); assert.equal(S.pickable('roots'), true); assert.equal(S.pickable('arcs'), false);
-  assert.equal(S.groundOf('alex'), 'white'); // gen_scene.py's ground for the same handle
-});
-
-test('items: the written picture replaces only the visual fields; their page text stays; a life scene passes the check', () => {
-  const corpus = S.specItems([{ dim: 'taste', text: 'surfing', quote: 'I surf at Bondi every weekend', url: 'https://ana.org', visibility: 'public' }]).corpus;
-  const old = { template: 'orbit', palette: ['#000000', '#111111', '#222222'], words: [{ text: 'x', quote: 'x' }], tags: [{ dim: 'taste', text: 'surfing', quote: 'I surf at Bondi every weekend', url: '' }], name: 'Ana C', bg: '#ffffff' };
-  const w = { words: [{ text: 'Bondi', quote: 'I surf at Bondi every weekend', url: 'https://ana.org' }], props: ['surf'], palette: ['#0a3d62', '#f6b93b', '#e55039'], seed: 42, tags: [{ dim: 'taste', text: 'NOT TAKEN', quote: 'x' }] };
-  const sp = S.itemSpec(old, 'water', w, false);
-  assert.equal(sp.template, 'water'); assert.equal(sp.bg, undefined); assert.equal(sp.name, 'Ana C'); assert.equal(sp.tags[0].text, 'surfing'); assert.equal(sp.seed, 42);
-  const c = S.specCheck(sp, 'ana', corpus);
-  assert.ok(c.look, JSON.stringify(c.errs)); assert.equal(c.look.template, 'water'); assert.equal(c.look.words[0].text, 'Bondi');
-});
-
-test('the agent: with enough public items it picks then writes from them (Opus), else the chunk path as before', async (t) => {
-  const calls = [];
-  const llmJSON = async (env, msgs, o) => { calls.push({ tag: o?.tag, model: o?.model, text: msgs.map((m) => m.content).join('\n') });
-    if (o?.tag === 'scene pick') return { template: 'water' };
-    return { words: [{ text: 'Bondi', quote: 'I surf at Bondi every weekend', url: 'https://ana.org' }], props: ['surf'], palette: ['#0a3d62', '#f6b93b', '#e55039'], seed: 7,
-      asks: [{ label: 'Surfing', q: 'Where do you surf?', quote: 'I surf at Bondi every weekend', url: 'https://ana.org' }] }; };
-  const items = [['taste', 'surfing', 'I surf at Bondi every weekend'], ['skills', 'optimal transport', 'working on optimal transport'], ['interest', 'diffusion', 'diffusion models'], ['avoid', 'AVOID', 'AVOID SECRET']]
-    .map(([dim, text, quote]) => ({ dim, text, quote, url: 'https://ana.org', visibility: 'public' }));
-  let asked = null;
-  const PEOPLE_DB = { prepare: (sql) => ({ bind: (h) => ({ all: async () => { asked = h; return { results: items }; } }) }) };
-  const { a } = await harnessAgent(t, { deps: { llmJSON }, env: { PEOPLE_DB } });
-  await a.ingest({ name: 'Ana', handle: 'ana', event: 'Event', sources: [{ id: 'S1', label: 'home', url: 'https://ana.org', text: TEXT }] });
-  calls.length = 0;
-  const d = await a.sceneSpecDraft({ use: { water: 3 } });
-  assert.ok(d.look, JSON.stringify(d));
-  assert.equal(asked, 'ana'); assert.equal(d.via, 'items'); assert.equal(d.look.template, 'water');
-  assert.deepEqual(calls.map((c) => c.tag), ['scene pick', 'scene write']);
-  assert.equal(calls[1].model, 'anthropic/claude-opus-5.5');
-  assert.match(calls[0].text, /"id":"water","life":true,"suits":[^}]*"use":3/);
-  assert.ok(calls.every((c) => !c.text.includes('AVOID SECRET')));
-  assert.equal(d.look.asks[0].label, 'Surfing');
-  items.length = 2; calls.length = 0;
-  const e = await a.sceneSpecDraft();
-  assert.notEqual(e.via, 'items'); assert.ok(!calls.some((c) => c.tag === 'scene pick'));
-});

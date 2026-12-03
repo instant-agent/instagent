@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { handlesLoad } from '../../relink-relay/live/handles.js';
 import { dingtalkApp, dingtalkAppKeys, dingtalkText, dingtalkPush, dtToKey } from '../../relink-relay/live/instant/dingtalk.js';
-import { dingtalkIn, dingtalkGreet } from '../../relink-relay/live/instant/dingtalk-webhook.js';
+import { dingtalkIn } from '../../relink-relay/live/instant/dingtalk-webhook.js';
 import { matchInstantRoute, instantRouteGuards } from '../../relink-relay/live/instant/http-routes.js';
 import { runRoute } from '../../relink-relay/live/http-routing.js';
 
@@ -130,30 +130,4 @@ test('the robot\'s own id is kept per app from its messages, for a link that ope
     }, instantRouteGuards);
     assert.deepEqual(await response.json(), { connected: true, robot_id: robot });
   }
-});
-
-test('one robot greets someone who joins the organisation: DINGTALK_GREETER, in their language by their number, both when unknown', async () => {
-  const { RL } = kv();
-  let sent = [], code = '86';
-  globalThis.fetch = async (url, o) => {
-    if (String(url).endsWith('/oauth2/accessToken')) return Response.json({ accessToken: 't', expireIn: 7200 });
-    if (String(url).includes('/topapi/v2/user/get')) return Response.json(code ? { errcode: 0, result: { state_code: code } } : { errcode: 60011 });
-    sent.push({ robot: JSON.parse(o.body).robotCode, msg: JSON.parse(JSON.parse(o.body).msgParam) }); return Response.json({});
-  };
-  await handlesLoad({ RL }, true);
-  const intro = { zh: '你好！我是 a network…', en: "Hi! I'm a network…" };
-  const deps = { welcomeHead: () => 'AIE head', welcomeCard: () => ({}), entryWelcome: async (e, kind, uid, im, send, o) => { await send(o?.intro ? { intro } : null); return true; } };
-  const env = { ...base(), RL, DINGTALK_GREETER: 'instagent' };
-  await dingtalkGreet(env, 'u1', 'corpX', deps, '');
-  assert.equal(sent.length, 0, 'AIE Shanghai\'s robot no longer greets');
-  await dingtalkGreet(env, 'u1', 'corpX', deps, 'instagent');
-  assert.deepEqual(sent, [{ robot: 'ding_inst', msg: { content: intro.zh } }]);
-  sent = []; code = '1';
-  await dingtalkGreet(env, 'u2', 'corpX', deps, 'instagent');
-  assert.deepEqual(sent.map((x) => x.msg.content), [intro.en]);
-  sent = []; code = '';
-  await dingtalkGreet(env, 'u3', 'corpX', deps, 'instagent');
-  assert.deepEqual(sent.map((x) => x.msg.content), [`${intro.zh}\n\n${intro.en}`]);
-  const toml = readFileSync(new URL('../../relink-relay/live/wrangler.toml', import.meta.url), 'utf8');
-  assert.match(toml, /DINGTALK_GREETER = "instagent"/);
 });

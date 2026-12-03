@@ -10,12 +10,6 @@ setLogSink(record => records.push(record));
 export default {
   async fetch(request, env, ctx) {
     if (new URL(request.url).pathname === '/__fixture/state') return Response.json({ records, calls });
-    if (new URL(request.url).pathname === '/__fixture/legacy-notice') {
-      const { contact, text } = await request.json();
-      const thread = env.CONTACT.get(env.CONTACT.idFromName(`${contact}|enam`));
-      try { return Response.json({ via: await thread.operatorNotice(contact, text) }); }
-      catch (error) { return Response.json({ error: error.message }, { status: 503 }); }
-    }
     handlesSet({ shown: { fixture: 'renamed' }, byShown: { renamed: 'fixture', oldname: 'fixture' } });
     const person = {
       idFromName: name => name,

@@ -52,7 +52,7 @@ function network() {
     RELAY: { fetch: async request => { const u = new URL(request.url); if (/^\/admin\/sources\/[^/]+$/.test(u.pathname)) { const b = await request.json(); sources.push(b); return Response.json({ added: b.sources.length, chunks: 1 }); } return Response.json({ items: [], chunks: 1 }); } },
     DRAFT: { idFromName: x => x, get: name => { if (!objects.has(name)) objects.set(name, new Draft({ storage: new MemoryStorage() }, env)); return objects.get(name); } },
   };
-  env.RELAY = relayWithOwners(env.RELAY.fetch);
+  env.RELAY = relayWithOwners(env.RELAY.fetch, new Map(), handle => handle === 'prebuilt');
   return { env, kv, objects, sources };
 }
 // a live bot built from a draft on the page, found by its handle (KV onboarding:<handle>) as the owner pages find it
@@ -79,8 +79,11 @@ test('only the relay (claim key) adds, and only to a handle that is a person', a
   const { env } = network();
   assert.equal((await mcp(env, 'context?handle=someone', { text: 'x' }, { 'x-claim-key': 'nope' })).status, 403);
   assert.equal((await mcp(env, 'context?handle=X!', { text: 'x' })).status, 400);
-  // no draft and no event to open one in: nothing is made
   assert.equal((await (await mcp(env, 'context?handle=nobody', { text: 'x' })).json()).error, 'no_draft');
+  env.RELAY.fetch = async () => Response.json({ exists: true, live: false });
+  assert.equal((await (await mcp(env, 'context?handle=reserved', { text: 'x' })).json()).error, 'no_draft');
+  env.RELAY.fetch = async () => Response.json({ exists: true });
+  assert.equal((await mcp(env, 'context?handle=reserved', { text: 'x' })).status, 503);
 });
 
 test('text and links from their agent are read and held: nothing reaches the bot until they confirm on their page', async () => {

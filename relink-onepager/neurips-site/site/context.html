@@ -91,7 +91,7 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   /* the order (11-27, the user: "第一个肯定还是 Node…Knock 感觉必要性不是特别大…方案一：放到 Context 里面，做得简单一点…方案二：把
      Knock 放在最后（放在 Context 后面）"): Node, Context, Mode, with Knock inside Context (a), or Node, Context, Knock, Mode (b) */
   var VER = /[?&]v=b\b/.test(location.search) ? 'b' : 'a';
-  var KEYS = ['who', 'context', 'knock', 'mode'];   // four steps, Context second (11-27, the user: "不是 context 是第二个吗？")
+  var KEYS = ['who', 'context', 'mode'];   // four steps, Context second (11-27, the user: "不是 context 是第二个吗？")
   var cur = function(){ return KEYS[step]; };
   var stepScroll = [];
   function changeStep(next){
@@ -151,7 +151,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function goHome(){ var mw = typeof mcpWantSay === 'function' ? mcpWantSay() : ''; if (mw) { try { var was0 = sessionStorage.getItem('nr-say'); sessionStorage.setItem('nr-say', (was0 ? was0 + '\n' : '') + mw); } catch (x) { /* not kept */ } } if (IN) { try { window.parent.postMessage({ nr: 'close' }, location.origin); } catch (x) { location.href = '/'; return; } step = 0; paint(); (app.scrollTop = 0); return; } location.href = '/'; }
   if (IN) { document.documentElement.classList.add('embedded'); window.addEventListener('message', function(e){ if (e.origin === location.origin && e.data && e.data.nr === 'open' && ME) { saveActiveSetting(); if (e.data.step) { var si = KEYS.indexOf(e.data.step); if (si >= 0) step = si; } paint(); } }); }
   function drops(){ try { return JSON.parse(sessionStorage.getItem('nr-drop') || '[]') || []; } catch (x) { return []; } }
-  function mode(){ return settingValue('reach') === 'active' ? 'active' : 'quiet'; }
   var KINDS = ['intent', 'interest', 'taste', 'skills', 'tools', 'repos'], GLYPH = { intent: 'search', interest: 'bulb', taste: 'heart', skills: 'medal' };
   var VZ = { Sydney: '悉尼', Atlanta: '亚特兰大', Paris: '巴黎' };
   function srcIcon(x){
@@ -163,18 +162,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     if (/arxiv\.org/.test(h)) return '<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="/icons/tools.svg#arxiv"/></svg>';
     return glyph(/paper/.test(h) ? 'book' : /cv/.test(h) ? 'pen' : /linkedin/.test(h) ? 'briefcase' : 'globe');
   }
-  /* handle and domain on one line (11-20, the user: "域名和handle要在一排") */
-  /* the handle first, as on aie.and.bot's review page: the name is only what people call them (11-20, the user: "这块 handle
-     还是要放上去。这个 name 只是一个称呼"); their address on up to two of the network's domains (the user: "handle 后面的
-     后缀可以选几种…最多选两个吧") */
-  /* insta.moi is one of them too (11-20, the user: "insta.moi 也是域名选择吧") */
-  var DOMAINS = ['neu.rip', 'insta.gent', 'insta.moi', 'neurips.bio', 'instagt.me', 'and.bot'];   // and.bot too (11-29, the user: "and.bot 也加入可选域名"; the relay sends <handle>.and.bot on to .neu.rip)
-  function sfx(){
-    if (ME && ME.personal) return ['localhost' + location.port.replace(/^(.+)$/, ':$1')];
-    var here = DOMAINS.filter(function(d){ return location.hostname.slice(-d.length - 1) === '.' + d; })[0] || 'neu.rip';
-    try { var v = JSON.parse(localStorage.getItem('nr-sfx') || 'null'); if (Array.isArray(v) && v.length) return v.filter(function(d){ return DOMAINS.indexOf(d) >= 0; }).slice(0, 2); } catch (x) { /* default */ }
-    return [here, here === 'neu.rip' ? 'insta.gent' : 'neu.rip'];
-  }
+  function sfx(){ return ['localhost' + (location.port ? ':' + location.port : '')]; }
   /* the picture on their node: their own photo when one is known (pe.photo), theirs to change here (11-20, the user: "头像是可以
      自己改照片的加个组件。而且应该是从个人照片里拿"); a picture they pick stays in this browser until the chat takes it */
   function myPhoto(){
@@ -272,17 +260,16 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   // Profile and Mode share one queue. A POST echoes the whole profile, but only the field it wrote can confirm a draft.
   var SRV = false, settingsQueue = Promise.resolve();
   var lsp = function(k, d){ try { return localStorage.getItem(k) || d; } catch (x) { return d; } };
-  var settingKeys = { reach: 'nr-mode', mode: 'nr-tone', notify: 'nr-notify', when: 'nr-when', hide_co: 'nr-hideco', accept: 'nr-accept', name: 'nr-own-name', institution: 'nr-own-institution' };
-  var settingOptions = { reach: ['active', 'quiet'], mode: ['intro', 'like'], notify: ['now', 'digest'], when: ['hour', 'count', 'breaks', 'ask'], accept: ['ask', 'agent'] };
-  var legacyAccept = lsp('nr-accept', 'ask');
-  var settingsConfirmed = { reach: lsp('nr-mode', 'active'), mode: lsp('nr-tone', 'intro'), /* defaults for someone who never chose (11-30, the user: "agent默认设置是这样。发布上去"): Active, I decide, Introduce me, Right away */ notify: lsp('nr-notify', 'now'), when: lsp('nr-when', 'count,breaks').split(',').filter(Boolean), hide_co: lsp('nr-hideco', 'off') === 'on', accept: legacyAccept === 'direct' ? 'agent' : legacyAccept };
+  var settingKeys = { mode: 'nr-tone', notify: 'nr-notify', when: 'nr-when', name: 'nr-own-name', institution: 'nr-own-institution' };
+  var settingOptions = { mode: ['intro', 'like'], notify: ['now', 'digest'], when: ['hour', 'count', 'breaks', 'ask'] };
+  var settingsConfirmed = { mode: lsp('nr-tone', 'intro'), /* defaults for someone who never chose (11-30, the user: "agent默认设置是这样。发布上去"): Active, I decide, Introduce me, Right away */ notify: lsp('nr-notify', 'now'), when: lsp('nr-when', 'count,breaks').split(',').filter(Boolean) };
   var settingsPending = {}, settingsInput = {}, invalidName = false, settingsPhotoDrawn;
   var settingInputs = { name: 'c-name', institution: 'c-inst', role: 'c-role' };
   var VENUES = ['Atlanta', 'Paris', 'Sydney', 'Virtual'];
   function settingBase(k){
     if (settingsConfirmed[k] !== undefined) return settingsConfirmed[k];
     if (k === 'name' || k === 'institution') return lsp(settingKeys[k], ME.person[k] || '');
-    if (k === 'role') return ME.profile ? L('受邀参会', 'Invited') : L('NeurIPS 2026 作者', 'NeurIPS 2026 author');
+    if (k === 'role') return '';
   }
   function settingValue(k){ return settingsPending[k] ? settingsPending[k].value : settingBase(k); }
   function settingState(k){ return settingsPending[k] ? settingsPending[k].state : ''; }
@@ -291,10 +278,9 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function settingsBlocked(){ return invalidName || Object.keys(settingsPending).length > 0 || Object.keys(settingsInput).length > 0; }
   function settingsReply(k, d){
     var v = d[k];
-    if (k === 'accept' && settingOptions.accept.indexOf(v) < 0 && typeof d.take_direct === 'boolean') v = d.take_direct ? 'agent' : 'ask';
     if (k === 'when') return Array.isArray(v) && v.length && new Set(v).size === v.length && v.every(function(x){ return settingOptions.when.indexOf(x) >= 0; }) ? v : undefined;
     if (settingOptions[k]) return settingOptions[k].indexOf(v) >= 0 ? v : undefined;
-    if (k === 'hide_co' || k === 'scene_page') return typeof v === 'boolean' ? v : undefined;
+    if (k === 'scene_page') return typeof v === 'boolean' ? v : undefined;
     return typeof v === 'string' ? v : undefined;
   }
   function settingsEqual(k, a, b){
@@ -304,7 +290,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function settingsConfirm(k, v){
     settingsConfirmed[k] = v;
     if (!settingKeys[k]) return;
-    var stored = k === 'when' ? v.join(',') : k === 'hide_co' ? (v ? 'on' : 'off') : v;
+    var stored = k === 'when' ? v.join(',') : v;
     try { localStorage.setItem(settingKeys[k], stored); } catch (x) { /* this visit */ }
   }
   function settingsCall(body){
@@ -324,17 +310,16 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     settingsQueue = settingsQueue.then(function(){
       if (settingsPending[k] !== draft) return;
       var body = {}; body[k] = v;
-      if (k === 'accept') body.take_direct = v === 'agent';
       return settingsCall(body).then(function(d){
         var confirmed = settingsReply(k, d);
         // Photo writes mint a new URL. The request's data URL is never used as the confirmed value.
         if (k === 'photo' ? !confirmed || confirmed === settingBase(k) : !settingsEqual(k, confirmed, v)) throw new Error('Setting was not confirmed');
         settingsConfirm(k, confirmed);
         if (k === 'photo') try { localStorage.removeItem('nr-photo'); } catch (x) { /* kept */ }
-        if (settingsReply('reach', d) !== undefined) SRV = true;
+        if (settingsReply('mode', d) !== undefined) SRV = true;
         if (settingsPending[k] === draft) delete settingsPending[k];
       }).catch(function(e){
-        if (e && e.noBot) { var o = {}; o[k] = v; if (k === 'accept') o.take_direct = v === 'agent'; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) delete settingsPending[k]; return; }
+        if (e && e.noBot) { var o = {}; o[k] = v; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) delete settingsPending[k]; return; }
         if (settingsPending[k] === draft) draft.state = 'fail';
       }).then(settingsUpdate);
     });
@@ -354,30 +339,13 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   }
   /* still / simulation on staging (11-28, staging模拟器 §8 step 4): shown only when the relay says the simulator is there
      (available); a tap writes it at once, and the chat behind is told so its clock label comes or goes */
-  var SIMA = null, SIMST = '';
-  function simGet(b){ return fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/sim', b ? { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(b) } : { credentials: 'same-origin', headers: selfH }); }).then(function(r){ return r.ok ? r.json() : null; }); }
-  function simTell(d){ try { if (window.parent !== window) window.parent.postMessage({ nr: 'sim', d: d }, location.origin); } catch (x) { /* none */ } }
-  function simHtml(){
-    if (!SIMA || !SIMA.available) return '';
-    var on = SIMA.mode === 'sim', st = SIMST ? ' data-st="' + SIMST + '"' : '';
-    return '<div class="pref"><h3>Staging</h3><div class="opts" role="group"' + st + '>'
-      + [['still', 'clock', L('静止', 'Still'), L('真实时间', 'Real time')], ['sim', 'ffwd', L('模拟', 'Simulation'), L('网络自己在动', 'The network moves')]]
-        .map(function(o){ return '<button type="button" class="opt" data-simm="' + o[0] + '" aria-pressed="' + ((o[0] === 'sim') === on) + '"><span class="opt-ic">' + icon(o[1]) + '</span><b>' + esc(o[2]) + '</b><small>' + esc(o[3]) + '</small></button>'; }).join('')
-      + '</div></div>';
-  }
-  function simSet(m, again){
-    if (!SIMA || SIMA.mode === m) return;
-    var was = SIMA.mode; SIMA.mode = m; SIMST = 'busy'; again();
-    simGet({ mode: m }).then(function(d){ if (d) SIMA = d; else SIMA.mode = was; SIMST = d ? 'ok' : 'fail'; simTell(d); again(); }, function(){ SIMA.mode = was; SIMST = 'fail'; again(); });
-  }
   function settingsLoad(){
     settingsQueue = pendSend(function(p){ return settingsCall(p).then(function(){ return true; }); }).then(function(){ return settingsCall({}); }).then(function(d){
-      SRV = settingsReply('reach', d) !== undefined;
-      ['reach', 'mode', 'notify', 'when', 'hide_co', 'accept', 'scene_page', 'name', 'institution', 'role', 'venue', 'photo'].forEach(function(k){
+      SRV = settingsReply('mode', d) !== undefined;
+      ['mode', 'notify', 'when', 'scene_page', 'name', 'institution', 'role', 'venue', 'photo'].forEach(function(k){
         var value = settingsReply(k, d);
         if (value !== undefined && ((k !== 'name' && k !== 'role' && k !== 'photo') || value)) settingsConfirm(k, value);
       });
-      if (Array.isArray(d.intents)) kTake(d.intents);
       if (Array.isArray(d.visit_gaps)) {
         VGAPS = d.visit_gaps;
         if (cur() === 'context') pendPaint();
@@ -392,21 +360,9 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   }
   function termsOk(){ try { return localStorage.getItem('nr-terms') === '1'; } catch (x) { return false; } }
   function whoStep(){
-    var pe = ME.person, mine = (ME.reach && ME.reach.mine) || [], hd = pe.handle || '', on = sfx();
-    // the eye beside the address it opens, and the free months beside both (11-29 walk, the user: "这个眼睛放在上面那个网址的右侧会更好一点";
-    // "这个要么也展示在 handle 上面头像网址的边上")
-    var top = hd ? '<span class="nodecol"><span class="nodeln"><span class="node"><b>' + esc(hd) + '</b>.' + esc(on[0] || 'neu.rip') + '</span><a class="sfxpv" href="https://' + esc(hd) + '.' + esc(on[0] || 'neu.rip') + '/?view=visitor" target="_blank" rel="noopener" aria-label="' + esc(L('预览 ', 'Preview ') + hd + '.' + (on[0] || 'neu.rip')) + '" title="' + esc(L('预览别人看到的样子', 'Preview what others see')) + '">' + icon('eye') + '</a></span><span class="freetag">' + esc(L('2 个域名 · 免费 3 个月', '2 domains · free for 3 months')) + '</span></span>' : '<span class="node name"><b>' + esc(pe.name) + '</b></span>';
-    // the handle with the (at most two) addresses it is on inside the box, every address to pick from under it, outside
-    // (11-27, the user: "这个域名可选项还是放在下面吧，框的外面，然后可以选两个上去，这样交互更清晰")
-    if (hd && ME.personal) top = '<a class="sfxpv" target="_blank" rel="noopener noreferrer" href="' + esc(location.protocol + '//' + hd + '.' + on[0] + '/?view=visitor') + '">' + esc(hd + '.' + on[0]) + ' ' + icon('eye') + '</a>';
-    var handle = hd && !ME.personal ? '<div class="field"><span class="field-label">' + esc(L('称号', 'Handle')) + '</span><div class="handle-box"><span class="at" aria-hidden="true">@</span><span class="handle-fixed">' + esc(hd) + '</span>'
-      + '<span class="sfxon">' + on.map(function(d){ return '<button type="button" class="sfxb on" data-sfx="' + d + '" aria-label="' + esc(L('去掉 ', 'Remove ') + '.' + d) + '">.' + esc(d) + (on.length > 1 ? '<i aria-hidden="true">×</i>' : '') + '</button>'; }).join('') + '</span></div>'
-      + '<div class="sfxs" role="group" aria-label="' + esc(L('地址', 'Addresses')) + '">' + DOMAINS.filter(function(d){ return on.indexOf(d) < 0; }).map(function(d){ return '<button type="button" class="sfxb" data-sfx="' + d + '">+ .' + esc(d) + '</button>'; }).join('') + '</div>'
-      // (11-27, the user: "右下角还是有一行字注明一下，字号小一点"; then: "this instagent with 2 domains is free in next 6 month 这样不行么"; a preview eye on each picked one: the
-      // page each address will show is not built yet, so the eye opens the one on neu.rip)
-      + '</div>' : '';
-    return '<h1 class="step-title">' + esc(hd ? L('你的节点', 'Your node') : L('你是谁', 'Who you are')) + '</h1><section class="card who"><div class="who-top">' + avatarHtml() + top + (IN ? '<button type="button" class="sfxpv wsave" data-savecard aria-label="' + esc(L('保存 LoRA', 'Save LoRA')) + '" title="' + esc(L('保存 LoRA', 'Save LoRA')) + '">' + icon('download') + '</button>' : '') + '</div>'
-      + handle
+    var pe = ME.person, hd = pe.handle || '', on = sfx();
+    var top = hd ? '<a class="sfxpv" target="_blank" rel="noopener noreferrer" href="' + esc((location.protocol || 'http:') + '//' + hd + '.' + on[0] + '/?view=visitor') + '">' + esc(hd + '.' + on[0]) + ' ' + icon('eye') + '</a>' : '<b>' + esc(pe.name) + '</b>';
+    return '<h1 class="step-title">' + esc(hd ? L('你的节点', 'Your node') : L('你是谁', 'Who you are')) + '</h1><section class="card who"><div class="who-top">' + avatarHtml() + top + '</div>'
       // theirs to change, saved in place like the role (11-29 walk, the user: "为啥不能改？")
       + settingInputHtml('name', L('名字', 'Preferred name'), 80)
       + settingInputHtml('institution', L('机构', 'Institution'), 120)
@@ -416,30 +372,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
       + settingInputHtml('role', L('身份', 'Role'), 60) + '</section>'
       // the terms, agreed here (11-29 walk, the user: "这里放 term of use 的选框并可以点击进入"); im's /terms, in English only (the user)
       + '<label class="terms"><input type="checkbox" id="c-terms"' + (termsOk() ? ' checked' : '') + '><span>' + L('我已阅读并同意<a href="/terms" target="_blank" rel="noopener">《使用条款》</a>', 'I have read and agree to the <a href="/terms" target="_blank" rel="noopener">Terms of use</a>') + '</span></label>';
-  }
-  function knockStep(){
-    var f = ME.facets, off = drops();
-    // the step is their LoRA; who they want to knock is one row of it (11-27, the user: "这里就不要叫 Lock / Knock 了，它上面主要的名字应该叫 LoRA…Knock 只是下面具体敲门的一个点")
-    var FL = { intent: L('敲门', 'Knock'), interest: L('兴趣', 'Interest'), taste: L('品味', 'Taste'), skills: L('会', 'Skills'), tools: L('技术栈', 'Stack'), repos: L('代码库', 'Repos') };
-    var rows = KINDS.map(function(k){
-      // the five always shown, an empty one as a dash (11-27, the user: "把 knock 的 5 种维度展示完整"); repos only when there are some
-      if (k === 'repos') return '';   // not a dimension of its own: Skills and Stack are drawn from the repos (11-27, the user: "stack skill 就抽取了 repo 的")
-      var ts = f[k] || []; if (!ts.length) return '<div class="fc ' + k + ' empty"><div class="fl">' + esc(FL[k]) + '</div><div class="tags">' + (k === 'intent' && kAdded().length ? kAddedHtml() : '<span class="fnone">—</span>') + '</div></div>';
-      var q = '';
-      var tags = ts.map(function(t, i){
-        var id = k + ':' + i, aside = off.indexOf(id) >= 0, name = t.name || L(t.zh || t.en, t.en || t.zh), more = t.name ? L(t.zh || t.en || '', t.en || t.zh || '') : '';
-        var pic = k === 'repos' ? glyph('code') : k === 'tools' ? toolIcon(t.name, t.g) : glyph(t.g || GLYPH[k]);
-        if (id === quoteAt) q = '<p class="quote">' + (more ? esc(more) + '<br>' : '') + esc(t.q ? L('资料原文：', 'From your pages: ') + t.q : L('没有留下原文。', 'No quote was kept.')) + (t.from ? '<small>' + esc(L('来自 ', 'From ') + t.from) + '</small>' : '') + '<button type="button" class="btn small" data-id="' + id + '">' + esc(aside ? L('加回来', 'Bring it back') : L('这条不对，先不用', 'Not right, set it aside')) + '</button></p>';
-        return '<div class="tag' + (t.name ? ' named' : '') + (aside ? ' aside' : '') + (id === quoteAt ? ' on' : '') + (/[A-Za-z0-9_.-]{11,}/.test(name) ? ' wide' : '') + '"><button type="button" class="tb" data-q="' + id + '"><span class="ico">' + pic + '</span><span class="lb">' + esc(name) + '</span></button><button type="button" class="tx" data-id="' + id + '" aria-label="' + esc(aside ? L('加回来', 'Bring back') : L('擦掉', 'Remove')) + '">' + (aside ? '+' : '×') + '</button></div>';
-      }).join('');
-      return '<div class="fc ' + k + '"><div class="fl">' + esc(FL[k]) + (k === 'intent' ? '<small class="fli">' + esc(L('别人看不到', 'Invisible to others')) + '</small>' : '') + '</div><div class="tags">' + tags + (k === 'intent' ? kAddedHtml() : '') + '</div>' + q + '</div>';
-    }).join('');
-    // the box under the step is the dock's, as on the chat page (11-27, the user: "knock 那个地方…那个输入框就很奇怪")
-    // empty: what a LoRA is, in a line, and Add or Load one (11-27, the user: "在空的情况下大概介绍一下，也可以 add、load")
-    var any = kAdded().length || KINDS.some(function(k){ return k !== 'repos' && (f[k] || []).length; });
-    if (!any) return '<h1 class="step-title">LoRA</h1><section class="card lempty"><p>' + esc(L('LoRA 是你的 agent 对你的了解：想认识谁、兴趣、品味、会什么、用什么。别人的 agent 读它来找到你。', 'Your LoRA is what your agent knows about you: who you want to meet, what you are into, your taste, skills and stack. Other agents read it to find you.')) + '</p>'
-      + '<div class="lbtns"><button type="button" class="btn primary" data-kadd>' + icon('plus') + esc(L('添加', 'Add')) + '</button><label class="btn">' + icon('upload') + esc(L('载入', 'Load')) + '<input type="file" accept=".md,.txt,.json" hidden data-loraload></label></div></section>';
-    return '<h1 class="step-title">LoRA</h1><section class="card">' + rows + '</section>';
   }
   /* Context as on aie.and.bot: what is read on top, each by its own title and the site it is on (11-20, the user: "已经加入
      的标题要具体…其实就显示标题和source, used for很奇怪这个用词。也不要叫 already read，这个状态自然能看懂"); then the main
@@ -514,7 +446,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var rowOf = function(x, sub){
       var linked = /^https?:\/\//i.test(x.u || ''), meta = x.u && T[x.u], tagN = linked ? 'a' : 'div', p = siteOf(x.u);
       // a source the relay holds without an address keeps its own title (12-01: four alike rows read the same)
-      var title = meta ? meta.title : x.u ? x.from : x.share && x.from ? x.from : L('邀请你的人写的', 'What whoever invited you said');
+      var title = meta ? meta.title : x.u ? x.from : x.share && x.from ? x.from : L('个人笔记', 'Personal notes');
       var src = meta ? meta.site : x.u ? hostOf(x.u) : '';
       var key = sourceControl(x), sk = shareKey(x);
       return '<div class="docrow' + (sub ? ' kid' : '') + '"' + (p ? ' data-site="' + p.k + '"' : '') + '><' + tagN + ' class="doc"' + (linked ? ' href="' + esc(x.u) + '" target="_blank" rel="noopener noreferrer"' : '') + '><span class="dic">' + (x.u ? srcIcon(x) : glyph('people')) + '</span><span class="dl" title="' + esc(title) + '"><span class="dt">' + esc(title) + '</span>' + (src ? '<small class="by">' + esc(src) + '</small>' : '') + '</span></' + tagN + '>'
@@ -586,7 +518,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var CIMG = { wechat: 'wechat.png', whatsapp: 'whatsapp.png' };
     // their contacts as a group of their own, each waiting for their yes unless they open it (11-29, the user: "个人联系方式
     // 都默认 问我，分开")
-    var contactH = inviteeRows() + (SHARE ? SHARE.items || [] : []).filter(function(x){ return x.kind === 'contact' && !(x.seed && x.seed.status === 'rejected'); }).map(function(c){
+    var contactH = (SHARE ? SHARE.items || [] : []).filter(function(x){ return x.kind === 'contact' && !(x.seed && x.seed.status === 'rejected'); }).map(function(c){
       var ic = CIMG[c.contact] ? '<img class="site" src="/icons/' + CIMG[c.contact] + '" alt="">' : icon(c.contact === 'email' ? 'mail' : 'phone');
       return '<div class="docrow"><span class="doc"><span class="dic">' + ic + '</span><span class="dl" title="' + esc(c.title) + '"><span class="dt">' + esc(c.title) + '</span>' + (c.in && c.in.length ? '<small class="by">' + esc(L('来自', 'From ') + c.in.map(csrcName).filter(function(x, i, a){ return a.indexOf(x) === i; }).join(L('、', ', '))) + '</small>' : '') + '</span></span>' + shareSw(c.key, c.mode || 'ask') + '<span></span></div>' + (c.seed && c.seed.status === 'candidate' ? cAsk('data-cconf="' + esc(c.key) + '"') : '') + shareReqs(c.key);
     }).join('');
@@ -668,32 +600,8 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function shareKey(x){ return x.share || (x.u ? x.u : 'from:' + x.from); }
   // someone's question needed this item: the owner says yes (from now on that person may have it) or not now (nobody is told)
   function shareReqs(key){ var rs = SHARE ? (SHARE.requests || []).filter(function(r){ return r.key === key; }) : []; return rs.length ? '<div class="shreqs">' + rs.map(function(r){ return '<div class="shreq"><span class="who">' + esc(r.name || ('@' + r.asker)) + '</span>' + (r.question ? '<span class="q" title="' + esc(r.question) + '">' + esc(r.question) + '</span>' : '') + '<button type="button" class="ok" data-shreq="' + esc(r.id) + '" data-yes="1">' + esc(L('给', 'Share')) + '</button><button type="button" data-shreq="' + esc(r.id) + '" data-yes="0">' + esc(L('暂不', 'Not now')) + '</button></div>'; }).join('') + '</div>' : ''; }
-  /* the contacts we found for an invited person before anything is theirs (11-29, docs/INVITEE-CONTEXT.md §6): masked,
-     shown in full only on their tap, and "mine" / "not mine" before they go to their agent; once their agent has them
-     (seeded) they are rows of the relay's list above, with the same question while unconfirmed */
-  var REVEAL = {};
-  // where a contact was found, said in words (the relay names the outside ones "given: <origin>")
-  var CSRC = { self: ['你自己填的', 'Added by you'], portal: ['招聘门户', 'job portal'], openreview_pdf: ['论文', 'paper'], arxiv_pdf: ['论文', 'paper'], latex: ['论文', 'paper'], homepage: ['主页', 'homepage'], cv: ['简历', 'CV'], invite: ['你的邀请', 'your invitation'], crawl: ['公开资料', 'public pages'] };
-  function csrcName(k){ var g = String(k || '').replace(/^given:\s*/, ''); return CSRC[g] ? L(CSRC[g][0], CSRC[g][1]) : k; }
+  function csrcName(k){ return k === 'self' ? L('你自己填的', 'Added by you') : String(k || '').replace(/^given:\s*/, ''); }
   function cAsk(attr){ return '<div class="shreqs"><div class="shreq"><span class="q">' + esc(L('这是你的吗？', 'Is this yours?')) + '</span><button type="button" class="ok" ' + attr + ' data-yes="1">' + esc(L('是我的', 'Mine')) + '</button><button type="button" ' + attr + ' data-yes="0">' + esc(L('不是', 'Not mine')) + '</button></div></div>'; }
-  function inviteeRows(){
-    var iv = ME.invitee; if (!iv || iv.seeded) return '';
-    return (iv.items || []).filter(function(c){ return c.decision !== 'rejected'; }).map(function(c){
-      var srcs = []; (c.sources || []).forEach(function(k){ var n = csrcName(k); if (srcs.indexOf(n) < 0) srcs.push(n); });
-      var by = L('来自', 'From ') + srcs.join(L('、', ', ')) + (c.invite ? L(' · 邀请发到这里', ' · your invitation went here') : '') + (c.decision === 'confirmed' ? L(' · 已确认', ' · confirmed') : '');
-      var shown = REVEAL[c.ref] || c.masked;
-      return '<div class="docrow"><span class="doc"><span class="dic">' + icon(c.kind === 'email' ? 'mail' : 'phone') + '</span><span class="dl"><span class="dt">' + esc(shown) + '</span><small class="by">' + esc(by) + '</small></span></span>'
-        + (REVEAL[c.ref] ? '<span></span>' : '<button type="button" class="linkish" data-crev="' + esc(c.ref) + '">' + esc(L('显示', 'Show')) + '</button>') + '<span></span></div>'
-        + (c.decision ? '' : cAsk('data-cdec="' + esc(c.ref) + '"'));
-    }).join('');
-  }
-  function invPost(op, body){ return fetch('/api/invitee/' + op, { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify(body || {}) }).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); }); }
-  // Confirm on the first step is their yes to the invitation: what was prepared for them becomes their agent's
-  function inviteeAccept(){
-    var iv = ME.invitee; if (!iv || iv.accepted) return;
-    iv.accepted = true;
-    invPost('accept').then(function(d){ if (d && d.invitee) { iv.seeded = !!d.invitee.seeded; if (iv.seeded) { SHLOAD = false; shareLoad(); } repaintKeep(); } }, function(){ iv.accepted = false; });
-  }
   // who decides whether it is given to someone (11-29, the user: "拿到过的东西需要选…一个是章鱼，一个是人，由谁来决定…然后也可以删掉"):
   // one icon on each thing their agent has, the octopus = their agent decides, the person = only when they say yes; a tap
   // turns it to the other. An earlier "Public" reads as the agent's
@@ -705,23 +613,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     return '<span class="shwho" role="group" aria-label="' + esc(L('授权', 'Auth')) + '">' + side('agent', 'octo', 'Agent 决定', 'Agent decides') + side('ask', 'me', '我来决定', 'I decide') + '</span>'; }
   // the column's name over the switches, once at the top of each list (12-01)
   function shHead(){ return '<div class="docrow shhd" aria-hidden="true"><span></span><span class="shlab">' + esc(L('授权', 'Auth')) + '</span><span></span></div>'; }
-  var REACH = [
-    { k: 'phone', n: L('电话', 'Phone'), ph: '+1 …', t: 'tel' },
-    { k: 'whatsapp', n: 'WhatsApp', ph: '+1 …', t: 'tel', f: 'whatsapp.png' },
-    { k: 'imessage', n: 'iMessage', ph: L('电话或邮箱', 'phone or email'), t: 'text', f: 'imessage.png' },
-    { k: 'email', n: L('邮箱', 'Email'), ph: 'you@…', t: 'email' },
-    { k: 'wechat', n: L('微信', 'WeChat'), ph: L('微信号', 'ID'), t: 'text', f: 'wechat.png' }
-  ];
-  function reachMap(){ try { return JSON.parse(localStorage.getItem('nr-reach') || '{}') || {}; } catch (x) { return {}; } }
-  function reachRows(){
-    var m = reachMap();
-    return REACH.map(function(r){
-      var ic = r.f ? '<img src="/icons/' + r.f + '" alt="">' : icon(r.k === 'phone' ? 'phone' : 'mail');
-      return '<div class="docrow rrow"><span class="doc"><span class="dic">' + ic + '</span><label class="rin"><span class="sr">' + esc(r.n) + '</span><input type="' + r.t + '" data-reach="' + r.k + '" value="' + esc(m[r.k] || '') + '" placeholder="' + esc(r.n + ' · ' + r.ph) + '" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></span>' + shareSw('reach:' + r.k, 'ask') + '<span class="doc-x ghost" aria-hidden="true"></span></div>';
-    }).join('');
-  }
-  /* MCP small: what is connected and what can be, no connecting from here (the user: "不要占那么大的版面，只显示接上的几个和可以接
-     的。如果要去接的话，入口先不要放在这儿") */
   var MCPST = null;
   function mcpRow(){
     if (MCPST === null) { MCPST = {}; fetch('/api/identity/session', { method: 'POST', credentials: 'same-origin', headers: selfH, body: '{}' }).then(function(){ return fetch('/api/connect', { method: 'POST', credentials: 'same-origin', headers: selfH, body: JSON.stringify({ op: 'status' }) }); }).then(function(r){ return r.json(); }).then(function(d){ (d && d.connections || []).forEach(function(x){ if (x.ok) MCPST[x.provider === 'google' ? 'gcal' : x.provider] = 1; }); if (cur() === 'context') paint(); }, function(){ /* none shown as connected */ }); }
@@ -827,14 +718,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function pendDrop(u){ try { localStorage.setItem('nr-pendl', JSON.stringify(pendL().filter(function(x){ return x.u !== u; }))); } catch (x) { /* not kept */ } }
   function pendSay(){ var l = pendL().filter(function(x){ return !x.sent && !x.file && x.st !== 'error'; }); if (!l.length) return ''; try { localStorage.setItem('nr-pendl', JSON.stringify(pendL().map(function(x){ x.sent = 1; return x; }))); } catch (x) { /* not kept */ } return l.map(function(x){ return x.u; }).join('\n'); }
   // Knock as chips: tap one to set it aside or bring it back, + to say one more (a: inside Context; b: its own step after Context)
-  function knockChips(){
-    var f = ME.facets, off = drops();
-    return '<div class="kn">' + ['intent', 'interest', 'taste'].map(function(k){ return (f[k] || []).map(function(t, i){ var id = k + ':' + i, aside = off.indexOf(id) >= 0, name = t.name || L(t.zh || t.en, t.en || t.zh);
-      return '<button type="button" class="kc ' + k + (aside ? ' aside' : '') + '" data-id="' + id + '"><span class="ico">' + glyph(t.g || GLYPH[k]) + '</span><span class="lb">' + esc(name) + '</span><span class="x">' + (aside ? '+' : '×') + '</span></button>'; }).join(''); }).join('')
-      + '</div><div class="say"><label class="sr" for="c-say">' + esc(L('再说一句', 'Say one more thing')) + '</label><input id="c-say" maxlength="400" placeholder="' + esc(L('再加一个，比如：在找暑期实习', 'Add one, e.g. looking for a summer internship')) + '" enterkeyhint="send"><button class="icon-btn solid" type="button" data-say="c-say" aria-label="' + esc(L('加上', 'Add')) + '">' + icon('plus') + '</button></div>';
-  }
-  function knockLite(){ return '<h1 class="step-title">Knock</h1><section class="card">' + knockChips() + '</section>'; }
-  function hideCo(){ return !!settingValue('hide_co'); }
   /* their page for visitors (11-30, the user: "owner决定，默认公开，但也可以不启用"): shown only when the relay says it has one
      (scene_page in /self, while its SCENE_PAGES is on); on by default, a tap turns it off or on at once */
   function sceneHtml(){
@@ -844,14 +727,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var h = String((ME.person && ME.person.handle) || '').toLowerCase(), doms = /^[a-z0-9][a-z0-9-]{1,39}$/.test(h) ? sfx().map(function(d){ return h + '.' + d; }) : [];   // the two they chose (the user: "注意要是用户真正选的两个")
     var links = on === true && doms.length ? '<div class="pdoms">' + doms.map(function(d){ return '<a href="' + (ME.personal ? location.protocol + '//' : 'https://') + d + '/?view=visitor" target="_blank" rel="noopener">' + esc(d) + '</a>'; }).join('') + '</div>' : '';
     return '<div class="pref" data-scene-setting' + (typeof on === 'boolean' ? '' : ' hidden') + '><button type="button" class="swrow" data-scenepage aria-pressed="' + (on === true) + '"><span><b>' + esc(L('个人域名', 'Personal domain')) + '</b></span><i class="sw" aria-hidden="true"></i></button>' + links + '</div>';
-  }
-  // only the switch now, no list of names (11-25, the user: "这个不提供了，就是一个选项就好。之后再看要不要给全部名单")
-  function peersHtml(){
-    if (ME.personal) return '';
-    var org = String(ME.person.institution || '').split(' · ').pop();
-    if (!org) return '';
-    var on = hideCo();
-    return '<div class="pref"><button type="button" class="swrow" data-hideco aria-pressed="' + on + '"><span><b>' + esc(L('屏蔽 ' + org + ' 的人', 'Hide from people at ' + org)) + '</b></span><i class="sw" aria-hidden="true"></i></button></div>';
   }
   /* what to connect, picked here and connected from the chat after Confirm (11-20, the user: "Mode 里面应该把 MCP 列的放进去
      （比如说 Gmail、Luma 这两个，还有 Calendar），直接点击选中之后 confirm，最后可以去连") */
@@ -973,21 +848,12 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     var opts = function(k, list){ return '<div class="opts" role="group">' + list.map(function(o){ return '<button type="button" class="opt" data-pref="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (settingValue(k) === o[0]) + '"><span class="opt-ic">' + icon(o[1]) + '</span><b>' + esc(o[2]) + '</b>' + (o[3] ? '<small>' + esc(o[3]) + '</small>' : '') + '</button>'; }).join('') + '</div>'; };
     var conds = '<div class="conds" role="group" data-when-options' + (settingValue('notify') === 'digest' ? '' : ' hidden') + '>' + [['hour', 'clock', L('每小时', 'Hourly')], ['count', 'stack', L('满 5 条', 'Every 5')], ['breaks', 'coffee', L('茶歇和午餐', 'Breaks and lunch')], ['ask', 'person', L('等我问', 'When I ask')]].map(function(c){ return '<button type="button" class="cond" data-when="' + c[0] + '" aria-pressed="' + (settingValue('when').indexOf(c[0]) >= 0) + '">' + icon(c[1]) + esc(c[2]) + '</button>'; }).join('') + '</div>';
     return '<h1 class="step-title">' + esc(L('模式', 'Mode')) + '</h1><section class="prefs flat">'
-      // one set of four, no headings (11-27, the user: "这四个感觉是一套啊…不用分 finding 和 requests 了…嵌套太多框了…第一种是一定要我来
-      // 决定的，第二个 accept 应该是一种由 Agent 自己去考虑的 accept…不是 request 吧？应该是 knock 吧"): Active / Quiet, and who answers a
-      // knock: me, or my agent (it weighs each one); written as accept "ask" | "agent" (context's q/self-accept: the agent judges each knock with one model call; unsure, it waits for them)
-      // named like the groups under it: what the agent may do for them (11-27, the user: "这个是不是叫 auth")
-      + '<div class="pref"><h3>' + esc(L('授权', 'Auth')) + '</h3><div class="opts four" role="group">'
-      + [['reach', 'active', 'out', L('主动', 'Active'), L('替你找合适的人', 'Finds people for you')], ['reach', 'quiet', 'moon', L('安静', 'Quiet'), L('只等别人找到你', 'Only found by others')],
-         ['accept', 'ask', 'person', L('我来决定', 'I decide'), L('每次敲门都问我', 'Every knock waits for me')], ['accept', 'agent', 'bot', L('Agent 决定', 'Agent decides'), '']]   // (11-29 walk, the user: "Agent decides 就好")
-         .filter(function(o){ return !ME.personal || o[0] !== 'reach'; }).map(function(o){ return '<button type="button" class="opt" data-pref="' + o[0] + '" data-v="' + o[1] + '" aria-pressed="' + (settingValue(o[0]) === o[1]) + '"><span class="opt-ic">' + icon(o[2]) + '</span><b>' + esc(o[3]) + '</b>' + (o[4] ? '<small>' + esc(o[4]) + '</small>' : '') + '</button>'; }).join('')
-      + '</div></div>'
       + '<div class="pref"><h3>' + esc(L('语气', 'Tone')) + '</h3>' + opts('mode', [['intro', 'bot', L('介绍我', 'Introduce me'), L('第三人称，像别人介绍你', 'Third person, as if someone introduces you')], ['like', 'person', L('像我说', 'Speak as me'), L('第一人称，像你自己在说', 'First person, as if you were speaking')]]) + '</div>'
       + '<div class="pref"><h3>' + esc(L('通知', 'Notifications')) + '</h3>' + opts('notify', [['now', 'bolt', L('马上', 'Right away'), L('有人找你就告诉你', 'Tell me as soon as someone reaches out')], ['digest', 'inbox', L('汇总', 'Digest'), L('攒着，满足任一条件一起发', 'Collected, sent together when any one is met')]]).replace(/(<button[^>]*data-v="digest"[\s\S]*?<\/button>)/, '<div class="ncol">$1' + conds + '</div>') + '</div>'
-      + simHtml() + peersHtml() + sceneHtml() + '</section>';
+      + sceneHtml() + '</section>';
   }
 
-  var settingNames = { reach: L('找人', 'Finding people'), accept: L('敲门授权', 'Knock approval'), mode: L('语气', 'Tone'), notify: L('通知', 'Notifications'), when: L('汇总时间', 'Digest timing'), hide_co: L('同机构屏蔽', 'Institution visibility'), scene_page: L('个人主页', 'Personal page'), name: L('名字', 'Preferred name'), institution: L('机构', 'Institution'), venue: L('参会地点', 'Venue'), role: L('身份', 'Role'), photo: L('照片', 'Photo') };
+  var settingNames = { mode: L('语气', 'Tone'), notify: L('通知', 'Notifications'), when: L('汇总时间', 'Digest timing'), scene_page: L('个人主页', 'Personal page'), name: L('名字', 'Preferred name'), institution: L('机构', 'Institution'), venue: L('参会地点', 'Venue'), role: L('身份', 'Role'), photo: L('照片', 'Photo') };
   function settingsFailures(){ return Object.keys(settingsPending).filter(function(k){ return settingState(k) === 'fail' && settingsInput[k] === undefined; }); }
   function settingsMessage(failed){
     var message = [];
@@ -1033,8 +899,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     });
     var when = app.querySelector('[data-when-options]');
     if (when) when.hidden = settingValue('notify') !== 'digest';
-    var hide = app.querySelector('[data-hideco]');
-    if (hide) hide.setAttribute('aria-pressed', String(hideCo()));
     var scene = app.querySelector('[data-scene-setting]'), on = settingValue('scene_page');
     if (scene) {
       scene.hidden = typeof on !== 'boolean';
@@ -1058,14 +922,12 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   function mdText(){
     var pe = ME.person, f = ME.facets || {}, off = drops(), out = [];
     out.push('# @' + (pe.handle || '') + (pe.name ? ' (' + pe.name + ')' : ''), '');
-    out.push(L('<!-- 别人的 agent 问到你时，network 读的就是这一页。删掉不对的行、改错字、加新的一行都行，改完点「保存」。 -->', '<!-- What the network reads when someone\'s agent asks about you. Delete wrong lines, fix words, add a line; Save when done. -->'), '');
     out.push('## ' + L('机构', 'Institution'), '', pe.institution || '', '');
     out.push('## ' + L('意图 · 兴趣 · 品味 · 会 · 技术栈', 'Intent · Interest · Taste · Skills · Stack'), '');
     KINDS.forEach(function(k){ (f[k] || []).forEach(function(t, i){ if (off.indexOf(k + ':' + i) >= 0) return; var name = t.name || L(t.zh || t.en, t.en || t.zh); out.push('- [' + L(MDW[k][0], MDW[k][1]) + '] ' + name + (t.q ? ' <!-- ' + String(t.q).replace(/--/g, '—') + (t.from ? ' · ' + t.from : '') + ' -->' : '')); }); });
-    out.push('', '## ' + L('模式', 'Mode'), '', '- ' + L('找人：', 'Finding people: ') + (mode() === 'active' ? L('主动', 'active') : L('安静', 'quiet')), '- ' + L('屏蔽同机构的人：', 'Hide from my institution: ') + (hideCo() ? L('开', 'on') : L('关', 'off')), '');
     out.push('## Context', '');
     var T = ME.sources || {}, seen = {}, offS = srcOff();
-    KINDS.forEach(function(k){ (f[k] || []).forEach(function(t){ var key = t.u || t.from; if (!t.from || seen[key] || offS.indexOf(key) >= 0) return; seen[key] = 1; out.push('- ' + (t.u && T[t.u] ? T[t.u].title + ' — ' + T[t.u].site + ' — ' + t.u : t.u || L('邀请你的人写的', 'What whoever invited you said'))); }); });
+    KINDS.forEach(function(k){ (f[k] || []).forEach(function(t){ var key = t.u || t.from; if (!t.from || seen[key] || offS.indexOf(key) >= 0) return; seen[key] = 1; out.push('- ' + (t.u && T[t.u] ? T[t.u].title + ' — ' + T[t.u].site + ' — ' + t.u : t.u || L('个人笔记', 'Personal notes'))); }); });
     out.push('');
     return out.join('\n');
   }
@@ -1100,64 +962,14 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     try { sessionStorage.setItem('nr-say', msg.slice(0, 3000)); } catch (x) { /* not kept */ }
     closeMd(); goHome();
   }
-  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null, REC = null;
-  var SBPH = [L('想补充的一句', 'Anything to add'), L('还想认识谁', 'Who else you want to meet'), L('加到你的卡上', 'Add to your card'), L('想怎么被找到', 'How you want to be found')];
-  var SBPRE = ['', '', L('我还想认识：', 'I also want to meet: '), ''];
-  function sbSync(){ var t = document.getElementById('sbq'), ks = app.querySelector('.ksend'); if (ks) { ks.classList.toggle('ready', !!(t && t.value.trim())); return; } var g = app.querySelector('.dock .go'); if (!t || !g) return; var has = !!t.value.trim(); g.classList.toggle('send', has); g.innerHTML = has ? icon('up') : esc(g.dataset.golabel); g.setAttribute('aria-label', has ? L('发送', 'Send') : g.dataset.golabel); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 96) + 'px'; }
-  function sbSend(){ var t = document.getElementById('sbq'), v = t && t.value.trim(); if (!v) return false; try { sessionStorage.setItem('nr-say', (cur() === 'knock' ? L('我还想认识：', 'I also want to meet: ') : '') + v.slice(0, 600)); } catch (x) { /* not kept */ } goHome(); return true; }
-  var KADD = false;
-  /* what they add on the LoRA step goes in at once (11-29 walk, the user: "这个交互有问题啊！点了之后在下面也不留存，也没法按回车"): a
-     suggestion tapped, or words and Enter, show at once under the box and in Knock with × to take back; each is written to
-     their account (/self intent_add); one the relay did not take yet goes to their agent with the Confirm at the end */
-  function kAdded(){ try { var v = JSON.parse(localStorage.getItem('nr-kadd') || '[]'); return Array.isArray(v) ? v : []; } catch (x) { return []; } }
-  function kKeep(l){ try { localStorage.setItem('nr-kadd', JSON.stringify(l.slice(-30))); } catch (x) { /* this visit */ } }
-  function kAdd(t){
-    t = String(t || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return;
-    var l = kAdded(); if (l.some(function(x){ return x.t === t; })) return;
-    l.push({ t: t, st: 'busy' }); kKeep(l); repaintKeep();
-    var mark = function(st, id){ var m = kAdded(); m.forEach(function(x){ if (x.t === t) { x.st = st; if (id) x.id = id; } }); kKeep(m); repaintKeep(); };
-    selfCall({ intent_add: t }).then(function(d){ var got = d && Array.isArray(d.intents) ? d.intents.filter(function(x){ return x && x.t === t; })[0] : null; mark(got ? 'ok' : 'fail', got && got.id); }, function(){ mark('fail'); });
-  }
-  function kDrop(t){
-    var l = kAdded(), x = l.filter(function(y){ return y.t === t; })[0]; kKeep(l.filter(function(y){ return y.t !== t; })); repaintKeep();
-    if (x && x.st === 'ok') selfCall({ intent_drop: x.id || t }).then(function(){}, function(){});
-  }
-  // what the relay already holds that was added here: kept as saved
-  function kTake(list){ var m = kAdded(); m.forEach(function(x){ var g = list.filter(function(y){ return y && y.t === x.t; })[0]; if (g) { x.st = 'ok'; x.id = g.id; } }); kKeep(m); }
-  // a line not saved can be tried again with a tap
-  function kRetry(t){ var m = kAdded().filter(function(x){ return x.t !== t; }); kKeep(m); kAdd(t); }
-  function kSay(){ var l = kAdded().filter(function(x){ return x.st !== 'ok' && !x.said; }); if (!l.length) return ''; kKeep(kAdded().map(function(x){ if (x.st !== 'ok') x.said = 1; return x; })); return L('我还想认识：', 'I also want to meet: ') + l.map(function(x){ return x.t; }).join(L('；', '; ')); }
-  function kAddedHtml(){ var l = kAdded(); return l.length ? '<div class="kadded">' + l.map(function(x){ return '<span class="kad"' + (x.st === 'busy' ? ' data-busy' : x.st === 'fail' ? ' data-st="fail"' : '') + '>' + (x.st === 'fail' ? '<button type="button" class="kre" data-kretry="' + esc(x.t) + '" title="' + esc(L('没存上，点一下再试', 'Not saved; tap to try again')) + '">' + esc(x.t) + '</button>' : esc(x.t)) + '<button type="button" data-kdrop="' + esc(x.t) + '" aria-label="' + esc(L('去掉', 'Remove')) + '">×</button></span>'; }).join('') + '</div>' : ''; }
-  function kSugs(){
-    var f = ME.facets || {}, nm = function(t){ return t.name || L(t.zh || t.en, t.en || t.zh); }, ins = (f.interest || []).map(nm), out = [];
-    if (ins[0]) out.push(L('想认识做「' + ins[0] + '」的人', 'Meet people working on ' + ins[0]));
-    if (ins[1]) out.push(L('找人一起做「' + ins[1] + '」', 'Looking for collaborators on ' + ins[1]));
-    out.push(L('在找暑期实习', 'Looking for a summer internship'), L('团队在招人', 'Hiring for my team'), L('会后想约咖啡聊聊', 'Up for coffee chats'), L('在找投资人', 'Talking to investors'));
-    return out;
-  }
-  function kSheet(){
-    return '<div class="msheet ksheet" data-ui="lora_backdrop"><div class="msheet-in"><button type="button" class="mx" data-kclose aria-label="' + esc(L('关闭', 'Close')) + '">' + icon('close') + '</button><h3>' + esc(L('添加', 'Add')) + '</h3>'
-      + '<div class="ksugs">' + kSugs().filter(function(t){ return !kAdded().some(function(x){ return x.t === t; }); }).map(function(t){ return '<button type="button" class="ksug" data-ksug="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>'
-      + '<div class="sbox kbox"><textarea id="sbq" rows="2" enterkeyhint="send" placeholder="' + esc(L('想认识谁、在找什么、喜欢什么', 'Who to meet, what you look for, what you like')) + '"></textarea>' + (SR ? '<button type="button" class="sb-ic sb-mic" data-mic aria-label="' + esc(L('语音输入', 'Speak')) + '">' + icon('mic') + '</button>' : '') + '<button type="button" class="sb-ic ksend" data-ksend aria-label="' + esc(L('发送', 'Send')) + '">' + icon('up') + '</button></div>' + kAddedHtml() + '</div></div>';
-  }
-  function sbMic(b){
-    if (!SR) return; if (REC) { REC.stop(); return; }
-    var t = document.getElementById('sbq'), base = t.value ? t.value.replace(/\s*$/, ' ') : '';
-    REC = new SR(); REC.lang = L('zh-CN', 'en-US'); REC.interimResults = true; REC.continuous = false;
-    REC.onresult = function(e){ var said = ''; for (var i = 0; i < e.results.length; i++) said += e.results[i][0].transcript; t.value = base + said; sbSync(); };
-    REC.onend = function(){ REC = null; b.classList.remove('on'); };
-    REC.onerror = function(){ REC = null; b.classList.remove('on'); };
-    b.classList.add('on'); try { REC.start(); } catch (x) { REC = null; b.classList.remove('on'); }
-  }
   function paint(){
-    var NM = { who: ME.person.handle ? L('节点', 'Node') : L('身份', 'You'), knock: 'LoRA', context: L('上下文', 'Context'), mode: L('模式', 'Mode') }, names = KEYS.map(function(k){ return NM[k]; });
+    var NM = { who: ME.person.handle ? L('节点', 'Node') : L('身份', 'You'), context: L('上下文', 'Context'), mode: L('模式', 'Mode') }, names = KEYS.map(function(k){ return NM[k]; });
     // the same top as the chat page: no logo, a way back on the left, the page's name in the middle (11-20, the user: "这个页面的
     // 宽度和主页保持一致，现在感觉两个页面很脱节")
     var h = '<header class="top"><a class="backto" href="/" data-home>' + icon('back') + esc(L('对话', 'Message')) + '</a><b class="ptitle">' + esc(L('设置 instagent', 'Set instagent')) + '</b><span class="topr"><button type="button" class="qbtn" data-howq aria-label="' + esc(L('怎么用', 'How it works')) + '" title="' + esc(L('怎么用', 'How it works')) + '">?</button><button type="button" class="mdbtn" data-md>' + esc(L('编辑 MD', 'Edit MD')) + '</button></span></header>' + (HOWQ ? howSheet() : '');
     h += '<nav class="steps" aria-label="' + esc(L('步骤', 'Steps')) + '">' + names.map(function(n, i){ return '<button type="button" data-step="' + i + '"' + (i === step ? ' aria-current="step"' : '') + (i < step ? ' class="done"' : '') + '><i></i><span>' + esc(n) + '</span></button>'; }).join('') + '</nav>';
     var enter = entered !== step; entered = step;
-    // Knock shows every dimension in full; anything new is typed in the box below (11-27, the user: "上面还是把 knock 的 5 种维度展示完整，输入都在下面")
-    var FN = { who: whoStep, knock: knockStep, context: contextStep, mode: modeStep };
+    var FN = { who: whoStep, context: contextStep, mode: modeStep };
     // one step that fails to draw never freezes the page (12-01): it shows what it can, Confirm still moves on
     h += KEYS.map(function(k){ try { return FN[k](); } catch (err) { try { console.error('step ' + k, err); } catch (x) { /* none */ } return '<section class="card"></section>'; } }).map(function(x, i){ return '<div class="screen' + (i === step && enter ? ' enter' : '') + '"' + (i === step ? '' : ' hidden') + '>' + x + '</div>'; }).join('');
     var adds = cur() === 'context' ? '<button class="btn back-btn" type="button" data-add-link title="' + esc(L('其他链接', 'Other link')) + '" aria-label="' + esc(L('其他链接', 'Other link')) + '">' + icon('link') + '</button><label class="btn back-btn upload" title="' + esc(L('本地文件', 'Local file')) + '" aria-label="' + esc(L('本地文件', 'Local file')) + '">' + icon('upload') + '<input type="file" id="c-file" hidden accept=".pdf,.doc,.docx,.md,.txt,.ppt,.pptx,image/*"></label>' : '';
@@ -1173,9 +985,8 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     h += '<div class="dock">' + settingsStatusHtml() + '<div class="dock-in">' + back
       // Knock: what was drawn out can be wiped (×) and more added; Add opens a sheet with the chat box and suggestions, as Mutual's + does
       // (11-27, the user: "抽取出来的东西是可以擦掉的，然后也可以加…不要设输入框了吧，就是一个添加，点开后展开一个对话框…再放一些建议添加的内容…就像 Mutual 的那个页面一样")
-      + (cur() === 'knock' ? '<button class="btn back-btn kaddb" type="button" data-kadd>' + icon('plus') + esc(L('添加', 'Add')) + '</button>' : '')
       + (cur() === 'context' ? adds : '')   // a link button beside the file (11-29 walk, the user: "link 那个按钮还是要加上")
-      + goBtn + '</div></div>' + (MCPOPEN ? mcpSheet() : '') + (KADD && cur() === 'knock' ? kSheet() : '');
+      + goBtn + '</div></div>' + (MCPOPEN ? mcpSheet() : '');
     app.innerHTML = h; app.removeAttribute('aria-busy');
     settingsPhotoDrawn = myPhoto();
   }
@@ -1201,28 +1012,17 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   // only a real open or close counts: a repaint draws an open block again, and a browser fires toggle for that too, so
   // reading the status on every toggle asked again after each repaint (11-29: a tab left open asked /api/connect every ~2 s)
   app.addEventListener('toggle', function(e){ var d = e.target; if (d && d.dataset && d.dataset.blk) { if (BLK[d.dataset.blk] === d.open) return; BLK[d.dataset.blk] = d.open; if (d.open && d.dataset.blk === 'mcp') mcpStatus().then(repaintKeep); } }, true);
-  // Load: a LoRA saved before (Save LoRA on the chat page) or any notes file, handed to their agent to read
-  app.addEventListener('change', function(e){ var t = e.target; if (!t.matches || !t.matches('[data-loraload]') || !t.files[0]) return; var fr = new FileReader(); fr.onload = function(){ try { sessionStorage.setItem('nr-say', L('这是我的 LoRA，读一下：\n', 'Here is my LoRA, read it:\n') + String(fr.result).slice(0, 12000)); } catch (x) { /* not kept */ } goHome(); }; fr.readAsText(t.files[0]); });
-  app.addEventListener('input', function(e){ if (e.target.id === 'sbq') sbSync(); });
-  app.addEventListener('keydown', function(e){ if (e.target.id === 'sbq' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (KADD) { var v = e.target.value; if (v.trim()) { kAdd(v); var q = document.getElementById('sbq'); if (q) { q.value = ''; q.focus(); sbSync(); } } return; } sbSend(); } });
   app.addEventListener('click', function(e){
     if (e.target.closest('[data-home]') && IN) { e.preventDefault(); return goHome(); }
     if (e.target.hasAttribute('data-lclose') || e.target.closest('button[data-lclose]')) { linkOpen = false; var ls = app.querySelector('.lsheet'); if (ls) ls.remove(); return; }
     // a sheet's backdrop closes it (Add on Knock, MCP on Context)
-    if (e.target.classList && e.target.classList.contains('msheet')) { KADD = false; MCPOPEN = false; HOWQ = false; var yb = app.scrollTop; paint(); (app.scrollTop = yb); return; }
+    if (e.target.classList && e.target.classList.contains('msheet')) { MCPOPEN = false; HOWQ = false; var yb = app.scrollTop; paint(); (app.scrollTop = yb); return; }
     var b = e.target.closest('button'); if (!b) return;
     if (b.hasAttribute('data-grant-material') || b.hasAttribute('data-revoke-material')) return changeGrant(b);
     var y = app.scrollTop, again = function(){ paint(); (app.scrollTop = y); };
     if (b.dataset.step) { saveActiveSetting(); if (cur() === 'who' && invalidName) return; return changeStep(+b.dataset.step); }
     if (b.hasAttribute('data-prev')) { saveActiveSetting(); return changeStep(Math.max(0, step - 1)); }
-    if (b.hasAttribute('data-mic')) return sbMic(b);
     if (b.hasAttribute('data-crop')) { var cs0 = null; try { cs0 = localStorage.getItem('nr-photo-src'); } catch (x) { /* none */ } if (cs0) return cropOpen(cs0, cropState()); return cropOpen(myPhoto(), null); }
-    if (b.hasAttribute('data-kadd')) { KADD = true; again(); var kq = document.getElementById('sbq'); if (kq) kq.focus(); return; }
-    if (b.hasAttribute('data-kclose')) { KADD = false; return again(); }
-    if (b.dataset.ksug) return kAdd(b.dataset.ksug);
-    if (b.dataset.kdrop) return kDrop(b.dataset.kdrop);
-    if (b.dataset.kretry) return kRetry(b.dataset.kretry);
-    if (b.hasAttribute('data-ksend')) { var kq2 = document.getElementById('sbq'); if (kq2 && kq2.value.trim()) { kAdd(kq2.value); var kq3 = document.getElementById('sbq'); if (kq3) { kq3.value = ''; kq3.focus(); sbSync(); } } return; }
     if (b.hasAttribute('data-howq')) { HOWQ = true; return repaintKeep(); }
     if (b.hasAttribute('data-howclose')) { HOWQ = false; return repaintKeep(); }
     if (b.hasAttribute('data-mcp')) { MCPOPEN = true; repaintKeep(); mcpStatus().then(repaintKeep); return; }
@@ -1232,21 +1032,14 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     if (b.hasAttribute('data-next')) saveActiveSetting();
     if (b.hasAttribute('data-next') && cur() === 'who' && (invalidName || !termsOk())) return;
     if (b.hasAttribute('data-next') && cur() === 'mode' && settingsBlocked()) return;
-    if (b.hasAttribute('data-next') && cur() === 'who') inviteeAccept();
-    if (b.hasAttribute('data-next') && sbSend()) return;
-    if (b.hasAttribute('data-next')) { if (step === KEYS.length - 1) { var pl = [kSay(), pendSay()].filter(Boolean).join('\n'); if (pl) { try { sessionStorage.setItem('nr-say', pl); } catch (x) { /* not kept */ } goHome(); return; } var cs = conns().map(function(k){ return CONNS.filter(function(c){ return c.k === k; })[0].n; }); if (cs.length) { try { sessionStorage.setItem('nr-say', L('帮我连接：', 'Connect my ') + cs.join(L('、', ', '))); } catch (x) { /* not kept */ } } goHome(); return; } return changeStep(step + 1); }
-    if (b.dataset.q) { quoteAt = quoteAt === b.dataset.q ? '' : b.dataset.q; return again(); }
-    if (b.dataset.id) { var off = drops(), i = off.indexOf(b.dataset.id); if (i >= 0) off.splice(i, 1); else off.push(b.dataset.id); try { sessionStorage.setItem('nr-drop', JSON.stringify(off)); } catch (x) { /* not kept */ } return again(); }
+    if (b.hasAttribute('data-next')) { if (step === KEYS.length - 1) { var pl = pendSay(); if (pl) { try { sessionStorage.setItem('nr-say', pl); } catch (x) { /* not kept */ } goHome(); return; } var cs = conns().map(function(k){ return CONNS.filter(function(c){ return c.k === k; })[0].n; }); if (cs.length) { try { sessionStorage.setItem('nr-say', L('帮我连接：', 'Connect my ') + cs.join(L('、', ', '))); } catch (x) { /* not kept */ } } goHome(); return; } return changeStep(step + 1); }
     if (b.dataset.say) return say(b.dataset.say);
     if (b.dataset.venue) return settingSave('venue', b.dataset.venue);
     // a third address pushes the oldest out: two at most, shown by doing it (11-27, the user: "点击还是让他可以点，只是会把之前那个顶下来")
-    if (b.dataset.sfx) { var on = sfx(), d = b.dataset.sfx, k = on.indexOf(d); if (k >= 0) { if (on.length > 1) on.splice(k, 1); } else { on.push(d); if (on.length > 2) on.shift(); } try { localStorage.setItem('nr-sfx', JSON.stringify(on)); } catch (x) { /* this visit */ } return again(); }
     if (b.dataset.srcx) { dropSrc(b.dataset.srcx, false); return again(); }
     if (b.dataset.srcback) { dropSrc(b.dataset.srcback, true); return again(); }
     if (b.hasAttribute('data-md')) return openMd();
     if (b.hasAttribute('data-connmore')) { CONNMORE = true; return again(); }
-    if (b.dataset.crev) { var rr = b.dataset.crev; invPost('reveal', { ref: rr }).then(function(d){ if (d && d.value) { REVEAL[rr] = d.value; again(); } }, function(){ /* stays masked */ }); return; }
-    if (b.dataset.cdec) { var dr = b.dataset.cdec, dy = b.dataset.yes === '1'; invPost('decide', { ref: dr, yes: dy }).then(function(d){ (ME.invitee.items || []).forEach(function(c){ if (c.ref === dr) c.decision = d.decision; }); again(); }, function(){ /* unchanged */ }); return; }
     if (b.dataset.cconf) { var ck2 = b.dataset.cconf; selfCall({ contact_confirm: { key: ck2, yes: b.dataset.yes === '1' }, share_list: true }).then(function(d){ if (d && d.share) SHARE = d.share; again(); }, function(){ /* unchanged */ }); return; }
     if (b.dataset.share) {
       var sk = b.dataset.share, sv = b.dataset.v, it = shareItem(sk), ks = sk.split('\n').filter(Boolean);
@@ -1280,8 +1073,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     }
     if (b.hasAttribute('data-addopen')) { ADDOPEN = true; return again(); }
     if (b.dataset.conn) { var cn = conns(), ck = cn.indexOf(b.dataset.conn); if (ck >= 0) cn.splice(ck, 1); else cn.push(b.dataset.conn); try { localStorage.setItem('nr-conn', JSON.stringify(cn)); } catch (x) { /* this visit */ } return again(); }
-    if (b.dataset.simm) return simSet(b.dataset.simm, again);
-    if (b.hasAttribute('data-hideco')) return settingSave('hide_co', !hideCo());
     if (b.hasAttribute('data-scenepage')) return settingSave('scene_page', settingValue('scene_page') === false);
     // (11-29, the user: "汇总点击之后的胶囊应该就在汇总下面，然后加一个等我问"): When I ask stands alone (nothing goes by itself); any other
     // condition picked takes it off
@@ -1292,7 +1083,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     if (b.hasAttribute('data-gapadd')) { BLK.links = true; repaintKeep(); var bl = document.querySelector('[data-blk="links"]'); if (bl && bl.scrollIntoView) bl.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     if (b.dataset.gapx) { var gx = b.dataset.gapx; VGAPS = VGAPS.filter(function(g){ return g.id !== gx; }); repaintKeep(); selfCall({ gap_drop: gx }).then(function(d){ if (d && Array.isArray(d.visit_gaps)) { VGAPS = d.visit_gaps; repaintKeep(); } }, function(){ /* stays dropped here */ }); return; }
     // the save of their card, kept here until it becomes the wallet card: the page around asks it to be drawn (index.html saveCard)
-    if (b.hasAttribute('data-savecard')) { try { parent.postMessage({ nr: 'save' }, location.origin); } catch (x) { /* only inside the page */ } return; }
     // the links box opens over the page, the page itself left as it is (12-01, the user: "整页不能抖动")
     if (b.hasAttribute('data-add-link')) { linkOpen = true; var lh = document.createElement('div'); lh.innerHTML = linkSheet(); app.appendChild(lh.firstChild); var li = document.getElementById('c-link'); if (li) li.focus({ preventScroll: true }); return; }
   });
@@ -1303,7 +1093,6 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
   app.addEventListener('input', function(e){ if (e.target.dataset && e.target.dataset.cadd) e.target.setCustomValidity(''); });
   app.addEventListener('focusout', function(e){ if (e.target.dataset && e.target.dataset.cadd) cAdd(e.target); });
   app.addEventListener('keydown', function(e){ if (e.key === 'Escape' && linkOpen) { window.nrUi?.('context.link_sheet_cancel', { via: 'esc' }); linkOpen = false; paint(); return; } if (e.key !== 'Enter' || e.isComposing) return; if (e.target.id === 'c-link') { if (e.metaKey || e.ctrlKey) { e.preventDefault(); say('c-link'); } return; } if (e.target.id === 'c-role' || e.target.id === 'c-name' || e.target.id === 'c-inst') { e.preventDefault(); e.target.blur(); return; } if (e.target.id === 'c-say') say(e.target.id); else if (e.target.id === 'c-other') { e.preventDefault(); var ob = app.querySelector('[data-otheradd]'); if (ob) ob.click(); } else if (e.target.dataset.site) siteSay(e.target); });
-  app.addEventListener('input', function(e){ var rk = e.target.dataset && e.target.dataset.reach; if (!rk) return; var rm = reachMap(); rm[rk] = e.target.value.trim().slice(0, 120); try { localStorage.setItem('nr-reach', JSON.stringify(rm)); } catch (x) { /* this visit */ } });
   app.addEventListener('change', function(e){ if (e.target.id === 'c-photo' && e.target.files.length) return setPhoto(e.target.files[0]); if (e.target.id !== 'c-file' || !e.target.files.length) return; if (SRV || e.target.files[0].size === 0) { fileSend(e.target.files[0]); e.target.value = ''; return; } var n = e.target.files[0].name; try { sessionStorage.setItem('nr-say', L('我想加一份文件：', 'I want to add a file: ') + n); } catch (x) { /* not kept */ } goHome(); });
   app.addEventListener('focusout', function(e){ var k = e.target.dataset && e.target.dataset.settingInput; if (k) settingInputSave(e.target, k); else if (e.target.dataset && e.target.dataset.site && e.target.value.trim()) { var si = e.target; setTimeout(function(){ siteSay(si); }, 0); } });
   app.addEventListener('change', function(e){ if (e.target.id === 'c-terms') { try { localStorage.setItem('nr-terms', e.target.checked ? '1' : ''); } catch (x) { /* this visit */ } settingsUpdate(); } });
@@ -1313,7 +1102,7 @@ var IN = window.parent !== window && /[?&]in=1/.test(location.search);
     settingsInput[k] = e.target.value;
     if (k === 'name' && invalidName && e.target.value.trim()) { invalidName = false; settingsUpdate(); }
   });
-  (window.NR_ME ? window.NR_ME.then(function(x){ if (x.e) throw x.e; return x.d; }) : fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); })).then(function(d){ if (!d || !d.person) { location.replace('/'); return; } ME = d; if (ME.personal) KEYS = ['who', 'context', 'mode']; if (!ME.facets) ME.facets = {}; /* nothing prepared yet: the page opens empty, to add to (11-30) */ if (!ME.personal && location.hash === '#knock') step = KEYS.indexOf('knock'); else if (location.hash === '#context') step = KEYS.indexOf('context'); var back = (/[?&]conn=([a-z]+)/.exec(location.search) || [])[1]; if (back && MCPS.some(function(c){ return c.k === back; })) { step = KEYS.indexOf('context'); BLK.mcp = true; MCPST[back] = 'busy'; try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])conn=[a-z]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (x) { /* the address keeps it */ } mcpSettle(back, true); } paint(); settingsLoad(); simGet().then(function(d){ if (d && d.available) { SIMA = d; if (cur() === 'mode') paint(); } }, function(){ /* no simulator */ }); }).catch(function(err){ clog('load', err); if (IN) { app.removeAttribute('aria-busy'); app.innerHTML = '<div class="card" style="margin:24px 16px;padding:16px"><b>' + (zh ? '设置页没能打开' : 'Settings could not open') + '</b><p style="opacity:.7;font-size:13px">' + String(err && err.message || err).replace(/[<>&]/g, '') + '</p><button class="btn primary" type="button" onclick="location.reload()">' + (zh ? '再试一次' : 'Try again') + '</button></div>'; return; } location.replace('/'); });
+  (window.NR_ME ? window.NR_ME.then(function(x){ if (x.e) throw x.e; return x.d; }) : fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); })).then(function(d){ if (!d || !d.person) { location.replace('/'); return; } ME = d; if (!ME.facets) ME.facets = {}; /* nothing prepared yet: the page opens empty, to add to (11-30) */ if (location.hash === '#context') step = KEYS.indexOf('context'); var back = (/[?&]conn=([a-z]+)/.exec(location.search) || [])[1]; if (back && MCPS.some(function(c){ return c.k === back; })) { step = KEYS.indexOf('context'); BLK.mcp = true; MCPST[back] = 'busy'; try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])conn=[a-z]+&?/, '$1').replace(/[?&]$/, '') + location.hash); } catch (x) { /* the address keeps it */ } mcpSettle(back, true); } paint(); settingsLoad();  }).catch(function(err){ clog('load', err); if (IN) { app.removeAttribute('aria-busy'); app.innerHTML = '<div class="card" style="margin:24px 16px;padding:16px"><b>' + (zh ? '设置页没能打开' : 'Settings could not open') + '</b><p style="opacity:.7;font-size:13px">' + String(err && err.message || err).replace(/[<>&]/g, '') + '</p><button class="btn primary" type="button" onclick="location.reload()">' + (zh ? '再试一次' : 'Try again') + '</button></div>'; return; } location.replace('/'); });
 })();
 </script>
 </body>

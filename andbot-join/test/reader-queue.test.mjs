@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enqueueJob, leaseJob, giveUpJobs, completeReaderJob, cloudReadReady, reserveCloudRead, LOCAL_WAIT, READER_LEASE_MS } from "../reader-queue.js";
+import { enqueueJob, leaseJob, giveUpJobs, completeReaderJob, LOCAL_WAIT, READER_LEASE_MS } from "../reader-queue.js";
 import { SITE_GAP_MS, READ_TRIES, liWho, liVerdict } from "../sites.js";
 
 function memoryStorage(rows) {
@@ -65,71 +65,6 @@ test("bulk work leaves capacity and the next eligible lease for a direct submiss
     assert.equal((await q.lease(opts)).job.draft, "person");
     assert.equal(m.get("q").length, 2961);
   }
-});
-
-test("crawl consumes LinkedIn’s shared gap and daily cap on each line", async () => {
-  const now = Date.now(), day = new Date(now).toISOString().slice(0, 10);
-  const { q, m } = queue({});
-  const storage = memoryStorage(m);
-  const env = { READER_PACE: JSON.stringify({ linkedin: { jitter: 0 } }) };
-  m.set(`cnt:linkedin:${day}`, 149);
-  assert.deepEqual(await reserveCloudRead(storage, env, 'linkedin', 'a', now), { ok: true, next: now + 75000 });
-  assert.equal(m.get(`cnt:linkedin:${day}`), 150);
-  assert.equal((await reserveCloudRead(storage, env, 'linkedin', 'a', now + 90000)).ok, false);
-  assert.equal((await reserveCloudRead(storage, env, 'linkedin', 'b', now)).ok, true);
-  assert.equal((await reserveCloudRead(storage, env, 'linkedin', 'b', now + 74999)).ok, false);
-  assert.equal((await reserveCloudRead(storage, env, 'linkedin', 'b', now + 75000)).ok, true);
-  await q.enqueue({ draft: 'join', iid: 'fixture', site: 'linkedin' });
-  assert.equal((await q.lease({ sites: ['linkedin'], line: 'a' })).job, null);
-});
-
-test('crawl defers to same-site Join work including work leased this round, while local-only work does not block it', async () => {
-  const now = Date.parse('2026-11-29T12:00:00Z');
-  const rows = new Map([['q', [{ site: 'linkedin' }, { site: 'x', local: true }]]]);
-  const storage = memoryStorage(rows);
-  assert.equal(await cloudReadReady(storage, {}, 'linkedin', 'b', now), false);
-  assert.deepEqual(await reserveCloudRead(storage, {}, 'linkedin', 'a', now), { ok: false });
-  rows.get('q')[0].lease = now;
-  assert.equal(await cloudReadReady(storage, {}, 'linkedin', 'b', now), false);
-  assert.equal(await cloudReadReady(storage, {}, 'x', 'b', now), true);
-  assert.equal(rows.size, 1);
-});
-
-test('crawl defaults to half the daily limit, with an independent per-line override that preserves Join capacity', async () => {
-  const now = Date.parse('2026-11-29T12:00:00Z'), day = '2026-11-29';
-  const { q, m } = queue({});
-  const storage = memoryStorage(m);
-  m.set(`crawl:cnt:linkedin:${day}`, 74);
-  const env = { READER_PACE: '{"linkedin":{"jitter":0}}' };
-  assert.equal((await reserveCloudRead(storage, env, 'linkedin', 'a', now)).ok, true);
-  assert.equal(m.get(`crawl:cnt:linkedin:${day}`), 75);
-  assert.equal(await cloudReadReady(storage, env, 'linkedin', 'a', now + 75000), false);
-  assert.equal(await cloudReadReady(storage, env, 'linkedin', 'b', now + 75000), true);
-  env.READER_PACE = '{"linkedin":{"crawlDaily":76,"jitter":0}}';
-  assert.equal((await reserveCloudRead(storage, env, 'linkedin', 'a', now + 75000)).ok, true);
-  assert.equal(await cloudReadReady(storage, env, 'linkedin', 'a', now + 150000), false);
-  m.delete('last:linkedin');
-  await q.enqueue({ draft: 'join', iid: 'fixture', site: 'linkedin' });
-  assert.equal((await q.lease({ sites: ['linkedin'], line: 'a' })).job.draft, 'join');
-  const joinedAt = m.get('join:last:linkedin');
-  assert.ok(joinedAt);
-  m.delete('q');
-  assert.equal(await cloudReadReady(storage, env, 'linkedin', 'b', joinedAt + 90000, joinedAt), false);
-  assert.equal(await cloudReadReady(storage, env, 'linkedin', 'b', joinedAt + 90000, joinedAt + 1), true);
-});
-
-test('first-day override enforces 20 navigations per site across both lines and resets at UTC midnight', async () => {
-  const now = Date.parse('2026-11-29T17:00:00Z');
-  const rows = new Map(), storage = memoryStorage(rows);
-  const env = { CRAWL_DAILY_OVERRIDE: '{"linkedin":20,"x":20}', READER_PACE: '{"linkedin":{"gap":0,"jitter":0},"x":{"gap":0}}' };
-  for (const site of ['linkedin', 'x']) {
-    for (let i = 0; i < 20; i++) assert.equal((await reserveCloudRead(storage, env, site, i % 2 ? 'a' : 'b', now)).ok, true);
-    assert.equal(await cloudReadReady(storage, env, site, 'a', now), false);
-    assert.equal((await reserveCloudRead(storage, env, site, 'b', now)).ok, false);
-    assert.equal((await reserveCloudRead(storage, env, site, 'a', Date.parse('2026-11-30T00:00:00Z'))).ok, true);
-  }
-  delete env.CRAWL_DAILY_OVERRIDE;
-  assert.equal((await reserveCloudRead(storage, env, 'x', 'b', now)).ok, true);
 });
 
 test("a draft reply cannot charge a replacement version or undo a concurrent enqueue", async () => {

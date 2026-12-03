@@ -1,4 +1,4 @@
--- Public programme tables from relink-relay/pool/pubctx_build.py.
+-- Public programme tables for the local catalogue import.
 CREATE TABLE IF NOT EXISTS source (id TEXT PRIMARY KEY, kind TEXT, url TEXT, fetched_at TEXT, note TEXT);
 CREATE TABLE IF NOT EXISTS paper (id TEXT PRIMARY KEY, title TEXT, decision TEXT, eventtype TEXT, venue TEXT,
   session TEXT, room TEXT, poster_position TEXT, start_utc TEXT, end_utc TEXT, start_raw TEXT,

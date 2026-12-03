@@ -1,11 +1,12 @@
 import test from 'node:test';
+import { personalPrompt } from '../../relink-relay/live/instant/personal-capabilities.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const relay = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 
 test('a 公众号 named in setup without a link is read: setup_add takes wechat_account and the relay searches it on Sogou', () => {
-  assert.match(relay, /- setup_add \{about\?, goals\?, settings\?, links\?: \[urls\], wechat_account\?: name\}/);
+  assert.match(personalPrompt(), /- setup_add \{about\?, goals\?, settings\?, links\?: \[urls\], wechat_account\?: name\}/);
   const at = relay.indexOf('if (tool === "setup_add") {\n      // said before they start');
   assert.ok(at > 0);
   const body = relay.slice(at, at + 2000);

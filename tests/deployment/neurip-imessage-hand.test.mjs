@@ -41,9 +41,9 @@ test('iMessage: the opt-in text carries the visit’s hand code after Loop’s o
   assert.equal(bodyOf(location.href), `${LOOP_BODY} From the web HABCDEF2`);
   // the hand carries their claim code, made by the relay this page talks to
   const h = calls.find((c) => c.url === '/api/handoff');
-  assert.equal(JSON.parse(h.body).role, 'QMK9J4CE');
+  assert.equal(JSON.parse(h.body).role, undefined);
   // still asked of production, with the claim code
-  assert.ok(calls.some((c) => c.url.startsWith('/im/optin?channel=sms&node=neurips-2026&code=QMK9J4CE')));
+  assert.ok(calls.some((c) => c.url.startsWith('/im/optin?channel=sms&lang=en')));
 });
 
 test('WhatsApp and Chinese: the same hand, in the page’s language; a code is used once', async () => {

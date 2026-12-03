@@ -2,7 +2,6 @@
 import { IdentityRegistry } from '../../relink-relay/live/identity.js';
 import { handleIdentityRequest, webPrincipal } from '../../relink-relay/live/identity-web.js';
 import relay, { ContactThread as RelayContactThread, PersonAgent as RelayPersonAgent } from '../../relink-relay/live/index.js';
-import { ConnectionPair } from '../../relink-relay/live/network/connection.js';
 import { handleImBinding } from '../../relink-relay/live/identity-im.js';
 import gateway from '../../relink-onepager/chat-site/worker.js';
 
@@ -39,40 +38,10 @@ class PersonAgent extends RelayPersonAgent {
 
 class ContactThread extends RelayContactThread {
   constructor(ctx, env) {
-    if (env.INTERCONTEXT_NETWORK === 'off') super(ctx, { ...env, CONTACT: env.CONTACT_REAL, PERSON: env.PERSON_REAL });
-    else super(ctx, ctx.id.name?.startsWith('wxkf-pull|') ? { ...env, CONTACT: contactProbe } : env);
+    super(ctx, { ...env, CONTACT: ctx.id.name?.startsWith('wxkf-pull|') && !env.TEST_REAL_CHANNELS ? contactProbe : env.CONTACT_REAL, PERSON: env.PERSON_REAL });
   }
 
-  failNextConnectionLineState() { this.failLineState = true; }
-  async connLineState(by, detail) {
-    if (this.failLineState) {
-      this.failLineState = false;
-      throw new Error('fixture line state unavailable');
-    }
-    return super.connLineState(by, detail);
-  }
 
-  // Local-only pause point: the other side withdraws after the caller reads the
-  // request, immediately before the actual pair mutation.
-  async staleAnswerFixture() {
-    const pair = new ConnectionPair(this.ctx.storage, async () => {});
-    await pair.knock('fixture-alice', 'fixture-bob', 'fixture request', {});
-    const original = this.env;
-    this.env = { ...original, CONTACT: {
-      idFromName: name => name,
-      get: () => ({
-        connGet: () => pair.get(),
-        connSet: async (by, act) => { await pair.respond('fixture-alice', 'withdraw'); return pair.respond(by, act); },
-        connHiSet: async () => {},
-      }),
-    } };
-    const lines = [];
-    let error = null;
-    try { await this.connAnswer({ pk: 'fixture-bob', name: 'Bob' }, { pair: 'fixture-alice|fixture-bob' }, 'accept', true, x => lines.push(x)); }
-    catch (e) { error = e.message; }
-    finally { this.env = original; }
-    return { lines, error, pair: await pair.get(), chat: await this.ctx.storage.get('conn:chat') || null };
-  }
 }
 export { IdentityRegistry, ContactThread, PersonAgent };
 

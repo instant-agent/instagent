@@ -2,7 +2,6 @@
 // Nothing here calls a model, a channel or Cloudflare: people and material are generated, Workers AI is a stand-in.
 // It times the real module functions on that data:
 //   1. context/retrieval.js  materialEvidence / retrieveMaterial  over one person's chunks (SQLite rows, vec as JSON)
-//   2. dir-store.js          dirFullRead and one ranking pass      over the whole directory (KV dir:full)
 // Run from the repository root:
 //   node --expose-gc --max-old-space-size=6144 tests/bench/context-scale.mjs            (table)
 //   node --expose-gc --max-old-space-size=6144 tests/bench/context-scale.mjs --json     (numbers only)
@@ -11,12 +10,10 @@
 import { DatabaseSync } from "node:sqlite";
 import { performance } from "node:perf_hooks";
 import { materialEvidence, retrieveMaterial } from "../../relink-relay/live/context/retrieval.js";
-import { cosine } from "../../relink-relay/live/embedding.js";
-import { entryPacked, dirFullRead } from "../../relink-relay/live/dir-store.js";
 import { setLogSink } from "../../relink-relay/live/observability.js";
 
-const DIM = 1024, KV_LIMIT = 25 * 1024 * 1024, WORKER_MEM = 128 * 1024 * 1024;
-const CHUNK_TIERS = [20, 100, 500, 2000], DIR_TIERS = [1000, 5000, 20000, 37000];
+const DIM = 1024;
+const CHUNK_TIERS = [20, 100, 500, 2000];
 const asJson = process.argv.includes("--json");
 if (asJson) setLogSink(record => console.error(JSON.stringify(record)));
 
@@ -36,7 +33,6 @@ async function timed(fn, runs) {
   return { ms: +median(ms).toFixed(1), first: +ms[0].toFixed(1), last };
 }
 const mb = (n) => +(n / 1048576).toFixed(1);
-const heap = () => { globalThis.gc?.(); return process.memoryUsage().heapUsed; };
 
 // Workers AI stand-in: the three models retrieval.js calls, answered at once
 function fakeAI(r) {
@@ -77,37 +73,7 @@ async function benchRetrieval() {
 // the directory as dirPublish writes it: packed vectors, half of the people with a life line and its vector. Shaped on
 // staging's own key (11-27: 5,208 people, 13.3 MB, 2,680 bytes a person, 2,695 with a life vector, ~590 bytes beside
 // the vectors), read for its size and counts only
-function directory(n) {
-  const r = rng(42), rows = [];
-  for (let i = 0; i < n; i++) {
-    const life = i % 2 === 0;
-    const e = { handle: `qa-sim-${i}`, name: `Test Person ${i}`, affiliation: `Example Lab ${i % 400}`, city: ["Sydney", "Atlanta", "Paris"][i % 3], blurb: prose(r, 420) + (life ? " Life: hiking and climbing after talks" : "") };
-    rows.push(entryPacked(e, vector(r), life ? vector(r) : null));
-  }
-  return rows;
-}
-
-async function benchDirectory() {
-  const out = [];
-  for (const n of DIR_TIERS) {
-    const text = JSON.stringify(directory(n)), bytes = Buffer.byteLength(text);
-    // This benchmark measures the single-value dir:full layout, including sizes past its KV limit.
-    // An absent manifest selects that real reader path.
-    const env = { RL: { get: async key => key === "dir:full" ? JSON.parse(text) : null } }, r = rng(9), qs = [vector(r), vector(r)];
-    const parse = await timed(() => JSON.parse(text).length, 3);
-    const before = heap();
-    const t0 = performance.now(), cold = await dirFullRead(env), coldMs = performance.now() - t0;
-    const held = heap() - before;
-    const warm = await timed(() => dirFullRead(env).then((d) => d.length), 3);
-    // discovery.js "near": each person by the closer of profile and life vector, for the ask and its English form
-    const rank = await timed(() => cold.map((e) => e.vec?.length ? Math.max(...qs.map((x) => Math.max(cosine(x, e.vec), e.lvec?.length ? cosine(x, e.lvec) : -1))) : 0).sort((a, b) => b - a).length, 3);
-    const publish = await timed(() => JSON.stringify(cold.map((e) => entryPacked(e))).length, n >= 20000 ? 1 : 3);
-    out.push({ people: n, kv_mb: mb(bytes), kv_limit_pct: Math.round(bytes / KV_LIMIT * 100), parse_ms: parse.ms, read_cold_ms: +coldMs.toFixed(1), read_warm_ms: warm.ms, rank_ms: rank.ms, held_mb: mb(held), worker_mem_pct: Math.round(held / WORKER_MEM * 100), publish_ms: publish.ms });
-  }
-  return out;
-}
-
 const table = (rows) => { const keys = Object.keys(rows[0]); return [`| ${keys.join(" | ")} |`, `|${keys.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${keys.map((k) => r[k]).join(" | ")} |`)].join("\n"); };
-const result = { node: process.version, platform: `${process.platform}-${process.arch}`, retrieval: await benchRetrieval(), directory: await benchDirectory() };
+const result = { node: process.version, platform: `${process.platform}-${process.arch}`, retrieval: await benchRetrieval() };
 if (asJson) console.log(JSON.stringify(result, null, 2));
-else console.log(`${result.node} ${result.platform}\n\nOne person's material (context/retrieval.js)\n${table(result.retrieval)}\n\nThe whole directory (dir-store.js, KV dir:full; limits: KV value 25 MiB, Worker memory 128 MB)\n${table(result.directory)}`);
+else console.log(`${result.node} ${result.platform}\n\nOne person's material (context/retrieval.js)\n${table(result.retrieval)}`);

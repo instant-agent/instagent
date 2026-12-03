@@ -1,8 +1,15 @@
 // A relay stand-in's GET /admin/owner (contact-owner.js): the bot each contact owns by the identity registry, from
 // `owners` (a contact not in it owns none). Every other request goes to the fetch the fixture has now: a test that
 // sets env.RELAY.fetch keeps the owner answer, and one that wraps the old fetch calls the old one, not itself.
-export function relayWithOwners(fetch, owners = new Map()) {
-  let inner = fetch;
+export function relayWithOwners(fetch, owners = new Map(), exists = () => false) {
+  let inner = async request => {
+    const match = new URL(request.url).pathname.match(/^\/admin\/agent\/([^/]+)\/exists$/);
+    if (match && request.method === 'GET') {
+      const live = !!await exists(match[1]);
+      return Response.json({ exists: live, live });
+    }
+    return fetch(request);
+  };
   const answer = request => {
     const url = new URL(request.url);
     if (url.pathname !== '/admin/owner' || request.method !== 'GET') return null;

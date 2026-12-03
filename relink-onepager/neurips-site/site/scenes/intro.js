@@ -1,11 +1,4 @@
-/* Act 1 (11-30, personal scene pages): the person's own scene draws itself in, full-bleed, with their name and role;
-   then (after a couple of seconds or a tap) it hands off to the page under it in one motion: the scene shrinks into the
-   page's film as its first act (their LoRA) draws in, while the conversation rises around it; the film then plays whole,
-   their small node arriving in the network in its next act. With no film on the page, into the header.
-   Shown to the owner on their own address (worker.js ownerHere) and to an invited person entering www by their invitation
-   (the user: "关键这些动画你得和它进入neu.rip的进入动画衔接起来喔这些用户"; worker.js inviteeScene): the scene their invitation
-   mail shows a still of. First visit in full, a later one short, none again within a few hours; remembered on this browser
-   only (localStorage scene-intro:<key>, never an nr- key, which a new invitation clears). Nothing here is sent anywhere. */
+// The owner’s scene opens in full and settles into the personal page header.
 (function () {
   function sceneLocal(look, lang, name) {
     // the scene in the viewer's own language when it has that language throughout, else English (one language per rendering)
@@ -90,43 +83,8 @@
     if (gone) return; gone = true;
     var end = function () { if (o.parentNode) o.parentNode.removeChild(o); };
     if (calm || !o.animate) { o.style.transition = "opacity " + HAND + "ms"; o.style.opacity = "0"; return setTimeout(end, HAND + 20); }
-    // the page's film, when it is there, is put at the network picture with their own small node in place (index.html nrFilm);
-    // two frames later it has drawn it, and the scene goes into that node
-    var F = window.nrFilm, entered = !!(F && F.enter && F.enter());
-    requestAnimationFrame(function () { requestAnimationFrame(function () { var at = entered && F.at(), b = at && at.box, sc = at && at.scene;
-      if (sc && sc.w > 0 && sc.t < innerHeight && sc.t + sc.h > 0) intoScene(sc, end);
-      else if (b && b.w > 0 && b.t < innerHeight && b.t + b.h > 0) intoFilm(F, at, end); else intoHeader(end); }); });
+    intoHeader(end);
   }
-  // the full screen is act 1 zoomed in (11-30, the user: "现在的全屏第一幕，相当于是 LoRA那个地方…目前第一幕相当于重新开始了那就拖沓了"):
-  // one camera move out, the picture landing exactly on act 1's own (the same scene, drawn there already, nrFilm.enter), the ground
-  // closing in to that frame and the page appearing round it; then the film goes on from act 1, its words under the picture
-  function intoScene(sc, end) {
-    try { svg.getAnimations({ subtree: true }).forEach(function (a) { var tm = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming(); if (tm && isFinite(tm.endTime)) a.finish(); }); } catch (e) { /* as drawn */ }
-    var s = svg.getBoundingClientRect(), k = Math.min(sc.w, sc.h) / (Math.min(s.width, s.height) || 1), dur = HAND - 140, ease = "cubic-bezier(.55,0,.2,1)";
-    var dx = sc.l + sc.w / 2 - (s.left + s.width / 2), dy = sc.t + sc.h / 2 - (s.top + s.height / 2);
-    svg.animate([{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }], { duration: dur, easing: ease, fill: "forwards" });
-    var R = Math.max(0, innerWidth - sc.l - sc.w), B = Math.max(0, innerHeight - sc.t - sc.h);
-    if (window.CSS && CSS.supports && CSS.supports("clip-path", "inset(1px round 2px)")) o.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: "inset(" + sc.t + "px " + R + "px " + B + "px " + sc.l + "px round 12px)" }], { duration: dur, easing: ease, fill: "forwards" });
-    else ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, fill: "forwards" });
-    who.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" });
-    var feed = document.getElementById("feed");
-    if (feed && feed.animate) { var fa = feed.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: dur, fill: "both" }); fa.onfinish = function () { fa.cancel(); }; }
-    setTimeout(function () { var x = o.animate ? o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }) : null; if (x) x.onfinish = end; else end(); }, dur);
-  }
-  // one motion, 0.8 s, into the film's first act (their LoRA, drawn afresh): the scene shrinks into the film's frame as its
-  // ground clears and fades as the LoRA draws in; the conversation shows and rises only once the scene is inside the frame,
-  // so the two never cross. The film then plays whole (11-30, the user: "第二幕、第三幕要完整")
-  function intoFilm(F, at, end) {
-    var s = svg.getBoundingClientRect(), cx = s.left + s.width / 2, cy = s.top + s.height / 2, side = Math.min(s.width, s.height) || 400, bx = at.box;
-    var fit = "translate(" + (bx.l + bx.w / 2 - cx) + "px," + (bx.t + bx.h / 2 - cy) + "px) scale(" + (Math.min(bx.w, bx.h) * 0.62 / side) + ")", dur = HAND - 40;
-    svg.animate([{ transform: "none", opacity: 1, easing: "cubic-bezier(.4,0,.2,1)" }, { transform: fit, opacity: 0.9, offset: 0.55, easing: "ease-in" }, { transform: fit, opacity: 0 }], { duration: dur, fill: "forwards" });
-    who.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: "ease-in", fill: "forwards" });
-    ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 440, easing: "ease-out", fill: "forwards" });
-    var feed = document.getElementById("feed");
-    if (feed && feed.animate) { var fa = feed.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 0, transform: "translateY(18px)", offset: 0.5, easing: "cubic-bezier(.2,.8,.2,1)" }, { opacity: 1, transform: "none" }], { duration: dur, fill: "both" }); fa.onfinish = function () { fa.cancel(); }; }
-    setTimeout(end, dur + 40);
-  }
-  // no film on the page (a page without one, or not drawn yet): the scene settles into the header as the ground clears
   function intoHeader(end) {
     var top = document.querySelector("header.top") || document.querySelector("header"), s = svg.getBoundingClientRect();
     var tr = top ? top.getBoundingClientRect() : { left: 0, width: innerWidth, top: 0, height: 56 };

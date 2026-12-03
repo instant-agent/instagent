@@ -20,7 +20,7 @@ test('real MCP HTTP lists and executes owner scene tool with real SQLite; unknow
   await runtime.dispatchFetch('https://relay.test/__fixture/seed');
   const rpc = (method, params, k = key) => runtime.dispatchFetch(`https://relay.test/mcp/${k}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
   const list = await (await rpc('tools/list')).json();
-  assert.equal(list.result.tools.length, 7);
+  assert.equal(list.result.tools.length, 6);
   assert.ok(list.result.tools.some(x => x.name === 'and_bot_update_scene'));
   const result = await (await rpc('tools/call', { name: 'and_bot_update_scene', arguments: { prompt: 'Blue stars, no text' } })).json();
   assert.equal(result.result.isError, undefined, JSON.stringify(result));
@@ -29,6 +29,6 @@ test('real MCP HTTP lists and executes owner scene tool with real SQLite; unknow
   assert.equal((await rpc('tools/list', {}, 'mk_' + 'd'.repeat(24))).status, 404);
   await kv.put(`mcpkey:${key}`, JSON.stringify({ contact: 'web-mfixture' }));
   const denied = await (await rpc('tools/call', { name: 'and_bot_update_scene', arguments: { prompt: 'red' } })).json();
-  assert.equal(denied.result.isError, true);
+  assert.equal(denied.error.code, -32001);
   assert.deepEqual(await (await runtime.dispatchFetch('https://relay.test/__fixture/profile')).json(), saved);
 });

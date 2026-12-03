@@ -8,7 +8,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { connectScenario } from './connect.mjs';
 import { personScenario } from './person.mjs';
-import { talkScenario } from './talk.mjs';
 import { webReplyScenario } from './web-reply.mjs';
 
 if (process.argv.length !== 3) {
@@ -28,7 +27,6 @@ for (const root of [oldCheckout, currentCheckout]) {
 
 const connect = connectScenario();
 const person = personScenario();
-const talk = talkScenario();
 const webReply = webReplyScenario();
 const browserFixture = 'tests/compat/disconnected-browser.mjs';
 const browserSource = await readFile(join(currentCheckout, browserFixture), 'utf8');
@@ -107,8 +105,6 @@ async function phase(stage, root) {
       return (await response.json()).value;
     }
     await person[stage]((method, ...args) => rpc('person', method, person.handle, ...args));
-    if (stage === 'baseline') await talk.seed(await runtime.getKVNamespace('RL', 'relay'));
-    await talk[stage](await runtime.getWorker('relay'));
     await webReply[stage](runtime);
     const connectWorker = await runtime.getWorker('connect');
     async function http(url, status = 200, init) {
@@ -122,7 +118,7 @@ async function phase(stage, root) {
   }
   assert.ok(calendarReads > 0, stage + ' should refresh the synthetic calendar');
   assert.deepEqual(unexpected, [], stage + ' unexpected outbound requests');
-  console.log(`PASS ${stage}: PersonAgent, talk poll, disconnected browser and Connect, ${calendarReads} local calendar reads`);
+  console.log(`PASS ${stage}: PersonAgent, disconnected browser and Connect, ${calendarReads} local calendar reads`);
 }
 
 try {

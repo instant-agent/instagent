@@ -30,7 +30,7 @@ export async function dingtalkIn(env, b, deps, key = "") {
   if (!app || b.robotCode && b.robotCode !== app.id) return;
   return withDingtalkApp(app.key, () => receiveOnce(env, b.msgId && `dingtalk:msg:${b.msgId}`, 86400, () => dingtalkMessage(env, b, deps, app)));
 }
-async function dingtalkMessage(env, b, { imSend, imEnqueue, welcomeHead, welcomeCard, staging }, app) {
+async function dingtalkMessage(env, b, { imSend, imEnqueue, staging }, app) {
   const who = String(b.senderStaffId || b.senderId || ""), p2p = String(b.conversationType) === "1";
   const im = { kind: "dingtalk", chat: String(b.conversationId || ""), msg: String(b.msgId || ""), p2p, staff: String(b.senderStaffId || ""),
     hook: /^https:\/\/[a-z0-9.-]+\.dingtalk\.com\//.test(b.sessionWebhook || "") ? b.sessionWebhook : "", hookUntil: Number(b.sessionWebhookExpiredTime) || 0,
@@ -67,11 +67,6 @@ async function dingtalkMessage(env, b, { imSend, imEnqueue, welcomeHead, welcome
     // no message ids from the robot API: the network's quoted words say whom it was about (11-05, aboutReply)
     im.quote = { said, mine: !!mine, pic: rq.msgType === "picture" };
     text += said ? `\n（这句是回复${mine ? "我之前说的" : "这条"}：「${said}」）` : `\n（这句是回复${mine ? "我之前发的" : "之前的"}一条${rq.msgType === "picture" ? "图片" : "消息"}）`;
-  }
-  // 测试入群欢迎: what someone who just joined the organisation gets (the greeting by the robot API), sent to the asker only
-  if (p2p && im.staff && /^测试入群欢迎$/.test(text)) {
-    await dingtalkApi(env, im, "sampleText", { content: welcomeHead() });
-    return dingtalkMsg(env, { ...im, hook: "" }, "actionCard", welcomeCard(true));
   }
   // anything but plain text, and a text with a DingTalk doc link (11-03, the user: "钉钉文档转入能不能解析"): its shape is kept
   // two days without who sent it, to learn what a shared doc arrives as; pictures and PDFs are read, as WeChat's are
@@ -166,19 +161,4 @@ export async function dingtalkUserZh(env, uid) {
     if (!code) { projectLog.log("dingtalk user lang", 0, JSON.stringify({ errcode: d.errcode ?? null })); return null; }
     return ["86", "852", "853", "886"].includes(code);
   } catch (e) { projectLog.error("dingtalk user lang", 0, e); return null; }
-}
-// someone just joined the organisation (11-02): the bot writes first, the opening line and the welcome card, once. An app
-// whose chats live in the test environment does not greet from production (its people are met there, on their first message).
-// One robot greets: DINGTALK_GREETER names its app ("" the default one; 11-30, the user: AIE Shanghai's robot "不greeting了
-// 就由a network这个新的去做", so "instagent"); its event with no welcome of its own greets with the network's introduction
-export async function dingtalkGreet(env, uid, corp, { entryWelcome, welcomeHead, welcomeCard }, key = "") {
-  const app = dingtalkApp(env, key);
-  if (!app?.id || env.STAGING && app.key && app.env === "staging") return;
-  if (app.key !== String(env.DINGTALK_GREETER ?? "").toLowerCase()) return;
-  const im = { kind: "dingtalk", p2p: true, staff: uid, chat: `u:${uid}`, ...app.key ? { app: app.key } : {}, bindingContext: { provider: "dingtalk", scope: `${app.id}:${corp}`, subject: uid } };
-  return withDingtalkApp(app.key, () => entryWelcome(env, "dingtalk", uid, im, async (W) => {
-    if (W?.intro) { const zh = await dingtalkUserZh(env, uid); return dingtalkApi(env, im, "sampleText", { content: zh === true ? W.intro.zh : zh === false ? W.intro.en : `${W.intro.zh}\n\n${W.intro.en}` }); }
-    await dingtalkApi(env, im, "sampleText", { content: welcomeHead(W) });
-    await dingtalkMsg(env, im, "actionCard", welcomeCard(true, W));
-  }, { intro: true }));
 }

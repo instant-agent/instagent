@@ -38,23 +38,6 @@ export async function webBusy(deps, contact) {
   return await deps.busyOn(last).catch(() => false);
 }
 
-// The reply of a turn whose page went away. With personBox on and the chat belonging to a person, it waits in the
-// person's box, which any of their pages takes once on /held; otherwise in this chat's own inbox, as before.
-// deps: personBox (bool), personOf(contact), putPerson(handle, text), putChat(text). Returns where it went.
-export async function keepMissedReply(deps, contact, reply) {
-  const text = String(reply || "").trim();
-  if (!text) return "none";
-  if (deps.personBox) {
-    const h = await Promise.resolve().then(() => deps.personOf(contact)).catch(() => null);
-    if (h) {
-      try { await deps.putPerson(h, text); return "person"; }
-      catch { /* kept on this chat instead */ }
-    }
-  }
-  await deps.putChat(text);
-  return "chat";
-}
-
 // A proxy can finish reading a stream after its browser has gone. The browser's
 // random turn ID is scoped to its authenticated contact; the copy expires in KV.
 export function webReplyKey(contact, id) {

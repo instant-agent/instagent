@@ -42,8 +42,6 @@ test('personal handle receipts preserve literals and fall back when translation 
   const pictured = { ...receipt, pic: true };
   assert.equal(await personalToolDisplay(pictured, 'set_handle', korean, translate), pictured);
 });
-const { welcomeLineInfo } = await live('instant/entry-welcome.js');
-const { nodeConf } = await live('node-config.js');
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 1, 2, 3]);
 const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 2, 3, 4, 5]);
@@ -116,19 +114,8 @@ test('"hi" after 新会话 keeps the language of the conversation, not the model
   assert.equal(keptTurnLang('hi', [], undefined, langOf), null);
 });
 
-test('the greeting in an event without a menu names that event, in the conversation language', () => {
-  const zh = welcomeLineInfo('NeurIPS 2026', 'a network', ' When you say who you are, say it as: "I\'m a network".', true);
-  assert.match(zh, /this is NeurIPS 2026/);
-  assert.match(zh, /"在 NeurIPS 2026"/);
-  assert.match(zh, /Write it in Chinese/);
-  assert.match(zh, /as a network\. When you say who you are/);
-  const en = welcomeLineInfo('NeurIPS 2026', 'a network', '', false);
-  assert.match(en, /Write it in English/);
-  assert.doesNotMatch(en, /AI Engineer Shanghai/);
-});
-
 test('a member bot is told which event the conversation is in, so "this time" is that one', () => {
-  const sys = turnSystem('You are Ada.', [], 'chat', { here: nodeConf('neurips-2026').name }, '', '[S1] AI Engineer Shanghai: 这次来想认识做 agent 的人')(true);
+  const sys = turnSystem('You are Ada.', [], 'chat', { here: 'NeurIPS 2026' }, '', '[S1] AI Engineer Shanghai: 这次来想认识做 agent 的人')(true);
   assert.match(sys, /Where this conversation is: NeurIPS 2026\. "This time", "here", "this event" \(这次、这里、这个活动\) mean NeurIPS 2026/);
   assert.match(sys, /never as "this time"/);
   assert.doesNotMatch(turnSystem('You are Ada.', [], 'chat', {}, '', '')(true), /Where this conversation is/);

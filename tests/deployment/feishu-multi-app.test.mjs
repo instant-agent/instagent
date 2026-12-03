@@ -123,9 +123,8 @@ test('since www.neu.rip runs on production, a network\'s Feishu chats run there 
   assert.deepEqual(fwd, [{ path: '/feishu/instagent', raw }]);
 });
 
-test('another Feishu app never takes AIE Shanghai\'s channel setup; its names are asked with its own token', () => {
+test('Feishu resolves names with the token for the originating app', () => {
   const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
-  assert.match(src, /const cfg = own \|\| \(other \? null : await this\.env\.RL\.get\(`imcfg:\$\{kind\}`/);
   assert.match(src, /imName\(env, kind, who, kind === "feishu" \? im\.app \|\| "" : ""\)/);
   assert.match(src, /user_id_type=open_id`, \{\}, app\)/);
 });

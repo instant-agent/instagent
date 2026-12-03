@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
-import { sayAims, aimsText, MAX_AIMS } from '../aims.js';
+import { sayAims, aimsText, reviewPrefs, MAX_AIMS } from '../aims.js';
 import * as identity from '../identity-proof.js';
 
 const clone = value => value === undefined ? undefined : structuredClone(value);
@@ -21,14 +21,14 @@ class Storage {
   async deleteAlarm() { this.alarm = null; }
   async transaction(fn) { const task = this.tail.then(() => fn(this)); this.tail = task.catch(() => {}); return task; }
 }
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, ...identity, sayAims, aimsText, MAX_AIMS, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity, ...identity, sayAims, aimsText, reviewPrefs, MAX_AIMS, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, setTimeout, clearTimeout,
   DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, profileOf: () => null, SITES: {}, strFromU8: bytes => new TextDecoder().decode(bytes) });
 const state = await readFile(new URL('../draft-state.js', import.meta.url), 'utf8');
 context.ReliableDraft = vm.runInContext(`(() => { ${state.replace(/^import .*;\n/gm, '').replace(/^export /gm, '')}; return ReliableDraft; })()`, context);
 const Draft = loadJoinWorker(context, 'Draft');
 async function fixture() {
   const storage = new Storage(), kv = new Map();
-  const env = { RL: { put: async (k, v) => kv.set(k, v), get: async k => kv.get(k) }, FILES: { get: async () => ({ text: async () => 'Real source material' }) } };
+  const env = { RELAY: { fetch: async () => Response.json({ exists: false }) }, RL: { put: async (k, v) => kv.set(k, v), get: async k => kv.get(k) }, FILES: { get: async () => ({ text: async () => 'Real source material' }) } };
   const draft = new Draft({ storage }, env);
   await draft.init({ id: '0123456789abcdef', name: 'Tester', lang: 'zh', contact: 'web-tester123' }, 'original-hash');
   return { draft, storage, env, kv };

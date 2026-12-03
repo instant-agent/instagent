@@ -30,9 +30,8 @@ const assets = { fetch: async req => {
 } };
 const page = (url, method = 'GET') => worker.fetch(new Request(url, { method }), { ASSETS: assets }, { waitUntil() {} });
 
-test('B7: the review page sent on neu.rip names NeurIPS in its title and link preview; AIE Shanghai\'s page is sent as it was', async () => {
-  // what iMessage's preview fetches: the HTML of www.neu.rip/join/review (neu.rip passes it on from the Join worker)
-  const nr = await page('https://www.neu.rip/join/review');
+test('personal review pages render the site title and preview for the local host', async () => {
+  const nr = await page('http://localhost/join/review');
   assert.equal(nr.status, 200);
   const html = await nr.text();
   assert.equal(titleOf(html), NEURIPS_TITLE);
@@ -45,12 +44,7 @@ test('B7: the review page sent on neu.rip names NeurIPS in its title and link pr
   assert.match(nr.headers.get('content-type'), /text\/html/);
   // a person's own address on neu.rip is the same site
   assert.equal(titleOf(await (await page('https://ada.neu.rip/join/review')).text()), NEURIPS_TITLE);
-  // aie.and.bot (production's and the test environment's review) is untouched, byte for byte
-  const aie = await page('https://aie.and.bot/join/review');
-  assert.equal(await aie.text(), reviewHtml);
-  assert.equal(aie.headers.get('etag'), '"plain"');
-  // lab.and.bot: and.bot's own, as the page's script has said since 11-03
-  const lab = await (await page('https://lab.and.bot/join/review')).text();
+  const lab = await (await page('https://lab.localhost/join/review')).text();
   assert.equal(titleOf(lab), 'and.bot'); assert.equal(ogTitle(lab), undefined);
   // other files go out as they are
   assert.equal(await (await page('https://www.neu.rip/join/review.mjs')).text(), 'export {}');
@@ -102,38 +96,20 @@ test('B7: on neu.rip the page itself says neu.rip (title, icon, header, the hand
   const nr = await mounted('www.neu.rip');
   assert.equal(nr.doc.title, NEURIPS_TITLE); assert.equal(nr.fav.href, '/icons/a-network.svg');
   assert.match(nr.app.innerHTML, /<img class="logo" src="\/icons\/a-network\.svg" alt=""><span class="wordtext">neu\.rip<\/span>/);
-  assert.match(nr.app.innerHTML, /<span class="sfx" aria-hidden="true">\.neu\.rip<\/span>/, 'a bot there is <handle>.neu.rip, not .and.bot');
   assert.doesNotMatch(nr.app.innerHTML, /and\.bot|aie\.sh/);
   nr.controller.destroy();
   const aie = await mounted('aie.and.bot', { node: 'aie-shanghai-2026', lang: 'zh' });
   assert.equal(aie.doc.title, 'a network@aie.sh'); assert.equal(aie.fav.href, '/join/icons/a-network-black.svg');
-  assert.match(aie.app.innerHTML, /a-network-black\.svg/); assert.match(aie.app.innerHTML, /<span class="sfx" aria-hidden="true">\.and\.bot<\/span>/);
+  assert.match(aie.app.innerHTML, /a-network-black\.svg/);
   aie.controller.destroy();
 });
 
-test('O5: Mode names the bot\'s address in plain words, in both languages', async () => {
-  for (const [lang, said] of [['en', /Your bot's address <b>ada\.neu\.rip<\/b> · only you can open it/], ['zh', /你的 bot 地址 <b>ada\.neu\.rip<\/b> · 只有你能打开/]]) {
-    const m = await mounted('www.neu.rip', { lang });
-    const html = await m.stepTo(3);
-    assert.match(html, said); assert.doesNotMatch(html, /A2A/);
-    m.controller.destroy();
-  }
-  const src = await readFile(new URL('../site/join/review.mjs', import.meta.url), 'utf8');
-  assert.doesNotMatch(src, /A2A 节点|A2A node/, 'nowhere on the page');
-});
-
-test('O6: a chosen digest condition is filled with a tick; one not chosen keeps its own mark, unfilled', async () => {
-  const m = await mounted('www.neu.rip', { prefs: { reach: 'active', notify: 'digest', when: ['count', 'breaks'], mode: 'intro' } });
+test('the personal mode page offers both voices and omits event notifications', async () => {
+  const m = await mounted('www.neu.rip');
   const html = await m.stepTo(3);
-  const cond = k => (html.match(new RegExp(`<button type="button" class="cond" data-when="${k}" aria-pressed="(true|false)">(<svg[^]*?</svg>)`)) || []).slice(1);
-  const [hourOn, hourMark] = cond('hour'), [countOn, countMark] = cond('count'), [breaksOn, breaksMark] = cond('breaks');
-  assert.deepEqual([hourOn, countOn, breaksOn], ['false', 'true', 'true']);
-  const tick = 'm5 12.5 4.5 4.5L19 7.5';
-  assert.ok(countMark.includes(tick) && breaksMark.includes(tick), 'the chosen ones carry a tick');
-  assert.ok(!hourMark.includes(tick), 'the other keeps its clock');
-  // and more than a shade: the chosen one is filled in ink, its words the ink's opposite
-  const on = (css.match(/\.cond\[aria-pressed="true"\]\{([^}]*)\}/) || [])[1] || '';
-  assert.match(on, /background:var\(--ink\)/); assert.match(on, /color:var\(--ink-fg\)/);
+  assert.match(html, /Introduce me/);
+  assert.match(html, /Speak as me/);
+  assert.doesNotMatch(html, /Notifications|Digest conditions/);
   m.controller.destroy();
 });
 

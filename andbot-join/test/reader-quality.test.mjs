@@ -170,7 +170,6 @@ test('a Chinese-only name with no /in/ link: their post is kept by its title aut
     assert.deepEqual((await draft.ctx.storage.get('meta')).liFound, found);
     // the found profile: their next post matches by vanity, without a read
     if (found) assert.equal(await draft.liVerdict('https://www.linkedin.com/posts/zhangsan-ai_next-activity-7000000000000000009-ZzZz'), 'read');
-    if (found) assert.deepEqual((await draft.prepTexts()).found, found);
   }
 });
 
@@ -239,95 +238,20 @@ test('im/text keeps the words said beside links as their own text item', async (
   assert.equal((await draft.state()).items.filter(x => x.kind === 'link').length, 2);
 });
 
-test('im/prepared brings a prepared bot in whole: every source read, the organizers\' mark, no reread, no duplicate link', async () => {
-  // 11-04, the user: a speaker's prepared links all on the review page, already read, each one theirs to take out or correct
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env, { contact: 'web-tester03' });
-  env.CLAIM_KEY = 'claim'; env.DRAFT.get = () => draft;
-  await env.RL.put('imdraft:web-tester03', '0123456789abcdef');
-  const post = (path, body) => W.worker.fetch(new Request('https://join/join/api/' + path, { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' }, body: JSON.stringify({ contact: 'web-tester03', ...body }) }), env).then(r => r.json());
-  await post('im/text', { links: ['https://github.com/simspeaker'], text: '', label: 'x' });
-  const items = [1, 2, 3, 4, 5, 6, 7].map(i => ({ label: 'page ' + i, url: 'https://example.org/p' + i, text: 'text of page ' + i }));
-  const r = await post('im/prepared', { items: [...items, { label: 'GitHub', url: 'https://github.com/SimSpeaker/', text: 'repos' }, { label: 'Paper: Sim Agents', url: '', text: '## Abstract\nWe study sims.' }, { label: 'empty', url: 'https://example.org/e', text: '  ' }] });
-  assert.equal(r.added.length, 8, 'seven pages and the paper; the GitHub link already there and the empty one are left out');
-  const all = await draft.ctx.storage.get('items'), prep = all.filter(x => x.by === 'organizers');
-  assert.equal(prep.length, 8);
-  assert.ok(prep.every(x => x.status === 'done' && x.textKey), 'read at once, nothing for the reader');
-  const paper = prep.find(x => x.kind === 'text');
-  assert.equal(paper.title, 'Paper: Sim Agents');
-  assert.equal(await (await env.FILES.get(paper.textKey)).text(), '## Abstract\nWe study sims.');
-  assert.equal(all.filter(x => x.url && /github\.com\/simspeaker/i.test(x.url)).length, 1);
-  // the organizers' links that need reading come all of them, not five
-  const many = Array.from({ length: 9 }, (_, i) => 'https://example.net/q' + i);
-  await post('im/text', { links: many, text: '', label: '活动方准备的', by: 'organizers' });
-  assert.equal((await draft.state()).items.filter(x => x.kind === 'link' && /example\.net/.test(x.url)).length, 9);
-});
 
-test('prep/read reads a standby record\'s links in a draft of its own, with no contact; prep/texts gives back what was read', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = new W.Draft({ storage: new MemoryStorage() }, env);
-  env.CLAIM_KEY = 'claim'; env.DRAFT.get = () => draft;
-  const post = (path, body) => W.worker.fetch(new Request('https://join/join/api/' + path, { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' }, body: JSON.stringify(body) }), env);
-  assert.equal((await post('prep/texts', { key: 'simprep2' })).status, 404, 'nothing read yet');
-  const r = await (await post('prep/read', { key: 'simprep2', name: 'SIM Prep Two', links: ['https://github.com/simprep2', 'https://x.com/simprep2'] })).json();
-  assert.equal(r.added.length, 2);
-  const meta = await draft.ctx.storage.get('meta');
-  assert.equal(meta.contact, '', 'nothing is ever sent from it');
-  assert.equal(await env.RL.get('prepdraft:simprep2'), r.draft);
-  const items = await draft.ctx.storage.get('items');
-  assert.ok(items.every((x) => x.by === 'organizers' && x.kind === 'link'));
-  // one read, one still being read
-  items[0].status = 'done'; items[0].textKey = 'drafts/x/text/1.md'; items[0].title = 'GitHub · simprep2';
-  await draft.ctx.storage.put('items', items); await env.FILES.put('drafts/x/text/1.md', 'repos sim-agents');
-  const t = await (await post('prep/texts', { key: 'simprep2' })).json();
-  assert.equal(t.pending, 1);
-  assert.deepEqual(t.items[0], { url: 'https://github.com/simprep2', label: 'GitHub · simprep2', status: 'done', text: 'repos sim-agents' });
-  // a link that ended missed is read again on the next prep/read
-  const it2 = await draft.ctx.storage.get('items'); it2[1].status = 'skipped'; it2[1].note = '没看到你的名字'; await draft.ctx.storage.put('items', it2);
-  const again = await (await post('prep/read', { key: 'simprep2', name: 'SIM Prep Two', links: [] })).json();
-  assert.equal(again.again, 1);
-  const it3 = (await draft.ctx.storage.get('items'))[1];
-  assert.equal(it3.status, 'queued'); assert.equal(it3.version, 2);
-  assert.equal((await post('prep/read', { key: 'bad key!' })).status, 400);
-});
-
-test('an organizer can vouch for a project, but not for a repost or the links found on that project', async () => {
-  const url = 'https://project.example/projects/material';
-  const body = 'A synthetic project description for this material reader test.';
-  routes = new Map([[url, '<article>' + body + '</article>']]);
-  let relation = 'unclear';
-  const env = makeEnv(() => ({ pages: [{ n: 1, what: 'A project', relation }] }));
-  const draft = await draftWith(env, { lang: 'en' });
-  const item = { kind: 'link', iid: 'released', url, by: 'organizers' };
-  const read = async (it) => W.readLink(env, url, await draft.identityCtx(it));
-  const prepared = await read(item);
-  assert.match(prepared.text, /prepared by the organizers as their project/);
-  assert.ok(prepared.text.includes(body));
-  const outer = await read({ ...item, depth: 1 });
-  assert.ok(outer.skip);
-  assert.equal(outer.text, undefined);
-  relation = 'repost';
-  const repost = await read(item);
-  assert.ok(repost.skip);
-  assert.equal(repost.text, undefined);
-});
-
-test('the logged-in reader opens a Zhihu article or answer the organizers prepared, and on LinkedIn only what the person wrote', async () => {
-  const { preparedPage, profileOf, liWho, liVerdict, liByThem, liPostVanity, SITE_GAP, SITE_JITTER, SITE_HOURLY, SITE_DAILY } = await import('../sites.js');
+test('the reader checks whether a LinkedIn page was written by the submitting person', async () => {
+  const { profileOf, liWho, liVerdict, liByThem, liPostVanity, SITE_GAP, SITE_JITTER, SITE_HOURLY, SITE_DAILY } = await import('../sites.js');
   // 11-04, the user: a profile is read; a post or article only when theirs; a company page never
   const who = liWho(['https://www.linkedin.com/in/sim-person-1a2b/', 'https://github.com/simp'], ['Sim Person']);
   assert.deepEqual(who, { vanity: ['sim-person-1a2b'], names: [['sim', 'person']] });
-  assert.equal(preparedPage('https://www.linkedin.com/company/cookiy/about/', who), null);
   assert.equal(liVerdict('https://www.linkedin.com/company/cookiy/', who), 'company');
   assert.equal(liVerdict('https://www.linkedin.com/in/someone/', who), null, 'a profile goes the usual way');
   assert.equal(liVerdict('https://example.org/company/x', who), null);
   // posts: under their vanity, or clearly their name
-  assert.deepEqual(preparedPage('linkedin.com/posts/sim-person-1a2b_agents-activity-123-abcd', who), { site: 'linkedin', url: 'https://www.linkedin.com/posts/sim-person-1a2b_agents-activity-123-abcd/', page: true, li: 'read' });
   assert.equal(liVerdict('https://www.linkedin.com/posts/simperson_x-activity-1', who), 'read');
   assert.equal(liVerdict('https://www.linkedin.com/posts/person-sim_x-activity-1', who), 'read');
   // a vanity that matches nothing of theirs (someone else, a company, a name only in Chinese): read once, author checked
   assert.equal(liVerdict('https://cn.linkedin.com/posts/other-one_x-activity-1', who), 'check');
-  assert.deepEqual(preparedPage('https://www.linkedin.com/posts/other-one_x-activity-1', who), { site: 'linkedin', url: 'https://www.linkedin.com/posts/other-one_x-activity-1/', page: true, li: 'check' });
   assert.equal(liVerdict('https://www.linkedin.com/posts/sim-person_x-activity-1', {}), 'check');
   // articles: LinkedIn appends the author to the slug
   assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person', who), 'read');
@@ -335,7 +259,6 @@ test('the logged-in reader opens a Zhihu article or answer the organizers prepar
   assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person-x9k2c', who), 'read');
   assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-other-one', who), 'notTheirs');
   // a feed update has no author in it: read, then checked on the page
-  assert.deepEqual(preparedPage('https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/', who), { site: 'linkedin', url: 'https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/', page: true, li: 'check' });
   // the author as LinkedIn titles the page
   assert.equal(liByThem('Sim Person on LinkedIn: agents in production', '', ['Sim Person']), true);
   assert.equal(liByThem('Other One on LinkedIn: Sim Person and I on agents', '', ['Sim Person']), false, 'named in the post is not the author');
@@ -344,19 +267,10 @@ test('the logged-in reader opens a Zhihu article or answer the organizers prepar
   assert.equal(liByThem('李四 on LinkedIn: 和张三聊智能体', '', ['张三']), false);
   assert.equal(liByThem('Agents in production | LinkedIn', 'Sim Person on LinkedIn: x', ['Sim Person']), true, 'the first line when the title is not of that form');
   assert.equal(liByThem('Agents in production', 'no author here', ['Sim Person']), false);
-  assert.deepEqual(preparedPage('https://zhuanlan.zhihu.com/p/123456789?utm=x'), { site: 'zhihu', url: 'https://zhuanlan.zhihu.com/p/123456789', page: true });
-  assert.deepEqual(preparedPage('https://www.zhihu.com/question/12345/answer/67890'), { site: 'zhihu', url: 'https://www.zhihu.com/question/12345/answer/67890', page: true });
-  assert.equal(preparedPage('https://www.linkedin.com/in/someone/'), null, 'a profile goes the usual way');
-  assert.equal(preparedPage('https://example.org/company/x'), null);
   assert.equal(profileOf('https://zhuanlan.zhihu.com/p/123456789'), null, 'not a profile: only the organizers\' items open it');
   assert.equal(profileOf('https://www.linkedin.com/company/cookiy/'), null);
   // LinkedIn's pace, per line: 75 s + up to 15 s, 30 an hour, 150 a day
   assert.deepEqual([SITE_GAP.linkedin, SITE_JITTER.linkedin, SITE_HOURLY.linkedin, SITE_DAILY.linkedin], [75000, 15000, 30, 150]);
-  const src = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
-  assert.ok(src.includes('const ls = loginSite(url) || (who ? preparedPage(url, who) : null);'));
-  assert.ok(src.includes('if (liNo) return { skip: liNo };'), 'a company page or someone else\'s post is skipped before anything opens it');
-  assert.ok(src.includes('...ls.li ? { li: ls.li } : {}'));
-  assert.match(src, /\.\.\.ls\.page \? \{ page: true \} : \{\}/);
   const rp = await readFile(new URL('../read-page.js', import.meta.url), 'utf8');
   assert.match(rp, /let first = job\.page \? await page\.evaluate\(GENERIC, \{\}\)/);
   // the wall check still comes first: a login wall or verification stops the read as before

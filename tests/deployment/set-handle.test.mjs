@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 // said in the chat with no handle chosen asks for one, the one made from their name shown to take or change.
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const at = src.indexOf('      case "set_handle": {');
-const block = src.slice(src.indexOf('{', at), src.indexOf('      // their mode, changed in the chat as on the review page'));
+const block = src.slice(src.indexOf('{', at), src.indexOf('\n      }', at) + 8);
 const H = await import('../../relink-relay/live/handles.js');
 const run = async (a, { me = null, answer = { ok: true }, zh = true } = {}) => {
   const sent = [], rows = [];
@@ -60,8 +60,7 @@ test('a live bot: taken, not theirs, not done, being built, a prepared speaker\'
   assert.match(failed.rows[0].text, /@tester -> @mingke \(live; not renamed: rename_failed\)/);
   const b = await run({ handle: 'mingke' }, { answer: { error: 'building', handle: 'tester' } });
   assert.match(b.r.info, /being built as @tester/);
-  const c = await run({ handle: 'mingke' }, { answer: { error: 'claimed', handle: 'mingkeluo' } });
-  assert.match(c.r.info, /prepared for them, @mingkeluo/);
+
 });
 
 test('the handle it already goes by is said back, nothing asked', async () => {
@@ -75,15 +74,6 @@ test('the handle it already goes by is said back, nothing asked', async () => {
     const back = await run({ handle: 'tester' }, { me: 'tester', answer: { ok: true, renamed: true, id: 'tester', from: 'mingke', handle: 'tester' } });
     assert.equal(back.sent[0].body.current, 'tester');
   } finally { H.handlesSet(null); }
-});
-
-test('the tool is in the harness: the list, the prompt, Jev\'s reading', () => {
-  assert.match(src, /\|setup_relate\|my_page\|set_handle\|role_find\|/);
-  assert.match(src, /^- set_handle \{handle\} /m);
-  assert.match(src, /whenever they name one or want to change it, in any words, set_handle with it/);
-  assert.match(src, /handle: "Asks to pick, set or change their handle/);
-  // no word list decides it: the handle tool is reached only through the model's calls
-  assert.doesNotMatch(src, /\/[^/\n]*改\s*handle[^/\n]*\/[gimsuy]*\.test/);
 });
 
 test('a confirm with no handle chosen asks for one in the chat (and no longer says it is fixed once live)', async () => {

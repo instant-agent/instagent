@@ -15,7 +15,7 @@ test('the local DingTalk status route never opens a connection and withholds ope
     compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
     durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true } },
     kvNamespaces: ['RL'],
-    bindings: { INTERCONTEXT_NETWORK: 'off', OPS_KEY: 'fixture-admin-key',
+    bindings: { OPS_KEY: 'fixture-admin-key',
       DINGTALK_APP_KEY: 'fixture-dingtalk-app', DINGTALK_APP_SECRET: 'fixture-dingtalk-secret' },
     outboundService: request => {
       outbound.push(request.url);
@@ -53,8 +53,7 @@ for (const environment of ['production', 'staging']) {
     };
     const end = async response => (await recordsFor(response)).find(r => /^worker.fetch.(completed|rejected)$/.test(r.event));
     const web = [['/chat', 'web.chat'], ['/handoff', 'web.handoff'], ['/held', 'web.held'],
-      ['/conn', 'web.connections'], ['/conn/act', 'web.connections.act'], ['/conn/seen', 'web.connections.seen'], ['/conn/thread', 'web.connections.thread'],
-      ['/viewed', 'web.viewed'], ['/self', 'web.self'], ['/connect', 'web.connect']];
+      ['/self', 'web.self'], ['/connect', 'web.connect']];
     for (const [path, id] of web) {
       const initial = await send(path, { method: 'OPTIONS' });
       assert.equal(initial.status, environment === 'staging' ? 403 : 204, path);
@@ -65,7 +64,7 @@ for (const environment of ['production', 'staging']) {
       assert.equal(allowed.headers.get('access-control-allow-origin'), '*');
       assert.equal((await end(allowed)).http_route, path);
     }
-    for (const path of ['/demo/chat', '/settings', '/pulse']) {
+    for (const path of ['/settings']) {
       assert.equal((await send(path, { method: 'OPTIONS' })).status, 204);
     }
     assert.equal((await send('/chat', { headers: forwarded })).status, 405);
@@ -113,13 +112,12 @@ for (const environment of ['production', 'staging']) {
       assert.equal(warning.http_route, '/wxkf');
       assert.equal(warning.http_route_source, 'matched');
     }
-    // Exact matching must not broaden the old paths/methods or lose the
-    // namespace-level staging restriction on unknown conn subpaths.
     for (const [path, method] of [['/chat/', 'POST'], ['/feishu', 'GET'], ['/dingtalk', 'DELETE'], ['/wxkf', 'HEAD'], ['/dingtalk/status', 'POST']]) {
       assert.equal((await send(path, { method })).status, 401);
       assert.equal((await send(path, { method, headers: admin })).status, 404);
     }
-    assert.equal((await send('/conn/unknown')).status, environment === 'staging' ? 403 : 401);
-    assert.equal((await send('/conn/unknown', { headers: { ...admin, ...forwarded } })).status, 404);
+    for (const path of ['/visitor/chat', '/demo/chat', '/conn', '/conn/thread', '/conn/unknown', '/viewed', '/shown', '/gathers', '/pulse']) {
+      assert.equal((await send(path, { method: 'POST', headers: { ...admin, ...forwarded } })).status, 404, path);
+    }
   });
 }

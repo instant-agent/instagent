@@ -1,6 +1,0 @@
-# Hand-deployed (not a CI target).
-name = "neurip-dashboard"
-main = "worker.js"
-compatibility_date = "2026-11-01"
-workers_dev = false
-routes = [{ pattern = "instagent.network/dashboard*", zone_name = "instagent.network" }]

@@ -15,7 +15,6 @@ const chromePath = process.env.CHROME || '/Applications/Google Chrome.app/Conten
 const localOnly = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; form-action 'self'; object-src 'none'; base-uri 'none'";
 const mediaTypes = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const person = { id: 'p-fixture', handle: 'fixture', name: 'Fixture Owner', institution: 'Example Lab' };
-const pair = { id: 'pair-fixture', state: 'open', dir: 'in', seen: true, person: { handle: 'peer', name: 'Fixture Peer', institution: 'Example Lab' } };
 const settings = { name: person.name, institution: person.institution, role: 'Researcher', venue: 'Sydney', reach: 'quiet', mode: 'like', notify: 'now', when: ['count'], hide_co: false, accept: 'ask' };
 const agendaSession = { id: 'fixture-session', venue: 'Sydney', kind: 'Oral Session', title: 'Fixture session',
   people: person.name, room: person.institution, start_utc: '2026-12-03T00:00:00Z', end_utc: '2026-12-03T01:00:00Z' };
@@ -33,7 +32,7 @@ async function fixture(t, { analytics = false, uiOff = false, standalone = false
     const json = (data, status = 200) => res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(data));
     try {
       switch (url.pathname) {
-        case '/me': return json({ invited: true, person, sources: {}, events: [], near: [], ...(analytics ? { facets: {} } : {}) });
+        case '/me': return json({ personal: true, person, sources: {}, events: [], near: [], ...(analytics ? { facets: {} } : {}) });
         case '/pc/sessions': return json({ sessions: [agendaSession] });
         case '/pc/session/fixture-session': return json({ session: agendaSession, items: [] });
         case '/pc/topics': return json({ topics: [], total: 1 });
@@ -97,31 +96,15 @@ async function fixture(t, { analytics = false, uiOff = false, standalone = false
           Object.assign(state.profile, body);
           return json(state.profile);
         }
-        case '/api/conn': {
-          state.polls++;
-          if (state.failConn) return json({ error: 'unavailable' }, 503);
-          const initial = !url.searchParams.has('since');
-          const items = initial ? [pair] : state.delta.splice(0);
-          if (!initial && items.length) state.cursor++;
-          return json({ full: initial, items, cursor: String(state.cursor), badge: state.knock,
-            ...(url.searchParams.get('unread') === '1' ? { unread: { [pair.id]: state.unread } } : {}) });
-        }
-        case '/api/conn/thread':
-          state.threads++;
-          if (state.failThread) return json({ error: 'unavailable' }, 503);
-          state.unread = { ...state.unread, count: 0, read: state.unread.latest };
-          return json({ items: [{ id: state.unread.latest, at: '2026-11-30T00:00:00.000Z', by: 'them', text: 'See you at the poster' }],
-            ...(url.searchParams.get('unread') === '1' ? { unread: { id: pair.id, ...state.unread } } : {}) });
-        case '/api/viewed': return json({ viewed: [] });
       }
       if (url.pathname.startsWith('/api/') || url.pathname === '/peer') return json({});
       const pathname = url.pathname === '/' ? '/index.html' : url.pathname === '/context' ? '/context.html' : decodeURIComponent(url.pathname);
       const file = resolve(site, '.' + pathname);
       if (file.startsWith(site + sep)) {
         const contents = await readFile(file);
-        const html = standalone && pathname === '/index.html' ? contents.toString().replace('<html', '<html data-network="off" data-program="on"') : contents;
+        const html = standalone && pathname === '/index.html' ? contents.toString().replace('<html', '<html data-program="on"') : contents;
         const page = pathname === '/index.html' ? html.toString().replace('<head>', `<head><script>
-          (${observeKeyboard.toString()})(); (${observeConnectionPolls.toString()})();
+          (${observeKeyboard.toString()})();
           ${analytics ? `(${observeUiRequests.toString()})();` : ''}
         </script>`) : contents;
         res.writeHead(200, { 'content-type': mediaTypes[extname(file)] || 'application/octet-stream',
@@ -174,22 +157,6 @@ function observeKeyboard() {
         })),
       };
     },
-  };
-}
-
-function observeConnectionPolls() {
-  const fetch = window.fetch.bind(window);
-  const polls = window.fixtureConnPolls = [];
-  window.fetch = (input, init) => {
-    const request = fetch(input, init);
-    if (typeof input !== 'string' || !/^\/api\/conn(?:\?|$)/.test(input)) return request;
-    const poll = { sequence: polls.length + 1 };
-    polls.push(poll);
-    request.then(response => {
-      // Publish on the next task so the app's 503 handling has run before the assertion.
-      setTimeout(() => { poll.status = response.status; }, 0);
-    }, error => { poll.error = error.name; });
-    return request;
   };
 }
 
@@ -347,159 +314,6 @@ async function click(evaluate, selector, doc = 'document') {
 }
 const option = value => `[data-pref="reach"][data-v="${value}"]`;
 const peer = '[data-mperson][data-person-key="peer"]';
-const unread = '[data-line-unread="pair-fixture"]';
-const knock = '#todo-n [aria-hidden="true"]';
-const top = '#todo-unread [data-unread-count]';
-const dialog = '[data-hsheet2] [role="dialog"]';
-
-for (const width of [1200, 375]) {
-  test(`neu.rip at ${width}px in Chromium`, { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
-    const { state, base } = await fixture(t);
-    const { page, evaluate, goto, key } = await browser(t, base, width, width === 375);
-    const diagnostics = async () => JSON.stringify({
-      ...await evaluate(`({
-        path: location.pathname, keyboard: window.fixtureKeyboard?.snapshot(),
-        connectionPolls: window.fixtureConnPolls?.slice(-4),
-        settings: (document.querySelector('[data-settings-status]')
-          || document.querySelector('.setsheet.on iframe')?.contentDocument?.querySelector('[data-settings-status]'))?.textContent,
-        name: document.querySelector('.setsheet.on iframe')?.contentDocument?.querySelector('#c-name')?.value,
-      })`).catch(error => ({ diagnosticError: error.message })),
-      polls: state.polls, threads: state.threads, writes: state.writes,
-    });
-    const wait = (label, expr) => waitFor(label, () => evaluate(expr), diagnostics);
-    const clickHere = selector => click(evaluate, selector);
-    const visibleCount = (selector, n) => `(() => { const el = document.querySelector(${JSON.stringify(selector)}); return !!el && el.getClientRects().length > 0 && el.textContent.trim() === '${n}'; })()`;
-    const cardCount = n => visibleCount(unread + ' [aria-hidden="true"]', n);
-    const poll = async (expectedStatus = 200) => {
-      const sequence = await evaluate('window.fixtureConnPolls.length + 1');
-      let observed;
-      await waitFor(`connection poll ${sequence} to settle`, async () => {
-        observed = await evaluate(`(() => {
-          const request = window.fixtureConnPolls[${sequence - 1}];
-          if (!request) document.dispatchEvent(new Event('visibilitychange'));
-          return request;
-        })()`);
-        return observed?.status !== undefined || !!observed?.error;
-      }, diagnostics);
-      assert.equal(observed.status, expectedStatus, `Unexpected connection poll result: ${JSON.stringify(observed)}`);
-    };
-
-    await goto('/#todo');
-    await wait('initial unread on the All card and top', visibleCount(top, 1) + ' && ' + cardCount(1));
-    assert.equal(await evaluate("document.querySelector('#todo-n').hidden"), true);
-    assert.equal(state.threads, 0, 'the unopened conversation was not marked read');
-    await page('Accessibility.enable');
-    const ax = await page('Accessibility.getFullAXTree');
-    assert.ok(ax.nodes.some(node => !node.ignored && /unread message/i.test(node.name?.value || '')), 'unread is exposed to accessibility');
-
-    state.unread = { count: 2, latest: 2, read: 0 };
-    state.knock = 1;
-    await poll();
-    await wait('updated unread from a relation delta without items', visibleCount(top, 2) + ' && ' + cardCount(2));
-    assert.ok(await evaluate(visibleCount(knock, 1)));
-    const bounds = await evaluate(`document.querySelector('#todo-unread').getBoundingClientRect().toJSON()`);
-    assert.ok(bounds.left >= 0 && bounds.right <= width && bounds.width > 0 && bounds.height > 0);
-    await clickHere('[data-mcat="open"]');
-    await wait('the same unread count on the Mutuals row', cardCount(2));
-    state.failConn = true;
-    await poll(503);
-    assert.ok(await evaluate(visibleCount(top, 2) + ' && ' + cardCount(2) + ' && ' + visibleCount(knock, 1)), '503 preserves both unread counts and the Knock badge');
-    state.failConn = false;
-    await clickHere('[data-mcat="all"]');
-
-    await evaluate("document.querySelector('[data-mcat=\"ev\"]').focus()");
-    const tab = await key('Tab');
-    assert.equal(tab.active.person, 'peer', `Tab should focus the All card: ${JSON.stringify(tab)}`);
-    await key('Enter');
-    await wait('named dialog with initial focus', `(() => { const el = document.querySelector(${JSON.stringify(dialog)}); return el?.contains(document.activeElement) && document.activeElement.matches('[data-hclose2]') && !!(el.getAttribute('aria-label') || document.getElementById(el.getAttribute('aria-labelledby'))?.textContent); })()`);
-    for (const reverse of [false, true]) {
-      for (let i = 0; i < 5; i++) {
-        const input = await key('Tab', reverse);
-        assert.ok(input.dialog?.focused, `Focus left the dialog after ${reverse ? 'Shift+Tab' : 'Tab'}: ${JSON.stringify(input)}`);
-      }
-    }
-    const composer = '[data-tsay] input';
-    await evaluate(`{ const input = document.querySelector(${JSON.stringify(composer)}); input.focus(); input.value = 'Unsent draft'; window.fixtureCard = document.querySelector(${JSON.stringify(peer)}); }`);
-    state.delta.push({ ...pair, why: 'A new note on the profile' });
-    state.knock = 2;
-    await poll();
-    await wait('relation delta applied while the dialog is open', visibleCount(knock, 2));
-    assert.ok(await evaluate(`document.activeElement.matches(${JSON.stringify(composer)}) && document.activeElement.value === 'Unsent draft'`));
-    await key('Escape');
-    await wait('focus restored to the same person after the redraw', `!document.querySelector('[data-hsheet2]') && document.activeElement.matches(${JSON.stringify(peer)}) && !window.fixtureCard.isConnected`);
-
-    assert.ok(await evaluate(visibleCount(top, 2)));
-    state.failThread = false;
-    await key(' ');
-    await wait('successful thread read shows history and clears unread', `document.querySelector('[data-thr]')?.textContent.includes('See you at the poster') && document.querySelector('#todo-unread').hidden`);
-    assert.ok(await evaluate("document.activeElement.matches('[data-hclose2]')"), 'Space opens the dialog with the close button focused');
-    await key('Enter');
-    await wait('close button restores focus and retains the Knock count', `document.activeElement.matches(${JSON.stringify(peer)}) && ${visibleCount(knock, 2)}`);
-    state.failThread = true;
-    await key('Enter');
-    await wait('the conversation is open again', `!!document.querySelector(${JSON.stringify(dialog)})`);
-    await clickHere('[data-hsheet2]');
-    await wait('backdrop dismissal restores focus', `!document.querySelector('[data-hsheet2]') && document.activeElement.matches(${JSON.stringify(peer)})`);
-
-    state.unread = { count: 1, latest: 3, read: 2 };
-    await poll();
-    await wait('a later message creates unread again', visibleCount(top, 1));
-    state.unread = { count: 0, latest: 3, read: 3 };
-    await poll();
-    await wait('an external device read is visible', "document.querySelector('#todo-unread').hidden");
-
-    await goto('/context');
-    const settingsLoaded = "document.querySelector('#c-role')?.value === 'Researcher' && document.querySelector('#c-name')?.value === 'Fixture Owner'";
-    await wait('server settings loaded', settingsLoaded);
-    await clickHere('[data-step="3"]');
-    await wait('initial mode confirmed', `document.querySelector('${option('quiet')}')?.getAttribute('aria-pressed') === 'true' && !document.querySelector('[data-next]').disabled`);
-    state.nextWrite = 503;
-    await clickHere(option('active'));
-    await wait('mode failure with blocked confirmation', `document.querySelector('[data-settings-retry]')?.hidden === false && document.querySelector('[data-settings-status][role="status"]')?.textContent.includes('Save not confirmed') && document.querySelector('[data-next]')?.disabled && document.querySelector('${option('active')}')?.getAttribute('aria-pressed') === 'true'`);
-    assert.equal(state.profile.reach, 'quiet');
-    await clickHere('[data-next]');
-    assert.equal(await evaluate('location.pathname'), '/context');
-    await clickHere('[data-settings-retry]');
-    await wait('confirmation after explicit retry', "document.querySelector('[data-next]')?.disabled === false");
-    assert.equal(state.profile.reach, 'active');
-    await evaluate("localStorage.setItem('nr-mode', 'quiet')");
-    await page('Page.reload', { ignoreCache: true });
-    await wait('server settings reloaded', `${settingsLoaded} && document.querySelector('[data-step="0"]')?.getAttribute('aria-current') === 'step'`);
-    await clickHere('[data-step="3"]');
-    await wait('the confirmed setting after reload', `document.querySelector('${option('active')}')?.getAttribute('aria-pressed') === 'true'`);
-
-    await goto('/');
-    await wait('the settings entry', "!document.querySelector('#seg').hidden");
-    await clickHere('#kit');
-    await clickHere('#kitmenu a[href="/context"]');
-    const frame = "document.querySelector('.setsheet.on:not([hidden]) iframe')?.contentDocument";
-    await wait('server settings loaded in the actual settings iframe', `
-      ${frame}?.querySelector('#c-role')?.value === 'Researcher'
-      && ${frame}?.querySelector('#c-name')?.value === 'Fixture Owner'
-    `);
-    await click(evaluate, '[data-step="0"]', frame);
-    await wait('the editable name field is visible in the iframe', `${frame}?.querySelector('#c-name')?.getClientRects().length > 0`);
-    state.nextWrite = 'unconfirmed';
-    assert.ok(await evaluate(`(() => {
-      const doc = ${frame}, input = doc.querySelector('#c-name');
-      input.focus();
-      input.select();
-      return doc.activeElement === input;
-    })()`), 'the iframe name edit starts with actual input focus');
-    await page('Input.insertText', { text: 'Fixture New Name' });
-    await evaluate(`${frame}.querySelector('#c-name').blur()`);
-    await wait('name draft survives unconfirmed response in iframe', `${frame}?.querySelector('[data-settings-retry]')?.hidden === false && ${frame}?.querySelector('#c-name')?.value === 'Fixture New Name'`);
-    assert.equal(state.profile.name, person.name);
-    await click(evaluate, '[data-settings-retry]', frame);
-    await waitFor('iframe retry persisted', () => state.profile.name === 'Fixture New Name', diagnostics);
-    await wait('iframe shows the confirmed name', `
-      ${frame}?.querySelector('[data-settings-retry]')?.hidden === true
-      && ${frame}?.querySelector('[data-settings-status]')?.textContent === ''
-      && ${frame}?.querySelector('#c-name')?.value === 'Fixture New Name'
-    `);
-  });
-}
-
 test('paper list keeps loading, empty and retry states distinct and ignores stale results', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
   const { state, base } = await fixture(t, { paperControl: true, standalone: true });
   const { evaluate, goto, mouse, key, page } = await browser(t, base, 1200, false);
@@ -624,101 +438,6 @@ test('a draft entered before Message initializes can be sent without another edi
   await click(evaluate, '#send');
   await waitFor('the fixture received the draft', () => state.messages.length === 1);
   assert.deepEqual(state.messages, [draft]);
-});
-
-test('neu.rip reports rendered controls and strips private values', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
-  const { state, base } = await fixture(t, { analytics: true });
-  const { page, evaluate, goto } = await browser(t, base, 1200, false);
-  const wait = (label, expression) => waitFor(label, () => evaluate(expression));
-  const clickHere = selector => click(evaluate, selector);
-  const events = () => state.uiBatches.filter(({ batch }) => batch.page === 'home').flatMap(({ batch }) => batch.ev);
-  const flush = () => evaluate("window.dispatchEvent(new Event('pagehide'))");
-  const sendText = 'Please keep this fixture sentence private.';
-
-  await goto('/');
-  await wait('invited home and collector', "typeof window.nrUi === 'function' && !document.querySelector('#seg').hidden");
-  await clickHere('#kit');
-  await clickHere('#tostack [data-quick="program"]');
-  const sessionRow = '[data-slot="fixture-session"]';
-  await wait('agenda session row', `!!document.querySelector('${sessionRow}')`);
-  await clickHere(sessionRow);
-  await wait('session details', `!!document.querySelector('[data-askslot="fixture-session"]')`);
-  await clickHere('.agenda.full [data-unfull]');
-
-  await clickHere('#kit');
-  await clickHere('#tostack [data-quick="papers"]');
-  const paperRow = '[data-paper="fixture-paper"]';
-  await wait('paper row', `!!document.querySelector('${paperRow}')`);
-  await clickHere(paperRow);
-  await wait('paper details', `!!document.querySelector('[data-askpaper="fixture-paper"]')`);
-  await clickHere('.papers.full [data-unfull]');
-
-  await clickHere('#seg [data-tab="todo"]');
-  await clickHere('#todo .mchips [data-mcat="open"]');
-  await clickHere('#t-chat');
-  await clickHere('#kit');
-  await clickHere('#tostack [data-conn]');
-  const google = 'input[data-connk="google"]';
-  await wait('fixture Google connector is on', `document.querySelector('${google}')?.checked === true`);
-  await clickHere(google);
-  await waitFor('the fixture disconnected both Google providers', () => state.connections.length === 0);
-  await wait('Google connector is off after repaint', `document.querySelector('${google}')?.checked === false`);
-  await clickHere('#tostack');
-
-  await evaluate("document.querySelector('#q').focus()");
-  await page('Input.insertText', { text: sendText });
-  await wait('message is ready to submit', "!document.querySelector('#send').disabled");
-  await clickHere('#send');
-  await waitFor('the fixture received the actual chat message', () => state.messages.includes(sendText));
-  await flush();
-  await waitFor('the first analytics response and all registered events', async () =>
-    ['agenda.slot_click', 'papers.row_click', 'mutual.filter_chip', 'connectors.toggle', 'chat.send_click']
-      .every(name => events().some(event => event.e === name))
-    && await evaluate('window.fixtureUiRequests[0]?.off === null'));
-  assert.deepEqual(await evaluate('window.fixtureUiRequests[0]'), { method: 'fetch', keepalive: true, off: null });
-
-  await evaluate(`document.body.insertAdjacentHTML('beforeend',
-    '<div id="fixture-region"><button type="button" data-fixture-unmapped="${person.institution}">${person.name}</button></div>')`);
-  await clickHere('[data-fixture-unmapped]');
-  await flush();
-  const unmapped = () => events().find(event => event.e === 'ui.unmapped' && event.p?.region === 'fixture-region');
-  await waitFor('the unmapped button in the beacon', unmapped);
-  assert.ok(await evaluate("window.fixtureUiRequests.some(request => request.method === 'beacon' && request.type === 'text/plain')"));
-
-  const byName = name => events().find(event => event.e === name);
-  assert.equal(byName('agenda.slot_click').tg, agendaSession.id);
-  assert.equal(byName('papers.row_click').tg, paper.id);
-  assert.equal(byName('mutual.filter_chip').p.cat, 'open');
-  assert.deepEqual(byName('connectors.toggle').p, { provider: 'google', on: false });
-  assert.equal(byName('chat.send_click').p?.len, '21-100');
-  assert.equal(unmapped().p.tag, 'button');
-  assert.deepEqual(unmapped().p.attrs.split(',').sort(), ['data-fixture-unmapped', 'type']);
-  assert.ok(state.uiBatches.every(({ batch }) => batch.ev.length <= 40));
-  for (const privateValue of [sendText, person.name, person.institution]) {
-    assert.ok(state.uiBatches.every(({ raw }) => !raw.includes(privateValue)), 'the analytics payload excludes private fixture text');
-  }
-});
-
-test('neu.rip stops sending analytics after an off response', { skip: process.env.NEURIP_BROWSER !== '1', timeout: 45000 }, async t => {
-  const { state, base } = await fixture(t, { analytics: true, uiOff: true });
-  const { evaluate, goto } = await browser(t, base, 1200, false);
-  const batches = () => state.uiBatches.filter(({ batch }) => batch.page === 'home');
-  await goto('/');
-  await waitFor('invited home and collector', () => evaluate("typeof window.nrUi === 'function' && !document.querySelector('#seg').hidden"));
-  await click(evaluate, '#kit');
-  await evaluate("window.dispatchEvent(new Event('pagehide'))");
-  await waitFor('the off header reached the collector', () => evaluate("window.fixtureUiRequests[0]?.off === 'off'"));
-  assert.equal(batches().length, 1);
-  assert.deepEqual(await evaluate('window.fixtureUiRequests'), [{ method: 'fetch', keepalive: true, off: 'off' }]);
-
-  await evaluate(`(async () => {
-    const button = document.querySelector('#kit');
-    for (let i = 0; i < 25; i++) button.click();
-    window.dispatchEvent(new Event('pagehide'));
-    await new Promise(resolve => setTimeout(resolve, 0));
-  })()`);
-  assert.equal(await evaluate('window.fixtureUiRequests.length'), 1);
-  assert.equal(batches().length, 1);
 });
 
 test('refresh after a streamed paragraph retrieves the rest without resending the message', { skip: process.env.NEURIP_BROWSER !== '1' }, async t => {

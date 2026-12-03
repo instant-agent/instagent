@@ -61,7 +61,7 @@ async function page({ embedded = false, postMessage } = {}) {
     // Enter in a site box: <input data-site="linkedin">
     enterId: (site, value) => listeners.keydown({ key: 'Enter', isComposing: false, metaKey: false, ctrlKey: false, target: { id: 'site-' + site, value, dataset: { site } }, preventDefault() {} }),
     // the last step, then its Confirm
-    confirm: () => { click(button({ dataset: { step: '3' } })); click(button({ has: { 'data-next': 1 } })); },
+    confirm: () => { click(button({ dataset: { step: '2' } })); click(button({ has: { 'data-next': 1 } })); },
   };
 }
 

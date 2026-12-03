@@ -20,14 +20,6 @@ export const testenvRouteDefinitions = [
       if (!kind || !who || who.length > 200) return json({ error: 'bad_request' }, 400);
       return json({ bound: !!await env.RL.get(`testenv:${kind}:${who}`) });
     } },
-  { id: 'testenv.person', path: '/testenv/person/:handle', methods: ['POST'], auth: 'forwarded-testenv',
-    match: (url, request, { env }) => { const m = env.RELAY_ENV === 'staging' && url.pathname.match(/^\/testenv\/person\/([\w-]+)$/); return m && { handle: m[1].toLowerCase() }; },
-    handle: async ({ request, params: { handle }, dependencies: { env, json, doStub } }) => json(await doStub(env.PERSON, handle).loadAll(await request.json())) },
-  // the reverse of testenv.person (12-01, the user: "把它 stage 的上下文复制到生产，包括设定什么的，直接发生产"): production asks for
-  // one person's agent state on staging (state, chunks, figures, source text; never the mailbox) and loads it itself
-  { id: 'testenv.person-dump', path: '/testenv/person-dump/:handle', methods: ['POST'], auth: 'forwarded-testenv',
-    match: (url, request, { env }) => { const m = env.RELAY_ENV === 'staging' && url.pathname.match(/^\/testenv\/person-dump\/([\w-]+)$/); return m && { handle: m[1].toLowerCase() }; },
-    handle: async ({ params: { handle }, dependencies: { env, json, doStub } }) => json(await doStub(env.PERSON, handle).dumpAll()) },
   { id: 'testenv.hand', path: '/testenv/hand', methods: ['POST'], auth: 'forwarded-testenv', match: staging('/testenv/hand'),
     handle: async ({ request, dependencies: { env, json } }) => {
       const b = await request.json().catch(() => ({}));

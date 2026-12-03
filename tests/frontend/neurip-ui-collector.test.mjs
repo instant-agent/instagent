@@ -45,9 +45,9 @@ test('the collector probes once, discards queued events on off, and stays off', 
   const ui = boot({ reply: promise });
   ui.report('fixture.unknown', { text: 'Private fixture note' });
   assert.equal(ui.timer(), undefined);
-  for (let i = 0; i < 20; i++) ui.report('nav.tab_swipe', { dir: 'left', text: 'Private fixture note' });
+  for (let i = 0; i < 20; i++) ui.report('visit.downloads_close', { via: 'esc', text: 'Private fixture note' });
   assert.equal(ui.requests.length, 1);
-  assert.deepEqual(ui.requests[0].body.ev.map(({ e, k, p }) => [e, k, p]), Array.from({ length: 20 }, () => ['nav.tab_swipe', 'swipe', { dir: 'left' }]));
+  assert.deepEqual(ui.requests[0].body.ev.map(({ e, k, p }) => [e, k, p]), Array.from({ length: 20 }, () => ['visit.downloads_close', 'click', { via: 'esc' }]));
   assert.equal(ui.requests[0].path, '/api/ui');
   assert.equal(ui.requests[0].transport, 'fetch');
   assert.equal(ui.requests[0].keepalive, true);
@@ -81,14 +81,14 @@ test('active pages share a sequence, flush on the timer, and renew an idle sessi
   assert.equal(second.ev[0].s, first.ev[0].s + 1);
 
   clock.now += 30 * 60 * 1000;
-  home.report('pcviewer.swipe', { from: 0, to: 1, text: 'Private name' });
+  home.report('visit.downloads_close', { via: 'esc', text: 'Private name' });
   home.flush();
   assert.equal(home.requests[1].transport, 'beacon');
   assert.equal(home.requests[1].blob.type, 'text/plain');
   const last = JSON.parse(await home.requests[1].blob.text());
   assert.notEqual(last.sid, first.sid);
   assert.equal(last.ev[0].s, 1);
-  assert.deepEqual(last.ev[0].p, { from: 0, to: 1 });
+  assert.deepEqual(last.ev[0].p, { via: 'esc' });
 });
 
 test('the collector keeps in-memory IDs and sequence when storage is unavailable', async () => {

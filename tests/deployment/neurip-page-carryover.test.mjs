@@ -8,36 +8,6 @@ const site = new URL('../../relink-onepager/neurips-site/site/', import.meta.url
 const page = readFileSync(new URL('index.html', site), 'utf8');
 const between = (a, b) => page.slice(page.indexOf(a), page.indexOf(b, page.indexOf(a)));
 
-test('the drawing used when the main picture fails leaves out what they look for, as the main picture does', () => {
-  const d = between('function drawCard(m){', 'function bdIcons(');
-  assert.match(d, /var rows = \['interest', 'taste', 'skills', 'tools', 'repos'\]/);
-  assert.doesNotMatch(d, /'intent'|KC\.intent|c\.k === /);
-});
-
-test('the two picture libraries are on this site, unchanged, and kept a year', () => {
-  assert.doesNotMatch(page, /cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com/);
-  assert.match(page, /j\.src = '\/vendor\/qrcode-generator-1\.4\.4\.js'/);
-  assert.match(page, /j\.src = '\/vendor\/html-to-image-1\.11\.11\.min\.js'/);
-  const sha = (f) => createHash('sha256').update(readFileSync(new URL('vendor/' + f, site))).digest('hex');
-  assert.equal(sha('qrcode-generator-1.4.4.js'), '18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780');
-  assert.equal(sha('html-to-image-1.11.11.min.js'), '8a724976a1594d38bedd545ffb8140ccb2ecd99deb76377719a9e6cdeec3ac1e');
-  assert.match(readFileSync(new URL('_headers', site), 'utf8'), /\/vendor\/\*\n  Cache-Control: public, max-age=31536000, immutable/);
-});
-
-test('the picture is drawn ahead only for a share sheet, when the page is idle, and the settings frame waits too', () => {
-  const p = between('function prepareCard(){', 'function canShareFile');
-  assert.match(p, /if \(!sharesFiles\(\)\) return;/);
-  assert.match(p, /idle\(function\(\)\{/);
-  assert.match(page, /setTimeout\(function\(\)\{ idle\(function\(\)\{ setFrame\(\); \}, 5000\); prepareCard\(\); \}, 1200\);/);
-});
-
-test('Save LoRA waits while it draws, and a second tap starts no second drawing', () => {
-  const s = between('function saveCard(m){', '/* the items keep');
-  assert.match(s, /if \(sb\.getAttribute\('aria-busy'\) === 'true'\) return; sb\.setAttribute\('aria-busy', 'true'\);/);
-  assert.match(s, /free\(\); giveCard\(url\);/);
-  assert.match(s, /free\(\); qrLib\(\)/);
-});
-
 test('the settings page speaks the language the chat page was set to, English until one is chosen', () => {
   const ctx = readFileSync(new URL('context.html', site), 'utf8');
   assert.match(ctx, /zh = localStorage\.getItem\('nr-lang'\) === 'zh'/);

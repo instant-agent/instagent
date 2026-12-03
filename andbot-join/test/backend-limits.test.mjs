@@ -60,15 +60,15 @@ async function readyDraft(env, id, meta = {}) {
 }
 const ids = n => n.toString(16).padStart(16, '0');
 
-test('one bot per chat account in an event: a second draft claimed by the same contact is refused with the first handle', async () => {
+test('one personal bot per chat account: a second draft claimed by the same contact is refused with the first handle', async () => {
   const { env } = network();
   const a = await readyDraft(env, ids(1)), b = await readyDraft(env, ids(2)), c = await readyDraft(env, ids(3), { node: 'other-event' });
   assert.equal((await a.startBuild({ handle: 'first-one', contact: '+8613800000000', channel: 'im', by: 'code' })).ok, true);
   const second = await b.startBuild({ handle: 'second-one', contact: '+8613800000000', channel: 'im', by: 'code' });
   assert.equal(second.error, 'contact_has_bot'); assert.equal(second.handle, 'first-one');
   assert.equal((await b.state()).meta.build, undefined);
-  // another event is another node; the operator is never limited
-  assert.equal((await c.startBuild({ handle: 'third-one', contact: '+8613800000000', channel: 'im', by: 'code' })).ok, true);
+  // Legacy node values do not reset the contact limit.
+  assert.equal((await c.startBuild({ handle: 'third-one', contact: '+8613800000000', channel: 'im', by: 'code' })).error, 'contact_has_bot');
   assert.equal((await b.startBuild({ handle: 'second-one', contact: '+8613800000000', by: 'operator' })).ok, true);
 });
 

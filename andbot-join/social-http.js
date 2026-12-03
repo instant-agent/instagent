@@ -91,3 +91,5 @@ export async function downloadPicture(src, site, fetcher = fetch, signal = Abort
   if (site === "github" && await githubIdenticon(bytes, info)) return { default: true };
   return { ...info, bytes };
 }
+
+export const stopsSocialRead = (reason) => reason === "rate_limited" || reason === "login_required";

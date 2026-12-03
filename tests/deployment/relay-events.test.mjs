@@ -20,16 +20,10 @@ test('Relay dispatches scheduled and incoming mail events through the production
     method: 'POST', body: JSON.stringify(input),
   })).json();
   const scheduled = (environment) => send({ event: 'cron', environment });
-  assert.deepEqual((await scheduled('prod')).sort(), ['bcast:queue', 'fixture-event', 'talknodes', 'tgwant:']);
-  assert.deepEqual((await scheduled('staging')).sort(), ['bcast:queue', 'fixture-event']);
-  const calls = await send({
-    event: 'cron', environment: 'staging',
-    match: { MATCH_CRON: 'event-a, event-b, ', MATCH_BATCH: '7', MATCH_GAP: '3', MATCH_BEAT: '45' },
-  });
-  assert.deepEqual(calls.filter((call) => typeof call === 'object'), [
-    { id: '_match', node: 'event-a', batch: 7, gap: 3, beat: 45 },
-    { id: '_match', node: 'event-b', batch: 7, gap: 3, beat: 45 },
-  ]);
+  for (const environment of ['prod', 'staging']) {
+    assert.deepEqual(await scheduled(environment), []);
+    assert.deepEqual(await send({ event: 'cron', environment, match: { MATCH_CRON: 'legacy' } }), []);
+  }
 
   const mail = { event: 'email', from: 'sender@example.test', raw: 'Subject: Test\r\n\r\nNew question\r\n> Quoted history' };
   const [turn, reply] = await send(mail);

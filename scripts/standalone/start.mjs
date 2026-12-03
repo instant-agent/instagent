@@ -35,8 +35,8 @@ function key(name, encoding = "hex") {
   catch (err) { if (err.code !== "EEXIST") throw err; }
   return readFileSync(path, "utf8").trim();
 }
-const ops = key("ops"), claim = key("claim"), adopt = key("adopt");
-const localVars = { INTERCONTEXT_NETWORK: "off", LOG_ENV: "local" };
+const ops = key("ops"), claim = key("claim");
+const localVars = { LOG_ENV: "local" };
 const assets = dir => ({ directory: join(root, dir), binding: "ASSETS", run_worker_first: true });
 const service = (binding, target, entrypoint) => ({ binding, service: "personal-" + target, entrypoint });
 const relay = service("RELAY", "relay"), joinSvc = service("JOIN", "join"), llm = service("BIO_LLM", "bio", "LLM");
@@ -71,7 +71,7 @@ worker("site", "relink-onepager/neurips-site/worker.js", {
   d1_databases: program("PC"),
   assets: assets("relink-onepager/neurips-site/site"),
   services: [relay, joinSvc, service("LOCAL_CHAT_SITE","lab"), service("CONNECT_HTTP","connect")]
-}, { INVITE_ONLY: "off" }, { INVITE_KEY: key("invite"), ADOPT_KEY: adopt });
+}, {}, {});
 worker("lab", "relink-onepager/chat-site/worker.js", {
   assets: assets("relink-onepager/chat-site/site"), services: [relay, joinSvc]
 });
@@ -81,14 +81,14 @@ worker("relay", "relink-relay/live/index.js", {
   kv_namespaces: rl, services: [joinSvc, llm, service("CONNECT","connect","Connect"), service("RENDER","cards","Render")]
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
-  HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: "on", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: "on",
-  RECORD_FULL: "on", DIR_SEED_EMPTY: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim });
+  HARNESS: "on", A2A_CONTEXT: "on", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: "on",
+  RECORD_FULL: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim });
 worker("join", "andbot-join/worker.js", {
   ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser: { binding: "BROWSER", remote: false }
-}, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review", CRAWL_PLATFORMS: "homepage,github,bluesky,huggingface",
+}, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review",
   LOCAL_DOCUMENTS_URL: `http://127.0.0.1:${documentPort}` },
-{ OPS_KEY: ops, CLAIM_KEY: claim, ADOPT_KEY: adopt, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents") });
+{ OPS_KEY: ops, CLAIM_KEY: claim, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents") });
 worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
   d1_databases: [{ binding: "DB", database_name: "personal-bio", database_id: "00000000-0000-0000-0000-000000000001" }]
 }, { MODEL_PROVIDER: "deepseek" }, { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "" });

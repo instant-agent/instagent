@@ -78,14 +78,14 @@ test('a rename writes the map "handles" only: no other KV key, no bot object; th
 
 test('only the contact that owns the bot (or the operator); taken and not valid are refused, nothing written', async () => {
   reset();
-  const w = world({ dir: [{ handle: 'alice' }], kv: { 'unlisted:ghost': '{}', presets: JSON.stringify({ speaker1: {} }) }, held: { gone: {} } });
+  const w = world({ held: { gone: {} } });
   assert.equal((await H.renameShown(w.env, { id: 'tester', to: 'mingke', contact: 'web-owner2' }, w.d)).error, 'not_owner');
   assert.equal((await H.renameShown(w.env, { id: 'tester', to: 'mingke', contact: '' }, w.d)).error, 'not_owner');
-  // KV ownerc:<id> is an owner too
+  // Obsolete ownership hints cannot override identity authorization.
   w.store.set('ownerc:tester', 'web-other');
-  assert.equal((await H.renameShown(w.env, { id: 'tester', to: 'mingke9', contact: 'web-other', }, w.d)).ok, true);
+  assert.equal((await H.renameShown(w.env, { id: 'tester', to: 'mingke9', contact: 'web-other' }, w.d)).error, 'not_owner');
   w.writes.length = 0;
-  for (const [to, why] of [['alice', 'dir'], ['ghost', 'unlisted'], ['speaker1', 'preset'], ['yipeng', 'bot'], ['gone', 'retired'], ['bound', 'bound']]) {
+  for (const [to, why] of [['alice', 'bot'], ['yipeng', 'bot'], ['gone', 'retired'], ['bound', 'bound']]) {
     const r = await H.renameShown(w.env, { id: 'tester', to, contact: 'web-owner1' }, w.d);
     assert.equal(r.error, 'handle_taken', to);
     assert.equal(r.why, why, to);
@@ -161,10 +161,10 @@ test('ways out: lists, cards, prompts, addresses and the agent card show the nam
     assert.equal(H.showText('a@tester.com @testers the tester'), 'a@tester.com @testers the tester');
     // the agent card (index.js card()) as it is served
     const card = new Function('__name', `${cut('function card(p, url, env) {', '__name(card, "card")')}\nreturn card;`)(() => {});
-    const out = JSON.parse(H.showBody(JSON.stringify(card({ handle: 'tester', name: 'Mingke Luo' }, new URL('https://relay.and.bot/a/tester/card'))), true));
+    const out = JSON.parse(H.showBody(JSON.stringify(card({ handle: 'tester', name: 'Mingke Luo' }, new URL('https://relay.and.bot/a/tester/card'), { SELF_ORIGIN: 'https://relay.and.bot' })), true));
     assert.equal(out['x-andbot'].handle, 'mingke');
     assert.equal(out.supportedInterfaces[0].url, 'https://relay.and.bot/a2a/mingke');
-    const local = card({ handle: 'tester', name: 'Fixture' }, new URL('http://tester.localhost/card'), { INTERCONTEXT_NETWORK: 'off', SELF_ORIGIN: 'http://localhost:8884' });
+    const local = card({ handle: 'tester', name: 'Fixture' }, new URL('http://tester.localhost/card'), { SELF_ORIGIN: 'http://localhost:8884' });
     assert.equal(local.supportedInterfaces[0].url, 'http://localhost:8884/a2a/tester');
     assert.equal(local.provider.url, 'http://localhost:8884');
     assert.match(local.securitySchemes.bearer.description, /localhost:8884/);
@@ -199,7 +199,7 @@ test('the relay is wired: every model call, every app\'s send, the worker\'s doo
 test('the worker\'s door: answers to people and agents show names, the relay\'s own plumbing keeps ids', async () => {
   H.handlesSet({ shown: { tester: 'mingke' }, byShown: { mingke: 'tester' } });
   try {
-    const part = cut('var SHOWN_IN = ', '// what the matching job (match.js)');
+    const part = cut('var SHOWN_IN = ', '__name(shownResponse, "shownResponse");');
     const { shownRequest, shownResponse } = new Function('__name', 'resolveDeep', 'showBody', `${part}\nreturn { shownRequest, shownResponse };`)(() => {}, H.resolveDeep, H.showBody);
     const j = (o) => new Response(JSON.stringify(o), { headers: { 'content-type': 'application/json' } });
     assert.equal(await (await shownResponse('/a/tester/card', j({ handle: 'tester' }))).text(), '{"handle":"mingke"}');

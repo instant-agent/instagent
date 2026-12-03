@@ -2,11 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
-import { createHmac } from 'node:crypto';
 const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', import.meta.url))('miniflare');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const admin = { 'x-relay-key': 'fixture-admin-key' }, forwarded = { 'x-testenv': 'fixture-forward' };
-const token = scope => ({ 'x-ops-token': createHmac('sha256', 'fixture-admin-key').update('ops-page:' + scope).digest('base64url').slice(0, 32) });
 
 for (const environment of ['production', 'staging']) {
   test('real Relay service routes preserve gates, snapshot state and error attribution in ' + environment, async t => {
@@ -48,52 +46,8 @@ for (const environment of ['production', 'staging']) {
     const alarm = (await records(failed)).find(r => r.event === 'relay.http.5xx');
     assert.equal(alarm.route_id, 'mcp.rpc');
     assert.equal(alarm.http_route, '/mcp/:key');
-
-    for (const path of ['/admin/ops-context', '/admin/ops-page/context']) {
-      const denied = await send(path, { method: 'PUT', body: '<p>Fixture</p>' });
-      assert.equal(denied.status, 401);
-      assert.equal((await end(denied)).route_id, 'ops.snapshot.write');
-      assert.equal((await end(denied)).http_phase, 'authorization');
-      const written = await send(path, { method: 'PUT', headers: admin, body: '<p>Fixture</p>' });
-      assert.deepEqual(await written.json(), { ok: true, bytes: 14 });
-    }
-    for (const wrong of ['view', 'send', 'report']) assert.equal((await send('/ops/api/context', { headers: token(wrong) })).status, 401);
-    const snapshot = await send('/ops/api/context', { headers: token('context') });
-    assert.equal(await snapshot.text(), '<p>Fixture</p>');
-    assert.equal((await end(snapshot)).route_id, 'ops.snapshot');
-    assert.equal((await send('/ops/api/context', { method: 'DELETE', headers: token('context') })).status, 404);
-    assert.equal((await send('/ops/api/unknown', { headers: token('send') })).status, 404);
-    assert.equal((await send('/ops/api/unknown', { headers: token('view') })).status, 401);
-    for (const path of ['/ops/wanted', '/ops/pulse', '/livehouse', '/ops/send', '/ops/context', '/ops/report']) {
-      const shell = await send(path);
-      assert.equal(shell.status, 200);
-      assert.equal((await end(shell)).http_auth, 'public-shell');
-    }
-    const broadcasts = await send('/ops/api/broadcasts', { headers: token('send') });
-    assert.deepEqual((await broadcasts.json()).sends, []);
-    // Invalid broadcast input is safe: exercise nested dispatch, never send anything.
-    const broadcast = await send('/ops/api/broadcast', { method: 'POST', headers: token('send'), body: '{}' });
-    assert.equal(broadcast.status, 400);
-    assert.equal((await end(broadcast)).route_id, 'ops.broadcast');
-    assert.equal((await end(broadcast)).http_phase, 'handler');
-
-    const room = await send('/admin/eroom/chatpass', { method: 'POST', body: '{' });
-    assert.equal(room.status, 401);
-    assert.equal((await end(room)).route_id, 'event-room.chatpass');
-    assert.equal((await end(room)).http_phase, 'authorization');
-    const off = await send('/admin/eroom/chatpass', { method: 'POST', headers: admin, body: '{}' });
-    assert.deepEqual(await off.json(), { off: true });
-    const code = await send('/admin/code/FIXTURE', { method: 'PUT', headers: admin, body: '{"node":"fixture-node"}' });
-    assert.equal(code.status, 200);
-    assert.equal((await end(code)).route_id, 'network.code');
-    const kv = await runtime.getKVNamespace('RL');
-    assert.deepEqual(await kv.get('code:FIXTURE', 'json'), { node: 'fixture-node' });
-    const membersDenied = await send('/admin/node/fixture-node/members', { method: 'POST', body: '{' });
-    assert.equal(membersDenied.status, 401);
-    assert.equal((await end(membersDenied)).route_id, 'network.node.members');
-    for (const path of ['/admin/eroom/nope', '/mcp/mk_invalid']) {
-      assert.equal((await send(path)).status, 401);
-      assert.equal((await send(path, { headers: admin })).status, 404);
+    for (const path of ['/admin/ops-context', '/ops/api/broadcasts', '/ops/wanted', '/admin/eroom/arrive/fixture', '/admin/node/fixture/members']) {
+      assert.equal((await send(path, { method: 'POST', headers: { ...admin, ...forwarded } })).status, 404, path);
     }
   });
 }

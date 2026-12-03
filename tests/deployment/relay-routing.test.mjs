@@ -79,18 +79,15 @@ test('source auth rejects before touching the body or storage; missing policy ne
 
 function publicDependencies(overrides = {}) {
   const calls = [];
-  const env = { RL: { get: async (_key, type) => type === 'json' ? { contact: 'fixture-contact', t: true } : 'exists' } };
+  const env = { RL: { get: async key => key.startsWith('mcpkey:') ? { contact: 'fixture-contact', handle: 'owner' }
+    : key === 'policies' ? { fixture: { rules: [{ to: 'bot:owner', open: 'summary' }] } } : null } };
   const dependencies = {
-    env, json, doStub: (_binding, name) => ({
+    env, json, doStub: () => ({
       profile: async () => { calls.push('profile'); return { name: 'Fixture' }; },
-      nodesOf: async () => { calls.push('nodes'); return ['invite']; },
+      personalGrant: async grant => grant,
     }),
     hourly: async () => { calls.push('rate'); return true; },
-    nodeState: async () => ({ members: { invite: ['fixture'] } }),
-    grantFor: () => ({ level: 'open', shared: ['invite'] }),
-    eventsOf: () => ['invite'], inviteOnly: () => true,
-    flagOn: async () => false, ownerOf: async () => null,
-    grantWire: grant => grant, ...overrides,
+    personOf: async () => 'owner', ...overrides,
   };
   return { dependencies, calls };
 }
@@ -105,21 +102,18 @@ test('personal-key policy preserves missing profiles, body limits, key/rate/scop
   }
   const accepted = await authorize();
   assert.equal(accepted.value.rpc.id, 7);
-  assert.deepEqual(accepted.value.grant, { level: 'open', shared: ['invite'] });
-  assert.deepEqual(accepted.calls, ['profile', 'rate', 'nodes']);
-  assert.equal(accepted.value.caller, null);
+  assert.equal(accepted.value.grant.level, 'summary');
+  assert.deepEqual(accepted.calls, ['profile', 'rate']);
+  assert.deepEqual(accepted.value.caller, { contact: 'fixture-contact', key });
   const missing = await authorize({ doStub: () => ({ profile: async () => null }) }, { body: 'x'.repeat(RPC_BODY_MAX + 1) });
   assert.equal(missing.value.status, 404);
   assert.equal(missing.request.bodyUsed, false);
   assert.equal((await authorize({}, { body: 'x'.repeat(RPC_BODY_MAX + 1) })).value.status, 413);
   assert.equal((await authorize({}, { headers: {} })).value.status, 401);
   assert.equal((await authorize({ hourly: async () => false })).value.status, 429);
-  assert.equal((await authorize({ nodeState: async () => { throw new Error('fixture failure'); } })).value.status, 503);
-  for (const grant of [null, { level: 'none' }, { level: 'open', shared: [] }]) {
-    const denied = await authorize({ grantFor: () => grant });
-    assert.equal(denied.value.status, 403);
-    assert.equal((await denied.value.json()).error.code, -32003);
-  }
+  assert.equal((await authorize({ personOf: async () => { throw new Error('fixture failure'); } })).value.status, 503);
+  const denied = await authorize({ doStub: () => ({ profile: async () => ({ name: 'Fixture' }), personalGrant: async () => ({ level: 'none' }) }) });
+  assert.equal(denied.value.status, 403);
   assert.equal((await authorize({ env: { RELAY_ENV: 'staging', RL: { get: async (_k, type) => type === 'json' ? { contact: 'fixture' } : 'exists' } } })).value.status, 401);
 });
 
@@ -195,7 +189,7 @@ test('admin ask, ping and mailbox keep their payload and retrieval behavior', as
   });
   assert.equal(answer.answer, 'Fixture answer');
   assert.deepEqual(calls[0].slice(1), ['FIXTURE', 'Fixture question', ['Earlier fixture'], 'peer', null,
-    { scene: 'fixture-scene', others: ['Fixture context'], prefetch: false }, { via: 'api' }]);
+    { scene: 'fixture-scene', prefetch: false }, { via: 'api' }]);
   assert.deepEqual(await call('https://fixture.and.bot/ping', 'POST', { request: 'Fixture request' }),
     { handle: 'fixture', received: { request: 'Fixture request' } });
   assert.deepEqual(await call('/a/FIXTURE/mailbox', 'POST'), { handle: 'FIXTURE', items: ['Fixture request'] });

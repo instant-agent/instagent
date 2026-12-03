@@ -6,7 +6,7 @@ const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', imp
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const admin = { 'x-relay-key': 'fixture-admin-key' }, forwarded = { 'x-testenv': 'fixture-forward' };
 for (const environment of ['production', 'staging']) {
-  test('real Relay testenv and tool routing in ' + environment, async t => {
+  test('personal endpoint checks and unavailable network tools in ' + environment, async t => {
     const runtime = new Miniflare({ modules: true, modulesRoot: root, scriptPath: root + 'tests/deployment/relay-routing-worker.mjs',
       modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }], compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
       kvNamespaces: ['RL'], bindings: { RELAY_ENV: environment, OPS_KEY: 'fixture-admin-key', TESTENV_CODE: 'fixture-forward', TESTENV_KEY: 'fixture-service', DINGTALK_APP_KEY: 'fixture-channel' },
@@ -30,8 +30,6 @@ for (const environment of ['production', 'staging']) {
       assert.deepEqual(await bound.json(), { bound: true });
       assert.equal((await end(bound)).route_id, 'testenv.bound');
     } else {
-      const denied = await send('/testenv/person/fixture', { method: 'POST', headers: admin, body: '{' });
-      assert.equal(denied.status, 403); assert.equal((await end(denied)).route_id, 'testenv.person');
       const hand = await send('/testenv/hand', { method: 'POST', headers: forwarded, body: '{"codes":["habcdefg"]}' });
       assert.deepEqual(await hand.json(), { found: true });
       assert.equal(await kv.get('hand:HABCDEFG'), 'fixture');
@@ -40,23 +38,11 @@ for (const environment of ['production', 'staging']) {
       assert.equal((await send('/testenv/unknown', { headers: forwarded })).status, 401);
       assert.equal((await send('/testenv/unknown', { headers: { ...forwarded, ...admin } })).status, 404);
     }
-    for (const path of ['/agent/ask', '/agent/inbox']) {
-      const gone = await send(path, { method: 'DELETE' });
-      assert.equal(gone.status, 410); assert.equal((await end(gone)).route_id, 'agent-tool.' + path.split('/').at(-1));
-    }
     const endpoint = await send('/admin/endpoint-check', { method: 'POST', body: '{' });
+    for (const path of ['/agent/ask', '/agent/inbox', '/admin/prep/fixture/read', '/admin/prep/fixture/collect', '/admin/prep-read', '/testenv/person/fixture']) {
+      assert.equal((await send(path, { method: 'POST', headers: { ...admin, ...forwarded } })).status, 404, path);
+    }
     assert.equal(endpoint.status, 401); assert.equal((await end(endpoint)).route_id, 'agent-tool.endpoint-check');
-    const prep = '/admin/prep/fixture';
-    const denied = await send(prep, { method: 'PUT', body: '{' });
-    assert.equal(denied.status, 401); assert.equal((await end(denied)).route_id, 'prep.record');
-    assert.equal((await send(prep, { method: 'PUT', headers: admin, body: '{"name":"Fixture"}' })).status, 200);
-    assert.equal((await kv.get('prep:fixture', 'json')).name, 'Fixture');
-    const read = await send(prep + '/read', { headers: admin });
-    assert.equal((await read.json()).name, 'Fixture'); assert.equal((await end(read)).route_id, 'prep.read');
-    assert.equal((await send(prep + '/collect', { method: 'DELETE', headers: admin })).status, 405);
-    assert.equal((await kv.get('prep:fixture', 'json')).name, 'Fixture');
-    const bad = await send('/admin/prep-read', { method: 'POST', body: '{' });
-    assert.equal(bad.status, 401); assert.equal((await end(bad)).route_id, 'prep.read-all');
     const fallback = await send('/admin/agent-key/fixture', { headers: admin });
     assert.equal(fallback.status, 404); assert.equal((await end(fallback)).route_id, 'agent-tool.key');
   });

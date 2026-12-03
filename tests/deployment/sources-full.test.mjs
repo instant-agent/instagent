@@ -10,7 +10,8 @@ import { sourceRoutes } from '../../relink-relay/live/context/source-routes.js';
 const src = readFileSync(new URL('../../relink-relay/live/index.js', import.meta.url), 'utf8');
 const grab = (from, to) => { const a = src.indexOf(from); assert.ok(a > 0, from); const b = src.indexOf(to, a); assert.ok(b > a, to); return src.slice(a, b); };
 
-test('source routes preserve the index/full distinction and refresh the public entry only when needed', async () => {
+test('source routes preserve the index/full distinction and refresh the digest after changes', async () => {
+  let digests = 0;
   const agent = {
     sourceList: async () => ['index'],
     sourceFull: async () => ['pieces'],
@@ -18,15 +19,13 @@ test('source routes preserve the index/full distinction and refresh the public e
     extendSource: async (source) => ({ redigest: source.changed }),
     replaceSource: async () => ({ replaced: true }),
     profile: async () => ({ name: 'Fixture', affiliation: 'Lab', city: 'Home', focus: 'Research' }),
-    digest: async (force) => { assert.equal(force, true); return { blurb: 'Short', summary: 'Long' }; },
+    digest: async (force) => { assert.equal(force, true); digests++; return { blurb: 'Short', summary: 'Long' }; },
   };
-  const published = [];
   const route = async (suffix, body) => {
     const url = new URL('https://relay/admin/sources/FIXTURE' + suffix);
     const request = new Request(url, body ? { method: 'POST', body: JSON.stringify(body) } : {});
     const result = await sourceRoutes(request, url, {
       person: (handle) => { assert.equal(handle, 'fixture'); return agent; },
-      publish: async (entry, summary) => published.push({ entry, summary }),
       json: Response.json,
     }, { admin: () => null });
     return result?.json();
@@ -35,13 +34,11 @@ test('source routes preserve the index/full distinction and refresh the public e
   assert.deepEqual(await route('?full=1'), ['pieces']);
   assert.deepEqual(await route('', { sources: [] }), { added: 0 });
   assert.deepEqual(await route('/extend', { source: { changed: false } }), { redigest: false });
-  assert.equal(published.length, 0);
+  assert.equal(digests, 0);
   assert.deepEqual(await route('', { sources: [{}] }), { added: 1 });
   assert.deepEqual(await route('/extend', { source: { changed: true } }), { redigest: true });
   assert.deepEqual(await route('/replace', { source: {} }), { replaced: true });
-  const expected = { entry: { handle: 'fixture', name: 'Fixture', affiliation: 'Lab',
-    city: 'Home', focus: 'Research', blurb: 'Short' }, summary: 'Long' };
-  assert.deepEqual(published, [expected, expected, expected]);
+  assert.equal(digests, 3);
 });
 
 test('pieces come back grouped by source, in order, nothing else read or written', async () => {
@@ -95,17 +92,4 @@ test('material(): every item not removed, text whole from where it was kept, wit
   assert.deepEqual(r.items.map((i) => [i.label, i.origin, i.text.length]), [['聊天里说的', 'given', 12], ['Homepage', 'given', 30000], ['Found', 'found', 10]]);
   assert.equal(r.aims[0].t, '想认识做评测的人');
   assert.equal(r.intro, '安一做 agent 长期记忆。');
-});
-
-// the snapshot pages (11-09, the user: "直接线上部一个带token地址", then the retrospective too): /ops/context and /ops/report
-// hold no data; /ops/api/<name> needs that page's own token (not the live house's "view"); a snapshot is written only
-// behind the ops key
-test('snapshot pages: each its own token, no data in the shell, upload behind the ops key', async () => {
-  const { SNAPSHOT_PAGES, snapshotShell } = await import('../../relink-relay/live/context-page.js');
-  assert.deepEqual(SNAPSHOT_PAGES, ['context', 'report']);
-  assert.match(snapshotShell('context'), /fetch\("\/ops\/api\/context",\{headers:\{"x-ops-token":t\}/);
-  assert.match(snapshotShell('report'), /fetch\("\/ops\/api\/report",\{headers:\{"x-ops-token":t\}/);
-  assert.doesNotMatch(snapshotShell('report'), /\/ops\/api\/context/);
-  // Scope isolation and authenticated snapshot writes are exercised through
-  // the route definitions and real HTTP entry in relay-service-routing*.test.mjs.
 });

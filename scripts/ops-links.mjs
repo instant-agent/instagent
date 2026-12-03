@@ -17,7 +17,4 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const base = staging ? 'https://relink-relay-staging.luckily-app.workers.dev' : 'https://relay.and.bot';
   console.log(`实时面板（只能看）: ${base}/ops/pulse#t=${await opsToken(key, 'view')}`);
   console.log(`信息发布（能发消息）: ${base}/ops/send#t=${await opsToken(key, 'send')}`);
-  console.log(`每个人的上下文（含真名）: ${base}/ops/context#t=${await opsToken(key, 'context')}`);
-  console.log(`neu.rip 实时面板（只能看）: https://instagent.network/dashboard#t=${await opsToken(key, 'neurips')}`);
-  console.log(`复盘报告: ${base}/ops/report#t=${await opsToken(key, 'report')}`);
 }

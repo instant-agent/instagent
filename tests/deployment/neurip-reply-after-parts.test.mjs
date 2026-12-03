@@ -16,5 +16,5 @@ test('only paragraphs already shown as a part are left out of the reply', () => 
   assert.ok(page.includes("filter(function(x){ return x && !seen[x]; })"));
   assert.ok(!page.includes('.slice(shown)'));
   // every part that is shown, or stands as a grid picture, is marked seen
-  assert.equal(page.split('paras(m.text, seen)').length - 1, 3);
+  assert.equal(page.split('paras(m.text, seen)').length - 1, 1);
 });

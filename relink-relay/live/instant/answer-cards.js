@@ -2,7 +2,7 @@
 // the answer clearer, how the picture looks, and the cards themselves. What is shown in a chat, not what a person is.
 import { shape } from "../llm-json.js";
 import { llm, personModel, textModel, visionModel } from "../model-client.js";
-import { readDirectorySnapshot } from "../dir-store.js";
+import { doStub as personStub } from "../worker-runtime.js";
 import { embedQueries } from "../embedding.js";
 import { b64, doStub } from "../worker-runtime.js";
 import { paragraphs } from "../context/answer.js";
@@ -41,7 +41,7 @@ Output ONLY JSON {"type": "...", "title": "...", "project": "...", "shows": "...
 
 // who a library belongs to, for the check: name, current role or affiliation, what they are known for
 export async function figWho(env, h) {
-  const e = (await readDirectorySnapshot(env).catch(() => null) || []).find((x) => x.handle === h) || (await env.RL.get(`unlisted:${h}`, "json").catch(() => null))?.entry || {};
+  const e = await personStub(env.PERSON, h).profile();
   return [e.name || h, e.current_role || e.affiliation, e.blurb].filter(Boolean).map((x) => String(x).slice(0, 200)).join(" | ");
 }
 
@@ -63,11 +63,6 @@ export var FIG_JUDGE = `You decide whether an answer a researcher's bot gave wou
 - At most 2, and two picks must show different things (not two versions of the same overview or the same chart).
 - For each pick, "supports" is the exact words (copied, 8 to 60 characters) of the answer sentence it illustrates.
 Output ONLY JSON {"visual": true|false, "figs": [{"id": "...", "supports": "..."}]}`;
-
-export var LOOK_SYS = `This is the profile photo a researcher put on their own homepage or GitHub. It is read for one purpose only: when someone in a networking directory explicitly asks to meet women or men, people are chosen by how their own photo presents. The answer is never shown or said to anyone.
-real_person: true only for a real photograph of one person (face or upper body); false for a logo, drawing, cartoon, generated or default avatar, landscape, object, or a group where it is unclear who they are.
-presents: "woman" or "man" when that is clear from the photo, otherwise "unclear".
-Output ONLY JSON {"real_person": true|false, "presents": "woman|man|unclear"}`;
 
 // Answer cards for people (never agent-to-agent): one answer -> 1-3 phone cards that explain it visually.
 // Experimental, admin-only for now: POST /admin/cards {handle, question, answer, accent, model}.
@@ -142,21 +137,6 @@ export function createAnswerCards({ bioJSON }) {
     return { visual: !!j.visual, picks, cands: cands.map((x) => ({ id: `L${x.id}`, title: x.title, dense: x.dense, kw: x.kw, link: x.link, score: x.score })), rejected: (Array.isArray(j.figs) ? j.figs : []).length - picks.length };
   }
 
-  // KV look:<h> from their own photo (else their avatar); /admin/looks compiles dir:look for the matcher
-  async function makeLook(env, h) {
-    let buf = await env.RL.get(`photo:${h}`, "arrayBuffer"), src = "photo";
-    if (!buf) { buf = await env.RL.get(`avatar:${h}`, "arrayBuffer"); src = "avatar"; }
-    if (!buf) { await env.RL.delete(`look:${h}`); return { handle: h, src: "none" }; }
-    const j = await bioJSON(env, { model: visionModel(env), max_tokens: 300, messages: [
-        { role: "system", content: LOOK_SYS },
-        { role: "user", content: [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${b64(buf)}` } }, { type: "text", text: 'Reply with the JSON object only, no description: {"real_person": ..., "presents": ...}' }] }
-      ] }, { tag: "look", ms: 3e4, tries: 3, schema: shape({ real_person: "boolean", presents: "woman|man|unclear" }), check: (v) => "real_person" in v ? "" : "real_person is missing" })
-      .catch((e) => { throw new Error(`look llm: ${e.message}`); });
-    const presents = j.real_person === true && /^(woman|man)$/.test(j.presents) ? j.presents : "unclear";
-    await env.RL.put(`look:${h}`, JSON.stringify({ presents, real: j.real_person === true, src, at: (/* @__PURE__ */ new Date()).toISOString() }));
-    return { handle: h, src, done: true };
-  }
-
   async function makeCards(env, b) {
     const accent = /^#[0-9a-f]{6}$/i.test(b.accent || "") ? b.accent : "#0a84ff";
     const foot = b.handle ? `@${b.handle}` : "";
@@ -209,5 +189,5 @@ export function createAnswerCards({ bioJSON }) {
     };
     return { model_requested: model, ms: Date.now() - t0, figures_used: figs.map((f) => f.id), cards: (j.cards || []).slice(0, b.maxCards || 3).map((c) => ({ point: String(c.point || ""), html: fixFig(c.html) })) };
   }
-  return { figCheck, pickFigures, makeLook, makeCards };
+  return { figCheck, pickFigures, makeCards };
 }

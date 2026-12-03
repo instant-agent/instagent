@@ -143,7 +143,7 @@ export class ReliableDraft extends DurableObject {
       }
       return out;
     };
-    if (contact) { const mine = await others("_c:" + contact, this.env.INTERCONTEXT_NETWORK !== "off"); if (mine.length) return { ...failure("contact_has_bot", `This chat account already has a bot here: @${mine[0]}.`), handle: mine[0] }; }
+    if (contact) { const mine = await others("_c:" + contact, false); if (mine.length) return { ...failure("contact_has_bot", `This chat account already has a bot here: @${mine[0]}.`), handle: mine[0] }; }
     if (meta.device && (await others("_dev:" + meta.device, false)).length >= DEVICE_BOTS) return failure("device_full", `One agent on one device builds at most ${DEVICE_BOTS} bots.`);
     return null;
   }
@@ -527,7 +527,7 @@ export class ReliableDraft extends DurableObject {
         data.meta.handle = handle;
         data.meta.confirm = { code, until: new Date(Date.now() + 48 * 3600e3).toISOString(), live: this.env.CONFIRM_LIVE === "1", ready: false, operationId: options.operationId, revision: data.meta.revision || 0 };
       }
-      if (this.env.INTERCONTEXT_NETWORK === "off" && data.meta.confirm.live) data.meta.confirm.web = true;
+      if (data.meta.confirm.live) data.meta.confirm.web = true;
       return { live: data.meta.confirm.live, code: data.meta.confirm.code, until: data.meta.confirm.until, handle, node: data.meta.node || "" };
     });
     if (result.error) return result;
@@ -592,7 +592,7 @@ export class ReliableDraft extends DurableObject {
   async claim(code, contact, channel) {
     const meta = await this.ctx.storage.get("meta");
     if (!meta || !meta.confirm || meta.confirm.code !== code || Date.parse(meta.confirm.until) <= Date.now()) return failure("no_such_code");
-    if (channel === "web" && this.env.INTERCONTEXT_NETWORK === "off" &&
+    if (channel === "web" &&
         (!meta.confirm.ready || !meta.confirm.web || (meta.contact && meta.contact !== contact))) return failure("forbidden");
     if (meta.build) return meta.build.contact === contact ? { ok: true, already: true, handle: meta.build.handle } : failure("code_used");
     return this.startBuild({ handle: meta.handle, contact, channel, by: "code", confirmationCode: code });
@@ -602,9 +602,7 @@ export class ReliableDraft extends DurableObject {
     if (!before) return failure("not_found");
     if (before.build) return options.by !== "operator" && before.build.contact !== options.contact ? failure("forbidden") : { ok: true, already: true, handle: before.build.handle, build: before.build };
     const handle = options.handle || before.handle;
-    // a speaker's draft builds onto the bot prepared for their talk (worker.js setRole): that handle is theirs
-    const claimed = !!before.role?.handle && before.role.handle === handle;
-    if (!claimed && !(await this.isHandleFree(handle))) return failure("handle_taken");
+    if (!await this.isHandleFree(handle)) return failure("handle_taken");
     if (!this.env.OPS_KEY) return failure("not_configured");
     // one bot per person (11-30, B1): a contact the registry says owns a bot already never gets a second one from an old
     // draft, by the review page, the chat or the operator (the contact the build binds as owner); nothing is built while
@@ -624,7 +622,7 @@ export class ReliableDraft extends DurableObject {
       // a link that could not be read is left out of the bot; goals said in the chat are enough material (11-02)
       if (!data.items.some(x => x.status === "done" && !x.removed) && !data.aims) return failure("nothing_read");
       if (options.confirmationCode && (data.meta.confirm?.code !== options.confirmationCode || Date.parse(data.meta.confirm.until) <= Date.now())) return failure("no_such_code");
-      if (options.by === "code" && options.channel === "web" && this.env.INTERCONTEXT_NETWORK === "off" && data.meta.contact && data.meta.contact !== options.contact) return failure("forbidden");
+      if (options.by === "code" && options.channel === "web" && data.meta.contact && data.meta.contact !== options.contact) return failure("forbidden");
       // "figs" (11-05, the user: "好多人的介绍画面其实都没有头像"): the pictures read from their pages into the bot, the profile
       // photo as its avatar; worker.js STEPS has had it since 11-03, but it was never put here, so no build ever ran it
       const steps = Object.fromEntries(["ingest", "member", "catalog", "style", "figs", "cards", "avatar", "owner", "endpoint", "domain"].map(step => [step, "pending"]));
@@ -644,7 +642,7 @@ export class ReliableDraft extends DurableObject {
     const meta = await this.ctx.storage.get("meta");
     if (!meta?.build || !["failed", "warnings"].includes(meta.build.state)) return failure("not_retryable");
     let verifyIngest = meta.build.uncertain === "ingest";
-    if (verifyIngest && this.env.INTERCONTEXT_NETWORK === "off") {
+    if (verifyIngest) {
       // No profile after the failed import: retry the same operation from the frozen draft.
       // Relay enforces the draft identity again when it commits the profile.
       try { verifyIngest = !await this.isHandleFree(meta.build.handle); }

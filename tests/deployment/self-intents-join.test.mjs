@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 const w = readFileSync(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
 
 test('im/aims: claim key, the draft by handle or contact, one aim added or dropped, synced to prefs', () => {
-  assert.match(w, /"im\/prefs", "im\/aims", "im\/prepared"/);
+  assert.match(w, /"im\/prefs", "im\/aims"/);
   const r = w.slice(w.indexOf('if (p === "/join/api/im/aims"'), w.indexOf('if (p === "/join/api/im/miss"'));
   assert.match(r, /req\.headers\.get\("x-claim-key"\) !== env\.CLAIM_KEY\) return json\(\{ error: "forbidden" \}, 403\)/);
   assert.match(r, /return json\(\{ error: "no_draft" \}, 404\)/);

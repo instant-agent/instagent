@@ -1,7 +1,0 @@
-{
-  "name": "neurips-enrich-qi",
-  "private": true,
-  "type": "module",
-  "description": "qi handoff tools: Playwright-driven OpenReview reads (signed-in Chrome profile, slow pace)",
-  "dependencies": { "playwright": "1.49.1" }
-}

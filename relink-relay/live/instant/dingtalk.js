@@ -3,7 +3,6 @@ const projectLog = createLogger("relink-relay", "relink-relay/live/instant/dingt
 // DingTalk wire formats, destination selection and delivery. Account ownership and
 // conversation queues are resolved by the caller before these operations run.
 import { handlesLoad, showDeep, imHide } from "../handles.js";
-import { CARD_OPT, cardOptLabel, KNOCK_LABELS } from "./card-options.js";
 import { readPart, deckKey } from "./parts.js";
 import { reactPick, reactPut } from "./react-pick.js";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -32,40 +31,6 @@ export const withDingtalkApp = (key, fn) => DT_APP.run(String(key || ""), fn);
 // where a chat's messages go when not in answer to one (p2p, staff, app): one record per app, as two robots can share a group
 export const dtToKey = (chat, app = "") => app ? `dingtalk:to:${app}:${chat}` : `dingtalk:to:${chat}`;
 const robotOf = (env, im) => dingtalkApp(env, dingtalkAppOf(im))?.id;
-
-export const dtGo = (t) => `dtmd://dingtalkclient/sendMessage?content=${encodeURIComponent(t)}`;
-
-export function dingtalkWelcomeCard(zh, w, programAsk, webUrl) {
-  // an event's own welcome names its menu (w.title); the built-in one is AIE Shanghai's
-  return { title: w?.title || (zh ? "AIE Shanghai 菜单" : "AIE Shanghai menu"), btnOrientation: "0",
-    text: [...w.items.map(([, t, d]) => `**${t}**  \n${d}`), `**${w.meetTitle}**  \n${w.meet}`, w.tail].join("\n\n"),
-    btns: [...w.items.map(([k, t]) => ({ title: t, actionURL: dtGo(k === "program" ? programAsk : t) })), { title: `${w.meetTitle} · ${w.start}`, actionURL: dtGo(w.start) }, { title: `🌐 ${w.web}`, actionURL: webUrl }] };
-}
-
-// DingTalk: one action card per suggestion, its pictures in the markdown and its answers as buttons. A button sends its
-// words back as their message (dtmd://); the words name the card, and the thread keeps them as that card's answer
-export function dingtalkCardOpts(c, urls, zh) {
-  const said = (act) => `${cardOptLabel(act, zh)}${zh ? "：" : ": "}${c.title}`.slice(0, 120);
-  return { title: String(c.title || "").slice(0, 30) || "a network", text: [...urls.map((u) => `![](${u})`), String(c.head || "").replace(/([^\n])\n(?!\n)/g, "$1  \n")].join("\n\n").slice(0, 5e3),
-    btns: CARD_OPT.map(([, act]) => ({ title: cardOptLabel(act, zh), actionURL: dtGo(said(act)) })), taps: Object.fromEntries(CARD_OPT.map(([, act]) => [said(act), { match: c.id, act }])) };
-}
-// DingTalk: a request card as one action card, its four answers as buttons (11-05). The words each button sends name the
-// one who asked, and the thread keeps them as that request's answer (dt:taps { knock: pair, n }), matched exactly; when
-// another request already has the same words, its short tag tells them apart
-export function dingtalkKnockOpts(head, pair, zh, taps = {}) {
-  const first = String(head || "").split("\n")[0].trim(), a = first.indexOf("："), b = first.indexOf(": ");
-  const who0 = (a >= 0 ? first.slice(a + 1) : b >= 0 ? first.slice(b + 2) : first).trim().slice(0, 24) || String(pair).slice(-4);
-  const words = (who) => KNOCK_LABELS(zh).map((l, i) => `${i + 1} ${l}${zh ? "：" : ": "}${who}`.slice(0, 120));
-  let ws = words(who0);
-  if (ws.some((w) => taps[w] && taps[w].knock !== pair)) ws = words(`${who0} · ${String(pair).slice(-4)}`);
-  return { title: (zh ? "有人想认识你" : "Someone would like to meet you"), text: String(head || "").replace(/([^\n])\n(?!\n)/g, "$1  \n").slice(0, 5e3),
-    btns: KNOCK_LABELS(zh).map((l, i) => ({ title: l, actionURL: dtGo(ws[i]) })), taps: Object.fromEntries(ws.map((w, i) => [w, { knock: pair, n: i + 1 }])) };
-}
-// a thread's DingTalk button words, the newest kept (each card adds its own; 60 is a dozen or more cards back)
-export async function dtTapsPut(st, add) {
-  const taps = await st.get("dt:taps") || {}, now = Date.now();
-  await st.put("dt:taps", Object.fromEntries([...Object.entries(taps).filter(([k]) => !(k in add)), ...Object.entries(add).map(([k, v]) => [k, { ...v, at: now }])].slice(-60)));
-}
 
 export async function dingtalkSign(secret, ts) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);

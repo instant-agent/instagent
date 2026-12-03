@@ -15,13 +15,13 @@ import { readPage, walled, mergeWorks, primeStorage, FIT_JPEG } from "./read-pag
 import { LINES, activeLines, lineSites, allSites, loginSites, lineCookies, lineStorage, backupSites } from "./reader-lines.js";
 import { completeReaderJob } from "./reader-queue.js";
 import { browserResponseReason } from "./social-http.js";
-import { readSocialPage, stopsSocialRead } from "./social-reader.js";
+import { stopsSocialRead } from "./social-http.js";
 export { mergeWorks };
 
 // a run (every 5 minutes) reads with LANES pages open at once per line (11-04: line a and line b side by side, each
 // with its own browser) for at most RUN_MS; a lane with nothing it may open yet looks again after IDLE_MS (11-02: was
 // 5 pages one after another, 60 an hour)
-const SOCIAL_CRAWL_SITES = new Set(["linkedin", "x"]);
+const SHARED_LOGIN_SITES = new Set(["linkedin", "x"]);
 const LANES = 4, RUN_MS = 4 * 60e3, IDLE_MS = 5000, PAUSE_MS = 12 * 3600e3;
 // how long a site rests after a wall, a verification or a rate limit (12-01, Qi: "x 的限流逻辑也改下"): 12 hours unless
 // READER_PAUSE_HOURS (0.25-24) says otherwise; an operator can end a rest early with POST /join/api/reader/unpause
@@ -226,59 +226,6 @@ async function withReaderPage(browser, env, site, line, read) {
   } finally { await close(page); }
 }
 
-export function crawlReader(env, { openBrowser = launchBrowser, clock = Date.now, wait = sleep } = {}) {
-  const roundStart = clock();
-  const browsers = new Map(), unavailable = new Set();
-  let turn = 0;
-  return {
-    async read(site, url, deadline) {
-      if (env.READER_PAUSE === "1" || !env.BROWSER || fakeReader(env)) return null;
-      // Crawl uses the production cloud logins. Join local routing applies to its draft queue.
-      const lines = activeLines(env).filter((line) => loginSites(env, line).includes(site));
-      if (!lines.length) return null;
-      const queue = env.DRAFT.get(env.DRAFT.idFromName("_reader"));
-      for (let i = 0; i < lines.length; i++) {
-        const index = (turn + i) % lines.length, line = lines[index];
-        if (unavailable.has(line) || !await queue.crawlReadReady(site, line, roundStart)) continue;
-        if (clock() >= deadline) return null;
-        if (!browsers.has(line)) {
-          try {
-            const browser = await openBrowser(env, 90000);
-            if (!browser) throw new Error("browser unavailable");
-            browsers.set(line, browser);
-          } catch (error) {
-            unavailable.add(line);
-            logEvent("crawl.browser_start_failed", { provider: site, variant: line, code: error?.name === "TimeoutError" ? "timeout" : "launch_error" }, "warn");
-            return null;
-          }
-        }
-        const read = await withReaderPage(browsers.get(line), env, site, line, async (page) => {
-          if (clock() >= deadline) return null;
-          const budget = await queue.reserveCrawlRead(site, line, roundStart);
-          if (!budget.ok) return null;
-          turn = index + 1;
-          return readSocialPage(page, site, url, {
-            now: clock(),
-            reserveActivity: site === "linkedin" && (async () => {
-              if (budget.next >= deadline) return false;
-              await wait(Math.max(0, budget.next - clock()));
-              return clock() < deadline && (await queue.reserveCrawlRead(site, line, roundStart)).ok;
-            }),
-          });
-        }).catch((error) => {
-          logEvent("crawl.browser_page_failed", { provider: site, variant: line, code: error?.name === "TimeoutError" ? "timeout" : "page_error" }, "warn");
-          return null;
-        });
-        if (read) {
-          if (stopsSocialRead(read.reason)) await queue.pause(site, pauseMs(env), activeLines(env));
-          return read;
-        }
-      }
-      return null;
-    },
-    close: () => Promise.all([...browsers.values()].map(close)),
-  };
-}
 // the cloud desktop (11-01): one Container that stays awake about 5 minutes after its last read. wake() starts it and
 // waits for its server; a read sends the address, the site and that site's cookies, and gets back what readPage
 // returned there ({text, title, works}, {challenge: true} or {error})
@@ -456,7 +403,7 @@ async function runLine(env, q, line, { t0, runMs, idleMs, lanes, log, openBrowse
     };
     // a Feishu doc is public or not: it is never paused or handed to the local reader
     if (job.site === "feishu") { if (await complete(r)) log.push({ site: job.site, ...tag, ok: !!r.text, dup: !!r.dup, error: r.error || null, chars: (r.text || "").length }); return; }
-    if (r.challenge) await q.pause(job.site, fakeReader(env) ? 180e3 : pauseMs(env), SOCIAL_CRAWL_SITES.has(job.site) ? activeLines(env) : line);
+    if (r.challenge) await q.pause(job.site, fakeReader(env) ? 180e3 : pauseMs(env), SHARED_LOGIN_SITES.has(job.site) ? activeLines(env) : line);
     // the browser's own error page ("redirected you too many times") or next to nothing: the local reader tries it
     if (!r.challenge && !r.error && String(r.text || "").trim() && unreadable(r.text)) r = { error: "browser error page: " + String(r.text).replace(/\s+/g, " ").slice(0, 80) };
     // not read: once more in a later run (on the other road), then it comes back as not read
@@ -465,9 +412,7 @@ async function runLine(env, q, line, { t0, runMs, idleMs, lanes, log, openBrowse
       // (11-06, the user: "其他网站老的方案可以的就继续跑，有错误的话接过来"): tried twice, it is handed to the Mac's
       // Tabbit (defer: local), which comes back with the text or with giveUp; LOCAL_WAIT without it, it comes back here
       if ((job.tries || 1) >= READ_TRIES) {
-        const localReader = env.INTERCONTEXT_NETWORK === "off"
-          ? String(env.READER_LOCAL_SITES || "").split(",").some(site => site.trim() === job.site)
-          : env.READER_LOCAL_SITES !== "-";
+        const localReader = String(env.READER_LOCAL_SITES || "").split(",").some(site => site.trim() === job.site);
         if (localReader) {
           await q.defer(job.draft, job.iid, job.version || 1);
           await draft.releaseReader(job.iid, job.version || 1).catch(() => null);

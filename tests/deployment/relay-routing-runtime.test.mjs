@@ -81,7 +81,7 @@ for (const environment of ['production', 'staging']) {
 
     const keyFailure = await request('https://oldname.and.bot/', { method: 'POST',
       headers: { authorization: 'Bearer mk_' + 'a'.repeat(24), 'x-fixture-key-failure': '1' }, body: '{"id":1}' });
-    assert.equal(keyFailure.status, 500);
+    assert.equal(keyFailure.status, 503);
     const keyLog = (await recordsFor(keyFailure)).find(r => r.event === 'relay.http.5xx');
     assert.equal(keyLog.route_id, 'agent.rpc.public');
     assert.equal(keyLog.http_route, '/a2a/:handle');

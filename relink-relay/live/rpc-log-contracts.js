@@ -4,13 +4,6 @@ export const rpcBindingArities = {
     "agendaPush": 2,
     "agendaNews": 2,
     "enqueue": 7,
-    "eroomPush": 2,
-    "eroomOwnerPass": 2,
-    "matchStart": 1,
-    "matchCron": 1,
-    "connDeliver": 4,
-    "wxBatchAdd": 2,
-    "connSend": 4,
     "alarm": 0,
     "recover": 2,
     "inbound": 7
