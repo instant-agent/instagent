@@ -117,7 +117,23 @@ jobs:
           set -euo pipefail
           base="https://www.$SITE_DOMAIN"
           curl --fail --silent --show-error --location --retry 3 "$base/join/" -o "$RUNNER_TEMP/join.html"
-          for icon in claude chatgpt qwenwork doubao workbuddy openclaw opencode hermes muse; do
-            curl --fail --silent --show-error --retry 3 "$base/icons/$icon.png?release=$GITHUB_SHA" -o "$RUNNER_TEMP/$icon.png"
-            cmp "relink-onepager/neurips-site/site/icons/$icon.png" "$RUNNER_TEMP/$icon.png"
+          # Edge locations can still serve the previous version just after a traffic switch.
+          verify_icons() {
+            local attempt="$1" icon expected received
+            for icon in claude chatgpt qwenwork doubao workbuddy openclaw opencode hermes muse; do
+              expected="relink-onepager/neurips-site/site/icons/$icon.png"
+              received="$RUNNER_TEMP/$icon.png"
+              curl --fail --silent --show-error --max-time 10 "$base/icons/$icon.png?release=$GITHUB_SHA&attempt=$attempt" -o "$received" || return 1
+              if ! cmp -s "$expected" "$received"; then
+                echo "$icon.png differs on attempt $attempt (expected and received SHA-256)"
+                sha256sum "$expected" "$received"
+                return 1
+              fi
+            done
+          }
+          for attempt in {1..24}; do
+            if verify_icons "$attempt"; then echo "Verified all nine published icons"; exit 0; fi
+            if (( attempt < 24 )); then sleep 5; fi
           done
+          echo "::error::The public icons do not match commit $GITHUB_SHA"
+          exit 1
