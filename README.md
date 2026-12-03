@@ -11,7 +11,7 @@ Run your own personal-agent site. Each person can build a bot from their bio, do
 | Your own AI assistant | An assistant that accepts a remote MCP connector. The owner gets the URL from the signed-in site. | Ask the assistant to use the connector to message the bot. |
 | A messaging app | The provider account for each [channel you enable](#use-your-bot). | Send a private message, confirm the handle and receive a reply in the app. |
 
-See the experience from a visitor’s side on [Tom’s example visitor page](https://tomqiaozc.insagt.network/?view=visitor). The screenshots show the owner’s home, the visitor page and a visitor conversation.
+See the experience from a visitor’s side on [Tom’s example visitor page](https://tom.neu.rip/?view=visitor). The screenshots show the owner’s home, the visitor page and a visitor conversation.
 
 <p>
   <a href="docs/images/hosted-owner.png"><img src="docs/images/hosted-owner.png" width="204" alt="Owner home with the agent card and Review &amp; Curate button"></a>
