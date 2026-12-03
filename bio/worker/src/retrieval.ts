@@ -43,8 +43,8 @@ Given a user question (possibly in Chinese), output JSON with:
 Keep keywords specific. Omit generic words like "what" "how" "the".
 Output ONLY valid JSON, no markdown.`,
           },
-          // Raw text, not asciiSafe(): the model misreads \uXXXX escapes
-          // (e.g. "为什么做浏览器" came back as "why did he leave").
+          // Raw text, not asciiSafe: the model misreads \uXXXX escapes
+          // (a Chinese question could come back translated wrongly).
           { role: "user", content: [...query].slice(0, 2000).join("") },
         ],
         max_tokens: 200,
@@ -124,7 +124,7 @@ export async function ragRetrieve(
   // Step 2: Vector search — embed the original question AND the English
   // rewrite, query both, keep each chunk's best score. Qwen is multilingual, so
   // the original wording usually wins, but proper nouns that only exist in
-  // English sources (云珏 → Yunjue) need the rewrite.
+  // English sources (a Chinese name and its romanization) need the rewrite.
   const embedQueries = [...new Set([query, englishQuery].map((q) => [...q].slice(0, 2000).join("")))];
   const embResult: any = await ai.run(EMBED_MODEL as any, { queries: embedQueries });
   const queryVecs: number[][] = (embResult?.data ?? []).filter(Array.isArray);
@@ -148,11 +148,11 @@ export async function ragRetrieve(
   };
 
   // Step 3: Rerank with bge-reranker-base → top 40
-  // Keep rawText (ASCII-encoded) for ai.run() calls to avoid workerd Rust panic.
+  // Keep rawText (ASCII-encoded) for ai.run calls to avoid workerd Rust panic.
   // Only decode to real Unicode when building the final RAG context for the LLM.
   const candidates = matches.matches
     .map((m: any) => ({
-      rawText: (m.metadata?.text as string) || "",          // ASCII-safe for ai.run()
+      rawText: (m.metadata?.text as string) || "",          // ASCII-safe for ai.run
       text: asciiDecode((m.metadata?.text as string) || ""), // Unicode for final context
       file: (m.metadata?.file as string) || "",
       links: (m.metadata?.links as string) || "",

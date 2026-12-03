@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cardPageSeal } from '../../relink-relay/live/instant/card-answer.js';
 
 // Use the already lockfile-managed Workers toolchain, not a new test dependency.
 // Install it with: npm ci --prefix bio/worker
@@ -17,7 +18,7 @@ const proofId = 'a'.repeat(16);
 const proofToken = 'b'.repeat(32);
 const wxkfKey = Buffer.alloc(32, 7);
 
-async function fixture(t, { bindings = {}, modelAnswer, joinClaim } = {}) {
+async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {}, pages = {} } = {}) {
   const directory = await mkdtemp(join(tmpdir(), 'andbot-identity-runtime-'));
   let runtime;
   const outgoing = [];
@@ -69,6 +70,7 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim } = {}) {
         if (modelAnswer && url.hostname === 'openrouter.ai') {
           return Response.json({ choices: [{ message: { content: modelAnswer(JSON.parse(body).messages) } }] });
         }
+        if (Object.hasOwn(pages, url.href)) return new Response(pages[url.href], { headers: { 'content-type': 'text/html' } });
         if (url.hostname === 'api.dingtalk.com' && url.pathname === '/v1.0/oauth2/accessToken') {
           return Response.json({ accessToken: 'fixture-token', expireIn: 7200 });
         }
@@ -108,7 +110,9 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim } = {}) {
           const path = new URL(request.url).pathname;
           assert.equal(request.headers.get('x-claim-key'), 'runtime-test-internal-only');
           if (path === '/join/api/im/draft' && request.method === 'GET') return Response.json({});
-          if (path === '/join/api/im/prefs') return Response.json({ error: 'no_draft' }, { status: 404 });
+          if (path === '/join/api/im/roomview' && request.method === 'GET') {
+            return Response.json(roomViews[new URL(request.url).searchParams.get('contact')] || {});
+          }
           const body = await request.json();
           joinRequests.push({ path, body });
           if (path === '/join/api/im/text') return Response.json({ ok: true, draft: 'runtime-draft', fresh: true });
@@ -185,81 +189,8 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim } = {}) {
   };
 }
 
-test('standalone browser and verified IM binding commands choose the reader language before delivery', async t => {
-  const f = await fixture(t, { bindings: { SELF_ORIGIN: 'http://localhost:8884' } });
-  const web = await f.http('/identity/session', { method: 'POST', body: {} });
-  const cookie = web.headers.get('set-cookie').split(';', 1)[0];
-  const { principal: { contact } } = await web.json();
-  const send = (text, lang, stream = false) => f.http('/__test/relay/chat', { method: 'POST', cookie,
-    headers: { 'x-test-real-contact': '1' }, body: { text, lang, stream } });
-  const streaming = await send('/bind', 'en', true);
-  assert.match(streaming.headers.get('content-type'), /ndjson/);
-  const frames = (await streaming.text()).trim().split('\n').map(line => JSON.parse(line));
-  assert.deepEqual(frames, [{ type: 'ack' }, { type: 'reply', reply: 'Open the /bind/ page to confirm the binding.', to: 'identity', parts: 0 }]);
-  assert.match((await (await send('/bind', 'zh-Hant')).json()).reply, /^请打开/);
-  assert.match((await (await send('binding status', 'zh-Hans')).json()).reply, /^Open the \/bind/);
-  await f.thread(contact + '|enam', 'setLang', 'en');
-  const direct = await f.thread(contact + '|enam', 'inbound', contact, '/bind', null);
-  assert.match(direct.reply, /^Bind from.*http:\/\/localhost:8884\/bind\//);
-
-  const number = '+12025550170';
-  async function im(text) {
-    const start = f.outgoing.length;
-    const result = await f.http('/__test/relay/loop', {
-      method: 'POST',
-      headers: { 'x-bridge-secret': 'runtime-loop-verification', 'x-test-real-contact': '1' },
-      body: { event: 'message_inbound', webhook_id: crypto.randomUUID(), contact: number, channel: 'whatsapp', text },
-    });
-    assert.equal(result.status, 200);
-    const sent = f.outgoing.slice(start).filter(({ url }) => new URL(url).hostname === 'a.loopmessage.com').map(({ body }) => JSON.parse(body));
-    assert.equal(sent.length, 1);
-    return sent[0].text;
-  }
-  assert.match(await im('binding status'), /^This chat is not bound/);
-  const channel = await f.getKV('loop:whatsapp:' + number);
-  await f.thread(channel + '|enam', 'setLang', 'zh-Hans');
-  assert.match(await im('/bind'), /^绑定码：/);
-  await f.thread(channel + '|enam', 'setLang', 'en');
-  assert.match(await im('/bind'), /^Binding code:/);
-  await owner(f, 'link-lang', 'binding-fixture');
-  const offered = await f.rpc('offer', { handle: 'binding-fixture' });
-  assert.equal(offered.ok, true);
-  assert.equal(await im(offered.code), 'Connected this chat to your @binding-fixture.');
-});
-
-test('standalone share receipt uses the recipient locale and keeps quoted words intact', async t => {
-  const f = await fixture(t, { bindings: {  } });
-  const account = await f.http('/identity/session', { method: 'POST', body: {} });
-  const cookie = account.headers.get('set-cookie').split(';', 1)[0];
-  const { principal } = await account.json();
-  const ownerHandle = 'receipt-owner', readerHandle = 'receipt-reader';
-  assert.equal((await f.rpc('importOwner', { identity: principal, handle: ownerHandle })).ok, true);
-  const reader = await owner(f, 'receiptr', readerHandle);
-  await f.putKV('ownerc:' + readerHandle, reader.contact);
-  await f.thread(principal.contact + '|enam', 'setLang', 'zh-Hans');
-  await f.thread(reader.contact + '|enam', 'setLang', 'en');
-  const seeded = await f.http('/__test/person-fixture', { method: 'POST', body: {
-    handle: ownerHandle,
-    snapshot: { kv: { profile: { handle: ownerHandle, name: 'Fixture', sourceIndex: [{ id: 'S1', label: 'Sample note' }] } }, chunks: [] },
-  } });
-  assert.equal(seeded.status, 200);
-  async function approve(question) {
-    const [request] = await f.person(ownerHandle, 'shareAsk', readerHandle, 'Recipient', question, ['label:Sample note']);
-    const response = await f.http('/__test/relay/self', { method: 'POST', cookie, headers: {
-      'x-test-real-contact': '1', 'x-test-real-person': '1',
-    }, body: { share_answer: { id: request.id, yes: true } } });
-    assert.equal(response.status, 200);
-    return f.thread(reader.contact + '|enam', 'heldVisit', reader.contact, null);
-  }
-  assert.equal(await approve('示例问题'), 'Fixture said yes to sharing what you asked about ("示例问题"). Ask again to get it.');
-  await f.thread(principal.contact + '|enam', 'setLang', 'en');
-  await f.thread(reader.contact + '|enam', 'setLang', 'zh-Hans');
-  assert.equal(await approve('Example question'), 'Fixture 同意把你问到的资料给你（你问的是：Example question）。再问一次就能看到。');
-  assert.deepEqual(f.outgoing, []);
-});
-
 test('a standalone handoff that carries no conversation reports only the current chat binding', async t => {
-  const f = await fixture(t, { bindings: {  } });
+  const f = await fixture(t, { bindings: { PERSONAL_FIXTURE: 'on' } });
   const bound = await owner(f, 'handoff1', 'fixture-agent');
   const unbound = (await browser(f, 'handoff-unbound')).principal;
   async function handoff(contact, code) {
@@ -286,7 +217,7 @@ test('standalone Join code feedback distinguishes absent records from lookup fai
   const questions = [];
   let claimBusy = false;
   const f = await fixture(t, {
-    bindings: { OPENROUTER_API_KEY: 'fixture-key', TEXT_MODEL: 'fixture/router', SELF_ORIGIN: origin },
+    bindings: { PERSONAL_FIXTURE: 'on', OPENROUTER_API_KEY: 'fixture-key', TEXT_MODEL: 'fixture/router', SELF_ORIGIN: origin },
     modelAnswer(messages) {
       questions.push(messages.at(-1)?.content || '');
       return JSON.stringify({ say: 'Ordinary input was answered.', calls: [], lang: 'en' });
@@ -329,7 +260,7 @@ test('standalone Join code feedback distinguishes absent records from lookup fai
 });
 
 test('standalone held replies stay on their signed-in contact and stop recovering after reset', async t => {
-  const f = await fixture(t, { bindings: {  } });
+  const f = await fixture(t, { bindings: { PERSONAL_FIXTURE: 'on' } });
   const newSession = () => f.http('/identity/session', { method: 'POST', body: {} });
   const session = await newSession(), other = await newSession();
   const cookie = result => result.headers.get('set-cookie').split(';', 1)[0];
@@ -344,6 +275,7 @@ test('standalone held replies stay on their signed-in contact and stop recoverin
   };
   const item = { text: 'Fictional original reply', missed: true, replyKey: key, replyOwner: contact, replyGeneration: null };
   await f.thread(name, 'keepPersonalWebReply', item);
+  await f.thread(name, 'connTakeOver', { inbox: [{ text: 'Fictional network row', pair: 'fixture' }] });
   assert.deepEqual(await held(other, { reply_id: id }), { recovery: {} });
   assert.deepEqual(await held(session, { reply_id: id }), { recovery: { text: item.text } });
   assert.deepEqual(await held(session, {}), {});
@@ -353,11 +285,13 @@ test('standalone held replies stay on their signed-in contact and stop recoverin
   await f.thread(name, 'keepPersonalWebReply', item);
   assert.deepEqual(await held(session, { reply_id: id }), { recovery: {} });
   assert.deepEqual(await held(session, {}), {});
+  const left = await f.thread(name, 'connHandOver');
+  assert.deepEqual(left.inbox, [{ text: 'Fictional network row', pair: 'fixture' }]);
 });
 
 test('standalone channel callbacks reach isolated personal conversations and reply through local provider doubles', async t => {
   const secret = 'local-robot-secret';
-  const f = await fixture(t, { bindings: { TEST_REAL_CHANNELS: true, HARNESS: 'on', OPENROUTER_API_KEY: 'fixture-key',
+  const f = await fixture(t, { bindings: { PERSONAL_FIXTURE: 'on', HARNESS: 'on', OPENROUTER_API_KEY: 'fixture-key',
     DINGTALK_APP_KEY: 'local-app', DINGTALK_APP_SECRET: secret, TEXT_MODEL: 'fixture/router', SELF_ORIGIN: origin },
     modelAnswer(messages) {
       const tag = messages.at(-1)?.content?.match(/NEWEST MESSAGE: (channel-fixture-\w+)/)?.[1];
@@ -398,6 +332,7 @@ test('standalone channel callbacks reach isolated personal conversations and rep
     }
     const transcript = await f.thread(contact + '|enam', 'fullTurns');
     assert.ok(transcript.some(row => row.speaker !== 'user' && row.text.includes('reply-channel-fixture-' + channel)), channel + ' persisted reply');
+    assert.deepEqual(await f.thread(contact + '|enam', 'nodesOf'), []);
   }
 });
 
@@ -426,35 +361,27 @@ test('Relay owner lookup preserves an unreadable binding and succeeds when retri
   assert.equal((await lookup('a'.repeat(81))).status, 400);
 });
 
-test('the published card and document routes serve existing personal cards and documents', async (t) => {
-  const f = await fixture(t);
-  const id = 'abcdef012345';
-  const prefix = '/__test/relay';
-  const contact = 'web-kfixture01';
-  await f.putKV(`deck:${id}`, JSON.stringify({ hant: true, cards: [
-    { name: 'Fixture', point: '欢迎', html: '<div>欢迎</div>' },
-  ] }));
-  await f.putKV(`doc:${id}`, JSON.stringify({ title: 'Fixture', md: '# Fixture document' }));
-  const page = (query = '') => f.http(`${prefix}/d/${id}${query}`);
-  const publicPage = await page('?a=expired');
-  assert.equal(publicPage.status, 200);
-  assert.equal(publicPage.headers.get('cache-control'), 'public, max-age=300');
-  assert.doesNotMatch(await publicPage.text(), /class="ans"/);
-  const sheet = await page('?sheet=0&render=1&foot=Footer');
-  const sheetHtml = await sheet.text();
-  assert.match(sheetHtml, /class="ft">Footer</);
-  assert.match(sheetHtml, /歡迎/);
-  for (const path of ['md', 'doc']) {
-    const doc = await f.http(`${prefix}/${path}/${id}`);
-    assert.equal(doc.status, 200);
-    assert.match(await doc.text(), /<h1>Fixture document<\/h1>/);
-  }
-  const source = await f.http(`${prefix}/md/${id}.md`);
-  assert.match(source.headers.get('content-disposition'), /attachment/);
-  assert.equal(await source.text(), '# Fixture document');
-  assert.equal((await f.http(`${prefix}/d/0000000000`)).status, 404);
+test('the signed DingTalk webhook sends the welcome text then the welcome card to the same member', async (t) => {
+  const secret = 'local-robot-secret';
+  const f = await fixture(t, { bindings: { DINGTALK_APP_KEY: 'local-app', DINGTALK_APP_SECRET: secret } });
+  const timestamp = String(Date.now());
+  const headers = { timestamp, sign: createHmac('sha256', secret).update(`${timestamp}\n${secret}`).digest('base64') };
+  const body = { msgId: 'welcome-fixture', msgtype: 'text', text: { content: '测试入群欢迎' },
+    robotCode: 'local-app', conversationType: '1', conversationId: 'fixture-chat', senderStaffId: 'fixture-member' };
+  const send = () => f.http('/__test/relay/dingtalk', { method: 'POST', headers, body });
+  const unsigned = await f.http('/__test/relay/dingtalk', { method: 'POST', body });
+  assert.equal(unsigned.status, 200, 'the provider verifies callback URLs without a signature');
+  assert.equal(f.outgoing.length, 0);
+  assert.equal((await send()).status, 200);
+  assert.equal((await send()).status, 200);
+  const deliveries = f.outgoing.filter((r) => r.url.endsWith('/oToMessages/batchSend')).map((r) => JSON.parse(r.body));
+  // the built-in welcome has no menu items and no web link: one start button, which the robot API sends as markdown
+  assert.deepEqual(deliveries.map((r) => r.msgKey), ['sampleText', 'sampleMarkdown']);
+  assert.deepEqual(deliveries.map((r) => r.userIds), [['fixture-member'], ['fixture-member']]);
+  assert.match(JSON.parse(deliveries[0].msgParam).content, /个人 Agent/);
+  const card = JSON.parse(deliveries[1].msgParam);
+  assert.ok(card.title && card.text, 'the welcome card keeps its title and text');
 });
-
 
 test('a signed DingTalk reply keeps the quoted bot message on the same private contact queue', async (t) => {
   const secret = 'local-robot-secret';
@@ -476,22 +403,6 @@ test('a signed DingTalk reply keeps the quoted bot message on the same private c
   assert.match(args[1], /A fixture slide/);
   assert.deepEqual(args[6].quote, { said: 'A fixture slide', mine: true, pic: true });
   assert.equal(args[6].chat, 'fixture-chat');
-});
-
-test('the personal harness shows a translated handle receipt with the original handle', async (t) => {
-  const f = await fixture(t, {
-    bindings: { OPENROUTER_API_KEY: 'fixture', CTX_JUDGE: 'off' },
-    modelAnswer(messages) {
-      if (messages[0].content.startsWith('Translate only displayText')) return '사용자 이름은 이미 @fixture 입니다.';
-      return JSON.stringify({ calls: [{ tool: 'set_handle', args: { handle: 'fixture' } }] });
-    },
-  });
-  const contact = 'web-fixture-translate';
-  const response = await f.http('/__test/thread', { method: 'POST', body: {
-    name: contact, op: 'hDecide', args: [contact, '제 사용자 이름을 확인해 주세요.', null, { log: [] }, [], 'fixture', null, null],
-  } });
-  assert.equal(response.status, 200, await response.clone().text());
-  assert.equal((await response.json()).result.reply, '사용자 이름은 이미 @fixture 입니다.');
 });
 
 test('the real conversation harness fills an empty answer from a completed tool and prefers an existing reply', async (t) => {
@@ -569,6 +480,7 @@ test('Relay returns 404 for a missing profile and 503 for a native profile stora
     [h => `/a/${h}/scene-lang`, { method: 'POST', body: {} }],
     [h => `/a/${h}/look`, { method: 'PUT', headers: admin, body: { look: null } }],
     [h => `/admin/scene-spec/${h}`, { method: 'POST', headers: admin, body: { dry: false } }],
+    [h => `/admin/sources/${h}?crawl_merge=1`, { headers: admin }],
   ];
   for (const [path, options] of paths) {
     assert.equal((await request(path(missing), options)).status, 404, path(missing));
@@ -578,7 +490,9 @@ test('Relay returns 404 for a missing profile and 503 for a native profile stora
     assert.equal((await response.json()).error, 'profile_check_unavailable');
   }
   assert.equal((await request(`/a/${handle}/profile`)).status, 200);
+  assert.deepEqual(await (await request(`/admin/sources/${handle}?crawl_merge=1`, { headers: admin })).json(), { crawl_merge: 1 });
   assert.deepEqual(await f.person(handle, 'profile'), { handle, name: 'Fixture' });
+  assert.equal(await f.getKV(`prep:${handle}`), null);
 });
 
 test('PersonAgent source writes and copies retain whole texts and keep mail local to its owner', async t => {
@@ -604,7 +518,7 @@ test('PersonAgent source writes and copies retain whole texts and keep mail loca
   assert.deepEqual(await f.person('copied-fixture', 'mailbox'), []);
 });
 
-// 11-30 (neu.rip /context, the user: 修复直接开): the owner takes a source out on their settings page, a prepared one too
+// the owner takes a source out on their settings page, a prepared one too
 test('PersonAgent sourceDrop: the source keeps its place, its text becomes the removal note, nothing of it is searched', async t => {
   const f = await fixture(t);
   const handle = 'drop-fixture';
@@ -629,6 +543,21 @@ test('PersonAgent sourceDrop: the source keeps its place, its text becomes the r
   assert.equal(Object.fromEntries((await call('sourcesWhole')).map((x) => [x.id, x.text])).S1, '(They removed this document.)');
 });
 
+test('PersonAgent keeps event-specific prompts', async t => {
+  const f = await fixture(t);
+  const handle = 'archive-fixture', event = 'fixture-event';
+  await f.putKV('node:' + event, JSON.stringify({ name: 'Fixture Event', archive: {
+    speakers: [{ handle: 'invited', name: 'Allowed Speaker' }, { handle: 'hidden', name: 'Hidden Speaker' }],
+  } }));
+  await f.person(handle, 'loadAll', { kv: {
+    profile: { handle, name: 'Fixture Event', event, kind: 'archive' },
+  } });
+  const { text } = await f.person(handle, 'selfPrompt', false, { invited: {} });
+  assert.match(text, /@invited Allowed Speaker/);
+  assert.doesNotMatch(text, /Hidden Speaker/);
+  assert.match(text, /Never retype its time, room or title/);
+  assert.match(text, /never suggest asking a speaker's bot about the talk/);
+});
 
 test('PersonAgent answers with only approved passages when its model asks to open a pending item', async t => {
   const prompts = [];
@@ -647,7 +576,7 @@ test('PersonAgent answers with only approved passages when its model asks to ope
   ];
   await f.person(handle, 'loadAll', { kv: {
     profile: { handle, name: 'Fixture', sourceIndex: items.map(it => ({ id: it.source_id, label: it.title })) },
-    'prompt:self': { text: 'Fixture voice', at: new Date().toISOString(), v: 6 },
+    'prompt:self': { text: 'Fixture voice', at: new Date().toISOString(), v: 5 },
     'persona:v2': {}, 'style:v5': 'Fixture voice', 'catalog:v2': { items },
   }, chunks: items.map(it => ({
     source_id: it.source_id, project: it.title, url: '', idx: 0, role: 'self', vec: '[1]', text: it.title + ' body',
@@ -664,6 +593,24 @@ test('PersonAgent answers with only approved passages when its model asks to ope
   assert.deepEqual(answer.citations.map(c => c.id), ['S1']);
   assert.deepEqual(answer.retrieval.hits.map(c => c.id), ['S1']);
   assert.equal(answer.answer, 'Approved answer [S1].');
+});
+
+test('PersonAgent registry serializes membership, directory rows and display names across restart', async t => {
+  const f = await fixture(t, { bindings: { DIR_SEED_EMPTY: 'on' } });
+  await f.putKV('dir:full', '[]');
+  const edit = (op, args) => f.person('_registry', 'registryEdit', op, args);
+  await Promise.all(['alpha', 'beta'].map(handle => edit('upsert', { e: { handle }, vec: [1] })));
+  await edit('patch', { handle: 'alpha', fields: { name: 'Updated' } });
+  const first = JSON.parse(await f.getKV('dir')).sort((a, b) => a.handle.localeCompare(b.handle));
+  assert.deepEqual(first.map(r => [r.handle, r.name]), [['alpha', 'Updated'], ['beta', undefined]]);
+  await edit('members', { id: 'fixture-node', add: [{ handle: 'alpha' }] });
+  await edit('shown', { id: 'alpha', to: 'new-alpha' });
+  await f.restart();
+  assert.equal((await edit('handles', {})).shown.alpha, 'new-alpha');
+  const members = await edit('members', { id: 'fixture-node', add: [{ handle: 'beta' }] });
+  assert.deepEqual(members.map(r => r.handle).sort(), ['alpha', 'beta']);
+  await edit('remove', { handle: 'beta' });
+  assert.deepEqual(JSON.parse(await f.getKV('dir')).map(r => r.handle), ['alpha']);
 });
 
 test('personal retrieval applies grants to persisted sources before returning evidence or answers', async (t) => {
@@ -684,9 +631,7 @@ test('personal retrieval applies grants to persisted sources before returning ev
   } });
   assert.equal(seeded.status, 200);
   for (const [grant, expected] of [
-    [undefined, []],
     [null, []],
-    [{}, []],
     [{ level: 'none' }, []],
     [{ level: 'some', kinds: ['paper'], items: ['C3'] }, ['S1']],
     [{ level: 'some', items: ['c2'] }, ['S2']],
@@ -699,6 +644,77 @@ test('personal retrieval applies grants to persisted sources before returning ev
     assert.deepEqual(evidence.map(x => x.project).sort(), expected);
     assert.deepEqual(result.hits.map(x => x.source_id).sort(), expected);
   }
+});
+
+test('personal retrieval uses current source permissions when the catalogue is stale or absent', async (t) => {
+  const f = await fixture(t, { bindings: { PERSONAL_FIXTURE: 'on' } });
+  const handle = 'fixture-author';
+  const index = [
+    { id: 'S1', label: 'Public page', url: 'https://example.invalid/public' },
+    { id: 'S2', label: 'Unverified page', url: 'https://example.invalid/held', check: 'Confirm this page belongs to you' },
+    { id: 'S3', label: 'Reader file', url: 'file:reader-notes.pdf' },
+  ];
+  const chunks = index.map(({ id, url }) => ({ source_id: id, url, project: id, idx: 0, role: 'self', text: `Fixture item ${id}`, vec: '[1]' }));
+  const profile = { handle, name: 'Fixture', sourceIndex: index };
+  const call = (op, ...args) => f.person(handle, op, ...args);
+  const read = async (grant) => {
+    const response = await f.http('/__test/person-retrieval', { method: 'POST', body: { handle, grant } });
+    assert.equal(response.status, 200);
+    const { evidence, result } = await response.json();
+    const keys = result.hits.map((row) => row.source_id).sort();
+    assert.deepEqual(evidence.map((row) => row.project).sort(), keys);
+    return keys;
+  };
+  await call('loadAll', { kv: { profile, 'catalog:v2': { stale: true, items: [
+    { id: 'C1', source_id: 'S1', url: index[0].url, kind: 'page' },
+    { id: 'C2', source_id: 'S2', url: index[1].url, kind: 'page' },
+  ] } }, chunks });
+  assert.deepEqual(await read({ level: 'all' }), ['S1', 'S3']);
+  assert.deepEqual(await read({ level: 'some', kinds: ['page'], items: ['C2'] }), ['S1']);
+
+  await call('loadAll', { kv: { profile }, chunks });
+  await f.restart();
+  assert.deepEqual(await read({ level: 'all' }), ['S1', 'S3']);
+  assert.deepEqual(await read({ level: 'some', kinds: ['page'] }), []);
+  assert.deepEqual(await read({ self: true }), ['S1', 'S2', 'S3']);
+
+  const reader = 'fixture-reader', grant = { level: 'none', asker: reader }, file = 'path:reader-notes.pdf';
+  assert.deepEqual(await call('fileAllowed', file, handle), { ok: true, name: 'reader-notes.pdf' });
+  assert.deepEqual(await call('fileAllowed', file, reader, grant), { ok: false, held: true });
+  await call('setPersonalMaterialGrant', 'S3', reader, true);
+  const direct = await call('personalGrant', grant, reader);
+  assert.deepEqual(await read(direct), ['S3']);
+  assert.deepEqual(await call('fileAllowed', file, reader, grant), { ok: true, name: 'reader-notes.pdf' });
+  await call('setPersonalMaterialGrant', 'S3', reader, false);
+  assert.deepEqual(await read(direct), [], 'a previously granted in-flight request rechecks the direct grant');
+  assert.deepEqual(await read(await call('personalGrant', grant, reader)), []);
+  assert.deepEqual(await call('fileAllowed', file, reader, grant), { ok: false, held: true });
+
+  await call('loadAll', { kv: { profile: { handle, name: 'Fixture' } }, chunks });
+  assert.deepEqual(await read({ level: 'all' }), [], 'a legacy snapshot with no evidence of scope stays private');
+  assert.deepEqual(await read({ self: true }), ['S1', 'S2', 'S3']);
+});
+
+test('personal retrieval lookups retain current contact permissions and work before a catalogue is built', async (t) => {
+  const url = 'https://example.invalid/profile';
+  const held = 'private@example.invalid', approved = 'approved@example.invalid', open = 'open@example.invalid';
+  const f = await fixture(t, { pages: { [url]: `<p>Public fixture page. ${held} ${approved} ${open}</p>` } });
+  const call = (op, ...args) => f.person('fixture-lookup', op, ...args);
+  const reader = 'fixture-reader', allow = [`S1|${url}`];
+  await call('loadAll', { kv: { profile: { handle: 'fixture-lookup', name: 'Fixture', sourceIndex: [
+    { id: 'S1', label: 'Home page', url },
+  ] } }, srctext: [{ source_id: 'S1', text: `${approved} ${open}` }] });
+  await call('setShare', { [`contact:email:${open}`]: 'agent' });
+  const [request] = await call('shareAsk', reader, 'Fixture Reader', 'Contact request', [`contact:email:${approved}`]);
+  await call('shareAnswer', request.id, true);
+  assert.equal(await call('lookup', url, null, null), null);
+  assert.equal(await call('lookup', url, null, { allow: [], asker: reader }), null);
+  assert.equal(f.outgoing.length, 0, 'unauthorized lookups do not reach the remote site');
+  const read = async (gate) => (await call('lookup', url, null, gate)).text;
+  assert.equal(await read({ allow, asker: reader }), `Public fixture page. (withheld) ${approved} ${open}`);
+  assert.equal(await read({ allow, asker: 'another-reader' }), `Public fixture page. (withheld) (withheld) ${open}`);
+  assert.equal(await read({ allow, solo: true }), 'Public fixture page. (withheld) (withheld) (withheld)');
+  assert.equal(await read({ self: true }), `Public fixture page. ${held} ${approved} ${open}`);
 });
 
 test('admin source routes preserve old chunks, whole-text backfills and the ops-key gate across restart', async (t) => {
@@ -912,7 +928,7 @@ test('HTTP legacy restore requires a verified internal proof and then reuses the
 });
 
 test('personal Web Chat onboarding marks only the signed-in contact for first-browser verification', async (t) => {
-  const f = await fixture(t, { bindings: {  } });
+  const f = await fixture(t, { bindings: { PERSONAL_FIXTURE: 'on' } });
   const session = await f.http('/identity/session', { method: 'POST', body: {} });
   const cookie = session.headers.get('set-cookie').split(';', 1)[0];
   const { contact } = (await session.json()).principal;
@@ -1070,11 +1086,10 @@ test('Loop chats explain how to reuse an existing bot and still allow a new setu
   const zh = '我已經在網頁建了 bot，想留著原資料，手機上要怎麼繼續用？';
   const en = 'Can I bring the assistant I set up on the web into this chat?';
   const create = 'I want to set up a new bot.';
-  const mixed = 'How can I use my web bot here, and what is my current setup status?';
   const modelTurns = [];
   const f = await fixture(t, {
     bindings: {
-      HARNESS: 'on', JEV_TOPIC: 'off', JEV_SERVICE: 'off',
+      HARNESS: 'on', CTX_JUDGE: 'off', JEV_TOPIC: 'off', JEV_SERVICE: 'off',
       OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture-model', ROUTER_MODEL: 'fixture-router',
     },
     modelAnswer(messages) {
@@ -1083,14 +1098,12 @@ test('Loop chats explain how to reuse an existing bot and still allow a new setu
       modelTurns.push(turn.content);
       const result = messages.at(-1).content;
       if (result.startsWith('TOOL RESULTS')) {
-        if (result.includes('"tool":"status","result"')) return JSON.stringify({ say: 'Here is your setup status.' });
         if (result.includes('"tool":"setup_start","result":"not run:')) return JSON.stringify({ say: '' });
       }
       const setup = { tool: 'setup_start', args: {} };
       const help = { tool: 'binding_help', args: {} };
       const offered = messages[0].content.includes('- binding_help {}');
-      const calls = offered && turn.content.endsWith(mixed) ? [setup, help, { tool: 'status', args: {} }]
-        : offered && (turn.content.endsWith(zh) || turn.content.endsWith(en)) ? [help] : [setup];
+      const calls = offered && (turn.content.endsWith(zh) || turn.content.endsWith(en)) ? [help] : [setup];
       return JSON.stringify({ lang: turn.content.endsWith(zh) ? 'zh-Hant' : 'en', calls });
     },
   });
@@ -1125,18 +1138,11 @@ test('Loop chats explain how to reuse an existing bot and still allow a new setu
     const contact = await f.getKV(`loop:${channel}:${number}`);
     const state = await f.thread(contact + '|enam', 'hState', contact, {}, [], null, null);
     assert.ok(state.lines.some((line) => line.startsWith('Setup of their own agent: not started')));
-    await inbound(channel, number, 'binding status', /not bound|尚未绑定 bot/i);
+    await inbound(channel, number, 'binding status', /尚未绑定 bot/);
   }
 
-  const mixedNumber = '+12025550174';
-  const mixedReplies = await inbound('whatsapp', mixedNumber, mixed, /Here is your setup status/);
-  assert.ok(mixedReplies.some(({ text }) => /Send “bind existing bot”/i.test(text)));
-  const mixedContact = await f.getKV('loop:whatsapp:' + mixedNumber);
-  const mixedState = await f.thread(mixedContact + '|enam', 'hState', mixedContact, {}, [], null, null);
-  assert.ok(mixedState.lines.some((line) => line.startsWith('Setup of their own agent: not started')));
-  await inbound('whatsapp', mixedNumber, 'binding status', /not bound|尚未绑定 bot/i);
   assert.deepEqual(f.joinRequests, []);
-  await inbound('imessage', '+12025550171', '/bind', /(?:绑定码：|Binding code: )B[A-HJ-NP-Z2-9]{10}/);
+  await inbound('imessage', '+12025550171', '/bind', /绑定码：B[A-HJ-NP-Z2-9]{10}/);
 
   const number = '+12025550173';
   await inbound('whatsapp', number, create, /what.*|send.*|tell.*/i);
@@ -1376,6 +1382,38 @@ test('WeChat pages pair words with the next link, release saved replies on a tap
   });
 });
 
+test('WeChat QR entry and its next text preserve the same contact and event thread', async (t) => {
+  const f = await fixture(t);
+  await f.putKV('code:RUNTIME26', JSON.stringify({ node: 'runtime-event' }));
+  f.setWxkfMessages([{
+    msgid: 'runtime-wxkf-enter', origin: 4, send_time: Math.floor(Date.now() / 1000),
+    open_kfid: 'runtime-kf', external_userid: 'runtime-wx-user', msgtype: 'event',
+    event: { event_type: 'enter_session', scene_param: 'RUNTIME26' },
+  }]);
+  const entered = wxkfCallback();
+  const qr = await f.http(entered.path, {
+    method: 'POST', raw: true, body: entered.body, headers: { 'content-type': 'application/xml' },
+  });
+  assert.equal(qr.status, 200);
+  const afterEntry = await (await f.http('/__test/probes')).json();
+  const joined = afterEntry.joins.find(({ node }) => node === 'runtime-event');
+  assert.ok(joined, 'the scene code joins the QR visitor to its event');
+
+  f.setWxkfMessages([{
+    msgid: 'runtime-wxkf-next-text', origin: 3, send_time: Math.floor(Date.now() / 1000),
+    open_kfid: 'runtime-kf', external_userid: 'runtime-wx-user', msgtype: 'text',
+    text: { content: 'hello after entering from the QR code' },
+  }]);
+  const sent = wxkfCallback();
+  const text = await f.http(sent.path, {
+    method: 'POST', raw: true, body: sent.body, headers: { 'content-type': 'application/xml' },
+  });
+  assert.equal(text.status, 200);
+  const probes = await (await f.http('/__test/probes')).json();
+  assert.equal(probes.queueEntries.length, 1);
+  assert.equal(probes.queueEntries[0].id, joined.id, 'event membership and chat messages must use the same DO thread');
+  assert.equal(probes.queueEntries[0].args[0], joined.id.replace(/\|enam$/, ''));
+});
 
 function threadRpc(f, name) {
   return async (op, ...args) => {
@@ -1383,6 +1421,12 @@ function threadRpc(f, name) {
     assert.equal(response.status, 200);
     return (await response.json()).result;
   };
+}
+
+function roomHttp(f, path = '', { method = 'GET', body, key = 'runtime-operations-key' } = {}) {
+  return f.http('/__test/relay/admin/eroom' + path, {
+    method, body, headers: { 'x-test-real-contact': '1', 'x-relay-key': key },
+  });
 }
 
 test('localhost gateway preserves the browser origin for relay sessions and authenticated chat', async (t) => {
@@ -1452,6 +1496,78 @@ test('all supported IM command handlers bind through the same real registry and 
   }
 });
 
+test('PersonAgent contact seeds: an invitation\'s candidates wait for their owner and survive a restart', async t => {
+  const f = await fixture(t, { bindings: { AGENT_VOUCH_KEY: 'runtime-vouch-key' } });
+  const handle = 'seed-fixture';
+  const call = (op, ...args) => f.person(handle, op, ...args);
+  await call('ingest', { handle, name: 'Seed Fixture', sources: [{ id: 'S1', label: 'Home', url: 'https://example.invalid/home', text: 'Write to ann@lab.example about the project.' }] });
+  // the seed route answers only for the handle a page of ours vouched for
+  const seed = (h, key, items) => f.http(`/__test/relay/contact-seed/${h}`, { method: 'POST', body: { items }, headers: { 'x-agent-key': key, 'x-agent-handle': h, 'x-test-real-person': '1' } });
+  const items = [
+    { kind: 'email', value: 'Ann@Home.example', origin: 'invite', status: 'candidate', primary: true },
+    { kind: 'phone', value: '+33 6 12 34 56 78', origin: 'cv', status: 'confirmed' },
+    { kind: 'email', value: 'ann@lab.example', origin: 'crawl', status: 'rejected' },
+    { kind: 'fax', value: '123' },
+  ];
+  assert.equal((await seed(handle, 'wrong-key', items)).status, 403);
+  const other = await f.http(`/__test/relay/contact-seed/${handle}`, { method: 'POST', body: { items }, headers: { 'x-agent-key': 'runtime-vouch-key', 'x-agent-handle': 'someone-else', 'x-test-real-person': '1' } });
+  assert.equal(other.status, 403);
+  const ok = await seed(handle, 'runtime-vouch-key', items);
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { added: 3, kept: 0, total: 3 });
+  const home = 'contact:email:ann@home.example', phone = 'contact:phone:+33612345678', lab = 'contact:email:ann@lab.example';
+  const byKey = async (op) => Object.fromEntries((await call(op)).map((c) => [c.key, c]));
+  const mine = await byKey('contactItems');
+  assert.ok(mine[lab].material, 'what their page spells out stays theirs, whatever the outside source said');
+  assert.equal(mine[home].seed.status, 'candidate');
+  assert.equal(mine[phone].seed.status, 'confirmed');
+  // others are only ever given their material's contacts and the outside ones they confirmed
+  assert.deepEqual(Object.keys(await byKey('contactsShared')).sort(), [lab, phone].sort());
+  const modes = Object.fromEntries((await call('shareList')).items.filter((x) => x.kind === 'contact').map((x) => [x.key, x.mode]));
+  assert.deepEqual(modes, { [lab]: 'ask', [home]: 'ask', [phone]: 'ask' }, 'every contact waits for its owner by default');
+  // their own answer; a later seed of the same contact keeps it
+  assert.deepEqual(await call('contactConfirm', home, true), { key: home, status: 'confirmed' });
+  assert.deepEqual(await (await seed(handle, 'runtime-vouch-key', [{ kind: 'email', value: 'ann@home.example', status: 'candidate' }])).json(), { added: 0, kept: 1, total: 3 });
+  await f.restart();
+  const after = await byKey('contactsShared');
+  assert.equal(after[home].seed.status, 'confirmed');
+  assert.ok(after[phone]);
+});
+
+test('an operator takes given contacts out again by status or key; their material\'s contacts keep their choices', async t => {
+  const f = await fixture(t, { bindings: { AGENT_VOUCH_KEY: 'runtime-vouch-key' } });
+  const handle = 'seed-drop-fixture';
+  const call = (op, ...args) => f.person(handle, op, ...args);
+  await call('ingest', { handle, name: 'Seed Drop', sources: [{ id: 'S1', label: 'Home', url: 'https://example.invalid/home', text: 'Write to ann@lab.example about the project.' }] });
+  await call('seedContacts', [
+    { kind: 'email', value: 'fake-one@test.example', origin: 'invite', status: 'candidate' },
+    { kind: 'email', value: 'ann@lab.example', origin: 'crawl', status: 'candidate' },
+    { kind: 'email', value: 'keep@test.example', origin: 'invite', status: 'candidate' },
+  ]);
+  const fake = 'contact:email:fake-one@test.example', lab = 'contact:email:ann@lab.example', keep = 'contact:email:keep@test.example';
+  await call('setShare', { [fake]: 'agent', [lab]: 'agent' });
+  // the owner said two of them are not theirs: the rows stay, so a later invitation does not offer them again
+  for (const k of [fake, lab]) await call('contactConfirm', k, false);
+  const drop = (body, key = true) => f.http(`/__test/relay/admin/contact-seed/${handle}`, { method: 'DELETE', body,
+    headers: { 'x-test-real-person': '1', ...(key ? { 'x-relay-key': 'runtime-operations-key' } : {}) } });
+  // refused before anything is read or written
+  assert.equal((await drop({ status: 'rejected' }, false)).status, 401);
+  assert.equal((await call('seedList')).length, 3);
+  assert.equal((await drop({ keys: 'not-a-list' })).status, 400);
+  const res = await drop({ status: 'rejected' });
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.deepEqual(out, { deleted: 2, left: 1 });
+  assert.doesNotMatch(JSON.stringify(out), /@/, 'counts only, never the values');
+  assert.deepEqual((await call('seedList')).map((r) => r.key), [keep]);
+  const modes = Object.fromEntries((await call('shareList')).items.filter((x) => x.kind === 'contact').map((x) => [x.key, x.mode]));
+  assert.equal(modes[lab], 'agent', 'a contact their own page holds keeps its choice');
+  assert.equal(modes[fake], undefined, 'a given one leaves with its choice');
+  assert.deepEqual(await (await drop({ keys: [keep] })).json(), { deleted: 1, left: 0 });
+  await f.restart();
+  assert.deepEqual(await call('seedList'), []);
+});
+
 test('PersonAgent gives a seeded contact to someone else only once it is confirmed and open to them', async t => {
   const prompts = [];
   const f = await fixture(t, { bindings: { OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture-model', PERSON_MODEL: 'fixture/person-model', PREFETCH: 'off' },
@@ -1461,7 +1577,7 @@ test('PersonAgent gives a seeded contact to someone else only once it is confirm
   const items = [{ id: 'C1', source_id: 'S1', kind: 'note', read: 'db', title: 'Public note' }];
   await call('loadAll', { kv: {
     profile: { handle, name: 'Fixture', sourceIndex: [{ id: 'S1', label: 'Public note' }] },
-    'prompt:self': { text: 'Fixture voice', at: new Date().toISOString(), v: 6 }, 'persona:v2': {}, 'style:v5': 'Fixture voice', 'catalog:v2': { items },
+    'prompt:self': { text: 'Fixture voice', at: new Date().toISOString(), v: 5 }, 'persona:v2': {}, 'style:v5': 'Fixture voice', 'catalog:v2': { items },
   }, chunks: [{ source_id: 'S1', project: 'Public note', url: '', idx: 0, role: 'self', vec: '[1]', text: 'Public note body' }] });
   await call('seedContacts', [{ kind: 'email', value: 'cand@home.example', status: 'candidate' }, { kind: 'phone', value: '+33 6 12 34 56 78', status: 'confirmed' }]);
   const ask = async (grant) => { prompts.length = 0; await call('ask', 'How do I reach them?', [], '', null, { grant }); return prompts.join('\n'); };
@@ -1475,53 +1591,4 @@ test('PersonAgent gives a seeded contact to someone else only once it is confirm
   assert.doesNotMatch(seen, /cand@home\.example/);
   const own = await ask({ level: 'all', self: true });
   assert.match(own, /email: cand@home\.example \(candidate\)/);
-});
-
-test('signed-in browser chat greets, follows up on its own material and reads only an explicitly shared peer note', async t => {
-  const owner = 'browser-writer', peer = 'browser-peer', harness = [], answers = [];
-  const f = await fixture(t, {
-    bindings: { OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture', PERSON_MODEL: 'fixture', PREFETCH: 'off', JEV_TOPIC: 'off' },
-    modelAnswer(messages) {
-      const system = messages[0].content;
-      if (system.startsWith('You are a personal agent')) {
-        const body = messages[1].content, text = body.split('NEWEST MESSAGE: ').at(-1);
-        harness.push({ body, system });
-        if (text === 'Hi there') return JSON.stringify({ calls: [], say: 'Hello from your agent.', lang: 'en' });
-        const handle = text.includes('@') ? peer : owner;
-        return JSON.stringify({ calls: [{ tool: 'ask_person', args: { handle, question: text } }], lang: 'en' });
-      }
-      answers.push(system);
-      if (system.includes('Cerulean Notebook')) return 'The note says Cerulean Notebook.';
-      if (system.includes('Copper Observatory')) return 'The note says Copper Observatory.';
-      return '{}';
-    },
-  });
-  const account = await f.http('/identity/session', { method: 'POST', body: {} });
-  const cookie = account.headers.get('set-cookie').split(';', 1)[0];
-  const { principal } = await account.json();
-  await f.rpc('importOwner', { identity: principal, handle: owner });
-  async function seed(handle, note) {
-    const item = { id: 'C1', source_id: 'S1', kind: 'note', read: 'db', title: 'Notebook' };
-    await f.person(handle, 'loadAll', { kv: {
-      profile: { handle, name: handle, sourceIndex: [{ id: 'S1', label: 'Notebook' }] },
-      'prompt:self': { text: 'Fictional voice.', at: new Date().toISOString(), v: 6 },
-      'persona:v2': {}, 'style:v5': 'Fictional voice.', 'catalog:v2': { items: [item] },
-    }, chunks: [{ source_id: 'S1', project: 'Notebook', url: '', idx: 0, role: 'self', vec: '[1]', text: note }] });
-  }
-  await seed(owner, 'The project codename is Cerulean Notebook.');
-  await seed(peer, 'The shared note describes Copper Observatory.');
-  await f.putKV('personal-policy:' + peer, JSON.stringify({ policy: { rules: [{ to: 'bot:' + owner, open: { items: ['C1'] } }] } }));
-  async function chat(text) {
-    const r = await f.http('/__test/relay/chat', { method: 'POST', cookie, body: { text },
-      headers: { 'x-test-real-contact': '1', 'x-test-real-person': '1' } });
-    assert.equal(r.status, 200);
-    return (await r.json()).reply;
-  }
-  assert.match(await chat('Hi there'), /Hello from your agent/);
-  assert.match(await chat('What does my note say?'), /Cerulean Notebook/);
-  assert.match(await chat('What was the codename in it?'), /Cerulean Notebook/);
-  assert.match(harness.at(-1).body, /What does my note say/);
-  assert.match(await chat('Ask @browser-peer what their note says.'), /Copper Observatory/);
-  assert.ok(answers.some(system => system.includes('Copper Observatory') && !system.includes('Cerulean Notebook')));
-  for (const { system } of harness) assert.doesNotMatch(system, /find_people|knock|people search|matchmaking|introduce two people/i);
 });

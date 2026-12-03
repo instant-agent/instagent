@@ -5,7 +5,7 @@ import { fetchPublic } from "../public-fetch.js";
 // Which items of the people's catalogues a question needs (Jev, one yes/no per item), before the bot answers: the
 // asked person's and the other people's it is about. Returns each item's probability, highest first.
 export async function jevPick(env, question, asked, others = [], convo = [], split = true, given = {}) {
-  const name = h => h;
+  const pool = await env.RL.get("dir", "json") || [], name = (h) => pool.find((a) => a.handle === h)?.name || h;
   const people = [asked, ...others.filter((h) => h !== asked)].slice(0, 5);
   const cats = await Promise.all(people.map((h) => given[h] || doStub(env.PERSON, h).catalog().catch(() => null)));
   const ask = (h, x) => ({ type: "noul", instructions: `To answer the question as ${name(asked)}, is this item of ${h === asked ? "your own" : `${name(h)}'s`} public material needed: "${x.title}" (${x.kind}${x.keywords?.length ? `; ${x.keywords.join(", ")}` : ""}): ${x.takeaway}`, criteria: { true: "The answer needs what this item says: the question names it, or asks about its subject in specifics this item holds.", false: "The answer does not need this item." } });
@@ -27,7 +27,7 @@ export async function jevPick(env, question, asked, others = [], convo = [], spl
   return { ms: Date.now() - t0, split, calls: res.length, cost: res.reduce((t, x) => t + (x.r?.usage?.cost || 0), 0), input_tokens: res.reduce((t, x) => t + (x.r?.usage?.input_tokens || 0), 0), needs_others: needs ?? null, picks: res.flatMap((x) => x.picks).sort((a, b) => b.p - a.p) };
 }
 
-// Agents already addressed in this conversation: @handle, handle, full name, a first name unique in the pool, or a Chinese
+// the network's members named in a message: @handle, handle, full name, a first name unique in the pool, or a Chinese
 // name in their entry. Recognising names only; who answers is still the router's call.
 export function namedIn(text, pool) {
   const t = String(text || "").toLowerCase(), hits = new Set();
@@ -41,14 +41,14 @@ export function namedIn(text, pool) {
   }
   return [...hits];
 }
-// Use the named person's explicit pronouns or the correction saved for that person.
-export async function pronounOf(env, h) {
+// The pronoun others may use for a person: from their own writing (dir:identity) or confirmed by the network's
+// operator (KV pronoun:<h> = {zh, en, basis}). A photo look never sets it.
+export async function pronounOf(env, h, idn) {
   const op = await env.RL.get(`pronoun:${h}`, "json").catch(() => null);
-  if (op?.zh) return { zh: op.zh, en: op.en || "", basis: op.basis || "confirmed" };
-  const person = doStub(env.PERSON, h);
-  const stated = await person.persona?.().catch(() => null);
-  if (/^she\//i.test(stated?.pronouns || "")) return { zh: "她", en: "she", basis: stated.pronouns };
-  if (/^he\//i.test(stated?.pronouns || "")) return { zh: "他", en: "he", basis: stated.pronouns };
+  if (op?.zh) return { zh: op.zh, en: op.en || "", basis: op.basis || "confirmed by the network operator" };
+  const x = (idn || await env.RL.get("dir:identity", "json").catch(() => ({})) || {})[h];
+  if (x?.gender === "female") return { zh: "\u5979", en: "she", basis: `their own writing: ${x.gender_basis || ""}`.slice(0, 120) };
+  if (x?.gender === "male") return { zh: "\u4ED6", en: "he", basis: `their own writing: ${x.gender_basis || ""}`.slice(0, 120) };
   return null;
 }
 
@@ -62,15 +62,15 @@ export async function memberPassages(env, h, query, k = 8, grant = null) {
 }
 
 // A look-up during an answer: one of their own pages, or one of their own GitHub repos (README + folder listing).
-export async function pageText(url, env, validate) {
-  const r = await fetchPublic(url, { env, validate, headers: { "user-agent": "Mozilla/5.0 and.bot-lookup" }, signal: AbortSignal.timeout(15e3) })
+export async function pageText(url, env) {
+  const r = await fetchPublic(url, { env, headers: { "user-agent": "Mozilla/5.0 (compatible; relay-lookup)" }, signal: AbortSignal.timeout(15e3) })
     .then(({ response }) => response, () => null);
   if (!r?.ok || !/text\/(html|plain|markdown)|json/i.test(r.headers.get("content-type") || "")) return "";
   const t = await r.text();
   return t.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<br\s*\/?>|<\/(p|div|li|tr|h[1-6])>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").trim();
 }
 export async function githubRepoText(o, r, env) {
-  const ua = { "user-agent": "Mozilla/5.0 and.bot-lookup" };
+  const ua = { "user-agent": "Mozilla/5.0 (compatible; relay-lookup)" };
   const read = (url, headers = ua) => fetchPublic(url, { env, headers, signal: AbortSignal.timeout(1e4) })
     .then(({ response }) => response, () => null);
   const names = async (path) => {

@@ -1,11 +1,10 @@
 import * as logging from '../../relink-relay/live/observability.js';
-// Reading quality (11-01): browser error pages, own words beside links, stale material, identity and role checks,
+// Reading quality: browser error pages, own words beside links, stale material, identity and role checks,
 // list pages and recent posts, JSON-LD without contact details, the body of table-layout pages, reposts, link batches.
 import test, { after, before, mock } from 'node:test';
 import { relayWithOwners } from './support/relay-owner.mjs';
 import { loadJoinWorker } from './support/worker-vm.mjs';
 import * as reader from '../material-reader.js';
-import { LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity } from '../sites.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -46,10 +45,10 @@ const fetchMock = async (url) => {
   const [body, type] = typeof hit === 'string' ? [hit, 'text/html; charset=utf-8'] : [JSON.stringify(hit), 'application/json'];
   return new Response(body, { status: 200, headers: { 'content-type': type } });
 };
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), LI_NOT_READ, LI_NOT_THEIRS, liWho, liVerdict, liSkip, liByThem, liPostVanity,
+const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"),
   ...quality, sayAims, aimsText, MAX_AIMS, ...identity, PER_DOC, PER_PERSON, crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Blob, AbortSignal, console, clearTimeout,
   setTimeout: (fn, ms) => setTimeout(fn, ms === 300 ? 0 : ms), fetch: (...a) => fetchMock(...a),
-  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }, Container: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
+  DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } },
   profileOf: () => null, feishuToken: value => String(value || '').match(/\/(?:wiki|docx)\/(\w+)/)?.[1], SITES: {}, SHORT: /^$/, strFromU8: bytes => new TextDecoder().decode(bytes),
   readPublicPage: async (_env, url) => {
     const html = renderedPages.get(url);
@@ -87,7 +86,7 @@ function makeEnv(model) {
 }
 async function draftWith(env, meta = {}) {
   const draft = new W.Draft({ storage: new MemoryStorage() }, env);
-  await draft.init({ id: '0123456789abcdef', name: 'Yi Peng', lang: 'zh', ...meta }, 'hash');
+  await draft.init({ id: '0123456789abcdef', name: 'Morgan Example', lang: 'zh', ...meta }, 'hash');
   return draft;
 }
 const op = () => ({ operationId: randomUUID() });
@@ -98,120 +97,20 @@ test('Chrome error pages and near-empty reads are not content', () => {
   assert.match(browserError(CHROME), /重定向次数过多.*ERR_TOO_MANY_REDIRECTS/);
   assert.ok(browserError("This site can’t be reached\nexample.dev’s server IP address could not be found.\nDNS_PROBE_FINISHED_NXDOMAIN"));
   assert.match(unreadable(CHROME), /打不开/);
-  assert.match(unreadable('Jun Lv'), /只读到几个字/);
+  assert.match(unreadable('Sam Lin'), /只读到几个字/);
   // a real article that mentions a redirect error is content
   assert.equal(unreadable('I debugged ERR_TOO_MANY_REDIRECTS for a week. '.repeat(60)), '');
-  assert.equal(unreadable('LanceDB 的工程师，做开源数据基础设施，维护 OpenDAL 和 lance，写 Rust，住在上海。'), '');
-});
-
-test('reader/done marks a browser error page unreachable and does not count it as read', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env, { contact: 'web-tester01' });
-  await draft.addLinks(['https://www.linkedin.com/in/xuanwo/']);
-  draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-  const iid = (await draft.state()).items[0].iid;
-  await draft.readerResult(iid, { version: 1, text: CHROME, title: 'LinkedIn' });
-  const item = (await draft.state()).items[0];
-  assert.equal(item.status, 'error');
-  assert.match(item.note, /打不开/);
-  const st = await draft.imStatus();
-  assert.equal(st.items_done, 0);
-  assert.equal(st.items_missed[0].why, 'unreachable');
-});
-
-test('a LinkedIn company page the reader will not open ends skipped, built draft or not (11-04)', async () => {
-  for (const built of [false, true]) {
-    const env = makeEnv(() => ({}));
-    const draft = await draftWith(env, { contact: 'web-tester02' });
-    await draft.addLinks(['https://www.linkedin.com/company/sim-labs/']);
-    draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-    const iid = (await draft.state()).items[0].iid;
-    if (built) { const meta = await draft.ctx.storage.get('meta'); meta.build = { handle: 'simbuilt' }; await draft.ctx.storage.put('meta', meta); }
-    await draft.readerResult(iid, { version: 1, skip: '公司页不读 / company pages are not read' });
-    const item = (await draft.ctx.storage.get('items'))[0];
-    assert.equal(item.status, 'skipped', built ? 'built' : 'not built');
-    assert.equal(item.note, '公司页不读 / company pages are not read');
-  }
-});
-
-test('a LinkedIn feed update is kept only when its page names them; otherwise it ends skipped (11-04)', async () => {
-  for (const [title, kept] of [['Sim Person on LinkedIn: agents in production', true], ['Other One on LinkedIn: agents in production', false]]) {
-    const env = makeEnv(() => ({}));
-    const draft = await draftWith(env, { contact: 'web-tester03' });
-    const meta = await draft.ctx.storage.get('meta'); meta.name = 'Sim Person'; await draft.ctx.storage.put('meta', meta);
-    await draft.addLinks(['https://www.linkedin.com/feed/update/urn:li:activity:7000000000000000001/']);
-    draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-    const items = await draft.ctx.storage.get('items'); items[0].site = 'linkedin'; await draft.ctx.storage.put('items', items);
-    await draft.readerResult(items[0].iid, { version: 1, title, text: 'Agents in production: what broke and what held. '.repeat(20) });
-    const item = (await draft.ctx.storage.get('items'))[0];
-    if (kept) assert.equal(item.status, 'done');
-    else { assert.equal(item.status, 'skipped'); assert.equal(item.note, '不是本人写的 / not written by them'); }
-  }
-});
-
-test('a Chinese-only name with no /in/ link: their post is kept by its title author and leaves their profile found; another\'s or a company\'s post is skipped (11-04)', async () => {
-  const cases = [
-    ['https://www.linkedin.com/posts/zhangsan-ai_agents-activity-7000000000000000003-AbCd', '张三 on LinkedIn: 智能体在生产里的三个坑', 'done', ['https://www.linkedin.com/in/zhangsan-ai/']],
-    ['https://www.linkedin.com/posts/lisi-ml_agents-activity-7000000000000000004-EfGh', '李四 on LinkedIn: 和张三聊智能体', 'skipped', undefined],
-    ['https://www.linkedin.com/posts/simulated-labs_launch-activity-7000000000000000005-IjKl', 'Simulated Labs on LinkedIn: 张三 joins us', 'skipped', undefined],
-  ];
-  for (const [url, title, status, found] of cases) {
-    const env = makeEnv(() => ({}));
-    const draft = await draftWith(env, { contact: 'web-tester04' });
-    const meta = await draft.ctx.storage.get('meta'); meta.name = '张三'; await draft.ctx.storage.put('meta', meta);
-    await draft.addLinks([url], { by: 'organizers' });
-    draft.read = async () => ({ wait: { site: 'linkedin' } }); await draft.alarm();
-    const items = await draft.ctx.storage.get('items'); items[0].site = 'linkedin'; await draft.ctx.storage.put('items', items);
-    assert.equal(await draft.liVerdict(url), 'check');
-    await draft.readerResult(items[0].iid, { version: 1, title, text: '智能体在生产里：哪里坏了，哪里撑住了。'.repeat(30) });
-    const item = (await draft.ctx.storage.get('items'))[0];
-    assert.equal(item.status, status, title);
-    if (status === 'skipped') assert.equal(item.note, '不是本人写的 / not written by them');
-    assert.deepEqual((await draft.ctx.storage.get('meta')).liFound, found);
-    // the found profile: their next post matches by vanity, without a read
-    if (found) assert.equal(await draft.liVerdict('https://www.linkedin.com/posts/zhangsan-ai_next-activity-7000000000000000009-ZzZz'), 'read');
-  }
-});
-
-test('a failed browser read keeps the bio read before it', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env);
-  await draft.addLinks(['https://x.com/JunLv98']);
-  draft.read = async () => ({ wait: { site: 'x' }, text: 'X: @JunLv98 (Jun Lv)\nCS PhD student at SJTU, hand reconstruction', title: 'X · @JunLv98' }); await draft.alarm();
-  const iid = (await draft.state()).items[0].iid;
-  await draft.readerResult(iid, { version: 1, text: 'ERR_CONNECTION_RESET' });
-  const item = (await draft.state()).items[0];
-  assert.equal(item.status, 'done');
-  const stored = (await draft.ctx.storage.get('items'))[0];
-  assert.match(await (await env.FILES.get(stored.textKey)).text(), /CS PhD student/);
-});
-
-test('reader/done folds works handed as data into the text, and the browser\'s works replace the public ones', async () => {
-  const env = makeEnv(() => ({}));
-  const draft = await draftWith(env);
-  await draft.addLinks(['https://x.com/ann']);
-  const day = (n) => new Date(Date.now() - n * 86400e3).toISOString();
-  draft.read = async () => ({ wait: { site: 'x' }, text: 'X: @ann (Ann)\nbuilds search engines for a living\n\n## 最近的作品（近 6 个月）\n- 2026-10-01 · public post · https://x.com/ann/status/1', title: 'X · @ann' }); await draft.alarm();
-  const iid = (await draft.state()).items[0].iid;
-  await draft.readerResult(iid, { version: 1, text: 'Builds search engines; ex-Bing, now on her own.', works: [
-    { url: 'https://x.com/ann/status/2', date: day(1), text: 'Logged-in post, the newest one' },
-    { url: 'https://x.com/bob/status/3', date: day(2), text: 'Bob says hi', repost: true }] });
-  const stored = (await draft.ctx.storage.get('items'))[0];
-  const text = await (await env.FILES.get(stored.textKey)).text();
-  assert.match(text, /builds search engines for a living/);
-  assert.doesNotMatch(text, /public post|Bob says hi/);
-  assert.match(text, /## 最近的作品（近 6 个月）\n- \d{4}-\d{2}-\d{2} · Logged-in post, the newest one · https:\/\/x\.com\/ann\/status\/2/);
-  assert.equal((text.match(/## 最近的作品/g) || []).length, 1);
+  assert.equal(unreadable('Example Vector Lab 的工程师，做开源数据基础设施，维护 OpenDAL 和 lance，写 Rust，住在上海。'), '');
 });
 
 /* ---------- 2. own words beside links ---------- */
 test('stripping links leaves no label fragments', () => {
-  assert.equal(cleanSaid('LanceDB 的工程师，网名 Xuanwo，做开源数据基础设施。博客 ，GitHub ，LinkedIn'), 'LanceDB 的工程师，网名 Xuanwo，做开源数据基础设施。');
-  assert.equal(cleanSaid('AI engineer at AICET, NUS. Site: https://www.satviksinha.dev/ and my paper: https://arxiv.org/abs/1706.03762'), 'AI engineer at AICET, NUS.');
-  assert.equal(cleanSaid('穹彻智能做模型。https://github.com/LyuJ1998 https://twitter.com/JunLv98'), '穹彻智能做模型。');
-  assert.equal(cleanSaid('玉伯，做 YouMind https://youmind.com/ ，量子位写过我们 https://www.qbitai.com/2024/06/159195.html 。这次想认识做 AI 创作工具的人'), '玉伯，做 YouMind，量子位写过我们。这次想认识做 AI 创作工具的人');
-  const s = splitSaid('博客 https://xuanwo.io ，GitHub https://github.com/Xuanwo');
-  assert.deepEqual(s.links, ['https://xuanwo.io', 'https://github.com/Xuanwo']);
+  assert.equal(cleanSaid('Example Vector Lab 的工程师，网名 ExampleTrailWriter，做开源数据基础设施。博客 ，GitHub ，LinkedIn'), 'Example Vector Lab 的工程师，网名 ExampleTrailWriter，做开源数据基础设施。');
+  assert.equal(cleanSaid('AI engineer at Example Lab. Site: https://www.averyexample.dev/ and my paper: https://arxiv.org/abs/1706.03762'), 'AI engineer at Example Lab.');
+  assert.equal(cleanSaid('示例智能做模型。https://github.com/SamLin01 https://twitter.com/SamLin98'), '示例智能做模型。');
+  assert.equal(cleanSaid('林示例，做 SketchNest https://sketchnest.example/ ，量子位写过我们 https://www.qbitai.com/2024/06/159195.html 。这次想认识做 AI 创作工具的人'), '林示例，做 SketchNest，量子位写过我们。这次想认识做 AI 创作工具的人');
+  const s = splitSaid('博客 https://exampletrailwriter.io ，GitHub https://github.com/ExampleTrailWriter');
+  assert.deepEqual(s.links, ['https://exampletrailwriter.io', 'https://github.com/ExampleTrailWriter']);
   assert.equal(s.words, '');
   assert.equal(chatSaid('From the chat', 'x'), true);
   assert.equal(chatSaid('我的简历.docx', 'x'.repeat(5000)), false);
@@ -223,58 +122,19 @@ test('im/text keeps the words said beside links as their own text item', async (
   env.CLAIM_KEY = 'claim'; env.DRAFT.get = () => draft;
   await env.RL.put('imdraft:web-tester02', '0123456789abcdef');
   const res = await W.worker.fetch(new Request('https://join/join/api/im/text', { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' },
-    body: JSON.stringify({ contact: 'web-tester02', label: '聊天里说的', text: '穹彻智能做模型。https://github.com/LyuJ1998 https://twitter.com/JunLv98', links: ['https://github.com/LyuJ1998'] }) }), env);
+    body: JSON.stringify({ contact: 'web-tester02', label: '聊天里说的', text: '示例智能做模型。https://github.com/SamLin01 https://twitter.com/SamLin98', links: ['https://github.com/SamLin01'] }) }), env);
   const body = await res.json();
   assert.equal(body.added.length, 2);
   assert.ok(body.text && body.text.iid);
   const items = (await draft.state()).items;
-  assert.deepEqual(items.filter(x => x.kind === 'link').map(x => x.url), ['https://github.com/LyuJ1998', 'https://twitter.com/JunLv98']);
+  assert.deepEqual(items.filter(x => x.kind === 'link').map(x => x.url), ['https://github.com/SamLin01', 'https://twitter.com/SamLin98']);
   const text = items.find(x => x.kind === 'text');
-  assert.equal(await (await env.FILES.get(`drafts/0123456789abcdef/source/${text.iid}-v1.txt`)).text(), '穹彻智能做模型。');
+  assert.equal(await (await env.FILES.get(`drafts/0123456789abcdef/source/${text.iid}-v1.txt`)).text(), '示例智能做模型。');
   // a document's text is kept as it is
   const doc = await W.worker.fetch(new Request('https://join/join/api/im/text', { method: 'POST', headers: { 'x-claim-key': 'claim', 'content-type': 'application/json' },
     body: JSON.stringify({ contact: 'web-tester02', label: '我的飞书文档', text: '博客 https://a.example ，GitHub\n' + '正文'.repeat(900) }) }), env);
   assert.ok((await doc.json()).iid);
   assert.equal((await draft.state()).items.filter(x => x.kind === 'link').length, 2);
-});
-
-
-test('the reader checks whether a LinkedIn page was written by the submitting person', async () => {
-  const { profileOf, liWho, liVerdict, liByThem, liPostVanity, SITE_GAP, SITE_JITTER, SITE_HOURLY, SITE_DAILY } = await import('../sites.js');
-  // 11-04, the user: a profile is read; a post or article only when theirs; a company page never
-  const who = liWho(['https://www.linkedin.com/in/sim-person-1a2b/', 'https://github.com/simp'], ['Sim Person']);
-  assert.deepEqual(who, { vanity: ['sim-person-1a2b'], names: [['sim', 'person']] });
-  assert.equal(liVerdict('https://www.linkedin.com/company/cookiy/', who), 'company');
-  assert.equal(liVerdict('https://www.linkedin.com/in/someone/', who), null, 'a profile goes the usual way');
-  assert.equal(liVerdict('https://example.org/company/x', who), null);
-  // posts: under their vanity, or clearly their name
-  assert.equal(liVerdict('https://www.linkedin.com/posts/simperson_x-activity-1', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/posts/person-sim_x-activity-1', who), 'read');
-  // a vanity that matches nothing of theirs (someone else, a company, a name only in Chinese): read once, author checked
-  assert.equal(liVerdict('https://cn.linkedin.com/posts/other-one_x-activity-1', who), 'check');
-  assert.equal(liVerdict('https://www.linkedin.com/posts/sim-person_x-activity-1', {}), 'check');
-  // articles: LinkedIn appends the author to the slug
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person-1a2b', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-sim-person-x9k2c', who), 'read');
-  assert.equal(liVerdict('https://www.linkedin.com/pulse/why-agents-fail-other-one', who), 'notTheirs');
-  // a feed update has no author in it: read, then checked on the page
-  // the author as LinkedIn titles the page
-  assert.equal(liByThem('Sim Person on LinkedIn: agents in production', '', ['Sim Person']), true);
-  assert.equal(liByThem('Other One on LinkedIn: Sim Person and I on agents', '', ['Sim Person']), false, 'named in the post is not the author');
-  assert.equal(liByThem('张三的动态 | 领英', '', ['张三', '']), true);
-  assert.equal(liByThem('张三 on LinkedIn: 智能体落地', '', ['张三']), true);
-  assert.equal(liByThem('李四 on LinkedIn: 和张三聊智能体', '', ['张三']), false);
-  assert.equal(liByThem('Agents in production | LinkedIn', 'Sim Person on LinkedIn: x', ['Sim Person']), true, 'the first line when the title is not of that form');
-  assert.equal(liByThem('Agents in production', 'no author here', ['Sim Person']), false);
-  assert.equal(profileOf('https://zhuanlan.zhihu.com/p/123456789'), null, 'not a profile: only the organizers\' items open it');
-  assert.equal(profileOf('https://www.linkedin.com/company/cookiy/'), null);
-  // LinkedIn's pace, per line: 75 s + up to 15 s, 30 an hour, 150 a day
-  assert.deepEqual([SITE_GAP.linkedin, SITE_JITTER.linkedin, SITE_HOURLY.linkedin, SITE_DAILY.linkedin], [75000, 15000, 30, 150]);
-  const rp = await readFile(new URL('../read-page.js', import.meta.url), 'utf8');
-  assert.match(rp, /let first = job\.page \? await page\.evaluate\(GENERIC, \{\}\)/);
-  // the wall check still comes first: a login wall or verification stops the read as before
-  assert.ok(rp.indexOf('if (await walled(page, job.site)) return { challenge: true };') < rp.indexOf('let first = job.page'));
 });
 
 /* ---------- 3. stale material ---------- */
@@ -284,69 +144,69 @@ test('material whose newest date is over a year old says so', () => {
   assert.equal(staleNote(['2026-09-01'], { now }), '');
   assert.equal(staleNote([], { now }), '');
   assert.match(staleNote(['2021-01-01'], { now, zh: false }), /from 2021/);
-  const posts = '## 帖子 Posts\n- Jun Lv @JunLv98 · Mar 5, 2023 Our paper on hand reconstruction\n- Jun Lv @JunLv98 · Nov 2, 2022 New repo';
+  const posts = '## 帖子 Posts\n- Sam Lin @SamLin98 · Mar 5, 2023 Our paper on hand reconstruction\n- Sam Lin @SamLin98 · Nov 2, 2022 New repo';
   assert.match(staleNote(xPostDates(posts, now), { now }), /2023 年/);
-  assert.equal(staleNote(xPostDates('- Jun Lv @JunLv98 · Oct 12 shipped it', now), { now }), '');
-  assert.equal(staleNote(xPostDates('- Jun Lv @JunLv98 · 3h shipped it', now), { now }), '');
+  assert.equal(staleNote(xPostDates('- Sam Lin @SamLin98 · Oct 12 shipped it', now), { now }), '');
+  assert.equal(staleNote(xPostDates('- Sam Lin @SamLin98 · 3h shipped it', now), { now }), '');
 });
 
 /* ---------- 4 and 5. identity and roles ---------- */
 test('a page that never names the person is not said to be theirs, and an unnamed role is not guessed', () => {
-  const marks = identityMarks({ name: 'Yi Peng', said: ['玉伯，做 YouMind'], urls: ['https://youmind.com/'], except: 'https://youmind.com/' });
-  assert.deepEqual(marks, ['Yi Peng']);
-  const pages = [{ path: '/', text: 'YouMind. Learn deeper. Create bolder. Your AI studio for turning inspiration into your own work.' }];
-  const u = checkReading({ who: 'Yi Peng 是 YouMind 的创始人。', pages: [{ n: 1, what: 'YouMind 的产品官网', role: '创始人或产品负责人', relation: 'self', evidence: 'Your AI studio for turning inspiration' }] }, pages, { marks, name: 'Yi Peng' });
+  const marks = identityMarks({ name: 'Morgan Example', said: ['林示例，做 SketchNest'], urls: ['https://sketchnest.example/'], except: 'https://sketchnest.example/' });
+  assert.deepEqual(marks, ['Morgan Example']);
+  const pages = [{ path: '/', text: 'SketchNest. Learn deeper. Create bolder. Your AI studio for turning inspiration into your own work.' }];
+  const u = checkReading({ who: 'Morgan Example 是 SketchNest 的创始人。', pages: [{ n: 1, what: 'SketchNest 的产品官网', role: '创始人或产品负责人', relation: 'self', evidence: 'Your AI studio for turning inspiration' }] }, pages, { marks, name: 'Morgan Example' });
   assert.equal(u.pages[0].relation, 'unclear');
   assert.equal(u.pages[0].unverified, true);
   assert.equal(u.pages[0].role, '看不出');
-  assert.doesNotMatch(u.who, /Yi Peng/);
+  assert.doesNotMatch(u.who, /Morgan Example/);
   // a named role with the person in the quote stays
-  const ok = checkReading({ who: 'TA 是 YouMind 的创始人', pages: [{ n: 1, what: '报道', role: '创始人', relation: 'about', evidence: 'YouMind 创始人玉伯（王保平）' }] }, [{ text: '量子位报道：YouMind 创始人玉伯（王保平）此前在阿里做语雀。' }], { marks: ['玉伯'], name: '' });
+  const ok = checkReading({ who: 'TA 是 SketchNest 的创始人', pages: [{ n: 1, what: '报道', role: '创始人', relation: 'about', evidence: 'SketchNest 创始人林示例（王保平）' }] }, [{ text: '量子位报道：SketchNest 创始人林示例（王保平）此前在阿里做语雀。' }], { marks: ['林示例'], name: '' });
   assert.equal(ok.pages[0].relation, 'about');
   assert.equal(ok.pages[0].role, '创始人');
   // a quote that is not on the page does not support anything
-  const made = checkReading({ pages: [{ n: 1, what: '博客', role: '作者', relation: 'self', evidence: '作者 Xuanwo 写于上海' }] }, [{ text: 'Xuanwo 的博客：Rust 和数据。' }], { marks: ['Xuanwo'] });
+  const made = checkReading({ pages: [{ n: 1, what: '博客', role: '作者', relation: 'self', evidence: '作者 ExampleTrailWriter 写于上海' }] }, [{ text: 'ExampleTrailWriter 的博客：Rust 和数据。' }], { marks: ['ExampleTrailWriter'] });
   assert.equal(made.pages[0].evidence, '');
   assert.equal(made.pages[0].role, '看不出');
   assert.equal(made.pages[0].relation, 'self');
 });
 
 test('handles from their other links and names they gave count as theirs', () => {
-  const marks = identityMarks({ name: 'Yi Peng', said: ['LanceDB 的工程师，网名 Xuanwo', "Hi, I'm Satvik Sinha"], urls: ['https://xuanwo.io', 'https://github.com/Xuanwo', 'https://www.linkedin.com/in/xuanwo/', 'https://lyuj1998.github.io'], except: 'https://xuanwo.io' });
-  assert.ok(marks.includes('Xuanwo') && marks.includes('Satvik Sinha') && marks.includes('lyuj1998'));
-  assert.ok(hasMark('Posted by SatvikSinha', ['Satvik Sinha']));
-  assert.equal(hasMark('YouMind product page', ['Yi Peng']), false);
+  const marks = identityMarks({ name: 'Morgan Example', said: ['Example Vector Lab 的工程师，网名 ExampleTrailWriter', "Hi, I'm Avery Example"], urls: ['https://exampletrailwriter.io', 'https://github.com/ExampleTrailWriter', 'https://www.linkedin.com/in/exampletrailwriter/', 'https://sampleextraauthor.github.io'], except: 'https://exampletrailwriter.io' });
+  assert.ok(marks.includes('ExampleTrailWriter') && marks.includes('Avery Example') && marks.includes('sampleextraauthor'));
+  assert.ok(hasMark('Posted by AveryExample', ['Avery Example']));
+  assert.equal(hasMark('SketchNest product page', ['Morgan Example']), false);
 });
 
 test('a generic page without their name is skipped with a clear note', async () => {
-  routes = new Map([['https://youmind.com/pricing', '<html><head><title>YouMind</title></head><body><main><p>' + 'Your AI studio for turning inspiration into your own work. '.repeat(10) + '</p></main></body></html>']]);
-  const env = makeEnv(() => ({ who: 'Yi Peng 是 YouMind 的创始人', pages: [{ n: 1, what: 'YouMind 的定价页', role: '创始人', relation: 'self', evidence: 'Your AI studio' }] }));
-  const r = await W.readLink(env, 'https://youmind.com/pricing', { name: 'Yi Peng', lang: 'zh', marks: ['Yi Peng'] });
+  routes = new Map([['https://sketchnest.example/pricing', '<html><head><title>SketchNest</title></head><body><main><p>' + 'Your AI studio for turning inspiration into your own work. '.repeat(10) + '</p></main></body></html>']]);
+  const env = makeEnv(() => ({ who: 'Morgan Example 是 SketchNest 的创始人', pages: [{ n: 1, what: 'SketchNest 的定价页', role: '创始人', relation: 'self', evidence: 'Your AI studio' }] }));
+  const r = await W.readLink(env, 'https://sketchnest.example/pricing', { name: 'Morgan Example', lang: 'zh', marks: ['Morgan Example'] });
   assert.match(r.skip, /没看到你的名字或账号/);
-  // a question that asks them how it relates, not a verdict (11-02)
+  // a question that asks them how it relates, not a verdict
   assert.match(r.skip, /还没理解它和你的关系[\s\S]*讲讲它和你有什么关联/);
   assert.doesNotMatch(r.skip, /没用/);
 });
 
 /* GitHub Pages: account association, discovery, upgrades and rendered bodies. */
-const GH_PROFILE = 'https://github.com/QiShaoXuan?tab=repositories';
-const GH_HOME = 'https://qishaoxuan.github.io/';
-const RESUME = '<html><head><title>齐少轩</title><meta name="author" content="齐少轩"></head><body><main><h1>齐少轩</h1><p>' + '前端工程师，开发 AI 应用和复杂业务平台。'.repeat(15) + '</p></main></body></html>';
-const SHELL = '<html><head><title>齐少轩</title><script type="module" src="/app.js"></script></head><body><div id="root"></div></body></html>';
+const GH_PROFILE = 'https://github.com/ExampleFieldNotebook?tab=repositories';
+const GH_HOME = 'https://examplefieldnotebook.github.io/';
+const RESUME = '<html><head><title>林示例</title><meta name="author" content="林示例"></head><body><main><h1>林示例</h1><p>' + '前端工程师，开发 AI 应用和复杂业务平台。'.repeat(15) + '</p></main></body></html>';
+const SHELL = '<html><head><title>林示例</title><script type="module" src="/app.js"></script></head><body><div id="root"></div></body></html>';
 function githubRoutes(type = 'User', home = RESUME) {
   routes = new Map([
-    ['https://api.github.com/users/QiShaoXuan', { login: 'QiShaoXuan', type, name: '齐少轩' }],
-    ['https://api.github.com/users/QiShaoXuan/repos?per_page=100&sort=pushed', []],
-    ['https://api.github.com/users/QiShaoXuan/events/public?per_page=100', []],
+    ['https://api.github.com/users/ExampleFieldNotebook', { login: 'ExampleFieldNotebook', type, name: '林示例' }],
+    ['https://api.github.com/users/ExampleFieldNotebook/repos?per_page=100&sort=pushed', []],
+    ['https://api.github.com/users/ExampleFieldNotebook/events/public?per_page=100', []],
     [GH_HOME, home],
   ]);
 }
 function resumeEnv(onPrompt = () => {}) {
-  return makeEnv(prompt => { onPrompt(prompt); return { who: '齐少轩是前端工程师', pages: [{ n: 1, what: '个人简历', relation: 'self', role: '工程师', evidence: '前端工程师' }] }; });
+  return makeEnv(prompt => { onPrompt(prompt); return { who: '林示例是前端工程师', pages: [{ n: 1, what: '个人简历', relation: 'self', role: '工程师', evidence: '前端工程师' }] }; });
 }
 test('a personal GitHub profile discovers its same-account Pages and accepts its Chinese byline', async () => {
   githubRoutes(); let prompt = '';
-  const draft = await draftWith(resumeEnv(p => { prompt = p; }), { name: 'qishaoxuan' });
+  const draft = await draftWith(resumeEnv(p => { prompt = p; }), { name: 'examplefieldnotebook' });
   await draft.addLinks([GH_PROFILE]); await draft.alarm();
   let state = await draft.state();
   const page = state.items.find(x => x.url === GH_HOME);
@@ -354,13 +214,13 @@ test('a personal GitHub profile discovers its same-account Pages and accepts its
   assert.equal(page.githubVia, state.items[0].iid);
   await draft.alarm(); state = await draft.state();
   assert.equal(state.items.find(x => x.url === GH_HOME).status, 'done', state.items.find(x => x.url === GH_HOME).note);
-  assert.match(prompt, /GitHub 个人账号 qishaoxuan 的同名 GitHub Pages/);
+  assert.match(prompt, /GitHub 个人账号 examplefieldnotebook 的同名 GitHub Pages/);
   assert.doesNotMatch(prompt, /不能断定这是 TA 的，写 unclear|注意：这些页面上都没有出现/);
   const text = await draft.env.FILES.get(state.items.find(x => x.url === GH_HOME).textKey || `drafts/0123456789abcdef/text/${page.iid}-v1.md`);
   assert.match(await text.text(), /开发 AI 应用和复杂业务平台/);
 });
 test('a previously skipped, explicitly supplied Pages is associated and re-read once GitHub arrives', async () => {
-  githubRoutes(); const draft = await draftWith(resumeEnv(), { name: 'qishaoxuan' });
+  githubRoutes(); const draft = await draftWith(resumeEnv(), { name: 'examplefieldnotebook' });
   await draft.addLinks([GH_HOME]); await draft.alarm();
   const before = (await draft.state()).items[0]; assert.equal(before.status, 'skipped');
   await draft.addLinks([GH_PROFILE]); await draft.alarm();
@@ -370,7 +230,7 @@ test('a previously skipped, explicitly supplied Pages is associated and re-read 
   assert.equal(page.status, 'done', page.note); assert.equal((await draft.state()).items.length, 2);
 });
 test('resubmitting an older GitHub profile upgrades its metadata and reopens the existing skipped Pages', async () => {
-  githubRoutes(); const draft = await draftWith(resumeEnv(), { name: 'qishaoxuan' });
+  githubRoutes(); const draft = await draftWith(resumeEnv(), { name: 'examplefieldnotebook' });
   await draft.addLinks([GH_PROFILE, GH_HOME]);
   const items = await draft.ctx.storage.get('items');
   items[0].status = 'done'; items[1].status = 'skipped'; items[1].note = '看不出和你的关系';
@@ -395,12 +255,12 @@ test('missing automatically discovered Pages does not fail the draft, and organi
 test('Pages associations reject another account, stale parent reads and removed derived material', async () => {
   githubRoutes(); const draft = await draftWith(resumeEnv()); await draft.addLinks([GH_PROFILE, 'https://someone.github.io/']);
   let items = await draft.ctx.storage.get('items'); items[0].status = 'reading'; await draft.ctx.storage.put('items', items);
-  assert.equal((await draft.addGitHubPages({ ...items[0], version: 2 }, 'qishaoxuan')).stale, true);
-  await draft.addGitHubPages(items[0], 'qishaoxuan');
+  assert.equal((await draft.addGitHubPages({ ...items[0], version: 2 }, 'examplefieldnotebook')).stale, true);
+  await draft.addGitHubPages(items[0], 'examplefieldnotebook');
   items = await draft.ctx.storage.get('items');
   assert.equal(items[1].githubVia, undefined);
   const derived = items.find(x => x.url === GH_HOME); derived.removed = true; derived.status = 'cancelled';
-  await draft.ctx.storage.put('items', items); await draft.addGitHubPages(items[0], 'qishaoxuan');
+  await draft.ctx.storage.put('items', items); await draft.addGitHubPages(items[0], 'examplefieldnotebook');
   assert.equal((await draft.ctx.storage.get('items')).filter(x => x.url === GH_HOME).length, 1);
   items[0].removed = true; await draft.ctx.storage.put('items', items);
   assert.equal((await draft.identityCtx(derived)).githubAccount, undefined);
@@ -408,27 +268,27 @@ test('Pages associations reject another account, stale parent reads and removed 
 test('a script-rendered resume is converted from rendered HTML, and browser failure never saves just the title', async () => {
   githubRoutes('User', SHELL); renderedPages = new Map([[GH_HOME, RESUME]]);
   const env = resumeEnv(); env.BROWSER = {};
-  const result = await W.readSite(env, new URL(GH_HOME), { name: '齐少轩', marks: ['齐少轩'] });
+  const result = await W.readSite(env, new URL(GH_HOME), { name: '林示例', marks: ['林示例'] });
   assert.match(result.text, /开发 AI 应用和复杂业务平台/); assert.match(result.note, /执行 JavaScript/);
   renderedPages.set(GH_HOME, new Error('browser timed out'));
-  await assert.rejects(W.readSite(env, new URL(GH_HOME), { name: '齐少轩', marks: ['齐少轩'] }), /浏览器未能完成读取/);
+  await assert.rejects(W.readSite(env, new URL(GH_HOME), { name: '林示例', marks: ['林示例'] }), /浏览器未能完成读取/);
   routes.set(GH_HOME, SHELL.replace('<div id="root"></div>', '<div id="root">正在加载...</div>'));
   delete env.BROWSER;
-  await assert.rejects(W.readSite(env, new URL(GH_HOME), { name: 'qishaoxuan', githubAccount: 'qishaoxuan' }), /浏览器未能完成读取/);
+  await assert.rejects(W.readSite(env, new URL(GH_HOME), { name: 'examplefieldnotebook', githubAccount: 'examplefieldnotebook' }), /浏览器未能完成读取/);
   renderedPages.clear();
 });
 test('a retried GitHub parent updates the derived Pages parent version and respects link limits and freezing', async () => {
   githubRoutes(); const draft = await draftWith(resumeEnv()); await draft.addLinks([GH_PROFILE]);
   await draft.alarm();
   let items = await draft.ctx.storage.get('items'); items[0].version = 2; items[0].status = 'reading';
-  await draft.ctx.storage.put('items', items); await draft.addGitHubPages(items[0], 'qishaoxuan');
+  await draft.ctx.storage.put('items', items); await draft.addGitHubPages(items[0], 'examplefieldnotebook');
   items = await draft.ctx.storage.get('items'); assert.equal(items[1].parentVersion, 2); assert.equal(items[1].githubVersion, 2);
   const meta = await draft.ctx.storage.get('meta'); meta.confirm = { until: new Date(Date.now() + 60000).toISOString() };
   await draft.ctx.storage.put('meta', meta);
-  assert.equal((await draft.addGitHubPages(items[0], 'qishaoxuan')).error, 'confirmation_pending');
+  assert.equal((await draft.addGitHubPages(items[0], 'examplefieldnotebook')).error, 'confirmation_pending');
   const full = await draftWith(resumeEnv()); await full.addLinks([GH_PROFILE, ...Array.from({ length: 39 }, (_, i) => `https://site${i}.example/`)]);
   const parents = await full.ctx.storage.get('items'); parents[0].status = 'reading'; await full.ctx.storage.put('items', parents);
-  assert.equal((await full.addGitHubPages(parents[0], 'qishaoxuan')).added, false);
+  assert.equal((await full.addGitHubPages(parents[0], 'examplefieldnotebook')).added, false);
   assert.equal((await full.state()).items.length, 40);
   const available = await full.ctx.storage.get('items'); available[0].status = 'done';
   for (const item of available.slice(1)) { item.status = 'cancelled'; item.removed = true; }
@@ -439,55 +299,33 @@ test('a retried GitHub parent updates the derived Pages parent version and respe
 });
 test('a GitHub Pages redirect does not transfer account association to a different host', async () => {
   githubRoutes();
-  routes.set(GH_HOME, () => {
-    const response = new Response(RESUME, { headers: { 'content-type': 'text/html' } });
-    Object.defineProperty(response, 'url', { value: 'https://someone.example/' }); return response;
-  });
-  const result = await W.readSite(resumeEnv(), new URL(GH_HOME), { name: 'qishaoxuan', marks: ['qishaoxuan'], githubAccount: 'qishaoxuan' });
+  routes.set(GH_HOME, () => new Response(null, { status: 302, headers: { location: 'https://someone.example/' } }));
+  routes.set('https://someone.example/', RESUME);
+  const result = await W.readSite(resumeEnv(), new URL(GH_HOME), { name: 'examplefieldnotebook', marks: ['examplefieldnotebook'], githubAccount: 'examplefieldnotebook' });
   assert.match(result.skip, /没理解它和你的关系/);
 });
 
-/* ---------- arXiv (11-02): the record, then the text; someone else's paper is asked about ---------- */
+/* ---------- arXiv: the record, then the text; someone else's paper is asked about ---------- */
 const ATOM = (authors) => `<feed><entry><title>Agents that Read</title><published>2025-03-04T00:00:00Z</published><summary>We study agents that read papers.</summary>${authors.map((a) => `<author><name>${a}</name></author>`).join('')}</entry></feed>`;
 test('an arXiv paper: title, authors and abstract even when the full text cannot be had', async () => {
-  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Jun Lv', 'Ada Chen'])]]);
-  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/2503.01234v2', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(r.text, /Agents that Read[\s\S]*作者：Jun Lv, Ada Chen[\s\S]*发表：2025-03-04[\s\S]*摘要：We study agents/);
+  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Sam Lin', 'Ada Chen'])]]);
+  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/2503.01234v2', { name: 'Sam Lin', lang: 'zh', marks: ['Sam Lin'] });
+  assert.match(r.text, /Agents that Read[\s\S]*作者：Sam Lin, Ada Chen[\s\S]*发表：2025-03-04[\s\S]*摘要：We study agents/);
   assert.match(r.note, /标题、作者和摘要/);
 });
 test('an arXiv paper with its HTML version is read in full', async () => {
-  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Jun Lv'])], ['https://arxiv.org/html/2503.01234', '<html><body><main><p>Section 1. We build a reader for agents.</p></main></body></html>']]);
-  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/pdf/2503.01234.pdf', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
+  routes = new Map([['https://export.arxiv.org/api/query?id_list=2503.01234', ATOM(['Sam Lin'])], ['https://arxiv.org/html/2503.01234', '<html><body><main><p>Section 1. We build a reader for agents.</p></main></body></html>']]);
+  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/pdf/2503.01234.pdf', { name: 'Sam Lin', lang: 'zh', marks: ['Sam Lin'] });
   assert.match(r.text, /## 全文[\s\S]*We build a reader for agents/);
   assert.equal(r.note, undefined);
 });
 const BIG_PDF = () => new Response('%PDF-', { status: 200, headers: { 'content-type': 'application/pdf', 'content-length': String(30 * 1024 * 1024) } });
 const deskWith = (answer) => { const calls = []; return { calls, getByName: () => ({ wake: async () => calls.push('wake'), fetch: async (request) => { calls.push((await request.json()).url); return new Response(JSON.stringify(answer)); } }) }; };
-test('an arXiv PDF over 8 MB is turned into text on the cloud desktop', async () => {
-  routes = new Map([['https://export.arxiv.org/api/query?id_list=2308.04079', ATOM(['Jun Lv'])], ['https://arxiv.org/pdf/2308.04079', BIG_PDF]]);
-  const DESK = deskWith({ text: 'Gaussian splatting, section 1', pages: 14, bytes: 30 * 1024 * 1024 });
-  const r = await W.readLink({ ...makeEnv(() => ({})), DESK }, 'https://arxiv.org/abs/2308.04079', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(r.text, /## 全文[\s\S]*Gaussian splatting/);
-  assert.match(r.note, /30 MB，读了文字（14 页）/);
-  assert.deepEqual(DESK.calls, ['wake', 'https://arxiv.org/pdf/2308.04079']);
-  // without the desk the abstract stays
-  const bare = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/2308.04079', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(bare.text, /摘要：We study agents/);
-  assert.match(bare.note, /PDF 太大/);
-});
-test('any PDF link over 8 MB goes to the cloud desktop', async () => {
-  routes = new Map([['https://lab.example/cv.pdf', BIG_PDF]]);
-  const DESK = deskWith({ text: 'Jun Lv, curriculum vitae. Robotics data.', pages: 3, bytes: 30 * 1024 * 1024 });
-  const env = { ...makeEnv(() => ({ who: '', pages: [{ n: 1, what: '简历', role: '本人', relation: 'self', evidence: 'Jun Lv, curriculum vitae' }] })), DESK };
-  const r = await W.readLink(env, 'https://lab.example/cv.pdf', { name: 'Jun Lv', lang: 'zh', marks: ['Jun Lv'] });
-  assert.match(r.text, /curriculum vitae/);
-  assert.deepEqual(DESK.calls, ['wake', 'https://lab.example/cv.pdf']);
-});
 test('someone else\'s paper is asked about, and taken once they say how it is theirs', async () => {
   routes = new Map([['https://export.arxiv.org/api/query?id_list=1706.03762', ATOM(['Ashish Vaswani', 'Noam Shazeer'])]]);
-  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/1706.03762', { name: 'Satvik Sinha', lang: 'zh', marks: ['Satvik Sinha'] });
+  const r = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/1706.03762', { name: 'Avery Example', lang: 'zh', marks: ['Avery Example'] });
   assert.match(r.skip, /作者里没看到你的名字[\s\S]*讲讲它和你有什么关联/);
-  const again = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/1706.03762', { name: 'Satvik Sinha', lang: 'zh', marks: ['Satvik Sinha'], said: '我复现过这篇，写了中文笔记' });
+  const again = await W.readLink(makeEnv(() => ({})), 'https://arxiv.org/abs/1706.03762', { name: 'Avery Example', lang: 'zh', marks: ['Avery Example'], said: '我复现过这篇，写了中文笔记' });
   assert.match(again.text, /Agents that Read/);
 });
 
@@ -502,7 +340,7 @@ test('the relation prompt separates reposts, and a repost is not kept', async ()
 
 /* ---------- reposts in post lists ---------- */
 test('reposts are dropped from post lists and quotes are marked', () => {
-  const t = ['bio', '## 帖子 Posts', '- Jun Lv reposted Someone @someone · Mar 1 their launch', '- RT @other: big news', '- Jun Lv @JunLv98 · Mar 2 our own work', '- Jun Lv @JunLv98 · Mar 3 nice! Quote Other @other · Mar 1 their thing', '- 今天发布了新模型//@别人:转发的内容', '- 转发微博'].join('\n');
+  const t = ['bio', '## 帖子 Posts', '- Sam Lin reposted Someone @someone · Mar 1 their launch', '- RT @other: big news', '- Sam Lin @SamLin98 · Mar 2 our own work', '- Sam Lin @SamLin98 · Mar 3 nice! Quote Other @other · Mar 1 their thing', '- 今天发布了新模型//@别人:转发的内容', '- 转发微博'].join('\n');
   const r = dropReposts(t);
   assert.equal(r.dropped, 3);
   assert.equal(r.quoted, 1);
@@ -518,7 +356,7 @@ test('site pages skip list pages and feed posts, and prefer newer posts', () => 
   assert.ok(['/archives/', '/categories/', '/tags/rust/', '/blogroll/', '/links/', '/page/2/', '/2023/', '/category/life/'].every(p => LIST_PATH.test(p)));
   assert.ok(!['/about', '/sketches/', '/links/2025/07/rbir/', '/2025/04-hello-lancedb/'].some(p => LIST_PATH.test(p)));
   assert.equal(pathYear('/reports/2023-35/'), 2023);
-  const home = new URL('https://xuanwo.io/');
+  const home = new URL('https://exampletrailwriter.io/');
   const html = '<nav><a href="/">Home</a><a href="/about">About</a><a href="/archives/">Archives</a><a href="/categories/">Cat</a><a href="/tags/">Tags</a><a href="/sketches/">Sketches</a><a href="/blogroll/">Blogroll</a></nav>'
     + '<a href="/reports/2023-35/">r</a><a href="/2023/02-how-opendal-read-data/">o</a><a href="/2025/04-thank-you-databend-hello-lancedb/">h</a><a href="/2026/01-gpui-ghostty/">g</a><a href="/page/2/">more</a>';
   const got = [...W.siteLinks(html, home, null, { feed: new Set(['/2026/01-gpui-ghostty']), minYear: 2025 })].map(u => u.pathname);
@@ -528,25 +366,25 @@ test('site pages skip list pages and feed posts, and prefer newer posts', () => 
 test('GitHub reads pinned and recently active org repos, ranks own repos by recent work, and dates old material', async () => {
   const now = Date.now(), old = '2022-05-01T00:00:00Z', fresh = new Date(now - 30 * 86400e3).toISOString();
   routes = new Map([
-    ['https://api.github.com/users/Xuanwo', { login: 'Xuanwo', name: 'Xuanwo', bio: 'Data', public_repos: 3, followers: 9 }],
-    ['https://api.github.com/users/Xuanwo/repos?per_page=100&sort=pushed', [
-      { name: 'old-star', full_name: 'Xuanwo/old-star', description: 'popular long ago', stargazers_count: 5000, pushed_at: old },
-      { name: 'backon', full_name: 'Xuanwo/backon', description: 'retry', stargazers_count: 900, pushed_at: fresh }]],
-    ['https://api.github.com/users/Xuanwo/events/public?per_page=100', [
+    ['https://api.github.com/users/ExampleTrailWriter', { login: 'ExampleTrailWriter', name: 'ExampleTrailWriter', bio: 'Data', public_repos: 3, followers: 9 }],
+    ['https://api.github.com/users/ExampleTrailWriter/repos?per_page=100&sort=pushed', [
+      { name: 'old-star', full_name: 'ExampleTrailWriter/old-star', description: 'popular long ago', stargazers_count: 5000, pushed_at: old },
+      { name: 'backon', full_name: 'ExampleTrailWriter/backon', description: 'retry', stargazers_count: 900, pushed_at: fresh }]],
+    ['https://api.github.com/users/ExampleTrailWriter/events/public?per_page=100', [
       { type: 'PushEvent', repo: { name: 'lance-format/lance' }, created_at: fresh }, { type: 'PullRequestEvent', repo: { name: 'lance-format/lance' }, created_at: fresh },
       { type: 'PushEvent', repo: { name: 'apache/opendal' }, created_at: fresh }]],
     ['https://api.github.com/repos/lance-format/lance', { description: 'Modern columnar data format for ML', stargazers_count: 5000, language: 'Rust', pushed_at: fresh }],
-    ['https://github.com/Xuanwo', '<li class="pinned-item-list-item js-pinned-item-list-item"><a href="/apache/opendal"><span class="repo">opendal</span></a><p class="pinned-item-desc color-fg-muted">One layer, all storage.</p><span itemprop="programmingLanguage">Rust</span><a href="/apache/opendal/stargazers" class="pinned-item-meta">4,000</a></li>'],
+    ['https://github.com/ExampleTrailWriter', '<li class="pinned-item-list-item js-pinned-item-list-item"><a href="/apache/opendal"><span class="repo">opendal</span></a><p class="pinned-item-desc color-fg-muted">One layer, all storage.</p><span itemprop="programmingLanguage">Rust</span><a href="/apache/opendal/stargazers" class="pinned-item-meta">4,000</a></li>'],
   ]);
-  const r = await W.readGitHub({}, ['Xuanwo'], { lang: 'zh' });
+  const r = await W.readGitHub({}, ['ExampleTrailWriter'], { lang: 'zh' });
   assert.match(r.text, /Pinned on the profile:\n- apache\/opendal: One layer, all storage\./);
   assert.match(r.text, /Recently active in[^\n]*\n- lance-format\/lance: Modern columnar data format for ML/);
   assert.ok(r.text.indexOf('- backon') < r.text.indexOf('- old-star'));
   assert.doesNotMatch(r.text, /可能已经过时/);
-  routes.set('https://api.github.com/users/Xuanwo/events/public?per_page=100', []);
-  routes.set('https://api.github.com/users/Xuanwo/repos?per_page=100&sort=pushed', [{ name: 'hand', full_name: 'Xuanwo/hand', stargazers_count: 3, pushed_at: old }]);
-  routes.delete('https://github.com/Xuanwo');
-  assert.match((await W.readGitHub({}, ['Xuanwo'], { lang: 'zh' })).text, /^（这些内容最新是 2022 年的，可能已经过时）/);
+  routes.set('https://api.github.com/users/ExampleTrailWriter/events/public?per_page=100', []);
+  routes.set('https://api.github.com/users/ExampleTrailWriter/repos?per_page=100&sort=pushed', [{ name: 'hand', full_name: 'ExampleTrailWriter/hand', stargazers_count: 3, pushed_at: old }]);
+  routes.delete('https://github.com/ExampleTrailWriter');
+  assert.match((await W.readGitHub({}, ['ExampleTrailWriter'], { lang: 'zh' })).text, /^（这些内容最新是 2022 年的，可能已经过时）/);
 });
 
 test('GitHub lists recent releases, new repos and pushed repos as works with links and dates', async () => {
@@ -585,22 +423,22 @@ test('X without a login: the bio and the person\'s own posts with links and date
 });
 
 /* ---------- 7 and 8. JSON-LD and the body of a page ---------- */
-const LD = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Satvik Sinha","jobTitle":"Software Engineer","worksFor":{"@type":"Organization","name":"AI Centre for Educational Technologies"},"email":"satvik@example.com","telephone":"+65 8274 6863","sameAs":["https://linkedin.com/in/satviksinha02","https://github.com/satviksinha","https://stackoverflow.com/users/satvik"]}</script>`;
+const LD = `<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Avery Example","jobTitle":"Software Engineer","worksFor":{"@type":"Organization","name":"Example Learning Lab"},"email":"sam@example.com","telephone":"+65 5550 0100","sameAs":["https://linkedin.com/in/averyexample02","https://github.com/averyexample","https://stackoverflow.com/users/sam"]}</script>`;
 test('JSON-LD gives who and their profiles, never their email or phone', () => {
   const ld = jsonLd(`<head>${LD}</head>`);
-  assert.ok(ld.lines.includes('Name: Satvik Sinha') && ld.lines.includes('Works for: AI Centre for Educational Technologies'));
-  assert.ok(!ld.lines.join('\n').includes('satvik@example.com'));
-  assert.deepEqual(sameAsLinks(ld.sameAs), ['https://linkedin.com/in/satviksinha02', 'https://github.com/satviksinha']);
-  assert.equal(scrubContacts('mail satvik@example.com or +6582746863', ld.secrets), 'mail  or ');
+  assert.ok(ld.lines.includes('Name: Avery Example') && ld.lines.includes('Works for: Example Learning Lab'));
+  assert.ok(!ld.lines.join('\n').includes('sam@example.com'));
+  assert.deepEqual(sameAsLinks(ld.sameAs), ['https://linkedin.com/in/averyexample02', 'https://github.com/averyexample']);
+  assert.equal(scrubContacts('mail sam@example.com or +6555500100', ld.secrets), 'mail  or ');
 });
 
 test('a script-drawn site keeps JSON-LD facts, drops contact details and follows its profiles', async () => {
-  routes = new Map([['https://www.satviksinha.dev/', `<html><head><title>Satvik Sinha</title><meta name="contact" content="satvik@example.com"><meta name="description" content="Software engineer in Singapore">${LD}</head><body><div id="root"></div></body></html>`]]);
-  const env = makeEnv(() => ({ who: 'Satvik Sinha is a software engineer.', pages: [{ n: 1, what: 'personal site', role: 'Software Engineer', relation: 'self', evidence: 'Job title: Software Engineer' }] }));
-  const r = await W.readSite(env, new URL('https://www.satviksinha.dev/'), { name: 'Satvik', lang: 'en', marks: ['Satvik Sinha'] });
-  assert.match(r.text, /Works for: AI Centre for Educational Technologies/);
-  assert.doesNotMatch(r.text, /satvik@example\.com|8274|6863/);
-  assert.deepEqual(r.outer, ['https://linkedin.com/in/satviksinha02', 'https://github.com/satviksinha']);
+  routes = new Map([['https://www.averyexample.dev/', `<html><head><title>Avery Example</title><meta name="contact" content="sam@example.com"><meta name="description" content="Software engineer in Singapore">${LD}</head><body><div id="root"></div></body></html>`]]);
+  const env = makeEnv(() => ({ who: 'Avery Example is a software engineer.', pages: [{ n: 1, what: 'personal site', role: 'Software Engineer', relation: 'self', evidence: 'Job title: Software Engineer' }] }));
+  const r = await W.readSite(env, new URL('https://www.averyexample.dev/'), { name: 'Sam', lang: 'en', marks: ['Avery Example'] });
+  assert.match(r.text, /Works for: Example Learning Lab/);
+  assert.doesNotMatch(r.text, /sam@example\.com|8274|6863/);
+  assert.deepEqual(r.outer, ['https://linkedin.com/in/averyexample02', 'https://github.com/averyexample']);
 });
 
 test('a table-layout WordPress post keeps its body and drops header, sidebar and comments', () => {

@@ -78,13 +78,14 @@ ${fold("ics", null, t.icsNote)}`, err ? 400 : 200);
 
 const NAMES = { calendar: ["日历", "Calendar"], luma: ["Luma", "Luma"], google: ["Google 日历", "Google Calendar"], gmail: ["Gmail", "Gmail"], outlook: ["Outlook", "Outlook"], calendly: ["Calendly", "Calendly"], calcom: ["Cal.com", "Cal.com"], eventbrite: ["Eventbrite", "Eventbrite"], notion: ["Notion", "Notion"] };
 
-// where the page that sent someone here wants them back (11-30, the user: "谷歌连接成功后，当前无法返回页面"): neu.rip's own
-// addresses only, so this service never sends anyone to a place it was merely told; a local run also takes its own machine
-export function safeBack(raw, local = false, personalOrigin = null) {
+// where the page that sent someone here wants them back after a sign-in: the site's own addresses only (SITE_DOMAIN,
+// default neu.rip), so this service never sends anyone to a place it was merely told; a local run also takes its own machine
+export const siteDomain = (env) => String(env?.SITE_DOMAIN || "").trim().replace(/^\.+|\.+$/g, "").toLowerCase() || "neu.rip";
+export function safeBack(raw, local = false, personalOrigin = null, site = "neu.rip") {
   try {
     const u = new URL(String(raw || ""));
     if (personalOrigin !== null) return personalOrigin && u.origin === new URL(personalOrigin).origin ? u.toString() : "";
-    if (u.protocol === "https:" && (u.hostname === "neu.rip" || u.hostname.endsWith(".neu.rip"))) return u.toString();
+    if (u.protocol === "https:" && (u.hostname === site || u.hostname.endsWith("." + site))) return u.toString();
     if (local && u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost")) return u.toString();
   } catch { /* not an address */ }
   return "";
@@ -94,7 +95,7 @@ export function safeBack(raw, local = false, personalOrigin = null) {
 export function backHtml(lang, back, go = false) {
   if (!back) return "";
   const zh = lang !== "en";
-  return `<p><a class=opt style="justify-content:center;font-weight:600" href="${esc(back)}">${zh ? "返回 neu.rip" : "Back to neu.rip"}</a></p>`
+  return `<p><a class=opt style="justify-content:center;font-weight:600" href="${esc(back)}">${zh ? "返回" : "Go back"}</a></p>`
     + (go ? `<script>try{window.close()}catch(e){}setTimeout(function(){location.replace(${JSON.stringify(back).replace(/</g, "\\u003c")})},1200)</script>` : "");
 }
 
@@ -102,7 +103,7 @@ export function donePage(lang, what, n, back = "") {
   const zh = lang !== "en";
   const name = (NAMES[what] || [what, what])[zh ? 0 : 1];
   const count = n != null ? (zh ? `读到接下来四周的 ${n} 个日程。` : `Found ${n} events in the next four weeks.`) : "";
-  if (back) return page(zh ? `${name}连上了` : `${name} connected`, `<p>${count}${zh ? "正在回到 neu.rip…" : "Taking you back to neu.rip…"}</p>${backHtml(lang, back, true)}`);
+  if (back) return page(zh ? `${name}连上了` : `${name} connected`, `<p>${count}${zh ? "正在返回…" : "Taking you back…"}</p>${backHtml(lang, back, true)}`);
   return page(zh ? `${name}连上了` : `${name} connected`,
     `<p>${count}${zh ? "回到聊天里，问「我这周有什么安排」或者「帮我和 TA 约个时间」都可以。" : "Go back to the chat and ask what's on this week, or to find a time with someone."}</p><p class=small>${zh ? "随时可以在聊天里说「断开日历」。" : "Say 'disconnect my calendar' in the chat any time."}</p>`);
 }

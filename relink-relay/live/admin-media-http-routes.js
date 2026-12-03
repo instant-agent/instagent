@@ -2,17 +2,9 @@ import { resolveRoute } from './http-routing.js';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
   {
-    id: 'admin.pulse.get', path: '/admin/pulse', methods: ["GET"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/pulse") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, IM_NODE, doStub, json }, authorization }) => {
-
-      return json({ env: env.RELAY_ENV || "production", node: env.IM_NODE || IM_NODE, ...await doStub(env.CONTACT, "_pulse").pulseRead({ since: +url.searchParams.get("since") || 0, limit: Math.min(500, +url.searchParams.get("limit") || 200), before: +url.searchParams.get("before") || 0, only: String(url.searchParams.get("only") || "").split(",").filter((k) => /^[a-z]{2,8}$/.test(k)).slice(0, 15), ...url.searchParams.has("start") ? { start: +url.searchParams.get("start") || 0 } : {}, who: String(url.searchParams.get("who") || "") }) });
-    }
-  },
-  {
     id: 'admin.deck.post', path: '/admin/deck', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/deck") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ request: req, params: { }, dependencies: { env, json } }) => {
 
       const b = await req.json();
       const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
@@ -30,7 +22,7 @@ export const routes = [
       const p = url.pathname; const dip = p.match(/^\/admin\/deckimg\/([a-f0-9]{10,24})\/(c\d|og)(\.jpg)?$/);
       return (dip) ? { dip } : null;
     },
-    handle: async ({ request: req, url, params: { dip }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ request: req, params: { dip }, dependencies: { env, json } }) => {
 
       await env.RL.put(`deckimg:${dip[1]}:${dip[2]}${dip[3] ? ":jpg" : ""}`, await req.arrayBuffer(), { expirationTtl: 90 * 86400 });
       if (dip[2] === "og") {
@@ -47,7 +39,7 @@ export const routes = [
       const p = url.pathname; const rr = p.match(/^\/admin\/render\/([a-f0-9]{10,24})$/);
       return (rr) ? { rr } : null;
     },
-    handle: async ({ request: req, url, params: { rr }, dependencies: { env, ctx, renderCards }, authorization }) => {
+    handle: async ({ params: { rr }, dependencies: { env, ctx, renderCards } }) => {
 
       // stream a heartbeat while the browser works, then the result (long renders outlive idle proxies)
       const { readable, writable } = new TransformStream(), w = writable.getWriter(), enc = new TextEncoder(), t0 = Date.now();
@@ -70,7 +62,7 @@ export const routes = [
       const p = url.pathname; const rr = p.match(/^\/admin\/render\/([a-f0-9]{10,24})$/);
       return (rr) ? { rr } : null;
     },
-    handle: async ({ request: req, url, params: { rr }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ params: { rr }, dependencies: { env, json } }) => {
 
       return json(await env.RL.get(`render:${rr[1]}`, "json") || { pending: true });
     }
@@ -78,7 +70,7 @@ export const routes = [
   {
     id: 'admin.render-status.any', path: '/admin/render-status', methods: null, auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/render-status") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ params: { }, dependencies: { env, json } }) => {
 
       return json(await env.RENDER.status());
     }
@@ -86,20 +78,9 @@ export const routes = [
   {
     id: 'admin.render-ping.any', path: '/admin/render-ping', methods: null, auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/render-ping") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json }, authorization }) => {
+    handle: async ({ params: { }, dependencies: { env, json } }) => {
 
       try { return json(await env.RENDER.ping()); } catch (e) { return json({ error: String(e?.message || e).slice(0, 500) }, 500); }
-    }
-  },
-  {
-    id: 'admin.agenda.get', path: '/admin/agenda/:node', methods: ["GET"], auth: 'admin',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const agm = p.match(/^\/admin\/agenda\/([a-z0-9-]{3,40})$/);
-      return (agm) ? { agm } : null;
-    },
-    handle: async ({ request: req, url, params: { agm }, dependencies: { env, agendaBlock }, authorization }) => {
-
-      return new Response(await agendaBlock(env, agm[1], url.searchParams.get("q") || "", null) || "(no agenda)", { headers: { "content-type": "text/plain; charset=utf-8" } });
     }
   },
 ];

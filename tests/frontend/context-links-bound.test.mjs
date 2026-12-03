@@ -1,7 +1,7 @@
-// 12-01 (neu.rip /context, the user: "添加后还是会在来源列表中显示，但是需要在模块中也同步，表示已经绑定过了"; then "一起都修了"): a
-// site whose own page was given stays in Add links as bound (its ID, Linked / Reading / no result), a tap takes it to its rows
-// above; only a profile link binds; a link not read keeps its ID with why and Enter tries again; several sources on one site
-// are one row in the list with one Agent | Me for all; other links are counted. Fictional person; the relay is a stand-in.
+// A site whose own profile page was given stays in Add links as bound (its ID, Linked / Reading / no result), and a tap
+// takes it to its rows above; only a profile link binds; a link not read keeps its ID with why and Enter tries again;
+// several sources on one site are one row in the list with one Agent | Me switch for all; other links are counted.
+// Fictional person; the relay is a stand-in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -17,7 +17,7 @@ class Store {
   removeItem(k) { this.data.delete(k); }
 }
 const line = (u, from) => ({ en: from, zh: from, q: 'quote', from, u });
-const meOf = (taste = [], sources = {}) => ({ invited: true, sources, person: { id: 'h:ada-example', handle: 'ada-example', name: 'Ada Example', institution: '' },
+const meOf = (taste = [], sources = {}) => ({ personal: true, sources, person: { id: 'h:ada-example', handle: 'ada-example', name: 'Ada Example', institution: '' },
   facets: { intent: [], interest: [], taste, skills: [], tools: [] } });
 
 // result: what links_add answers for each link (default: read and given); hold: links_add never answers (still reading);
@@ -25,8 +25,8 @@ const meOf = (taste = [], sources = {}) => ({ invited: true, sources, person: { 
 async function page({ me = meOf(), result, hold = false, rows, share } = {}) {
   const listeners = {}, posts = [];
   const app = { innerHTML: '', addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); }, removeAttribute() {}, querySelector: () => null, querySelectorAll: () => [], appendChild() {} };
-  const location = { search: '', hash: '#context', origin: 'https://www.neu.rip', hostname: 'www.neu.rip', pathname: '/context', replace() {} };
-  Object.defineProperty(location, 'href', { get: () => 'https://www.neu.rip/context', set() {} });
+  const location = { search: '', hash: '#context', origin: 'https://www.example.com', hostname: 'www.example.com', port: '', protocol: 'https:', pathname: '/context', replace() {} };
+  Object.defineProperty(location, 'href', { get: () => 'https://www.example.com/context', set() {} });
   const document = {
     documentElement: { lang: '', classList: { add() {} } }, getElementById: id => (id === 'app' ? app : null),
     querySelector: () => null, querySelectorAll: () => [], activeElement: { matches: () => false },

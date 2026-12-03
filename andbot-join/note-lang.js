@@ -1,9 +1,9 @@
-// The reader's notes in two languages (11-27, the user: Chinese or English by the person's system language and the
-// language they typed in, English first). A read result's skip / error / note holds the Chinese words, as it always has,
-// with the English beside it as skip_en / error_en / note_en; an item keeps note (Chinese) and note_en. Items read before
-// this have only note (Chinese, or English on an English draft) and are shown as they are. The language is picked where
-// a note is shown (the review and join pages, the chat, an agent's MCP reply), never when it is read: one item is seen by
-// the person on their page and by their agent over MCP.
+// The reader's notes in two languages (Chinese or English by the person's system language and the language they
+// typed in, English first). A read result's skip / error / note holds the Chinese words, with the English beside it as
+// skip_en / error_en / note_en; an item keeps note (Chinese) and note_en. Older items have only note (Chinese, or
+// English on an English draft) and are shown as they are. The language is picked where a note is shown (the review and
+// join pages, the chat, an agent's MCP reply), never when it is read: one item is seen by the person on their page and
+// by their agent over MCP.
 
 // the fields a read result says why with, in the order an item takes its note from them
 const FIELDS = ["skip", "error", "note"];

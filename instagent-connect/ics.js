@@ -4,7 +4,7 @@
 
 export const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 
-// Outlook publishes Windows zone names; the ones NeurIPS people are likely to have
+// Outlook publishes Windows zone names; the common ones
 const WINDOWS_TZ = {
   "Pacific Standard Time": "America/Los_Angeles", "Mountain Standard Time": "America/Denver",
   "Central Standard Time": "America/Chicago", "Eastern Standard Time": "America/New_York",

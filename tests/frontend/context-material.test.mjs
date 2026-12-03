@@ -1,6 +1,5 @@
-// 11-30 (neu.rip /context, the user: 修复直接开): with their bot live, a link typed in Context goes to it at once
-// (POST /api/self links_add) and the row says what came of it; without a bot it waits for the chat as before. Fictional
-// person; the relay is a stand-in.
+// With the agent live, a link typed in Context goes to it at once (POST /api/self links_add) and the row says what
+// came of it; without an agent it waits for the chat. Fictional person; the relay is a stand-in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -15,7 +14,7 @@ class Store {
   setItem(k, v) { this.data.set(k, String(v)); }
   removeItem(k) { this.data.delete(k); }
 }
-const ME = { invited: true, sources: {}, person: { id: 'h:ada-example', handle: 'ada-example', name: 'Ada Example', institution: '' },
+const ME = { personal: true, sources: {}, person: { id: 'h:ada-example', handle: 'ada-example', name: 'Ada Example', institution: '' },
   facets: { intent: [], interest: [], taste: [], skills: [], tools: [] } };
 
 // status: what the relay answers a POST /self items_status with (ids => items); rows: what this browser kept before;
@@ -24,8 +23,8 @@ async function page({ bot, result, zh = false, status, rows, materials = [], mat
   const listeners = {}, posts = [], navigations = [], timers = [];
   let typing = false;
   const app = { innerHTML: '', addEventListener: (type, fn) => { (listeners[type] ||= []).push(fn); }, removeAttribute() {}, querySelector: () => null, querySelectorAll: () => [] };
-  const location = { search: '', hash: '#context', origin: 'https://www.neu.rip', hostname: 'www.neu.rip', pathname: '/context', replace: url => navigations.push(url) };
-  Object.defineProperty(location, 'href', { get: () => 'https://www.neu.rip/context', set: url => navigations.push(url) });
+  const location = { search: '', hash: '#context', origin: 'https://www.example.com', hostname: 'www.example.com', port: '', protocol: 'https:', pathname: '/context', replace: url => navigations.push(url) };
+  Object.defineProperty(location, 'href', { get: () => 'https://www.example.com/context', set: url => navigations.push(url) });
   const document = {
     documentElement: { lang: '', classList: { add() {} } }, getElementById: id => (id === 'app' ? app : null),
     querySelector: () => null, querySelectorAll: () => [], activeElement: { matches: () => typing },
@@ -212,7 +211,7 @@ test('undo of a removed web source requires a successful read, not a successful 
   assert.doesNotMatch(p.app.innerHTML, /Removed: Example profile/);
 });
 
-// a row being given to the agent learns what came of it (11-30): Join retries for about an hour, then says done, or gives
+// a row being given to the agent learns what came of it: Join retries for about an hour, then says done, or gives
 // up with why; the page asks the relay (POST /self items_status) a minute later while open, and again on each visit
 test('a row still being given to the agent turns into what came of it, asked again a minute later', async () => {
   const answers = [[{ id: 'labc1234ff', status: 'waiting', note: 'Read; retrying the update to your bot.' }], [{ id: 'labc1234ff', status: 'done' }]];

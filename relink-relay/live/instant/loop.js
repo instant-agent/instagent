@@ -7,12 +7,12 @@ import { imUrls, outsideImUrls, stripImMarkup, linkPreview, zhPunct, imSpeaker }
 
 export const LOOP_SEND = "https://a.loopmessage.com/api/v1/message/send/";
 
-// iMessage (11-03, the user: "纯文字排版，和网页现在效果差异太大了，排版是不是至少像whatsapp那样有一些段落感"): an answer goes
+// iMessage: an answer goes
 // out as one message, its paragraphs apart by blank lines and its markdown as iMessage's rich text, not a message per
 // paragraph; when the first words are alone for 1.5 s they go at once so nobody waits on a slow answer. A programme
 // picture goes with the words; the opening's posters with the welcome. Sent without `channel`: Loop drops rich text,
 // attachments and the subject when it is set.
-// format: { programImage, programUrl, turnText, markup, urlSpace, keep, speaker? } from the entry
+// format: { turnText, markup, urlSpace, keep, speaker? } from the entry
 // a part's words as the app shows them: whose bot speaks (format.speaker, imSpeaker), then the app's inline marks
 const partWords = (o, format) => format.markup(format.speaker ? imSpeaker(o, format.speaker) : o);
 export function loopOutbox(env, im, onSent = null, format) {
@@ -29,24 +29,22 @@ export function loopOutbox(env, im, onSent = null, format) {
     menu: () => {},
     attach: (urls, subj) => { media.push(...urls); if (subj) subject = subj; },
     part: async (t) => {
-      const p = readPart(t, format.programImage);
-      // a deck's pictures go as pictures (11-03, the user's iMessage test: someone bound on the web who talks from
-      // iMessage is a web- contact, so the finder sent picture parts, and each became its own onepager link)
-      if (p.kind === "deck") { media.push(deckUrl(p.deck, p.card)); ps.push(p.text); if (p.caption.trim()) md.push(format.markup(p.caption.trim())); return; }
-      if (p.kind === "programme") { media.push(format.programUrl(p.match)); if (p.caption.trim()) md.push(format.markup(p.caption.trim())); return; }
-      // a person's photo as a picture too, when the entry gives its address (IM_PHOTO, 11-27); without it the photo is
-      // left out, as before
+      const p = readPart(t);
+      // a deck's pictures go as pictures (someone bound on the web who talks from iMessage is a web- contact, whose
+      // finder sends picture parts; each must not become its own onepager link)
+      if (p.kind === "deck") { media.push(deckUrl(p.deck, p.card, env)); ps.push(p.text); if (p.caption.trim()) md.push(format.markup(p.caption.trim())); return; }
+      // a person's photo as a picture too, when the entry gives its address (IM_PHOTO); without it the photo is
+      // left out
       const photo = p.kind === "photo" && format.photoUrl?.(p.token);
       if (photo) { media.push(photo); ps.push(p.text); if (p.caption.trim()) md.push(format.markup(p.caption.trim())); return; }
       const o = format.turnText([p.text], "");
       if (!o) return;
       md.push(partWords(o, format));
-      // each paragraph goes out once it is written (11-04, the user: "先成段落的就可以先下发，减少等待"): what has come
+      // each paragraph goes out once it is written, to cut the wait: what has come
       // within a moment goes together as one message, and the next waits for it to land, since messages sent within a
       // second can arrive out of order; pictures wait for flush, with what is left
-      // The 1.2 s gap is kept before the NEXT message, never after the last one (11-30, the user on a timing report: one
-      // paragraph accepted at 0.73 s, then the sender slept 1.2 s + 0.7 s with nothing left to send and held the
-      // person's queue for their next message)
+      // The 1.2 s gap is kept before the NEXT message, never after the last one, so the sender never sleeps with nothing
+      // left to send while it holds the person's queue
       if (!running) {
         running = true;
         chain = chain.then(async () => {
@@ -68,9 +66,7 @@ export function loopOutbox(env, im, onSent = null, format) {
   };
 }
 
-// WhatsApp through LoopMessage (WA_OUTBOX, 11-27; kind 3, test accounts first). Before it, a WhatsApp turn went out a
-// message per part, its markdown as written (**bold** with the stars), a link swallowing the Chinese right after it,
-// and nothing tried again. Now: what is written within a moment goes as one message, in WhatsApp's own marks (*bold*,
+// WhatsApp through LoopMessage (WA_OUTBOX): what is written within a moment goes as one message, in WhatsApp's own marks (*bold*,
 // _italic_), through loopRich (the link spacing, the tries); each picture goes as its own message with its line, in
 // its place among the words, as WhatsApp showed them before. Sent without `channel`, so Loop keeps the conversation's.
 // format: as loopOutbox's
@@ -79,8 +75,7 @@ export function whatsappOutbox(env, im, onSent = null, format) {
   let queue = Promise.resolve(), timer = null, lastPic = null;
   const send = (text, media, carried) => loopRich(env, im, text, media, null, format).then((id) => (onSent?.(id, carried), id));
   // words after pictures wait for the last picture before them to land (format.landed: the thread's delivery receipt or
-  // Loop's status, capped; 11-30, the WhatsApp walk: "还有 2 位也相关" arrived before the card pictures, since a picture
-  // lands slower than words sent right after it). Pictures go back to back, words after words as before
+  // Loop's status, capped), since a picture lands slower than words sent right after it. Pictures go back to back, words after words as before
   const afterPics = async () => { const id = lastPic; lastPic = null; if (id && format.landed) await format.landed(id).catch(() => {}); };
   const words = () => {
     if (timer) { clearTimeout(timer); timer = null; }
@@ -96,9 +91,8 @@ export function whatsappOutbox(env, im, onSent = null, format) {
   return {
     menu: () => {},
     part: async (t) => {
-      const p = readPart(t, format.programImage);
-      if (p.kind === "deck") return picture(deckUrl(p.deck, p.card), p.caption, p.text);
-      if (p.kind === "programme") return picture(format.programUrl(p.match), p.caption, p.text);
+      const p = readPart(t);
+      if (p.kind === "deck") return picture(deckUrl(p.deck, p.card, env), p.caption, p.text);
       const photo = p.kind === "photo" && format.photoUrl?.(p.token);
       if (photo) return picture(photo, p.caption, p.text);
       const o = format.turnText([p.text], "");
@@ -117,8 +111,8 @@ export function whatsappOutbox(env, im, onSent = null, format) {
 export async function loopRich(env, im, text, media = [], subject = null, format) {
   if (!env.LOOP_API_KEY) throw new Error("loop unavailable");
   await handlesLoad(env);
-  // an ASCII "~" would strike through what lies between two of them ("1~2 天 … 3~4 人"): the same-looking ∼ instead
-  // Chinese punctuation full-width where the words are Chinese (zhPunct, 11-30)
+  // an ASCII "~" between two numbers ("1~2 days … 3~4 people") would strike through what lies between two of them: the
+  // same-looking ∼ instead; Chinese punctuation full-width where the words are Chinese (zhPunct)
   text = outsideImUrls(imHide(showText(format.urlSpace(zhPunct(String(text || ""))))), part => part.replace(/~/g, "∼")).slice(0, 9e3);
   const urls = imUrls(text);
   // A link with Loop's markup characters is sent on the plain channel, but its bytes stay intact.
@@ -135,7 +129,7 @@ export async function loopRich(env, im, text, media = [], subject = null, format
       return id;
     }
     if (r && r.status !== 429 && r.status < 500) throw new Error(`loop send ${r.status} ${(await r.text().catch(() => "")).slice(0, 200)}`);
-    // no wait after the last try (11-30: three 503s, the last answered at 4.6 s, the error only at 9.1 s)
+    // no wait after the last try, so the error is reported as soon as it is known
     if (i < 2) await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
   }
   throw new Error("loop send failed");

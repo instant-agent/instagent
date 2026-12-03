@@ -1,7 +1,7 @@
-// Pictures in a person's material (10-29): each one looked at by Haiku 5.5, so a later question can find it by what is
-// in it. Haiku copies the words and says what the picture shows; a picture dense with words is copied again by Sonnet
-// (Haiku's copying is about two thirds as complete). Decoration, icons and avatars are dropped.
-// Qwen3-VL since 11-03: OpenRouter refuses Anthropic models for this account
+// Pictures in a person's material: each one looked at by a vision model, so a later question can find it by what is
+// in it. The model copies the words and says what the picture shows; a picture dense with words is copied again by a
+// stronger model. Decoration, icons and avatars are dropped.
+// Qwen3-VL: OpenRouter may refuse Anthropic models for an account
 import { fetchPublic } from "../relink-relay/live/public-fetch.js";
 export const VISION = "qwen/qwen3-vl-235b-a22b-instruct", DENSE = "qwen/qwen3-vl-235b-a22b-instruct";
 // at most this many pictures per doc or site, and per person (one draft)

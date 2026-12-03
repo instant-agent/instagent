@@ -52,7 +52,7 @@ test('Bio serves HTTP and reports recorded model usage through its LLM service b
     });
     assert.deepEqual(await result.json(), { ok: true });
   }
-  // record() schedules a D1 write with waitUntil. Wait for all three receipts, including the excluded test call.
+  // record schedules a D1 write with waitUntil. Wait for all three receipts, including the excluded test call.
   const db = await runtime.getD1Database('DB', 'bio');
   await t.waitFor(async () => {
     const rows = await db.prepare('SELECT COUNT(*) AS n FROM usage_log').first();

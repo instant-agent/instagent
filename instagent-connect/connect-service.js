@@ -152,8 +152,8 @@ export class Connect extends WorkerEntrypoint {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.myFree", {}, async () => { return vault(this.env, owner).myFree(owner, opts || {});
     }, remoteLogContext, "instagent-connect"));
   }
-  neuripsMail(owner, opts, remoteLogContext = undefined) {
-    return withService("instagent-connect", this.env, () => boundarySpan("rpc.neuripsMail", {}, async () => { return vault(this.env, owner).neuripsMail(owner, opts || {});
+  topicMail(owner, opts, remoteLogContext = undefined) {
+    return withService("instagent-connect", this.env, () => boundarySpan("rpc.topicMail", {}, async () => { return vault(this.env, owner).topicMail(owner, opts || {});
     }, remoteLogContext, "instagent-connect"));
   }
   mailOpen(owner, id, remoteLogContext = undefined) {

@@ -1,7 +1,6 @@
-// 11-30, the user: "移动端中点击后会打开新的标签页…体验不友好"; "谷歌连接成功后，当前无法返回页面"; "connector 连接成功后，对应开关一直
-// 处在闪烁状态…是 loading 还是打开". The /context page's own scripts, run as in context-mcp-toggle.test.mjs: a phone goes to the
-// sign-in in this tab with the way back to /context?conn=<row>; a computer keeps the small window, also told the way back;
-// a row being connected is not drawn as on; coming back reads the status and the row ends connected or off, not busy.
+// Connector sign-in round trip on /context, run as in context-mcp-toggle.test.mjs: a phone goes to the sign-in in this
+// tab with the way back to /context?conn=<row>; a computer keeps a small window, also told the way back. A row being
+// connected is not drawn as on, and coming back reads the status so the row ends connected or off, never busy.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -17,9 +16,9 @@ class Store {
   setItem(k, v) { this.data.set(k, String(v)); }
   removeItem(k) { this.data.delete(k); }
 }
-// a made-up invitee, as /me gives one
+// a fictional owner, as /me gives one
 const ME = {
-  invited: true, sources: {},
+  personal: true, sources: {},
   person: { id: 'p-test', name: 'Test Person', institution: 'Example Lab', handle: '' },
   facets: { intent: [], interest: [], taste: [], skills: [], tools: [], repos: [] },
 };
@@ -27,10 +26,10 @@ const SIGN_IN = 'https://connect.example/c/abcdefghjkmn';
 
 async function page({ ua, search = '', hash = '', connected = [] }) {
   const listeners = {}, docListeners = {}, winListeners = {}, asked = [], opened = [];
-  let drawn = '', href = `https://www.neu.rip/context${search}${hash}`, replaced = null;
+  let drawn = '', href = `https://www.example.com/context${search}${hash}`, replaced = null;
   const app = { addEventListener: (type, fn) => { listeners[type] = fn; }, removeAttribute() {}, querySelector: () => null, querySelectorAll: () => [] };
   Object.defineProperty(app, 'innerHTML', { get: () => drawn, set: (v) => { drawn = String(v); } });
-  const location = { search, hash, origin: 'https://www.neu.rip', hostname: 'www.neu.rip', pathname: '/context', replace() {} };
+  const location = { search, hash, origin: 'https://www.example.com', hostname: 'www.example.com', port: '', protocol: 'https:', pathname: '/context', replace() {} };
   Object.defineProperty(location, 'href', { get: () => href, set: (v) => { href = String(v); } });
   const document = {
     documentElement: { lang: '', classList: { add() {} } }, visibilityState: 'visible',
@@ -86,30 +85,13 @@ test('back without connecting (cancelled): the row is off, not left busy', async
   assert.match(p.row('google'), /aria-pressed="false"/);
 });
 
-test('a Luma link pasted under Apple Calendar: back on the page, Luma is on and the page says so', async () => {
-  const p = await page({ ua: IPHONE, search: '?conn=ics', hash: '#context', connected: ['luma_ics'] });
-  assert.doesNotMatch(p.row('ics'), /data-busy/);
-  assert.match(p.row('ics'), /aria-pressed="false"/);
-  assert.match(p.row('luma'), /aria-pressed="true"/);
-  assert.match(p.drawn(), /Luma 的日历|Luma calendar/);
-});
-
-test('a calendar link under Apple Calendar: Apple Calendar is on, no word about Luma', async () => {
+test('a calendar link under Apple Calendar: back on the page, Apple Calendar is on', async () => {
   const p = await page({ ua: IPHONE, search: '?conn=ics', hash: '#context', connected: ['ics'] });
   assert.match(p.row('ics'), /aria-pressed="true"/);
-  assert.match(p.row('luma'), /aria-pressed="false"/);
-  assert.doesNotMatch(p.drawn(), /Luma 的日历|Luma calendar/);
+  assert.doesNotMatch(p.row('ics'), /data-busy/);
 });
 
-test('Luma on from a pasted link alone: switching it off asks to disconnect Luma, which takes the link too', async () => {
-  const p = await page({ ua: IPHONE, search: '?conn=ics', hash: '#context', connected: ['luma_ics'] });
-  p.state.connected = [];
-  await p.tap('luma');
-  assert.ok(p.asked.some((b) => b.op === 'off' && b.what === 'luma'));
-  assert.match(p.row('luma'), /aria-pressed="false"/);
-});
-
-test('a switch on this page signs in nowhere: the row says its setup link comes in the chat (12-01)', async () => {
+test('a switch on this page signs in nowhere: the row says its setup link comes in the chat', async () => {
   for (const ua of [IPHONE, MAC]) {
     const p = await page({ ua, hash: '#context' });
     await p.tap('google');

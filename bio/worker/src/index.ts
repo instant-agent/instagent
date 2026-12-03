@@ -8,7 +8,7 @@ import { spendCapped } from "./model-gateway";
 import { asciiSafe } from "./text-encoding";
 import { spendCheck } from "./spend-alerts";
 import type { Bindings } from "./bindings";
-import { askAllowed, askClient, nonceFirst, originAllowed, relayOriginScript, RELAY_FRAME_ANCESTORS } from "./abuse";
+import { askAllowed, askClient, nonceFirst, originAllowed, relayOriginScript, relayFrameAncestors } from "./abuse";
 import { PROMPT_MODES, systemPrompt, type PromptMode } from "./prompts";
 
 export { LLM };
@@ -65,12 +65,12 @@ function safeJson(c: any, data: any, status = 200): Response {
   });
 }
 
-// CORS for our own sites only (ported from PR #5 by QiShaoXuan, 11-26; was "*"). A request without Origin is not a
-// browser (stdio MCP client, imsg-bridge, prewarm) and passes; a browser on another site gets no CORS headers, and
+// CORS for our own sites only (ALLOWED_ORIGIN_DOMAINS, abuse.ts). A request without Origin is not a
+// browser (stdio MCP client, a bridge, prewarm) and passes; a browser on another site gets no CORS headers, and
 // /ask refuses it outright, since a "simple" text/plain POST needs no preflight and would still reach the model.
 app.use("*", async (c, next) => {
   const origin = c.req.header("origin") || "";
-  const allowed = originAllowed(origin);
+  const allowed = originAllowed(origin, c.env);
   if (c.req.method === "OPTIONS") {
     const h: Record<string, string> = { Vary: "Origin" };
     if (allowed) {
@@ -137,8 +137,8 @@ function checkRate(ip: string): boolean {
 // whatever "system" text a caller puts in `messages` is dropped (admin excepted),
 // otherwise anyone could POST their own persona/instructions to the paid LLM.
 // ---------------------------------------------------------------------------
-// Body caps (ported from PR #5 by QiShaoXuan, 11-26; was 12 MiB and 120,000 characters): 2 MiB for a plain request;
-// one carrying an image or PDF (base64; i.and.bot compresses images to 4.5 MB of base64) may reach 6 MiB.
+// Body caps: 2 MiB for a plain request; one carrying an image or PDF (base64; the bio page compresses images to
+// 4.5 MB of base64) may reach 6 MiB.
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_ATTACH_BODY_BYTES = 6 * 1024 * 1024;
 const MAX_TURNS = 12;                     // pages send at most 8 history + 1 new
@@ -206,11 +206,10 @@ function cleanVisitorMessages(raw: any[]): ChatMsg[] | null {
 }
 
 const CACHE_PREFIX = "bio:expand:";
-// i.and.bot's chat and expand (11-12, the user: "改一下页面上的接口到之前那个bedrock api以及仍然vercel转发"): Sonnet 5.5 from
-// Amazon Bedrock through the Vercel proxy (/api/v1/bedrock, LLM.bedrock), as the relay does since 11-04; the OpenRouter
-// Sonnet 4.6 call below stays as the fallback (it has answered 403 for Anthropic models since 11-03, so the page's chat
-// was down). Bedrock has no openrouter:web_search, so those answers run without it. Thinking can't be turned off on
-// Claude 5.5 and counts toward the limit, so Bedrock gets at least 8000.
+// the bio page's chat and expand: Sonnet 5.5 from Amazon Bedrock through the model proxy (/api/v1/bedrock,
+// LLM.bedrock), as the relay does; the OpenRouter Sonnet 4.6 call below stays as the fallback (OpenRouter may refuse
+// Anthropic models for an account). Bedrock has no openrouter:web_search, so those answers run without it. Thinking
+// can't be turned off on Claude 5.5 and counts toward the limit, so Bedrock gets at least 8000.
 const AMA_BEDROCK_MODEL = "anthropic/claude-sonnet-5.5";
 const amaBedrockTokens = (n: number) => Math.max(n, 8000);
 // No TTL — cache never expires, refreshed manually via prewarm --force
@@ -241,17 +240,16 @@ app.get("/", (c) => safeJson(c, { name: "Bio Proxy", version: "1.5.0" }));
 
 // =============================================
 // /relay — lightweight HTML page for iframe-based CSP bypass.
-// Tabbit scripts injected into pages with strict CSP (e.g. X/Twitter)
-// cannot fetch api.and.bot directly. Instead, the script creates a hidden
+// Browser scripts injected into pages with strict CSP (e.g. X/Twitter)
+// cannot fetch this API directly. Instead, the script creates a hidden
 // iframe pointing here. The iframe communicates via postMessage and makes
 // same-origin fetch calls to /ask, streaming results back.
 // =============================================
-// Only our own sites may frame it or talk to it (ported from PR #5 by QiShaoXuan, 11-26; it answered any parent with
-// "*"): incoming messages are checked against the same list as CORS and answered to that origin only. (Since 11-16
-// relink-relay's api.and.bot/relay route takes this path in production, so this page is reached only on other hosts.)
+// Only our own sites may frame it or talk to it: incoming messages are checked against the same list as CORS and
+// answered to that origin only. (A relay may serve its own /relay route in front of this one.)
 app.get("/relay", (c) => {
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>
-${relayOriginScript()}
+${relayOriginScript(c.env)}
 window.addEventListener("message",async function(e){
   if(e.source!==parent||!okOrigin(e.origin))return;
   if(!e.data||e.data.type!=="andbot-req")return;
@@ -278,7 +276,7 @@ window.addEventListener("message",async function(e){
 var po=parentOrigin();
 if(po&&okOrigin(po))parent.postMessage({type:"andbot-ready"},po);
 <\/script></body></html>`;
-  return c.html(html, 200, { "Content-Security-Policy": "frame-ancestors " + RELAY_FRAME_ANCESTORS });
+  return c.html(html, 200, { "Content-Security-Policy": "frame-ancestors " + relayFrameAncestors(c.env) });
 });
 
 // =============================================
@@ -385,20 +383,20 @@ app.get("/diag", async (c) => {
 
 // and.bot relay signatures (and.bot protocol v0, §5 and §8.4). A request the and.bot central network forwards to this
 // bot carries RFC 9421 Signature-Input / Signature headers and an RFC 9530 Content-Digest, signed with the relay's
-// Ed25519 key published at https://relay.and.bot/.well-known/jwks.json. They are checked here and the result goes back
+// Ed25519 key published at <NETWORK_ORIGIN>/.well-known/jwks.json. They are checked here and the result goes back
 // in the x-andbot-relay response header: verified, invalid or unsigned. Nothing is refused for it: this API is public
 // and the web page calls it unsigned (L1-compat); the check is so the bot knows a request really came through the network.
-// Kept in sync with the live record under live-2026-10-13-relay-sig/.
-// Nonces (ported from PR #5 by QiShaoXuan, 11-26): a nonce is recorded only after a valid signature, in the RateCount
+// Nonces: a nonce is recorded only after a valid signature, in the RateCount
 // Durable Object so a replay to another isolate is caught too; the in-memory map stays as the first check and as the
 // fallback when the object is not there.
-var ANDBOT_JWKS = "https://relay.and.bot/.well-known/jwks.json";
+// the network's keys: NETWORK_ORIGIN (default the hosted relay) /.well-known/jwks.json
+var andbotJwks = (env: any) => `${String(env?.NETWORK_ORIGIN || "https://relay.and.bot").replace(/\/+$/, "")}/.well-known/jwks.json`;
 var andbotKeys: { at: number; keys: any[] } = { at: 0, keys: [] };
 var andbotNonces = new Map<string, number>();
 var andbotB64 = (buf: ArrayBuffer) => { const u8 = new Uint8Array(buf); let x = ""; for (let i = 0; i < u8.length; i += 32768) x += String.fromCharCode.apply(null, u8.subarray(i, i + 32768) as any); return btoa(x); };
-async function andbotRelayKey(kid: string) {
+async function andbotRelayKey(kid: string, env: any) {
   if (Date.now() - andbotKeys.at > 36e5 || !andbotKeys.keys.some((k: any) => k.kid === kid)) {
-    const r = await fetch(ANDBOT_JWKS).catch(() => null);
+    const r = await fetch(andbotJwks(env)).catch(() => null);
     const j: any = r && r.ok ? await r.json().catch(() => null) : null;
     if (j && Array.isArray(j.keys)) andbotKeys = { at: Date.now(), keys: j.keys };
   }
@@ -424,7 +422,7 @@ async function andbotVerifyRelay(req: Request, env: any) {
     const value = (n: string) => n === "@method" ? req.method : n === "@target-uri" ? req.url : req.headers.get(n) || "";
     const base = names.map((n) => `"${n}": ${value(n)}`).join("\n") + `\n"@signature-params": ${comps}${params}`;
     const sm = sig.match(new RegExp(`(?:^|,\\s*)${label}=:([^:]+):`));
-    const key = sm && await andbotRelayKey(p.keyid);
+    const key = sm && await andbotRelayKey(p.keyid, env);
     if (!key || !sm) return "invalid";
     const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, Uint8Array.from(atob(sm[1]), (ch) => ch.charCodeAt(0)), new TextEncoder().encode(base));
     if (ok && p.nonce) {
@@ -461,7 +459,7 @@ app.post("/ask", async (c) => {
   }
   const isAdmin = !!c.env.CACHE_ADMIN_KEY &&
     c.req.header("x-admin-key") === c.env.CACHE_ADMIN_KEY;
-  // durable hourly + daily caps per client (ported from PR #5 by QiShaoXuan); null = counter unavailable, fail open
+  // durable hourly + daily caps per client; null = counter unavailable, fail open
   // over the free quota: machine-readable (error/quota/window/limit/resets_at) so a paid tier can attach later; the
   // message stays neutral
   const quota = isAdmin ? null : await askAllowed(c.env, client);
@@ -528,9 +526,8 @@ app.post("/ask", async (c) => {
   }
 
   // The expand cache has no TTL and its text is rendered into the public bio
-  // page, so a cache write is a page edit. Before 2026-09-28 anyone could
-  // POST prefill_cache (or force + their own messages) and rewrite a bullet —
-  // together with renderMd's unescaped href that was a stored XSS.
+  // page, so a cache write is a page edit: anyone able to POST prefill_cache (or force + their own messages) could
+  // rewrite a bullet, and with an unescaped href that would be a stored XSS.
   // Only the prewarm scripts (x-admin-key) may write; visitors only read.
   if ((body.prefill_cache !== undefined || body.force) && !isAdmin) {
     return safeJson(c, { error: "Forbidden" }, 403);
@@ -607,7 +604,7 @@ app.post("/ask", async (c) => {
       }
     }
 
-    // global daily hard cap (spendCapped, model-gateway.ts; ported from PR #5 by QiShaoXuan): fails open, cached a
+    // global daily hard cap (spendCapped, model-gateway.ts; ): fails open, cached a
     // minute; cached answers above still go out
     if (await spendCapped(c.env)) {
       return safeJson(c, { error: "The bot is resting for today. Try again tomorrow." }, 503);
@@ -767,8 +764,8 @@ app.post("/ask", async (c) => {
     const db = c.env.DB, ctx = c.executionCtx, rd = bedrockText.getReader();
     let answer = "", tail = "", over = false, first = "";
     // the stream ends with NUL + "END:<stop|length|error|none>" (end_marker): kept apart from the answer, it says how
-    // the answer ended. Before 11-18 a stream that failed part-way (an error event after the 200) was sent as a whole
-    // answer, and one that failed before its first word as an empty one.
+    // the answer ended, so a stream that fails part-way (an error event after the 200) is never taken as a whole
+    // answer, nor one that fails before its first word as an empty one.
     const take = (t: string) => { if (tail) { tail += t; return ""; } const i = t.indexOf("\u0000"); if (i < 0) return t; tail = t.slice(i); return t.slice(0, i); };
     const next = async () => { const { done, value } = await rd.read(); if (done) { over = true; return take(dec.decode()); } return take(dec.decode(value, { stream: true })); };
     // the first words are waited for before answering: a stream that ends with none goes to OpenRouter below

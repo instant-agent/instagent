@@ -3,6 +3,7 @@
 import { cleanLook, defaultLook, sceneOn } from "./scene-page.js";
 import { TEMPLATES, PROPS } from "./scene-manifest.js";
 import { logEvent } from "../observability.js";
+import { handleOrigin } from "../hosts.js";
 export const SCENE_PROMPT_MAX = 4000;
 export const SCENE_TOOL = {
   name: "and_bot_update_scene", title: "Customize my personal scene",
@@ -67,7 +68,7 @@ export async function updateScene(env, key, initial, args, { stub, hourly }) {
   if (!initial?.handle || !/^[a-z][a-z0-9-]{1,23}$/.test(initial.handle) || !initial.contact) return reply({ error: "own_connector_required" }, true);
   const current = async () => {
     const k = await env.RL.get(`mcpkey:${key}`, "json");
-    return k?.handle === initial.handle && k?.contact === initial.contact && (env.RELAY_ENV !== "staging" || k.t === 1);
+    return k?.handle === initial.handle && k?.contact === initial.contact && true;
   };
   try {
     if (!await current()) return reply({ error: "connector_changed" }, true);
@@ -80,9 +81,9 @@ export async function updateScene(env, key, initial, args, { stub, hourly }) {
     if (!saved?.ok) return reply({ error: saved?.error || "save_failed", message: "No scene was saved; read the current page before trying again." }, true);
     logEvent("mcp.scene.saved", { tool: SCENE_TOOL.name, outcome: "saved", variant: saved.look.template });
     return reply({ ok: true, updated: ["opening_animation", "visitor_scene"], template: saved.look.template,
-      preview: `https://${initial.handle}.neu.rip/?view=visitor`, environment: env.RELAY_ENV || "production",
+      preview: `${handleOrigin(env, initial.handle)}/?view=visitor`,
       public_page_enabled: saved.enabled, cache_seconds: 60,
-      message: saved.enabled ? "Saved. In staging, open the preview in the same browser connected to the test backend. Refresh after up to 60 seconds." : "Saved. Your public scene page remains disabled; enable it in your page settings to show it to visitors." });
+      message: saved.enabled ? "Saved. Open the preview to see it; it can take up to 60 seconds to show." : "Saved. Your public scene page remains disabled; enable it in your page settings to show it to visitors." });
   } catch (e) {
     // No prompt, credential, model output or raw error in logs or tool replies.
     logEvent("mcp.scene.failed", { tool: SCENE_TOOL.name, outcome: "unknown" }, "warn");

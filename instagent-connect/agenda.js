@@ -5,7 +5,7 @@ import { wallToUtc, utcToWall } from "./ics.js";
 
 const DAY = 864e5;
 
-// cities NeurIPS people move between; places carry their own tz when they come from elsewhere
+// common conference cities and their zones; places carry their own tz when they come from elsewhere
 export const CITY_TZ = {
   atlanta: "America/New_York", "new york": "America/New_York", boston: "America/New_York", toronto: "America/Toronto", montreal: "America/Toronto",
   "san francisco": "America/Los_Angeles", "san diego": "America/Los_Angeles", "los angeles": "America/Los_Angeles", seattle: "America/Los_Angeles", "palo alto": "America/Los_Angeles", "mountain view": "America/Los_Angeles", vancouver: "America/Vancouver",

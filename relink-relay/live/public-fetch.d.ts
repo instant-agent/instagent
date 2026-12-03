@@ -1,7 +1,7 @@
-export type LocalPublicFetchBindings = {
+export interface LocalPublicFetchBindings {
   LOCAL_PUBLIC_FETCH_URL?: string;
   LOCAL_PUBLIC_FETCH_KEY?: string;
-};
+}
 
 export function publicHttpUrl(raw: string | URL, options?: {
   httpsOnly?: boolean;
@@ -18,7 +18,8 @@ export function fetchPublic(raw: string | URL, options?: {
   headers?: HeadersInit;
   signal?: AbortSignal;
   cf?: RequestInit["cf"];
-  method?: string;
+  method?: "GET" | "HEAD" | "POST";
   body?: string;
 }): Promise<{ response: Response; url: string }>;
+
 export function readPublicText(response: Response, maxBytes: number): Promise<string | null>;

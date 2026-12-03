@@ -1,16 +1,15 @@
-// Experiment flags (11-26, AGENTS.md §改动分三类, kind 3): a new approach or quality experiment never runs "on" for the
-// whole staging, because staging serves neu.rip's real users. Its flag takes one of three values:
-//   "on"    everyone on this environment
+// Experiment flags: a new approach or quality experiment never runs "on" for a whole installation that serves real users
+// before it is approved. Its flag takes one of three values:
+//   "on"    everyone
 //   "sims"  only when the contact, or the person it belongs to, is in QUIET_SENDERS (the test accounts)
 //   else    off
-// Only the user's "上" moves a flag from "sims" to "on".
 
 export function quietSet(env) {
   return new Set(String(env?.QUIET_SENDERS || "").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean));
 }
-// a test account: listed in QUIET_SENDERS, or a handle starting with one of QUIET_PREFIX (11-26, testing: round trips with
-// tens to hundreds of sim accounts from a workflow; listing each by name does not scale). The prefix is one no handle made
-// from a real name takes ("qa-sim-"); every quiet guard (knocks, notes, search, matching, flags) asks this one function
+// a test account: listed in QUIET_SENDERS, or a handle starting with one of QUIET_PREFIX (listing each test account by
+// name does not scale). The prefix is one no handle made from a real name takes ("qa-sim-"); every quiet guard asks
+// this one function
 export function isQuiet(env, h) {
   const x = String(h || "").trim().toLowerCase();
   if (!x) return false;

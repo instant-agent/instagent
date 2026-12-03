@@ -3,16 +3,16 @@ const projectLog = createLogger("relink-relay", "relink-relay/live/instant/dingt
 // DingTalk wire formats, destination selection and delivery. Account ownership and
 // conversation queues are resolved by the caller before these operations run.
 import { handlesLoad, showDeep, imHide } from "../handles.js";
+import { CARD_OPT, cardOptLabel, KNOCK_LABELS } from "./card-options.js";
 import { readPart, deckKey } from "./parts.js";
 import { reactPick, reactPut } from "./react-pick.js";
 import { AsyncLocalStorage } from "node:async_hooks";
 
-// More than one DingTalk app (11-30: instagent's own "a network" robot beside AIE Shanghai's, in the same organisation): the
-// default app is DINGTALK_APP_KEY / _SECRET as before (key ""); each other app has a key listed in DINGTALK_APPS
-// ("instagent") and its own DINGTALK_APP_KEY_<KEY> (Client ID, also its robotCode) and DINGTALK_APP_SECRET_<KEY>, with
-// DINGTALK_APP_ENV_<KEY> = "staging" when its chats all live in the test environment. Its robot messages come over its own
-// Stream connection (index.js, object "_dingtalk_link:<key>"); its chats carry im.app = key (contact dingtalk:<key>:<staff>,
-// where-to-send dingtalk:to:<key>:<chat>, kept in t:me), and everything sent to them goes with that app's token and robotCode.
+// More than one DingTalk app in the same organisation: the default app is DINGTALK_APP_KEY / _SECRET (key ""); each
+// other app has a key listed in DINGTALK_APPS and its own DINGTALK_APP_KEY_<KEY> (Client ID, also its robotCode) and
+// DINGTALK_APP_SECRET_<KEY>. Its robot messages come over its own Stream connection (index.js, object
+// "_dingtalk_link:<key>"); its chats carry im.app = key (contact dingtalk:<key>:<staff>, where-to-send
+// dingtalk:to:<key>:<chat>, kept in t:me), and everything sent to them goes with that app's token and robotCode.
 // Calls made without an im (a file download, a doc read) use the app of the turn or frame they run in (withDingtalkApp).
 const DT_APP = new AsyncLocalStorage();
 const envKey = (key) => String(key || "").toUpperCase().replace(/[^A-Z0-9]/g, "_");
@@ -31,6 +31,40 @@ export const withDingtalkApp = (key, fn) => DT_APP.run(String(key || ""), fn);
 // where a chat's messages go when not in answer to one (p2p, staff, app): one record per app, as two robots can share a group
 export const dtToKey = (chat, app = "") => app ? `dingtalk:to:${app}:${chat}` : `dingtalk:to:${chat}`;
 const robotOf = (env, im) => dingtalkApp(env, dingtalkAppOf(im))?.id;
+
+export const dtGo = (t) => `dtmd://dingtalkclient/sendMessage?content=${encodeURIComponent(t)}`;
+
+export function dingtalkWelcomeCard(zh, w, programAsk, webUrl) {
+  // a node's own welcome names its menu (w.title)
+  return { title: w?.title || (zh ? "菜单" : "Menu"), btnOrientation: "0",
+    text: [...w.items.map(([, t, d]) => `**${t}**  \n${d}`), `**${w.meetTitle}**  \n${w.meet}`, w.tail].join("\n\n"),
+    btns: [...w.items.map(([k, t]) => ({ title: t, actionURL: dtGo(k === "program" ? programAsk : t) })), { title: `${w.meetTitle} · ${w.start}`, actionURL: dtGo(w.start) }, ...webUrl ? [{ title: `🌐 ${w.web}`, actionURL: webUrl }] : []] };
+}
+
+// DingTalk: one action card per suggestion, its pictures in the markdown and its answers as buttons. A button sends its
+// words back as their message (dtmd://); the words name the card, and the thread keeps them as that card's answer
+export function dingtalkCardOpts(c, urls, zh) {
+  const said = (act) => `${cardOptLabel(act, zh)}${zh ? "：" : ": "}${c.title}`.slice(0, 120);
+  return { title: String(c.title || "").slice(0, 30) || "a network", text: [...urls.map((u) => `![](${u})`), String(c.head || "").replace(/([^\n])\n(?!\n)/g, "$1  \n")].join("\n\n").slice(0, 5e3),
+    btns: CARD_OPT.map(([, act]) => ({ title: cardOptLabel(act, zh), actionURL: dtGo(said(act)) })), taps: Object.fromEntries(CARD_OPT.map(([, act]) => [said(act), { match: c.id, act }])) };
+}
+// DingTalk: a request card as one action card, its four answers as buttons. The words each button sends name the
+// one who asked, and the thread keeps them as that request's answer (dt:taps { knock: pair, n }), matched exactly; when
+// another request already has the same words, its short tag tells them apart
+export function dingtalkKnockOpts(head, pair, zh, taps = {}) {
+  const first = String(head || "").split("\n")[0].trim(), a = first.indexOf("："), b = first.indexOf(": ");
+  const who0 = (a >= 0 ? first.slice(a + 1) : b >= 0 ? first.slice(b + 2) : first).trim().slice(0, 24) || String(pair).slice(-4);
+  const words = (who) => KNOCK_LABELS(zh).map((l, i) => `${i + 1} ${l}${zh ? "：" : ": "}${who}`.slice(0, 120));
+  let ws = words(who0);
+  if (ws.some((w) => taps[w] && taps[w].knock !== pair)) ws = words(`${who0} · ${String(pair).slice(-4)}`);
+  return { title: (zh ? "有人想认识你" : "Someone would like to meet you"), text: String(head || "").replace(/([^\n])\n(?!\n)/g, "$1  \n").slice(0, 5e3),
+    btns: KNOCK_LABELS(zh).map((l, i) => ({ title: l, actionURL: dtGo(ws[i]) })), taps: Object.fromEntries(ws.map((w, i) => [w, { knock: pair, n: i + 1 }])) };
+}
+// a thread's DingTalk button words, the newest kept (each card adds its own; 60 is a dozen or more cards back)
+export async function dtTapsPut(st, add) {
+  const taps = await st.get("dt:taps") || {}, now = Date.now();
+  await st.put("dt:taps", Object.fromEntries([...Object.entries(taps).filter(([k]) => !(k in add)), ...Object.entries(add).map(([k, v]) => [k, { ...v, at: now }])].slice(-60)));
+}
 
 export async function dingtalkSign(secret, ts) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -52,7 +86,7 @@ export async function dingtalkToken(env, key = DT_APP.getStore() ?? "") {
   return d.accessToken;
 }
 // one message (text / markdown / actionCard) back to where it came from
-// A reaction on the person's message as it arrives, chosen by what it means (react-pick.js, 11-30, the user: "dingding也有吧"):
+// A reaction on the person's message as it arrives, chosen by what it means (react-pick.js):
 // the robot's emotion reply, a small bubble under their message (emotionType 2, the text emotion with the emoji as its text);
 // a working one is recalled when the turn ends (dingtalkUnreact)
 const dtEmotion = (im, e) => ({ openMsgId: im.msg, openConversationId: im.chat, emotionType: 2, emotionName: e,
@@ -137,8 +171,7 @@ export function dingtalkText(env, im, value) {
 }
 
 function imagePart(text, format) {
-  const p = readPart(text, format.programImage);
-  if (p.kind === "programme") return { url: format.programUrl(p.match), caption: p.caption };
+  const p = readPart(text);
   if (p.kind === "photo") return { token: p.token, caption: p.caption };
   if (p.kind === "deck") return { key: deckKey(p.deck, p.card), caption: p.caption };
   return null;
@@ -161,7 +194,7 @@ export async function dingtalkPart(env, im, value, format) {
   }
   return dingtalkText(env, im, format.turnText([text], ""));
 }
-// one answer as one message (11-03, the user: "整个进入后的welcome boarding是乱的"): its paragraphs and a programme
+// one answer as one message: its paragraphs and a programme
 // picture together in one markdown message, as the web page shows them; when the first words are alone for 1.5 s they go
 // out at once so nobody waits on a slow answer. A person's photo or a deck page (no public address) follows as an image.
 export function dingtalkOutbox(env, im, format) {

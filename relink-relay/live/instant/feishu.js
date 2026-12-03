@@ -7,13 +7,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { reactPick, reactPut } from "./react-pick.js";
 
 const feishuBase = (env) => env.FEISHU_BASE || "https://open.feishu.cn";
-// More than one Feishu app (11-30: instagent's own app "a network" beside AIE Shanghai's): the default app is FEISHU_APP_ID /
-// _SECRET / _VERIFY_TOKEN / _ENCRYPT_KEY as before (key ""); each other app has a key listed in FEISHU_APPS ("instagent") and
-// its own FEISHU_APP_ID_<KEY>, FEISHU_APP_SECRET_<KEY>, FEISHU_VERIFY_TOKEN_<KEY>, FEISHU_ENCRYPT_KEY_<KEY> (optional
-// FEISHU_APP_NAME_<KEY>). Its events come to /feishu/<key> (its body is encrypted with its own key, so the app is known
-// before it is read); its chats carry im.app = key (contact feishu:<key>:<open_id>, kept in t:me), and everything sent
-// to them goes with that app's token. Calls made without an im (an image upload, a card update) use the app of the turn
-// or event they run in (withFeishuApp), else the default app.
+// More than one Feishu app: the default app is FEISHU_APP_ID / _SECRET / _VERIFY_TOKEN / _ENCRYPT_KEY (key ""); each
+// other app has a key listed in FEISHU_APPS and its own FEISHU_APP_ID_<KEY>, FEISHU_APP_SECRET_<KEY>,
+// FEISHU_VERIFY_TOKEN_<KEY>, FEISHU_ENCRYPT_KEY_<KEY> (optional FEISHU_APP_NAME_<KEY>). Its events come to /feishu/<key>
+// (its body is encrypted with its own key, so the app is known before it is read); its chats carry im.app = key (contact
+// feishu:<key>:<open_id>, kept in t:me), and everything sent to them goes with that app's token. Calls made without an im
+// (an image upload, a card update) use the app of the turn or event they run in (withFeishuApp), else the default app.
 const FS_APP = new AsyncLocalStorage();
 const envKey = (key) => String(key || "").toUpperCase().replace(/[^A-Z0-9]/g, "_");
 export function feishuAppKeys(env) {
@@ -75,9 +74,8 @@ export async function feishuMsg(env, im, type, content) {
 
   }, false);
 }
-// and.bot's own pages in a Feishu message (11-03, the user: review and the site should look better in Feishu): a link
-// to aie.and.bot leaves the text and becomes a button under it, in a card; anything else stays plain text. lab.and.bot
-// is not offered to people for now (11-04, the user: "lab.and.bot 这个不支持mcp接入了暂时，这个网址不对外"), so its links stay text.
+// the service's own pages in a Feishu message: a link to the site leaves the text and becomes a button under it, in a
+// card; anything else stays plain text. The lab site is not offered to people, so its links stay text.
 // Link preview (url.preview.get) reaches only people in the app's availability scope, so attendees outside the
 // organisation get this instead.
 const ANDBOT_LINK = /https:\/\/aie\.and\.bot(?:\/[^\s<>"'，。；）)]*)?/g;
@@ -155,7 +153,7 @@ async function feishuMediaIn(env, im, media, onSent) {
   return n;
 }
 
-// A reaction on the person's message the moment it arrives, chosen by what it means (react-pick.js, 11-30): a working one
+// A reaction on the person's message the moment it arrives, chosen by what it means (react-pick.js): a working one
 // comes off when the answer is done (kept by message id too, as the turn may have been queued before it landed)
 export async function feishuReact(env, im, text) {
   if (!im.msg) return;

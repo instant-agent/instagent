@@ -1,6 +1,6 @@
-// Limits on JSON-RPC calls from outside (MCP connectors, A2A). Ported from PR #5 by QiShaoXuan (10-31): a batch is
-// at most RPC_BATCH_MAX requests (a larger one gets one error and none of it runs), and a body at most RPC_BODY_MAX
-// bytes, by Content-Length and by what is actually read (the header can be missing or wrong).
+// Limits on JSON-RPC calls from outside (MCP connectors, A2A): a batch is at most RPC_BATCH_MAX requests (a larger one
+// gets one error and none of it runs), and a body at most RPC_BODY_MAX bytes, by Content-Length and by what is actually
+// read (the header can be missing or wrong).
 export const RPC_BATCH_MAX = 8;
 export const RPC_BODY_MAX = 64 * 1024;
 

@@ -1,6 +1,5 @@
-// 11-28: www.neu.rip/context opened on its own (not as the chat page's panel) sends what was typed back to the chat at /.
-// goHome() called itself there (87f77721 replaced every `location.href = '/'` with goHome(), its own body too), so
-// Confirm with typed IDs, a link or a file ran into "Maximum call stack size exceeded" and the page stayed where it was.
+// /context opened on its own (not as the chat page's panel) sends what was typed back to the chat at /. goHome() must
+// navigate, never call itself: Confirm with typed IDs, a link or a file once hit "Maximum call stack size exceeded".
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -17,9 +16,9 @@ class Store {
   setItem(k, v) { this.data.set(k, String(v)); }
   removeItem(k) { this.data.delete(k); }
 }
-// a made-up invitee as /me gives one: a person and the facets the page is drawn from
+// a fictional owner as /me gives one: a person and the facets the page is drawn from
 const ME = {
-  invited: true, sources: {},
+  personal: true, sources: {},
   person: { id: 'p-test', name: 'Test Person', institution: 'Example Lab', handle: '' },
   facets: { intent: [{ en: 'Meet people building eval tools', zh: '认识做评测工具的人' }], interest: [], taste: [], skills: [], tools: [], repos: [] },
 };
@@ -31,10 +30,10 @@ async function page({ embedded = false, postMessage } = {}) {
     removeAttribute() {}, querySelector: () => null, querySelectorAll: () => [],
   };
   const location = {
-    search: embedded ? '?in=1' : '', hash: '', origin: 'https://www.neu.rip', hostname: 'www.neu.rip', pathname: '/context',
+    search: embedded ? '?in=1' : '', hash: '', origin: 'https://www.example.com', hostname: 'www.example.com', port: '', protocol: 'https:', pathname: '/context',
     replace: url => navigations.push(url),
   };
-  Object.defineProperty(location, 'href', { get: () => 'https://www.neu.rip/context', set: url => navigations.push(url) });
+  Object.defineProperty(location, 'href', { get: () => 'https://www.example.com/context', set: url => navigations.push(url) });
   const document = {
     documentElement: { lang: '', classList: { add() {} } },
     getElementById: id => (id === 'app' ? app : null),
@@ -78,7 +77,7 @@ test('/context as the chat page panel: Confirm closes the panel, the page is not
   const p = await page({ embedded: true });
   p.enterId('github', 'someone-test');
   p.confirm();
-  assert.equal(JSON.stringify(p.posted), JSON.stringify([[{ nr: 'close' }, 'https://www.neu.rip']]));
+  assert.equal(JSON.stringify(p.posted), JSON.stringify([[{ nr: 'close' }, 'https://www.example.com']]));
   assert.deepEqual(p.navigations, []);
   assert.equal(p.sessionStorage.getItem('nr-say'), 'https://github.com/someone-test');
 });

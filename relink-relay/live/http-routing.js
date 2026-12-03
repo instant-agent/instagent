@@ -18,8 +18,8 @@ export function recordRoute(route) {
   });
 }
 
-// Called once, before handle aliases are resolved. Keep the request body and
-// credentials intact; this is an entry alias, not a redirect.
+// Called once, before handle aliases are resolved. The hosted service also answers on api.and.bot/relay/<path>; on any
+// other host this does nothing. Keep the request body and credentials intact; this is an entry alias, not a redirect.
 export function normalizeRelayRequest(request) {
   const url = new URL(request.url);
   if (url.hostname !== 'api.and.bot' || (url.pathname !== '/relay' && !url.pathname.startsWith('/relay/'))) return request;

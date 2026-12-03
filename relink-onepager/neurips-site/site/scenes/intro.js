@@ -1,12 +1,15 @@
-// The owner’s scene opens in full and settles into the personal page header.
+/* Act 1 of a personal scene page: the person's own scene draws itself in, full-bleed, with their name and role; then
+   (after a moment or a tap) it hands off to the page under it in one motion: the scene shrinks into the page's film as
+   its first act draws in, while the conversation rises around it. With no film on the page it shrinks into the header.
+   Shown to the owner on their own address (worker.js). The first visit plays in full, a later one short, none again
+   within a few hours; remembered in this browser only (localStorage scene-intro:<key>). Nothing here is sent anywhere. */
 (function () {
   function sceneLocal(look, lang, name) {
     // the scene in the viewer's own language when it has that language throughout, else English (one language per rendering)
     var t = function (o) { return o && typeof o === "object" && o[lang]; };
     var all = lang && lang !== "en" && (look.words || []).every(function (w) { return t(w.t); }) && (look.tags || []).every(function (x) { return t(x.t); }) && (look.asks || []).every(function (a) { return t(a.t); }) && (!look.affiliation || t(look.affiliation.t)) && (!look.line || t(look.line_t));
     var s = {}; for (var k in look) s[k] = look[k];
-    // a name written in two scripts ("衣鹏 Yi Peng") is shown in one: the Latin part in English, the Chinese part only when the
-    // whole scene is in Chinese (11-30, the user on their own page: "为什么peng的会那么拉" — it read "Ask about 衣鹏 Yi Peng")
+    // A bilingual name uses the Latin spelling in English and Han characters in Chinese.
     var hanN = (String(name || "").match(/[\u3400-\u9fff]+/g) || []).join(""), latN = String(name || "").replace(/[\u3400-\u9fff·・（）()]+/g, " ").replace(/\s+/g, " ").trim();
     s.lang = all ? lang : "en"; s.name = hanN && latN ? (all && /^(zh|ja)$/.test(lang) ? hanN : latN) : name;
     if (!all) return s;
@@ -22,16 +25,14 @@
   var el = document.getElementById("scene-data"), d = null;
   try { d = el ? JSON.parse(el.textContent) : null; } catch (e) { d = null; }
   if (!d || !d.name || !d.look || !window.Scenes) return;
-  // the film's replay button (index.html, 11-30, the user: "动画的右下角可以放一个重播按钮，让整体从全屏第一幕动画开始重播"): the whole
-  // entry again, from the full screen
+  // the film's replay button (index.html) plays the whole entry again, from the full screen
   window.nrSceneReplay = function () { if (!document.getElementById("scene-intro")) play(true); };
   var key = "scene-intro:" + d.handle, last = 0;
   try { last = +localStorage.getItem(key) || 0; } catch (e) { last = 0; }
   if (!(last && Date.now() - last < 6 * 36e5)) play(false);
   function play(again) {
-  // act 1 is theirs and quick (11-30, the user: "他本人的动画要更快一点吧，3、4 秒内"): the scene draws in at twice its pace, holds,
-  // and hands off in 0.8 s; 1.8 s held the first time (and on a replay), 1.1 s later, so about 2.6 s and 1.9 s in all
-  // (11-30, the user: "第一次进入缩短全屏停留的时间，改为 1.8s，所有情况的过渡改为 0.8s")
+  // act 1 is quick: the scene draws in at twice its pace, holds, and hands off in 0.8 s; it holds 1.8 s the first time
+  // (and on a replay) and 1.1 s later, so about 2.6 s and 1.9 s in all
   var hold = last && !again ? 1100 : 1800, PACE = 2, HAND = 800;
   if (!again) try { localStorage.setItem(key, String(Date.now())); } catch (e) { /* every visit then */ }
   var calm = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -51,17 +52,17 @@
   svg.setAttribute("viewBox", "0 0 400 400"); svg.setAttribute("aria-hidden", "true");
   svg.style.cssText = "position:relative;width:min(100vw,440px);flex:1;min-height:0;transform-origin:50% 50%";
   var who = document.createElement("div");
-  who.style.cssText = "position:relative;z-index:1;padding:0 24px max(48px,env(safe-area-inset-bottom));text-align:center;opacity:0;transition:opacity .9s .5s";
+  who.style.cssText = "position:relative;padding:0 24px max(48px,env(safe-area-inset-bottom));text-align:center;opacity:0;transition:opacity .9s .5s";
   var h = document.createElement("div");
   h.textContent = spec.name;
   h.style.cssText = "font:600 24px/1.05 'Iowan Old Style',Palatino,'Times New Roman',serif;letter-spacing:2.5px;text-transform:uppercase;overflow-wrap:anywhere";
   who.appendChild(h);
   var place = (spec.lang !== "en" && spec.affiliation ? [spec.affiliation.institution, spec.affiliation.role] : [d.affiliation, d.role]).filter(Boolean).join(" · ");
   if (place) { var r = document.createElement("div"); r.textContent = place; r.style.cssText = "margin-top:5px;font:13.5px/1.45 -apple-system,'Helvetica Neue',Helvetica,Arial,sans-serif;opacity:.72"; who.appendChild(r); }
-  // the name where the composition leaves room, as on their page (scenes/visit.html NAMEPOS; 11-30, the user: "底部或者上面随你吧")
+  // the name where the composition leaves room, as on their page (scenes/visit.html NAMEPOS)
   var np = { bloom: "tc", form: "tc", orbit: "tc", spiro: "tc", boil: "tl", branch: "tl", horizon: "tl", metro: "tl", planet: "tl", radar: "tl", ripple: "tl", script: "tl", stars: "tl", thread: "tl", mobile: "bl", poster: "bl", print: "bl", line: "bl", fiesta: "bl", press: "tl" }[spec.template];
   // on a computer the name is centred, right under a picture sized to the middle of the screen, never down at the bottom
-  // edge (11-30, the user: "PC 端的时候，那个名字还是得居中一下吧，水平也靠近中间一点，不要太靠底部了")
+  // edge
   var wide = innerWidth >= 700;
   if (wide) { var side = "min(66vh,560px)"; svg.style.flex = "none"; svg.style.width = side; svg.style.height = side; who.style.padding = "22px 24px 0"; }
   else if (np === "tl" || np === "tc") { who.style.order = "-1"; who.style.padding = "max(34px,env(safe-area-inset-top)) 26px 0"; }
@@ -83,8 +84,42 @@
     if (gone) return; gone = true;
     var end = function () { if (o.parentNode) o.parentNode.removeChild(o); };
     if (calm || !o.animate) { o.style.transition = "opacity " + HAND + "ms"; o.style.opacity = "0"; return setTimeout(end, HAND + 20); }
-    intoHeader(end);
+    // the page's film, when it is there, is put at the network picture with their own small node in place (index.html nrFilm);
+    // two frames later it has drawn it, and the scene goes into that node
+    var F = window.nrFilm, entered = !!(F && F.enter && F.enter());
+    requestAnimationFrame(function () { requestAnimationFrame(function () { var at = entered && F.at(), b = at && at.box, sc = at && at.scene;
+      if (sc && sc.w > 0 && sc.t < innerHeight && sc.t + sc.h > 0) intoScene(sc, end);
+      else if (b && b.w > 0 && b.t < innerHeight && b.t + b.h > 0) intoFilm(F, at, end); else intoHeader(end); }); });
   }
+  // the full screen is act 1 zoomed in: one camera move out, the picture landing exactly on act 1's own (the same scene, drawn there already, nrFilm.enter), the ground
+  // closing in to that frame and the page appearing round it; then the film goes on from act 1, its words under the picture
+  function intoScene(sc, end) {
+    try { svg.getAnimations({ subtree: true }).forEach(function (a) { var tm = a.effect && a.effect.getComputedTiming && a.effect.getComputedTiming(); if (tm && isFinite(tm.endTime)) a.finish(); }); } catch (e) { /* as drawn */ }
+    var s = svg.getBoundingClientRect(), k = Math.min(sc.w, sc.h) / (Math.min(s.width, s.height) || 1), dur = HAND - 140, ease = "cubic-bezier(.55,0,.2,1)";
+    var dx = sc.l + sc.w / 2 - (s.left + s.width / 2), dy = sc.t + sc.h / 2 - (s.top + s.height / 2);
+    svg.animate([{ transform: "none" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }], { duration: dur, easing: ease, fill: "forwards" });
+    var R = Math.max(0, innerWidth - sc.l - sc.w), B = Math.max(0, innerHeight - sc.t - sc.h);
+    if (window.CSS && CSS.supports && CSS.supports("clip-path", "inset(1px round 2px)")) o.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: "inset(" + sc.t + "px " + R + "px " + B + "px " + sc.l + "px round 12px)" }], { duration: dur, easing: ease, fill: "forwards" });
+    else ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur, fill: "forwards" });
+    who.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" });
+    var feed = document.getElementById("feed");
+    if (feed && feed.animate) { var fa = feed.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: dur, fill: "both" }); fa.onfinish = function () { fa.cancel(); }; }
+    setTimeout(function () { var x = o.animate ? o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }) : null; if (x) x.onfinish = end; else end(); }, dur);
+  }
+  // one motion, 0.8 s, into the film's first act (drawn afresh): the scene shrinks into the film's frame as its
+  // ground clears and fades as the first act draws in; the conversation shows and rises only once the scene is inside the frame,
+  // so the two never cross. The film then plays whole
+  function intoFilm(F, at, end) {
+    var s = svg.getBoundingClientRect(), cx = s.left + s.width / 2, cy = s.top + s.height / 2, side = Math.min(s.width, s.height) || 400, bx = at.box;
+    var fit = "translate(" + (bx.l + bx.w / 2 - cx) + "px," + (bx.t + bx.h / 2 - cy) + "px) scale(" + (Math.min(bx.w, bx.h) * 0.62 / side) + ")", dur = HAND - 40;
+    svg.animate([{ transform: "none", opacity: 1, easing: "cubic-bezier(.4,0,.2,1)" }, { transform: fit, opacity: 0.9, offset: 0.55, easing: "ease-in" }, { transform: fit, opacity: 0 }], { duration: dur, fill: "forwards" });
+    who.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, easing: "ease-in", fill: "forwards" });
+    ground.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 440, easing: "ease-out", fill: "forwards" });
+    var feed = document.getElementById("feed");
+    if (feed && feed.animate) { var fa = feed.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 0, transform: "translateY(18px)", offset: 0.5, easing: "cubic-bezier(.2,.8,.2,1)" }, { opacity: 1, transform: "none" }], { duration: dur, fill: "both" }); fa.onfinish = function () { fa.cancel(); }; }
+    setTimeout(end, dur + 40);
+  }
+  // no film on the page (a page without one, or not drawn yet): the scene settles into the header as the ground clears
   function intoHeader(end) {
     var top = document.querySelector("header.top") || document.querySelector("header"), s = svg.getBoundingClientRect();
     var tr = top ? top.getBoundingClientRect() : { left: 0, width: innerWidth, top: 0, height: 56 };

@@ -14,68 +14,34 @@ const DERIVED = new Set(["checked", "open", "aria-expanded", "len", "host", "ind
 const RANGE = /^input\[type=(?:range|"range"|'range')\](?:[.#][\w-]+|\[data-[\w-]+\])*$/;
 const EVENT = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 const FIELD = /^[a-z][a-z0-9_]*$/;
-const ID = /^[\w-]{1,40}$/;
+const CID = /^[\w:-]{1,64}$/;
+
 // From the original event target, match the first rule of the input kind via closest().
 // :scope on a backdrop tests the clicked element itself. A manual rule can also have a selector.
 // Optional patterns narrow the accepted values of named keep fields.
 export const RULES = [
-  { sel: "button[data-conn]", ev: "connectors.open" },
-  { sel: "button[data-mcp]", ev: "byo.get_connector_click" },
-  { sel: "a[data-copyopen]", ev: "apps.copy_and_open_click" },
-  { sel: "[data-pref][data-v]", ev: "mode.option_click", keep: { pref: "data-pref", value: "data-v" } },
-  { sel: "[data-when]", ev: "mode.when_toggle" },
   { sel: "a[data-personal-nav]", ev: "nav.personal_link" },
   { sel: "[data-grant-material]", ev: "context.material_grant" },
   { sel: "[data-revoke-material]", ev: "context.material_revoke" },
-  { sel: "#lang", ev: "header.lang_menu_toggle" },
-  { sel: "#langmenu [data-lang]", ev: "header.lang_select", keep: { lang: "data-lang" } },
+
   { sel: "#kit", ev: "chat.kit_click" },
   { sel: "form#form", ev: "chat.send_click", kind: "submit", keep: { len: "len" } },
   { sel: "#form #q", ev: "chat.send_enter", kind: "key", keep: { len: "len" } },
-  { sel: "#tochip [data-tox]", ev: "chat.recipient_clear" },
-  { sel: '#kitmenu [data-quick="program"]', ev: "kitmenu.agenda_click" },
-  { sel: '#kitmenu [data-quick="papers"]', ev: "kitmenu.papers_click" },
-  { sel: '#kitmenu a[href="/context"]', ev: "kitmenu.set_instagent_click" },
+  { sel: '#kitmenu a[href="/context"]', ev: "kitmenu.settings_click" },
 
-  { sel: "button.q[data-quick]", ev: "welcome.quick_click", keep: { key: "data-quick" } },
-  { sel: "details.vx", ev: "welcome.terms_expand", kind: "toggle" },
   { sel: "button.o[data-go]", ev: "apps.choose_click", keep: { app: "data-go" } },
   { sel: "button.copy[data-go]", ev: "apps.retry_click" },
   { sel: 'a[href^="sms:"], a[href^="https://wa.me/"]', ev: "apps.open_messages_click" },
   { sel: '.msg > a.copy[href^="sms:"] + details', ev: "apps.manual_send_expand", kind: "toggle" },
   { sel: ".msg > button.copy[data-copy]", ev: "byo.copy_line_click" },
-  { sel: 'button.spk[data-to^="p:"]', ev: "msg.speaker_click", tgt: ["data-to", /^p:[a-z][a-z0-9_-]{1,39}$/] },
+  { sel: "#feed button[data-mcp]", ev: "byo.get_connector_click" },
+
+
   { sel: "img[data-zoom], .msg.pics img.pic", ev: "msg.image_open" },
   { sel: ".pview [data-pvgo]", ev: "msg.pview_nav", keep: { dir: "data-pvgo" } },
   { sel: ".pview .pvx, .pview > :scope.pv", ev: "msg.pview_close", manual: true, keep: { via: "via" } },
   { sel: ".zoom", ev: "msg.zoom_close", keep: { via: "via" } },
-  { sel: '.agenda:not(.papers) > .ah > a.ext', ev: "agenda.official_link" },
-  { sel: '.agenda:not(.papers) > .ah > [data-unfull]', ev: "agenda.close", manual: true, keep: { via: "via" } },
-  { sel: ".agenda .tabs [data-venue]", ev: "agenda.venue_tab", keep: { venue: "data-venue" } },
-  { sel: ".agenda .tabs [data-day]", ev: "agenda.day_tab", keep: { day: "data-day" } },
-  { sel: ".agenda .tabs [data-kind]", ev: "agenda.kind_tab", keep: { kind: "data-kind" } },
-  { sel: "button.slot[data-slot]", ev: "agenda.slot_click", tgt: ["data-slot", ID] },
-  { sel: ".agenda button[data-more]", ev: "agenda.more_click" },
-  { sel: ".agenda .its a", ev: "agenda.item_link", keep: { host: "host" } },
-  { sel: ".agenda .acts:has(> [data-askslot]) > a.copy", ev: "agenda.official_page_link" },
-  { sel: ".agenda [data-askslot]", ev: "agenda.ask_session_click", tgt: ["data-askslot", ID] },
-  { sel: "form.aq", ev: "sheet.ask_submit", kind: "submit" },
 
-  { sel: ".papers > .ah > a.ext", ev: "papers.official_link" },
-  { sel: ".papers > .ah > [data-unfull]", ev: "papers.close", manual: true, keep: { via: "via" } },
-  { sel: ".papers .tabs [data-pv]", ev: "papers.view_tab", keep: { view: "data-pv" } },
-  { sel: ".papers .tabs [data-pvenue]", ev: "papers.venue_tab", keep: { venue: "data-pvenue" } },
-  { sel: ".papers .tabs [data-pkind]", ev: "papers.kind_tab", keep: { kind: "data-pkind" } },
-  { sel: ".papers .tabs [data-parea]", ev: "papers.area_tab", keep: { area: "data-parea" } },
-  { sel: ".papers .tabs [data-ptopic]", ev: "papers.topic_tab", keep: { topic: "data-ptopic" } },
-  { sel: ".papers [data-follow]", ev: "papers.follow_toggle" },
-  { sel: ".papers [data-unf]", ev: "papers.unfollow_chip" },
-  { sel: ".papers [data-pmore]", ev: "papers.more_click" },
-  { sel: ".papers [data-pretry]", ev: "papers.retry_click" },
-  { sel: "button.slot[data-paper][data-pk]", ev: "papers.row_click", tgt: ["data-paper", ID], keep: { pk: "data-pk" } },
-  { sel: "[data-askpaper]", ev: "paper.ask_click" },
-  { sel: "button[data-star]", ev: "paper.star_toggle" },
-  { sel: ".papers .acts:has(> [data-askpaper]) > a.copy", ev: "paper.external_link" },
   { ev: "settings.frame_open", manual: true },
   { ev: "settings.frame_close", manual: true },
   { sel: '.msg a[target="_blank"]', ev: "msg.link_click", keep: { host: "host" } },
@@ -91,7 +57,6 @@ export const RULES = [
   { sel: "button[data-crop]", ev: "who.photo_crop_click" },
   { sel: "#c-photo", ev: "who.photo_upload", kind: "change" },
   { sel: "a.sfxpv", ev: "who.preview_domain_link" },
-  { sel: ".who .venues [data-venue]", ev: "who.venue_click", keep: { venue: "data-venue" } },
   { sel: "#c-terms", ev: "who.terms_check", kind: "change" },
   { sel: '.terms a[href="/terms"]', ev: "who.terms_link" },
 
@@ -99,6 +64,7 @@ export const RULES = [
   { sel: "input[type=range].cropz", ev: "crop.zoom", kind: "change", keep: { zoom: "value" } },
   { sel: 'input[type=file][data-cropfile]', ev: "crop.another_photo", kind: "change" },
   { sel: "[data-cropsave]", ev: "crop.save_click" },
+
   { sel: "#app a.doc", ev: "context.source_link", keep: { host: "host" } },
   { sel: "#app [data-share][data-v]", ev: "context.share_mode_toggle", keep: { mode: "data-v" } },
   { sel: "[data-srcx]", ev: "context.source_remove_click" },
@@ -119,6 +85,9 @@ export const RULES = [
   { sel: "#c-file", ev: "context.upload_file", kind: "change" },
   { sel: 'button[data-say="c-link"]', ev: "context.link_sheet_add" },
   { sel: "button[data-lclose], :scope.lsheet[data-lclose]", ev: "context.link_sheet_cancel", manual: true, keep: { via: "via" } },
+
+  { sel: "[data-pref][data-v]", ev: "mode.option_click", keep: { pref: "data-pref", value: "data-v" } },
+  { sel: "[data-when]", ev: "mode.when_toggle" },
   { sel: "[data-scenepage]", ev: "mode.scene_page_toggle" },
   { sel: ".pdoms a", ev: "mode.domain_link" },
   { sel: "[data-mdclose]", ev: "md.back_click" },
@@ -130,6 +99,7 @@ export const RULES = [
   { sel: ".hsheet > .hs-in > a.dlr", ev: "visit.download_click", keep: { host: "host" } },
   { sel: '.hsheet[role=dialog] .hs-x, :scope[data-ui="visit_downloads_backdrop"]', ev: "visit.downloads_close", manual: true, keep: { via: "via" } },
   { sel: '[data-ui="visit_stage"]', ev: "visit.stage_tap" },
+
 ];
 
 export function checkRules(rules) {

@@ -1,8 +1,8 @@
-// A chat app's own language for the person (11-30, the user: "无论feishu dingding 都要看系统语言和用户输入决定回复语言").
+// A chat app's own language for the person (on every app, the system language and their own words decide the reply language).
 // Their own words decide first (langOfText / zhOf in index.js); when they do not (a bare "hi", a sticker, a button), the
 // thread's "lang" (setLang, from im.lang on every inbound message) does, through the same readerOf → region path that
 // Loop's phone language and area code use. Never Chinese just because the app sits in a Chinese tenant.
-// What each app actually gives (checked against their docs, 11-30):
+// What each app actually gives (checked against their docs):
 // - Feishu: no locale field in im.message.receive_v1, card.action.trigger or the contact API's user; the message's
 //   user_agent string carries "LarkLocale/<xx_XX>", sent only when the app has im:user_agent:read.
 // - DingTalk: no language field in the robot message payload; nothing is set, so their words and then English decide.

@@ -4,6 +4,7 @@ export const rpcBindingArities = {
     "agendaPush": 2,
     "agendaNews": 2,
     "enqueue": 7,
+    "deliver": 3,
     "alarm": 0,
     "recover": 2,
     "inbound": 7
@@ -43,7 +44,6 @@ export const rpcBindingArities = {
     "chatStream": 1
   },
   "CONNECT": {
-    "confirmAction": 2,
     "link": 3,
     "status": 3,
     "share": 3,
@@ -69,7 +69,7 @@ export const rpcBindingArities = {
     "svcFind": 2,
     "svcRun": 2,
     "myFree": 2,
-    "neuripsMail": 2,
+    "topicMail": 2,
     "mailOpen": 2,
     "sendMail": 2,
     "hold": 4,
@@ -80,9 +80,6 @@ export const rpcBindingArities = {
     "prepare": 2
   },
   "VAULT": {
-    "#sendMail": 3,
-    "#svcRun": 3,
-    "confirmAction": 2,
     "meta": 1,
     "audit": 1,
     "conns": 0,
@@ -102,7 +99,7 @@ export const rpcBindingArities = {
     "watchFree": 0,
     "freeNews": 1,
     "myFree": 2,
-    "neuripsMail": 2,
+    "topicMail": 2,
     "mailOpen": 2,
     "sendMail": 2,
     "moveOut": 1,

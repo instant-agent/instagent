@@ -13,7 +13,7 @@ const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PROVIDERS = new Set(["web", "feishu", "wecom", "wxkf", "dingtalk", "imessage", "whatsapp"]);
 const HANDLE = /^[a-z][a-z0-9-]{2,29}$/;
 export const MAX_IDENTITY_CONTACT_LENGTH = 80;
-const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "webEnrollmentEligibility", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle"]);
+const OPS = new Set(["attachPersonalBuild", "attachOwnerLink", "bindingsOf", "createSession", "session", "rotateSession", "resolve", "importOwner", "ownerByContact", "identityById", "handleStatus", "retireHandle", "begin", "preview", "confirm", "status", "list", "unlink", "attachWebOwner", "webEnrollmentEligibility", "onboardingDraft", "rate", "cleanup", "claim", "redeem", "offer", "accept", "handleProviders", "forgetContact", "holdHandle", "foldContact"]);
 const fail = (error, extra = {}) => ({ ok: false, error, ...extra });
 const randomHex = (bytes) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
 const hex = (buffer) => Array.from(new Uint8Array(buffer), (x) => x.toString(16).padStart(2, "0")).join("");
@@ -129,7 +129,7 @@ export class IdentityStore {
       expiresAt: at + SESSION_TTL, sessionHash: tokenHash,
     };
     return this.storage.transaction(async (tx) => {
-      // a wide limit while we test (11-02, the user: limits are set after testing)
+      // a wide limit; tune it for the installation's traffic
       if (!await this.limit(tx, `session:${rateHash}`, 1000)) return fail("rate_limited");
       if (await tx.get(`contact:${contact}`) || await tx.get(`session:${tokenHash}`)) return fail("identity_conflict");
       await tx.put({
@@ -261,9 +261,8 @@ export class IdentityStore {
     });
   }
 
-  // a one-time owner link from the person's own chat (11-30, the user: "想设置下我" got a bare <h>.neu.rip/context that
-  // opened as a visitor): the relay checked and spent the link (KV ownlink:<id>); this binds the browser's session to the
-  // handle, as a restore does, without touching the onboarding draft
+  // a one-time owner link from the person's own chat: the relay checked and spent the link (KV ownlink:<id>); this binds
+  // the browser's session to the handle, as a restore does, without touching the onboarding draft
   async attachOwnerLink({ token, handle, linkId }) {
     if (!/^[a-f0-9]{64}$/.test(String(token || ""))) return fail("session_required");
     if (!/^[a-f0-9]{24}$/.test(String(linkId || ""))) return fail("invalid_proof");
@@ -334,20 +333,60 @@ export class IdentityStore {
     return this.storage.transaction(async (tx) => { const u = await tx.get(`handle:${handle}`); return { ok: true, retired: !!u?.retired, ...u?.heldFor ? { heldFor: u.heldFor } : {} }; });
   }
 
-  // a name a live bot goes by after a rename (relink-relay handles.js, 11-05): held for that bot the way a retired
-  // handle is kept, so no claim, import or new bot can take it. The bot's own principal stays on the handle it was built
-  // with (its id); nothing moves. The same call again is a no-op; a handle anyone has held before is refused.
-  async holdHandle({ handle, for: id }) {
+  // a name a live bot goes by after a rename (handles.js): held for that bot the way a retired handle is kept, so no
+  // claim, import or new bot can take it. The bot's own principal stays on the handle it was built with (its id); nothing
+  // moves. The same call again is a no-op; a handle anyone has held before is refused.
+  // fold: a bot's own handle, folded into another, is held the same way although it has a record: kept as it is (its
+  // bindings and userId stay, nothing is revoked or deleted), marked held for <for>, so no claim, import or new bot takes
+  // it. Its record as it was comes back (before)
+  async holdHandle({ handle, for: id, fold = false }) {
     if (!HANDLE.test(String(handle || "")) || !HANDLE.test(String(id || "")) || handle === id) return fail("invalid_handle");
     return this.storage.transaction(async (tx) => {
       const user = await tx.get(`handle:${handle}`);
-      if (user?.heldFor === id) return { ok: true, handle, heldFor: id, already: true };
+      if (user?.heldFor === id) return { ok: true, handle, heldFor: id, already: true, ...fold ? { before: user } : {} };
+      if (user && fold && !user.retired) {
+        await tx.put(`handle:${handle}`, { ...user, retired: true, retiredAt: this.now(), heldFor: id, foldedAt: this.now() });
+        await this.audit(tx, "fold-hold", null, null, handle);
+        return { ok: true, handle, heldFor: id, before: user };
+      }
       if (user) return fail("handle_taken");
       await tx.put(`handle:${handle}`, { handle, bindings: [], retired: true, retiredAt: this.now(), heldFor: id });
       return { ok: true, handle, heldFor: id };
     });
   }
 
+  // one bot folded into another by the operator (one person who ended up with two bots keeps the second, and the first
+  // handle stays as another name): this contact's identity moves from
+  async foldContact({ contact, from, to, dry = true }) {
+    if (typeof contact !== "string" || !contact || contact.length > 80) return fail("invalid_identity");
+    if (!HANDLE.test(String(from || "")) || !HANDLE.test(String(to || "")) || from === to) return fail("invalid_handle");
+    return this.storage.transaction(async (tx) => {
+      const c = contact.toLowerCase(), id = await tx.get(`contact:${c}`) || null;
+      const identity = id ? await tx.get(`identity:${id}`) || null : null;
+      const fromUser = await tx.get(`handle:${from}`) || null, toUser = await tx.get(`handle:${to}`) || null;
+      const before = { contact: c, id, identity, from: fromUser, to: toUser };
+      if (!identity) return { ok: true, known: false, before };
+      if (identity.revoked || (identity.expiresAt && identity.expiresAt <= this.now())) return fail("revoked", { before });
+      if (identity.handle && identity.handle !== from && identity.handle !== to) return fail("binding_conflict", { before });
+      if (toUser?.retired) return fail("bot_retired", { before });
+      if (identity.handle === to) return { ok: true, already: true, before };
+      if (dry) return { ok: true, dry: true, before, after: { handle: to } };
+      // copies: `before` goes back as it was read
+      const user = toUser ? { ...toUser, bindings: [...(toUser.bindings || [])] } : { userId: `u_${randomHex(16)}`, handle: to, bindings: [] };
+      const next = { ...identity, handle: to, userId: user.userId, revoked: false, verifiedAt: this.now() };
+      if (!user.bindings.includes(identity.id)) user.bindings.push(identity.id);
+      const puts = { [`identity:${identity.id}`]: next, [`handle:${to}`]: user };
+      if (fromUser) puts[`handle:${from}`] = { ...fromUser, bindings: (fromUser.bindings || []).filter((b) => b !== identity.id) };
+      await tx.put(puts);
+      await this.audit(tx, "fold", identity.id, identity.id, to);
+      return { ok: true, before, after: { handle: to, principal: publicIdentity(next) } };
+    });
+  }
+
+  // Handles are not incarnation identifiers. Preserve their retirement forever
+  // so old owner: indexes and draft credentials cannot claim a future bot that
+  // happens to reuse a deleted handle.
+  // every chat account bound to a handle: contacts only, read only
   async bindingsOf({ handle }) {
     if (!HANDLE.test(String(handle || ""))) return fail("invalid_handle");
     const user = await this.storage.get(`handle:${handle}`);
@@ -374,7 +413,7 @@ export class IdentityStore {
     });
   }
 
-  // keep: the bindings go but the handle stays free for its owner to take again (a reset, 11-23), not retired
+  // keep: the bindings go but the handle stays free for its owner to take again (a reset), not retired
   async retireHandle({ handle, keep = false }) {
     if (!HANDLE.test(String(handle || ""))) return fail("invalid_handle");
     return this.storage.transaction(async (tx) => {
@@ -432,7 +471,7 @@ export class IdentityStore {
     });
   }
 
-  // The other direction (11-01): a new entry says whose bot it is; a six-digit code goes to that person's existing
+  // The other direction: a new entry says whose bot it is; a six-digit code goes to that person's existing
   // entries (sent by the relay), and typing it here binds this entry. Holding the code proves control of an entry
   // that already belongs to the bot, the same proof as confirming a B-code there.
   async claimDigest(id, code) {
@@ -506,11 +545,11 @@ export class IdentityStore {
     });
   }
 
-  // From the web to an IM (11-02, the user: "网页版上还是建议他加入一个 IM 吧"): a bot that lives on a web chat only gets
-  // a code there, and the IM entry that sends it is bound to that bot. Only the relay asks for one, from inside the web
-  // thread that already belongs to the bot (its owner binding), so holding the code proves control of an entry of the
-  // bot, the same proof as a claim code typed back or a B-code confirmed. One live code per bot (a new one voids the
-  // last), LINK_TTL; an IM entry has 10 tries an hour; a code works once.
+  // From the web to an IM: a bot that lives on a web chat only gets a code there, and the IM entry that sends it is bound
+  // to that bot. Only the relay asks for one, from inside the web thread that already belongs to the bot (its owner
+  // binding), so holding the code proves control of an entry of the bot, the same proof as a claim code typed back or a
+  // B-code confirmed. One live code per bot (a new one voids the last), LINK_TTL; an IM entry has 10 tries an hour; a code
+  // works once.
   async linkDigest(code) {
     const secret = await this.storage.transaction(async (tx) => {
       const existing = await tx.get("code-secret");

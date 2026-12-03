@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
 
-// From the web to an IM (11-02): a web chat shows a code (offer, asked by the relay inside the bot's own web thread),
-// the IM entry that sends it is bound to the same bot (accept).
+// From the web to an IM: a web chat shows a code (offer, asked by the relay inside the bot's own web thread),
+// and the IM entry that sends it is bound to the same bot (accept).
 class MemoryStorage {
   constructor() { this.data = new Map(); this.queue = Promise.resolve(); }
   async get(key) { return structuredClone(this.data.get(key)); }
@@ -58,11 +58,11 @@ test("a new offer voids the last; an offer lasts three days", async () => {
 
 test("an entry of another bot cannot take the code; browsers and retired bots cannot use it", async () => {
   const { store, entry } = await setup();
-  await store.call("importOwner", { identity: entry, handle: "yipeng" });
+  await store.call("importOwner", { identity: entry, handle: "example-person" });
   const o = await store.call("offer", { handle: "fangzhiyuan" });
   const r = await store.call("accept", { identity: entry, code: o.code });
   assert.equal(r.error, "already_bound");
-  assert.equal(r.handle, "yipeng");
+  assert.equal(r.handle, "example-person");
   const s = await store.call("createSession", { rateKey: "ip" });
   assert.equal((await store.call("accept", { identity: s.principal, code: o.code })).error, "invalid_identity");
   await store.call("retireHandle", { handle: "gone-bot" });

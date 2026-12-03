@@ -3,9 +3,10 @@ const projectLog = createLogger("relink-relay", "relink-relay/live/instant/web-c
 import { showDeep } from "../handles.js";
 
 // Each line is a complete JSON event. The turn continues if the browser stops reading.
+// beforeReply(result, send): a last line before the reply (something that landed during the turn, as cards)
 // onDone(): once the turn is over, after a missed reply is kept (so a page asking /held never hears "not busy" before
 // the reply is there to take)
-export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply, onError, onDone, onReplyClosed }) {
+export function streamWebChat(ctx, { text, run, headers, onMissedReply, onError, beforeReply, onDone, onReplyClosed }) {
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
   const encoder = new TextEncoder();
@@ -21,6 +22,7 @@ export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply,
     try {
       await send({ type: "ack" });
       let parts = 0;
+      // extra.cards: the people of this part as data, for the page's own cards (CARDS_DATA, instant/card-data.js)
       const onPart = (text, extra) => {
         parts++;
         return send({ type: "part", text, ...extra?.cards ? { cards: extra.cards } : {}, ...extra?.papers ? { papers: extra.papers } : {} });
@@ -30,8 +32,8 @@ export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply,
         // Once a paragraph has been sent, another run could repeat it.
         if (parts) throw error;
         projectLog.error("web turn failed, retrying", 32, error);
-        // (a chat object reset because new code arrived needs a moment before it answers again: 11-25, the retry right
-        // after "Durable Object reset because its code was updated" failed the same way)
+        // (a chat object reset because new code arrived needs a moment before it answers again: a retry right after
+        // "Durable Object reset because its code was updated" fails the same way)
         if (/reset because its code was updated/i.test(String(error?.message || error))) await new Promise((r) => setTimeout(r, 1500));
         return run(onPart, onStatus);
       });
@@ -39,6 +41,7 @@ export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply,
         projectLog.error("web turn empty", 39, JSON.stringify({ to: result?.to || null, layer: result?.layer || null }));
         await onPart(/[\u3400-\u9fff]/.test(text) ? "这次没拿到回答，再问一次就好。" : "I didn't get an answer for that one; please ask again.");
       }
+      if (beforeReply) await beforeReply(result, send);
       await send({
         type: "reply",
         reply: result.reply,
@@ -46,22 +49,9 @@ export function streamWebChat(ctx, { text, run, staging, headers, onMissedReply,
         message_id: result.message_id,
         parts: result.parts || 0,
         ...(result.apps ? { apps: true } : {}),
+        ...(result.conn ? { conn: true } : {}),
         ...(result.about ? { about: { handle: result.about.handle || null, name: String(result.about.name || "").slice(0, 80) } } : {}),
       });
-      if (staging) {
-        const trace = result.trace || {};
-        await send({
-          type: "trace",
-          at: trace.at || new Date().toISOString(),
-          said: trace.said ?? text.slice(0, 80),
-          exit: { layer: result.layer || null, action: result.decision?.action || null, to: result.to || null },
-          parts,
-          total_ms: trace.t0 ? Date.now() - trace.t0 : null,
-          steps: trace.steps || [],
-          held: trace.held || [],
-          jev: trace.jev || null,
-        });
-      }
       if (String(result?.reply || "").trim()) {
         if (onReplyClosed) await onReplyClosed(result.reply, gone).catch((e) => projectLog.error("web reply recovery", 0, e));
         if (gone) await onMissedReply(result.reply);

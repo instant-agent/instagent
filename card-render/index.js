@@ -54,7 +54,7 @@ export class Render extends WorkerEntrypoint {
     }, remoteLogContext, "card-render"));
   }
   // o.origin: a test relay (its own KV, its own /d/ pages): the cards are shot from its page and their bytes come back,
-  // for it to keep (11-03: the test environment's people cards never rendered, this worker read production's KV)
+  // for it to keep (otherwise this worker would read production's KV for a test relay's cards)
   async cards(id, scale, o = {}, remoteLogContext = undefined) {
     return withService("card-render", this.env, () => boundarySpan("rpc.cards", {}, async () => {
     if (!/^[a-f0-9]{10,24}$/.test(id)) throw new Error("bad id");
@@ -103,7 +103,7 @@ export class Render extends WorkerEntrypoint {
     }, remoteLogContext, "card-render"));
   }
   // one picture of four cards of the deck from o.from, as the relay lays them out (/d/<id>?sheet=<from>: wide cards one
-  // under another, 11-05), kept as deckimg:<id>:sheet<from>:jpg; o.origin as in cards()
+  // under another), kept as deckimg:<id>:sheet<from>:jpg; o.origin as in cards
   async sheet(id, scale = 2, o = {}, remoteLogContext = undefined) {
     return withService("card-render", this.env, () => boundarySpan("rpc.sheet", {}, async () => {
     if (!/^[a-f0-9]{10,24}$/.test(id)) throw new Error("bad id");
@@ -126,8 +126,8 @@ export class Render extends WorkerEntrypoint {
 
     }, remoteLogContext, "card-render"));
   }
-  // A report given as HTML, as one PNG (11-25, the user: "Yes, build it", the project hub's render_report_image; DingTalk
-  // Markdown shows a picture only from a public https URL, and the hub keeps and serves the bytes this returns).
+  // A report given as HTML, as one PNG (a caller such as a project hub's render_report_image: chat Markdown often shows a
+  // picture only from a public https URL, and the caller keeps and serves the bytes this returns).
   // The page is the caller's own HTML, so it is only drawn, never run: scripts are off, and nothing is fetched but
   // pictures, fonts and style sheets over https (no other request leaves this browser, so a page cannot be used to
   // reach anything). Limits: 200 KB of HTML, 400 to 1200 px wide, at most 3000 px tall (cut there, and said: cut),
@@ -145,8 +145,8 @@ export class Render extends WorkerEntrypoint {
       await page.setJavaScriptEnabled(false);
       await page.setRequestInterception(true);
       page.on("request", (r) => { const u = r.url(); (u.startsWith("data:") || (u.startsWith("https://") && ["image", "font", "stylesheet"].includes(r.resourceType())) ? r.continue() : r.abort()).catch(() => {}); });
-      // (a low viewport, so the page's height is its content's: the document is never shorter than the viewport, and with
-      // 800 a five-line report came back as an 800-high picture, mostly blank. 11-25, the first live image)
+      // (a low viewport, so the page's height is its content's: the document is never shorter than the viewport, and a
+      // tall one would turn a five-line report into a picture that is mostly blank)
       await page.setViewport({ width, height: 64, deviceScaleFactor: scale });
       await page.setContent(html, { waitUntil: "load", timeout: 20e3 });
       await page.evaluate(async () => { await document.fonts.ready; await Promise.all([...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))); });
