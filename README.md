@@ -1,18 +1,17 @@
 # Intercontext Standalone
 
-[Try the hosted personal agent](https://www.insagt.network/) or [run it locally](#run-locally). On the hosted site, choose **Create your agent** to get started.
+Run your own personal-agent site. Each person can build a bot from their bio, documents and links, chat with it privately, and share a visitor page where others can ask it questions. Owners can also connect their own AI assistant or chat with their bot through a messaging app.
 
-Build a personal agent that can answer questions about your work. Give it a bio, a few documents or links to your writing. Review its introduction, choose a handle and decide which material visitors can use when they ask a question. You can run it on your own machine without a network join code.
+[Start on your computer](#run-locally) with your own model API key. To let other people visit or connect a messaging provider, [publish the site on your domain](#publish-on-your-domain). You supply the hosting, model account and credentials for the channels you enable.
 
-### Finding a shared interest
+| What you want to run | What you supply | How to check it |
+| --- | --- | --- |
+| Profiles and web chat | An API key for a text model and a sample bio. The operator sets the key once for the installation. | Create a handle and ask the bot a question about the bio. |
+| A public visitor page | A Cloudflare account, a domain you control, storage and the model Worker described below. | Open the handle's page in a private window and ask about a shared fact. |
+| Your own AI assistant | An assistant that accepts a remote MCP connector. The owner gets the URL from the signed-in site. | Ask the assistant to use the connector to message the bot. |
+| A messaging app | The provider account for each [channel you enable](#use-your-bot). | Send a private message, confirm the handle and receive a reply in the app. |
 
-In the hosted Intercontext product, the owner curates their card and visitors can start a conversation. Here, a visitor and the agent discover a shared interest in how AI agents remember and forget.
-
-> **Visitor:** Would you rather swap reading lists or compare a small memory experiment over coffee?
->
-> **Agent:** I'd pick the small memory experiment.
-
-The previews show the owner’s home, the visitor page and their conversation. Select one to see it at full size.
+See the experience from a visitor’s side on [Tom’s example visitor page](https://tomqiaozc.insagt.network/?view=visitor). The screenshots show the owner’s home, the visitor page and a visitor conversation.
 
 <p>
   <a href="docs/images/hosted-owner.png"><img src="docs/images/hosted-owner.png" width="204" alt="Owner home with the agent card and Review &amp; Curate button"></a>
@@ -20,11 +19,16 @@ The previews show the owner’s home, the visitor page and their conversation. S
   <a href="docs/images/hosted-visitor-chat.png"><img src="docs/images/hosted-visitor-chat.png" width="204" alt="English visitor conversation about comparing a small memory experiment over coffee"></a>
 </p>
 
-For Cloudflare hosting with an existing model service, see [Deploy on Cloudflare](scripts/standalone/README.md#deploy-on-cloudflare).
-
 ## Run locally
 
-Start from the repository root. You need Node.js 22.15 or newer (24 recommended), npm, Python 3, Chrome, and `llama-server` from llama.cpp. You also need a text-model API key to build an agent and generate answers.
+Get a copy of the project and run the remaining commands in that directory.
+
+```sh
+git clone https://github.com/instant-agent/Intercontext-Standalone.git
+cd Intercontext-Standalone
+```
+
+For local use you need Node.js 22.15 or newer (24 recommended), npm, Python 3, Chrome, and `llama-server` from llama.cpp. You also need a text-model API key to build an agent and generate answers. If you plan to go straight to [Cloudflare deployment](scripts/standalone/README.md#deploy-on-cloudflare), you can skip the local Python environment and search-model download.
 
 ### 1. Install the dependencies
 
@@ -78,6 +82,34 @@ Open [localhost:8884](http://localhost:8884/) in Chrome and choose **Create your
 
 The browser cookie keeps you signed in. Drafts, files, sharing settings and conversations persist between restarts. To back up the installation, keep the entire `.artifacts/standalone/` directory, including its private keys.
 
+## Use your bot
+
+**Chat as the owner.** On the signed-in home page, ask a question about a detail you supplied, such as “Which project am I working on?” Open **Review materials** to check the source and choose what visitors may use.
+
+**Invite a visitor.** Once your site is public, open `https://<handle>.<your-site-domain>/?view=visitor` in a private browser window. Ask about a fact you made public. Share that page with people who want to talk to your bot.
+
+To check before publishing, use `http://<handle>.localhost:8884/?view=visitor` in a private window on the same computer. Try a public sample fact and a second, made-up fact in an owner-only document. The visitor should get the public fact and should never receive the private one.
+
+**Connect your own AI assistant.** On the signed-in home page, choose **BYO Agents**. It copies instructions and a personal connector URL. Add the URL to your assistant as a custom MCP connector (a way for an assistant to call tools). Ask it to use `and_bot_message` to ask your bot a question. The connector identifies you as the owner, so keep it private. A cloud-based assistant needs a publicly reachable instance.
+
+**Chat from a messaging app.** Choose a channel below. Each setup uses a provider account you control. First configure message delivery, then link your private chat to the bot you created on the web.
+
+| Channel | What to have ready |
+| --- | --- |
+| [Feishu](scripts/standalone/README.md#feishu) | An organization app with a bot, messaging permissions, app credentials and a bot chat link |
+| [DingTalk](scripts/standalone/README.md#dingtalk) | An internal application robot, its client ID and secret, and a robot chat link |
+| [WeChat Customer Service](scripts/standalone/README.md#wechat-customer-service) | A WeCom organization with a customer-service account, API management access and a customer chat link |
+| [iMessage and WhatsApp](scripts/standalone/README.md#imessage-and-whatsapp) | A LoopMessage account with a dedicated number enabled for the channel you want, API access and webhook delivery |
+| [Inbound email](scripts/standalone/README.md#inbound-email) | A mail domain on Cloudflare Email Routing and an address routed to your Relay Worker |
+
+After setting up an IM channel, [bind it and check your bot’s handle](scripts/standalone/README.md#link-an-im-account). Email has its own sender-based conversation.
+
+## Publish on your domain
+
+The Cloudflare deployment runs under your account. Choose domains you control for `SITE_DOMAIN` (home and visitor pages) and `SERVICE_DOMAIN` (service endpoints). Set `LLM_SERVICE` to your own model Worker. The included deployment generator connects to an existing Worker exposing the [LLM entrypoint](bio/worker/src/model-gateway.ts). The local launcher sets this up on your machine automatically.
+
+Follow the [Cloudflare deployment guide](scripts/standalone/README.md#deploy-on-cloudflare) to prepare storage, configure secrets and attach the domains. On your new site, create a bot with a sample bio, check owner and visitor chat in separate browser sessions, then try the connectors you enabled.
+
 ## Architecture
 
 The launcher runs seven Cloudflare Workers (small services) on your machine. When you create an agent, **Join** reads your material and builds a draft. After you confirm it, **Relay** manages the agent. When a visitor asks a question, Relay checks what they can see, retrieves relevant material and calls the text model through **Bio**.
@@ -92,14 +124,6 @@ The launcher runs seven Cloudflare Workers (small services) on your machine. Whe
 | [Card renderer](card-render/) | Turns personal profiles and answers into shareable images. |
 
 The [local launcher](scripts/standalone/start.mjs) connects the Workers to local storage, a document reader and the `llama-server` search model. The [setup guide](scripts/standalone/README.md) also covers chat-app credentials, calendar providers and external clients.
-
-## Hosting and network access
-
-The default hosted domains are **neu.rip** for personal sites and **and.bot** for agent handles and services. An operator can select any existing hosted domain for a site. Setting a domain chooses the addresses the services use. Publishing there also requires the operator to connect that domain to the running services.
-
-This repository includes a working local site and a build for its web assets. The included workflow builds and tests the project. A complete production deployment configuration for the Standalone stack is still needed to publish a separate live instance.
-
-Joining a hosted agent network is optional. It requires an operator-issued join code and a publicly reachable agent endpoint. See [Joining the network](scripts/standalone/README.md#joining-the-network) for the configuration and registration steps.
 
 ## Contributing and license
 

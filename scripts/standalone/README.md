@@ -81,23 +81,133 @@ PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locall
 | Your own model proxy | `.env.bio` | `MODEL_PROXY_ORIGIN` and `PROXY_SECRET`. Use HTTPS and a proxy you control; it receives the model credentials. |
 | Your own Cloudflare document conversion | `.env.join` | `DOCUMENT_PROVIDER=cloudflare`, `DOCUMENT_ACCOUNT_ID` and `DOCUMENT_API_TOKEN`. Files to convert are sent to your Workers AI account. [API](https://developers.cloudflare.com/api/resources/ai/subresources/to_markdown/methods/transform/) |
 | Google Calendar, Gmail, Outlook | `.env.connect` | `COMPOSIO_API_KEY` of your Composio project, and `COMPOSIO_GOOGLE_AUTH_CONFIG`, `COMPOSIO_GMAIL_AUTH_CONFIG` or `COMPOSIO_OUTLOOK_AUTH_CONFIG`. The callback must reach your Connect instance. Set `MAIL_DOMAIN` for the inbound mail domain. |
-| iMessage, WhatsApp | `.env.relay` | Your LoopMessage account: `LOOP_API_KEY`, `LOOP_SENDER` and the inbound `WEBHOOK_SECRET`. |
-| iMessage, WhatsApp links on the site | `.env.site` | `PERSONAL_LOOP_PHONE`, the dedicated public recipient number with country code, e.g. `+12025550123`. Set it once the channels can receive messages. |
-| Feishu | `.env.relay` | `FEISHU_APP_ID`, `FEISHU_APP_SECRET`, `FEISHU_VERIFY_TOKEN`, and `FEISHU_ENCRYPT_KEY` when encryption is on. |
-| DingTalk | `.env.relay` | `DINGTALK_APP_KEY` and `DINGTALK_APP_SECRET`. |
-| WeChat customer service | `.env.relay` | `WXKF_CORPID`, `WXKF_SECRET`, `WXKF_TOKEN`, `WXKF_AESKEY`, and the service account. |
-| Inbound email | your mail provider | Your own mail domain with Cloudflare Email Routing, delivering to the relay's `email` entry. |
-| Channel links on the site | `.env.site` | `PERSONAL_FEISHU_URL`, `PERSONAL_DINGTALK_URL`, `PERSONAL_WECHAT_URL`. |
 
 Provider callbacks need an HTTPS address the provider can reach; the local services listen on loopback only, which is enough for local checks. The MCP address for external apps is under **BYO Agents** on the signed-in page. It contains a personal credential; give it only to clients you run.
 
 When the model drafts an email or a write to an external service, it shows the details first. The owner confirms in the signed-in web chat with the confirmation command shown. A confirmation works once and expires after 10 minutes. Read-only calendar and mail queries run directly.
 
+For Google Calendar, Gmail or Outlook, create an OAuth auth config in your Composio project for each toolkit you enable (`googlecalendar`, `gmail`, `outlook`). Copy each auth config ID and the project API key into the Connect settings above. On Cloudflare, install these on the Connect Worker. From the owner's page, open the calendar or mail connection, select the provider and sign in. The browser must be able to return to `https://connect.<service-domain>/oauth/composio/callback`. Check the connected account with a read, such as asking about your next event. Connecting a mailbox here gives the bot access to that owner's mailbox. To receive messages addressed to the bot, use [Inbound email](#inbound-email).
+
+## Messaging channels
+
+Start with a working owner chat on the web. In the steps below, replace `relay.example.org` with the public HTTPS Relay host from your deployment. The provider sends events there. The site uses a separate chat link or phone number to open the right app for the owner.
+
+**Where to enter settings.** For local configuration put Relay values in `.env.relay` and site values in `.env.site`, then restart the launcher. For real HTTP callbacks, complete the [public deployment](#deploy-on-cloudflare) first. On Cloudflare, put private values on the **relay** Worker. For example, run the following from the deployment shell and paste the value at the prompt. Repeat for each named Relay setting. Put each `PERSONAL_*` value in the **site** Worker's generated public `wrangler.json`, inside `vars`, then deploy that site config. Keep your own record of these additions and reapply them whenever you regenerate configs.
+
+```sh
+"$wrangler" secret put FEISHU_APP_SECRET --config "$config_root/public/relay/wrangler.json"
+"$wrangler" deploy --config "$config_root/public/site/wrangler.json"
+```
+
+### Feishu
+
+1. Create an organization app in the Feishu Developer Console and enable its bot capability. Under credentials, copy **App ID** to `FEISHU_APP_ID` and **App Secret** to `FEISHU_APP_SECRET`.
+2. Grant the app `im:message.p2p_msg:readonly` to receive private messages and `im:message:send_as_bot` to reply. Under Events & Callbacks, copy the verification token to `FEISHU_VERIFY_TOKEN`. If event encryption is enabled, copy the encrypt key to `FEISHU_ENCRYPT_KEY`. Apply these settings on Relay before saving the callback.
+3. Choose delivery to a request URL, enter `https://relay.example.org/feishu` and subscribe to **Receive message** (`im.message.receive_v1`). Save the verified URL and publish a version whose availability includes your test user. [Feishu message and publishing guide](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/reference/im-v1/guide/faq)
+4. Open the published bot as that user. Copy its HTTPS share link to `PERSONAL_FEISHU_URL` on the site. Open **Feishu** from the owner's page and [link the private chat](#link-an-im-account). If the callback challenge fails, check the verification token and encryption setting. If the bot opens without a message box, check the event subscription and published version.
+
+### DingTalk
+
+1. In the [DingTalk developer console](https://open.dingtalk.com/), create an internal organization app and add its robot capability. Copy the app's Client ID (AppKey) to `DINGTALK_APP_KEY` and Client Secret (AppSecret) to `DINGTALK_APP_SECRET` on Relay. Use the robot belonging to that app.
+2. For this public deployment, choose **HTTP** message delivery and set the robot’s receiving URL to `https://relay.example.org/dingtalk`. Enable private messaging for the robot, publish the app and include the test user in its availability.
+3. Copy the robot’s HTTPS chat/share link to `PERSONAL_DINGTALK_URL` on the site. Open it from the owner's page and [link the private chat](#link-an-im-account). Send a fresh question in DingTalk and check the reply there. A successful URL check alone proves only that the address responds. Relay processes signed events for the configured app.
+
+### WeChat Customer Service
+
+1. As a WeCom administrator, enable **WeChat Customer Service** (微信客服), create a customer-service account and give the API integration management access to that account. Copy the enterprise ID to `WXKF_CORPID` and the secret authorized for customer service to `WXKF_SECRET` on Relay. Keep the customer-facing HTTPS account link for the site.
+2. In the customer-service event settings, choose a Token and EncodingAESKey. Install the same values as `WXKF_TOKEN` and `WXKF_AESKEY` on Relay, then save `https://relay.example.org/wxkf` as the callback URL. WeChat verifies it with an encrypted challenge.
+3. Set `PERSONAL_WECHAT_URL` on the site to the customer-facing link. From the owner's page open **WeChat** and [link the private chat](#link-an-im-account). Send a new text question from a WeChat user. A successful challenge checks the token and encryption key. Receiving the answer also checks that Relay can fetch the messages and send as the customer-service account. If the challenge works but messages stall, check API management access, the enterprise ID and secret, and any trusted-IP restrictions on outbound API calls.
+
+### iMessage and WhatsApp
+
+1. In LoopMessage, provision a dedicated sender and public phone number with inbound and outbound service for the channel you plan to use. Obtain the **Conversation API** credential for sending, and the sender name for that number. Set `LOOP_API_KEY` and `LOOP_SENDER` on Relay. [LoopMessage API setup](https://loopmessage.com/apidocs/)
+2. Configure inbound events, including `message_inbound`, to POST to `https://relay.example.org/loop`. Configure the webhook authorization header and store the same secret as `WEBHOOK_SECRET` on Relay. Relay accepts `Authorization: Bearer <secret>` or the raw secret in `Authorization`. This is separate from the outbound API key.
+3. Put the receiving number in `PERSONAL_LOOP_PHONE` on the site, with a leading plus and country code (for example `+12025550123`). The site uses this one number for both buttons. Confirm with LoopMessage which channels your number can actually receive.
+4. On the signed-in page select **iMessage** to open Messages, or **WhatsApp** to open the conversation with that number. Send the prefilled text, including its code, as a private message. [Verify the binding](#link-an-im-account) and send a question in each app you enabled. If nothing arrives, check the recipient number and LoopMessage webhook history. If inbound delivery succeeded but replies fail, check the API credential and sender for that channel. [LoopMessage sending reference](https://loopmessage.com/apidocs/send-message/)
+
+### Link an IM account
+
+From the original signed-in browser, choose the channel. For Feishu, DingTalk and WeChat, send the displayed handoff code to the bot in a private chat. For iMessage and WhatsApp, send the prefilled message. When linking the first IM, look for your own `@handle` in the response. Send `binding status` in the app to verify which bot owns the conversation.
+
+For an additional channel, or if the handoff leaves the new chat unbound, send `/bind` in that new private chat. It returns a code beginning with **B**. In an already linked private chat send `bind <code>`, review the account, then send `confirm bind <code>`. You can also enter the code on the binding page in an already linked browser session. Check `binding status` again in the new app, then ask about a fact from your profile and check the answer there. If a code expires, generate a fresh one in the new chat.
+
+### Inbound email
+
+Choose a mail domain where you can enable Cloudflare Email Routing and an address such as `bot@your-domain`. In that zone, enable Email Routing and apply its required mail DNS records. Add a routing rule for that address with **Send to a Worker** and select your deployed Relay Worker. Existing mail domains may already deliver elsewhere, so use a dedicated mail subdomain or zone if needed. [Cloudflare Email Workers](https://developers.cloudflare.com/email-routing/email-workers/)
+
+Send a short plain-text question from a regular mailbox and check that a reply arrives in the same thread. Relay keeps a conversation per sender address. Incoming email has no owner-binding command or IM button. If mail reaches the Worker but no reply arrives, check the routing activity, Relay logs and sender authentication.
+
 ## Deploy on Cloudflare
 
-Use a Cloudflare account with an existing model Worker that exposes the same `LLM` entrypoint as `bio/worker/src/model-gateway.ts`. Intercontext's service is called `bio-proxy`. Join and relay send model requests to it over a service binding. Model credentials, provider billing and usage accounting stay with that service. The installation needs its own KV namespace, private R2 bucket and Worker names. The relay and join also use Workers AI for embeddings and file conversion. Join and cards use Browser Rendering.
+Use your own Cloudflare account and domains. Join and Relay call a private model Worker through its named `LLM` entrypoint. If you already operate a compatible Worker, set `LLM_SERVICE` to its name. Otherwise, deploy the included gateway with your own provider key as shown below. The installation also needs its own KV namespace, private R2 bucket and Worker names. The relay and join use Workers AI for embeddings and file conversion. Join and cards use Browser Rendering.
 
-Install the locked npm dependencies from “Prepare a new computer”. For this deployment you only need Node and the npm packages. Set `CLOUDFLARE_ACCOUNT_ID` to the account that owns both the domains and the model Worker. Set `STANDALONE_PREFIX` to an unused Worker name prefix. Create a dedicated KV namespace and R2 bucket in that account. Set `STANDALONE_KV_ID` to the namespace ID and `STANDALONE_BUCKET` to the bucket name. Preserve the namespace, bucket, prefix and encryption keys between releases.
+### Set up your model Worker
+
+From the repository root, install the dependencies, sign in and confirm the account that owns your domains. Enable Workers, KV, R2, Workers AI and Browser Rendering in that account. Run the remaining commands in this shell.
+
+```sh
+npm ci
+npm ci --prefix bio/worker
+npm ci --prefix andbot-join
+npm ci --prefix card-render
+wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+"$wrangler" login
+"$wrangler" whoami
+export CLOUDFLARE_ACCOUNT_ID='your-32-character-account-id'
+mkdir -p .artifacts/model-worker
+```
+
+Replace the account placeholder with the 32-character ID before running the export. Create `.artifacts/model-worker/entry.mjs` with these contents:
+
+```js
+export { LLM } from "../../bio/worker/src/model-gateway.ts";
+export default { fetch() { return new Response(null, { status: 404 }); } };
+```
+
+Beside it, create `wrangler.json`. Choose an unused Worker name and fill in the HTTPS API base URL and model ID from your provider:
+
+```json
+{
+  "name": "my-personal-model",
+  "main": "entry.mjs",
+  "compatibility_date": "2026-06-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "MODEL_PROVIDER": "openai-compatible",
+    "MODEL_BASE_URL": "https://api.openai.com/v1",
+    "MODEL_NAME": "your-provider-model-id"
+  }
+}
+```
+
+Set `CLOUDFLARE_ACCOUNT_ID` to your account ID. Deploy the gateway, then enter your model API key at Wrangler’s secret prompt:
+
+```sh
+wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+gateway_config=.artifacts/model-worker/wrangler.json
+"$wrangler" deploy --config "$gateway_config"
+"$wrangler" secret put MODEL_API_KEY --config "$gateway_config"
+export LLM_SERVICE=my-personal-model
+```
+
+Keep that environment variable set when generating the site configs. Once web chat works, follow [Messaging channels](#messaging-channels) to add the provider credentials, site links and callbacks.
+
+### Deploy storage and site services
+
+On first install, choose an unused prefix and a DNS zone you control. Replace the sample domain below. Use another zone you control for `SERVICE_DOMAIN` if desired. KV stores records and R2 stores uploaded files. Preserve both resources, the prefix and your encryption keys between releases.
+
+```sh
+export STANDALONE_PREFIX=my-personal-site
+export SITE_DOMAIN=example.org
+export SERVICE_DOMAIN="$SITE_DOMAIN"
+export STANDALONE_BUCKET="$STANDALONE_PREFIX-materials"
+"$wrangler" kv namespace create "$STANDALONE_PREFIX-records"
+"$wrangler" r2 bucket create "$STANDALONE_BUCKET"
+```
+
+Copy the namespace ID from the KV command and run `export STANDALONE_KV_ID='your-32-character-namespace-id'`. Reuse these values for later deployments.
 
 `SITE_DOMAIN` selects the zone for the site and personal pages (default `neu.rip`). `SERVICE_DOMAIN` selects the zone for the lab, relay and connect hosts (default `and.bot`). Both may name the same hosted zone. `LLM_SERVICE` defaults to `bio-proxy`. The default text model is DeepSeek Flash. To select the gateway's Bedrock Sonnet route, set `TEXT_MODEL`, `PERSON_MODEL` and `SONNET_VIA` to the model IDs and route supported by your gateway.
 
@@ -116,7 +226,33 @@ On a new installation, deploy `first/relay` privately to register its RPC entryp
 - Use one shared `OPS_KEY` on site, join and relay. Set join's `CLAIM_KEY` and relay's `JOIN_CLAIM_KEY` to a second shared secret.
 - Give join separate `ADOPT_KEY` and `OPERATOR_KEY` secrets. Give connect a permanent `VAULT_KEY` containing 32 random bytes encoded in base64.
 
-Before attaching public routes, check existing DNS records, custom domains and Worker routes for the selected zones. The public site config claims the apex, `www` and the personal-page wildcard. For an unused zone, add a proxied wildcard DNS record for personal pages. Deploy the `public` configs for connect, lab and relay, then site. Keep join and cards private. On later releases use the same public configs for those four Workers. Reapplying the private or first-install config to a live Worker can detach routes or service bindings.
+Generate new values once with `openssl rand -hex 32` (run separately for each distinct key) and `openssl rand -base64 32` for the vault. Save four private JSON objects as `site.json`, `relay.json`, `join.json` and `connect.json` outside the repository, using the key names and shared values above. Each file has the form `{"KEY_NAME":"value"}`. Set `secret_dir` to that directory. On a fresh installation run:
+
+```sh
+(
+  set -e
+  "$wrangler" deploy --config "$config_root/first/relay/wrangler.json" --secrets-file "$secret_dir/relay.json"
+  for worker in cards connect join relay lab site; do
+    case "$worker" in
+      cards|lab) "$wrangler" deploy --config "$config_root/private/$worker/wrangler.json" ;;
+      *) "$wrangler" deploy --config "$config_root/private/$worker/wrangler.json" --secrets-file "$secret_dir/$worker.json" ;;
+    esac
+  done
+)
+```
+
+Continue after all private deployments succeed. Before attaching public routes, check existing DNS records, custom domains and Worker routes for the selected zones. The public site config claims the apex, `www` and the personal-page wildcard. For an unused zone, add a proxied wildcard DNS record for personal pages (for example an A record named `*` pointing to `192.0.2.1` with proxying enabled so the Worker handles requests). Publish the four public Workers:
+
+```sh
+(
+  set -e
+  for worker in connect lab relay site; do
+    "$wrangler" deploy --config "$config_root/public/$worker/wrangler.json"
+  done
+)
+```
+
+Keep join and cards private. On later releases use the same public configs for the other four Workers. Reapplying the private or first-install config to a live Worker can detach routes or service bindings.
 
 Check HTTPS at the apex (redirects to `www`), the home page, and `/join/`. Complete onboarding and a chat with fictional material to verify the model service, storage and routing together.
 
@@ -124,7 +260,7 @@ For the [hosted installation](https://www.insagt.network/), each push to `main` 
 
 ## Checks
 
-- With the local services running, `node --test --test-name-pattern='standalone channel' tests/identity/runtime.test.mjs` sends fictional inbound messages through each channel with provider stand-ins and checks the replies and stored conversations.
+- After installing the npm dependencies, run `npm test`. The channel test starts its own local runtime, sends fictional iMessage, WhatsApp, Feishu, DingTalk, WeChat Customer Service and email messages through the handlers, and checks replies and stored conversations. Use the private-chat checks above to verify the credentials and provider delivery on your own installation.
 - `node --test instagent-connect/test/standalone-calendar.test.mjs` checks ICS import, free/busy sharing and revocation. `node scripts/standalone/verify-card.mjs` renders a fictional card with the running services and Chrome (the first run downloads Chromium).
 - `node tests/frontend/standalone-onboarding.mjs` creates a fictional account in a new Chrome session. It needs Playwright Core (`PLAYWRIGHT_MODULE` sets where it is installed). With an owner account and a reader account ready, `node tests/frontend/standalone-material-access.mjs` checks a named reader, file bytes and A2A revocation.
 - `npm run test:security` checks material permissions, external fetches and connector boundaries.
