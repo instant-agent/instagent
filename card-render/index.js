@@ -53,8 +53,7 @@ export class Render extends WorkerEntrypoint {
 
     }, remoteLogContext, "card-render"));
   }
-  // o.origin: a test relay (its own KV, its own /d/ pages): the cards are shot from its page and their bytes come back,
-  // for it to keep (11-03: the test environment's people cards never rendered, this worker read production's KV)
+  // Use the supplied Relay origin to render cards from that environment.
   async cards(id, scale, o = {}, remoteLogContext = undefined) {
     return withService("card-render", this.env, () => boundarySpan("rpc.cards", {}, async () => {
     if (!/^[a-f0-9]{10,24}$/.test(id)) throw new Error("bad id");
@@ -126,8 +125,7 @@ export class Render extends WorkerEntrypoint {
 
     }, remoteLogContext, "card-render"));
   }
-  // A report given as HTML, as one PNG (11-25, the user: "Yes, build it", the project hub's render_report_image; DingTalk
-  // Markdown shows a picture only from a public https URL, and the hub keeps and serves the bytes this returns).
+  // Render the caller’s HTML as a PNG; the caller stores and serves the bytes.
   // The page is the caller's own HTML, so it is only drawn, never run: scripts are off, and nothing is fetched but
   // pictures, fonts and style sheets over https (no other request leaves this browser, so a page cannot be used to
   // reach anything). Limits: 200 KB of HTML, 400 to 1200 px wide, at most 3000 px tall (cut there, and said: cut),

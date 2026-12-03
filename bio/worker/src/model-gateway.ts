@@ -8,14 +8,10 @@ import type { Bindings } from "./bindings";
 // with entrypoint = "LLM". Not routable from the internet, so the OpenRouter key
 // never leaves this worker. Callers pick a model from MODELS, set max_tokens and
 // send the full conversation (no output cap, no message truncation).
-// Kept in sync with the live record under live-2026-10-13-relay-sig/ (chatStream,
-// end_marker, decide, CN/HK retry via the Vercel proxy, Sonnet 5.5 / Opus 5.5).
-// every model call's tokens, kept in D1 (usage_log) for the live board's cost a person (11-06, the user: "人均token成本"):
-// the log line as before, and a row; Bedrock gives no price, so its cost is the first-party list price a million tokens
-// (Sonnet 5.5 $2 / $10, Haiku 5.5 $0.10 / $0.50, Opus 5.5 $4 / $20, Sonnet 4.6 $3 / $15): an estimate; OpenRouter's own cost when it gives one
+// Record model usage in D1. Use provider-reported costs when available; estimate Bedrock costs from list prices.
 const PRICE: Record<string, [number, number]> = { "claude-sonnet-5.5": [2, 10], "claude-haiku-5.5": [0.1, 0.5], "claude-opus-5.5": [4, 20], "claude-sonnet-4.6": [3, 15] };
 let USAGE_ENV: any = null, USAGE_CTX: any = null, usageReady = false;
-// a call's cost with prompt caching (11-25, PROMPT_CACHE): written cache tokens at 1.25x the input price, read ones at 0.1x
+// Cached writes cost 1.25 times input and cached reads cost 0.1 times input.
 function cachedCost(model: string, inp: number, cw: number, cr: number, out: number): number | null {
   const mk = String(model || "").replace(/-(\d)-(\d)(?!\d)/, "-$1.$2"), k = Object.keys(PRICE).find((x) => mk.includes(x));
   return k ? (inp * PRICE[k][0] + cw * PRICE[k][0] * 1.25 + cr * PRICE[k][0] * 0.1 + out * PRICE[k][1]) / 1e6 : null;
@@ -25,14 +21,9 @@ function sysAdd(sys: any, extra: string): any {
   if (Array.isArray(sys)) return [...sys, { type: "text", text: extra }];
   return `${sys ? sys + "\n\n" : ""}${extra}`;
 }
-// what a call is for (11-06, the user: "deepseek 都是匹配 sonnet都是对话"): told by the model, DeepSeek is the matching and
-// the Claude models are the conversation, so the rows need nothing more than the model
+// Classify DeepSeek calls as matching in usage records.
 const isMatch = (model: string) => /deepseek/i.test(model);
-// Global daily hard cap on model spend (ported from PR #5 by QiShaoXuan, 11-26). spendCheck (spend-alerts.ts, the
-// 10-minute cron) already sums the last 24 hours (the larger of usage_log and OpenRouter's own count) and keeps that
-// figure in spend_cap; here each isolate reads it at most once a minute (one primary-key row), never per call. Above
-// SPEND_HARD_CAP_USD (unset: $3000) model calls through this gateway and /ask are refused. It fails open: an invalid or
-// non-positive cap, a figure older than 30 minutes (cron not running), a missing table or any error means no cap.
+// Read the rolling spend total at most once per minute. Above the configured cap, block model calls and /ask; missing, stale, invalid, or unavailable totals fail open.
 const SPEND_CAP_DEFAULT = 3000, SPEND_CAP_STALE_MS = 30 * 60e3, SPEND_CAP_READ_MS = 60e3;
 let spendDay: { read: number; at: number; usd: number } = { read: 0, at: 0, usd: 0 };
 export function spendCapUsd(env: any): number | null {
@@ -65,9 +56,7 @@ export async function spendCapped(env: any): Promise<boolean> {
 }
 const SPEND_CAP_ERROR = "daily model spend cap reached";
 
-// the caller's own name for a call (req.use, e.g. "paper-write"), kept as the usage row's src so its cost is counted
-// apart (11-29, the user on the paper agent: "回头看看token消耗再说"); only a short plain word, never "test" (the
-// board leaves test rows out)
+// Use the caller’s short usage label, excluding the reserved test label.
 export function useSrc(req: any): { src?: string } {
   const u = typeof req?.use === "string" ? req.use.trim().toLowerCase() : "";
   return /^[a-z][a-z0-9-]{1,19}$/.test(u) && u !== "test" ? { src: u } : {};
@@ -172,10 +161,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     });
   }
   constructor(ctx: any, env: any) { super(ctx, observeEnv(env)); USAGE_ENV = env; USAGE_CTX = ctx; }
-  // the tokens and cost since a time (ms), for the live board: calls, tokens in and out, cost in dollars, by model.
-  // Rows marked src "test" (staging, arm3, testenv, sims from hosting IPs; set from each call's trace, 11-09) are left out
-  // a model call another worker made without this one (the relay's direct OpenRouter calls and its Workers AI last
-  // resort, 11-23, the user: spend alerts "全面覆盖"), so the spend alerts and the live board count it too
+  // Record usage from models called directly by another Worker.
   async record(row: any, remoteLogContext?: any) {
     return withService("bio-proxy", this.env, () => boundarySpan("rpc.record", {}, async () => {
     const n = (x: any) => Number.isFinite(Number(x)) && Number(x) >= 0 ? Number(x) : 0;
@@ -210,49 +196,38 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     "anthropic/claude-sonnet-4.6": {},
     "anthropic/claude-sonnet-5.5": {},
     "anthropic/claude-opus-5.5": {},
-    // pictures again (11-04), from Bedrock; OpenRouter refuses Anthropic models for this account
+    // Use Bedrock Haiku for images.
     "anthropic/claude-haiku-5.5": {},
     "deepseek/deepseek-v4.1-flash": { reasoning: { enabled: false } },
-    // the chat model while Anthropic answers 403 through OpenRouter (11-03), reasoning off for reply speed
+    // Disable reasoning for interactive latency.
     "deepseek/deepseek-v4-pro": { reasoning: { enabled: false } },
-    // what the relay sees in pictures (figure checks, images people send, photos) while Anthropic answers 403 (11-03)
+    // Vision model for images.
     "qwen/qwen3-vl-235b-a22b-instruct": {},
-    // compared with Sonnet and DeepSeek V4 Pro on the 38 person and archive answers (11-04, the user: "再试试 qwen3.8 和
-    // glm", "可以用 glm5.3"); nothing uses them unless a call names them. Reasoning off, as for DeepSeek, for the same reply speed
-    // reasoning low, not off: both answered OpenRouter 400 with it off (11-04), which reasoning-only models do
+    // These models require a nonzero reasoning effort.
     "qwen/qwen3.8-max-0902": { reasoning: { effort: "low" } },
-    // the only size of the Qwen4 series on OpenRouter (11-24, the user: "白名单可以加大吧 你看看qwen4.0有什么尺寸的"), for the
-    // search.neu.rip model comparison; reasons by default, the caller sets the effort; nothing uses it unless a call names it
+    // Use the caller’s reasoning effort when provided.
     "qwen/qwen4-max": {},
-    // also the relay's fallback when the chosen model fails (FALLBACK_MODEL, 11-04), before Workers AI's Llama
+    // Relay fallback before Workers AI.
     "z-ai/glm-5.3": { reasoning: { effort: "low" } }
   };
-  // The JSON shape an answer must have (relay's llm-json.js, 11-02): OpenRouter's response_format, a JSON schema, which
-  // every model in MODELS follows. Anything else is not passed on.
+  // Pass through only JSON schema response formats.
   static format(req: any) {
     const f = req?.response_format;
     return f && f.type === "json_schema" && f.json_schema?.schema ? { response_format: f } : {};
   }
-  // A caller may ask for reasoning on one call (true, or an effort level) or off (false): the network's
-  // matching reasons, the turns people wait on do not (the user, 11-03: "推理可以开着啊，碰撞不需要那么高速相应").
+  // Callers can enable reasoning, specify effort, or disable reasoning per request.
   static reasoning(r: unknown): Record<string, unknown> {
     if (r === false || r === "none") return { reasoning: { enabled: false } };
     if (r === true) return { reasoning: { enabled: true } };
     if (["minimal", "low", "medium", "high", "xhigh"].includes(r as string)) return { reasoning: { effort: r } };
     return {};
   }
-  // Anthropic models on Amazon Bedrock, through the Vercel proxy (11-04, the user: "那就切过去吧，应该就不要用 Replicate
-  // 了…留一路 OpenRouter 兜底…effort 用 low"). Replicate is gone (it had no Sonnet 5.5, rewrote conversations as one
-  // prompt, read tools back from text, and streamed by polling: 9 s for an answer Bedrock gives in 4–5 s, first words in
-  // about 0.85 s). Every call is made from Vercel (iad1, /api/v1/bedrock, which holds the Bedrock key, Global inference
-  // profile, no regional premium); this worker sends only the proxy secret. Switched per worker (SONNET_VIA=bedrock) or
-  // per call (via: "bedrock" | "openrouter"). Bedrock speaks the Messages API, so the OpenAI-shaped calls the relay makes
-  // are turned into it here (system, images, PDFs, tools and their results, a JSON schema) and the answers back.
+  // Call Bedrock through the proxy, forwarding only the proxy secret. Convert OpenAI-shaped inputs and outputs to and from the Anthropic Messages API.
   // A failed Bedrock call (after its retries) goes on to OpenRouter as before, which stays as the fallback.
   static BEDROCK: Record<string, string> = {
     "anthropic/claude-sonnet-5.5": "claude-sonnet-5-5",
     "anthropic/claude-opus-5.5": "claude-opus-5-5",
-    // what reads pictures again (11-04, the user: "原本用 Haiku，后来换成了 Qwen-VL，也可以通过这个切回 Haiku")
+    // Vision model.
     "anthropic/claude-haiku-5.5": "claude-haiku-5-5"
   };
   viaBedrock(req: any) {
@@ -280,7 +255,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
       if (m) return [m[1].toLowerCase(), m[2]];
       if (!/^https?:\/\//.test(u || "")) return null;
       try {
-        // (11-23, audit 3.5) a named public host on every hop, at most 3 redirects, and 5 MB counted as it arrives
+        // Require a public host on each hop, allow three redirects, and cap streamed image data at 5 MB.
         const { response: r } = await fetchPublic(u, { env, redirects: 3, timeout: 10000 });
         if (!r || !r.ok || Number(r.headers.get("content-length")) > 5e6 || !r.body) return null;
         const chunks: Uint8Array[] = [];
@@ -447,8 +422,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
           if (event === "timing") { timing = j; continue; }
           if (event === "error" || j.type === "error") { failed = true; continue; }
           if (j.type === "content_block_delta" && j.delta?.type === "text_delta" && j.delta.text) { chars += j.delta.text.length; ctl.enqueue(enc.encode(j.delta.text)); }
-          // the prompt's tokens come once, at the start (11-09: streamed replies were logged without them, ~$2.6 of the
-          // conference's $77 had to be estimated)
+          // Capture input token usage from the message_start event.
           if (j.type === "message_start") { const u = j.message?.usage || {}; inp0 = u.input_tokens || 0; cw = u.cache_creation_input_tokens || 0; cr = u.cache_read_input_tokens || 0; inp = inp0 + cw + cr; }
           if (j.type === "message_delta") { if (j.delta?.stop_reason) finish = stops[j.delta.stop_reason] || "stop"; out = j.usage?.output_tokens || out; }
         }
@@ -482,7 +456,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
         messages: req.messages || []
       });
     const r = await this.completionWithProxy(body);
-    // OpenRouter's own reason (11-04: Qwen3.8 Max and GLM 5.3 answered 400 and nothing said why); no prompt in it
+    // Return a bounded provider error.
     if (!r.ok) { const error = (await r.text()).slice(0, 300); projectLog.log("bio error", 418, JSON.stringify({ ...this.completionTarget(req), status: r.status, error })); return { ok: false, status: r.status, error, text: "" }; }
     const j: any = await r.json();
     bioUsage(JSON.stringify({ ...useSrc(req), ...this.completionTarget(req), model: j.model || this.completionTarget(req).model, in: j.usage?.prompt_tokens || 0, out: j.usage?.completion_tokens || 0, cost: j.usage?.cost ?? null }));
@@ -490,9 +464,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
 
     }, remoteLogContext, "bio-proxy"));
   }
-  // The same call with tools (11-03, arm 3 of the comparison: Codex's turns carry function tools and need the calls
-  // back, which chat() drops): tools, tool_choice and parallel_tool_calls go through as given, and the answer is the
-  // whole message (content and tool_calls) with the usage. Same models, same CN/HK retry.
+  // Pass through tool options and preserve both message content and tool calls.
   async chatTools(req: any, remoteLogContext?: any) {
     return withService("bio-proxy", this.env, () => boundarySpan("rpc.chatTools", {}, async () => {
     if (await spendCapped(this.env)) return { ok: false, status: 429, error: SPEND_CAP_ERROR };
@@ -552,8 +524,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     });
     const r = await this.completionWithProxy(body);
     if (!r.ok || !r.body) throw new Error(`llm ${r.status}`);
-    // the usage comes in the stream's last chunk (usage.include): the row is written when the stream ends (11-23, before a
-    // stream was counted as a call at no cost); a stream the caller dropped is still counted, without tokens
+    // Record usage from the final stream chunk; interrupted streams still count as calls.
     let su: any = null, logged = false;
     const note = () => { if (logged) return; logged = true; bioUsage(JSON.stringify({ ...this.completionTarget(req), stream: true, in: su?.prompt_tokens || 0, out: su?.completion_tokens || 0, cost: su?.cost ?? null })); };
     const dec = new TextDecoder(), enc = new TextEncoder();

@@ -1,7 +1,6 @@
 import { createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/abuse.ts");
-// Abuse limits for the public /ask (ported from PR #5 by QiShaoXuan, 11-26): which sites may call it from a browser,
-// durable per-client hourly and daily counts, and relay-signature nonces that hold across isolates.
+// Public /ask protections: browser origins, durable per-client quotas, and cross-isolate nonce checks.
 import { DurableObject } from "cloudflare:workers";
 
 // Our own sites. A browser request from anywhere else gets no CORS headers (and /ask refuses it); a request with no
@@ -97,9 +96,7 @@ export function askClient(req: Request): { key: string; mult: number } {
   return { key: "ip:" + ip.slice(0, 100), mult: 1 };
 }
 
-// The free quota on /ask, per client: 60 an hour and 300 a day (11-26, the user: "60/hour 300/day 超出需要付费"; paying
-// for more is not built yet, so going over only answers quota_exceeded with when it resets, for a paid tier to attach to
-// later). ASK_HOUR_CAP / ASK_DAY_CAP override. ok: counted; window: the cap that stopped it; null: the counter is not
+// The default quota is 60 requests per hour and 300 per day. ASK_HOUR_CAP and ASK_DAY_CAP override it. The result names the exhausted window; null means the counter is not
 // there (the caller keeps only the in-memory per-minute limit, as before).
 export type AskQuota = { ok: true } | { ok: false; window: "hour" | "day"; limit: number; resets_at: string };
 export async function askAllowed(env: any, client: { key: string; mult: number }): Promise<AskQuota | null> {

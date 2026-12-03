@@ -54,7 +54,7 @@ test('links issued by Connect reach their owner’s Vault through the public HTT
   assert.equal((await connect.fetch(url)).status, 410);
 });
 
-// 11-30, the user: "谷歌连接成功后，当前无法返回页面": a page that sends someone to sign in with ?back= gets them back.
+// Sign-in returns to the approved origin in the back parameter.
 // Luma stands in for every sign-in here (Google's goes through Composio, which this run cannot reach); the address is kept with
 // the code, carried through the sign-in, and only neu.rip's own addresses are taken
 test('a sign-in started with ?back= offers the way back to neu.rip, and only to neu.rip', async (t) => {

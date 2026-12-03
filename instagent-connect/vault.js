@@ -21,7 +21,7 @@ const WINDOW = { back: DAY, ahead: 28 * DAY };
 const RUNS_A_DAY = 200;               // a person's runs of services' own tools in a day
 const MAILS_A_DAY = 100;              // forwarded mails one person's address takes in a day
 const MAIL_TOKEN_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
-const SENDS_A_DAY = 10;               // mails sent for one person in a day (11-23: sent on their word, no review step)
+const SENDS_A_DAY = 10;               // Daily mail limit per person.
 const RESEND = 3 * DAY;               // the same address again only when they insist (force)                // meet_times + holds one person may ask about others in a day (spec 4.3b)
 
 async function saveReceipts(storage, incoming) {
@@ -268,15 +268,14 @@ export class Vault extends DurableObject {
       }
     }
     if (Object.entries(done).some(([p, v]) => v === "ok" && p !== "gmail")) news.free = await this.watchFree().catch((e) => (projectLog.error("watch free", 237, String(e && e.message || e).slice(0, 160)), null));
-    // polled, not waited for (11-23, the user: "真实环境下，应该是轮询和主动去读更好。而不是被动等用户指令"): what is new goes to their
-    // relay, whose model tells them if it matters
+    // Poll for updates and send new information to the owner’s Relay.
     if (news.mails.length || news.free) await tellNews(this.env, owner, m.relay, { ...news, tz: (await this.s.get("settings") || {}).tz || m.tz || "UTC" });
     return done;
 
     }, remoteLogContext, "instagent-connect"));
   }
 
-  // ---- their free time, as it changes (11-23, the user: "agent和calender的mcp接通后，应该也要能够掌握用户的可用时间更新变化") ----
+  // Track changes in calendar availability.
   // after each calendar read, the busy times of the next two weeks are compared with the last read: what became busy, what
   // became free, and which booked or held meetings now clash. Kept (last 3 days) until the agent has read them; the relay
   // puts the unread ones in its STATE line, and my_free gives them with the free slots
@@ -336,7 +335,7 @@ export class Vault extends DurableObject {
     }, remoteLogContext, "instagent-connect"));
   }
 
-  // ---- their mail about NeurIPS (11-23, the user: "gmail接通后，我们instagent怎么去读取真的和neurips有关的邮件"; "outlook同理") ----
+  // List conference-related mail.
   async neuripsMail(owner, { days = 60, max = 40 } = {}, remoteLogContext = undefined) {
     return withService("instagent-connect", this.env, () => boundarySpan("rpc.neuripsMail", {}, async () => {
     await this.meta(owner);
@@ -409,7 +408,7 @@ export class Vault extends DurableObject {
 
     }, remoteLogContext, "instagent-connect"));
   }
-  // ---- a session's box folded into the person's (11-23: one box per person, agent:<handle>) ----
+  // Merge session data into the confirmed owner’s vault.
   // everything a session connected and what was read from it leaves here whole (secrets opened for the move, sealed again
   // under the new owner); the provider's own connection is not touched. Requests to meet stay: they name the session.
   async moveOut(owner, remoteLogContext = undefined) {

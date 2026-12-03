@@ -1,6 +1,4 @@
-// The agenda as a card in the chat (11-17, the user: "agenda总体上也是一个卡片工具…拿到信息后应该在对话里展示获取到的近日日程信息";
-// "用户一定要确认自己的slot 以及哪些愿意开放出来"): the next days' events, the open slots their hours give, and, until they
-// confirm, the question whether those hours may be opened to others. Plain text: every IM shows it; links stay bare.
+// Use plain text for upcoming events and free slots. Ask for confirmation before sharing availability.
 
 import { utcToWall } from "./ics.js";
 import { placeAt } from "./agenda.js";

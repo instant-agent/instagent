@@ -32,7 +32,7 @@ export default async function handler(req: Request) {
   // Prefer the key the caller forwards (x-or-key, readable only after the
   // PROXY_SECRET check above) so the OpenRouter key lives in one place — the
   // Cloudflare secret. A stale copy here silently broke CN/HK users after the
-  // 2026-07-31 key rotation. The env var remains as a fallback.
+  // Keep the environment variable as a fallback.
   const orKey = req.headers.get("x-or-key") || process.env.OPENROUTER_API_KEY;
   if (!orKey) {
     return new Response("No OpenRouter key", { status: 500 });

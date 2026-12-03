@@ -90,8 +90,7 @@ export default observeWorker("instagent-connect", {
           }
           return connectPage(c.l, code, { oauth, personal: true });
         }
-        // a sign-in can be started again from the same link while it lasts (a day): one that went wrong is retried,
-        // not refused (11-17, the user: "已经用过…还是这样的"); the callback still checks it is this owner's own attempt
+        // Retry unexpired sign-in links; callbacks still verify that the attempt belongs to this owner.
         if (c.p === "luma") return Response.redirect(await v.lumaStart(c.o, c.n, await seal(env, "code", c)), 302);
         return Response.redirect(await v.composioStart(c.o, c.p, c.n, c.l, c.b), 302);
       }

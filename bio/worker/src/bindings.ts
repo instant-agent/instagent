@@ -18,7 +18,7 @@ export type Bindings = LocalPublicFetchBindings & {
   REPLICATE_CAP?: string;
   REPLICATE_WAIT?: string;
   REP_GATE?: DurableObjectNamespace;
-  // /ask abuse limits (abuse.ts, ported from PR #5 by QiShaoXuan): durable hourly + daily counts per client; caps per
+  // Durable per-client hourly and daily limits for /ask; caps per
   // address (a calling Worker's zone gets 5x); unset or invalid = 60 an hour, 200 a day. No RATE: in-memory limit only.
   RATE?: DurableObjectNamespace;
   ASK_HOUR_CAP?: string;

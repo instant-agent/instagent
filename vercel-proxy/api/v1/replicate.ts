@@ -5,8 +5,7 @@ export const config = {
   regions: ["iad1"], // US East, like completions.ts: every Replicate call is made from here
 };
 
-// Replicate, from the US (11-03: OpenRouter restricted the account from Anthropic, Google and OpenAI models; Sonnet now
-// comes from Replicate, and every call to it is made from this function, the workers' and the experiments' alike).
+// Proxy Replicate requests.
 // POST {method?, path, body?, wait?, nowait?} or {stream} -> the same request to https://api.replicate.com<path>, answered as Replicate answers.
 // path: /v1/models/<owner>/<name>, /v1/models/<owner>/<name>/predictions or /v1/predictions/<id> only.
 // The key: a caller that brings its own (x-rep-key) needs nothing more, it pays for itself; the key kept here
@@ -21,7 +20,7 @@ export default async function handler(req: Request) {
   if (!key) return new Response(own || token ? "Unauthorized" : "No Replicate key", { status: 401 });
   let b: any;
   try { b = await req.json(); } catch { return new Response("Bad JSON", { status: 400 }); }
-  // a prediction's stream (11-04): {stream: <its urls.stream>} is read here and passed on as Replicate writes it
+  // Pass through the prediction’s streaming response.
   if (typeof b?.stream === "string") {
     let u: URL;
     try { u = new URL(b.stream); } catch { return new Response("Bad stream URL", { status: 400 }); }

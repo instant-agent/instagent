@@ -5,7 +5,7 @@ export const config = {
   regions: ["iad1"], // US East, like replicate.ts: every Bedrock call is made from here
 };
 
-// Claude in Amazon Bedrock, from the US (11-04: a third path for Sonnet 5.5 next to OpenRouter and Replicate).
+// Proxy Anthropic Messages API requests to Amazon Bedrock.
 // POST <Messages API body> -> Bedrock, answered (and streamed as Anthropic SSE when the body says stream: true).
 // Two Bedrock endpoints:
 //  - "mantle" (default when BEDROCK_API=mantle): https://bedrock-mantle.<region>.api.aws/anthropic/v1/messages, the

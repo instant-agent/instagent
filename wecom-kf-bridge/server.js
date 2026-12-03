@@ -63,7 +63,7 @@ let state = { cursor: {}, users: {}, seen: [] };
 try { state = { ...state, ...JSON.parse(fs.readFileSync(STATE_FILE, "utf8")) }; } catch (e) { /* first run */ }
 function save() { fs.mkdirSync(C.dataDir, { recursive: true }); const tmp = STATE_FILE + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(state)); fs.renameSync(tmp, STATE_FILE); }
 const seen = new Set(state.seen);
-// the ids dropped from the saved list leave the in-memory set too (11-26), else it grows for as long as the bridge runs
+// Prune removed IDs from memory as well as persistent storage.
 function markSeen(id) { seen.add(id); state.seen.push(id); if (state.seen.length > 3000) { for (const old of state.seen.splice(0, state.seen.length - 2000)) seen.delete(old); } }
 
 /* ---------- WeCom API ---------- */

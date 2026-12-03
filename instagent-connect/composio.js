@@ -1,7 +1,6 @@
 // Google Calendar, Gmail and Outlook through Composio's managed OAuth (project "instagent"). We never hold the provider
 // token: calls go through Composio's proxy, named by our pseudonymous user_id + the connected account id we stored.
-// Reads, and one write: sending a mail the person asked for in their own words (11-23, the user: "帮助用户发邮件给想联系，
-// 但是双方还没有关注的用户和作者", sent directly); Outlook sends only once its auth config has Mail.Send.
+// Send mail only on request; Outlook requires the Mail.Send scope.
 
 const API = "https://backend.composio.dev/api/v3.1";
 
@@ -46,8 +45,7 @@ export async function remove(env, id, fetcher) {
 
 // GET through the proxy; query: {k: v}
 export async function get(env, userId, accountId, url, query = {}, fetcher, headers = {}) {
-  // Composio names where a parameter goes with "type" (11-23: "in" was refused, "parameters.0.type: Required", so no Gmail,
-  // Google Calendar or Outlook read had ever gone through)
+  // Composio expects type to identify query and header parameters.
   const parameters = [...Object.entries(query).map(([name, value]) => ({ name, value: String(value), type: "query" })), ...Object.entries(headers).map(([name, value]) => ({ name, value, type: "header" }))];
   const j = await call(env, "/tools/execute/proxy", { method: "POST", fetcher, body: { user_id: userId, connected_account_id: accountId, endpoint: url, method: "GET", parameters } });
   const status = j.status || j.data?.status;
@@ -149,10 +147,7 @@ export async function outlookLuma(env, userId, accountId, { max = 25 } = {}, fet
   return (d.value || []).filter((m) => /luma/i.test(m.from?.emailAddress?.address || "")).map((m) => ({ id: `om:${m.id}`, at: Date.parse(m.receivedDateTime) || 0, from: m.from?.emailAddress?.address || "", subject: m.subject || "", text: String(m.body?.content || "").slice(0, 20000) }));
 }
 
-// ---- mail about NeurIPS (11-23): the conference's own senders and anything that names it, newest first. Only headers and
-// the provider's short preview are kept for the list; a whole message is read when the agent opens it (mailBody). Which of
-// them really matter (registration, visa letter, a poster slot, a workshop, someone writing to them) is the model's reading
-// in the harness, not a word list here.
+// List conference mail by sender or subject, newest first; fetch full content only when opened.
 export const NEURIPS_GMAIL_Q = '(neurips OR "neural information processing systems" OR openreview OR from:neurips.cc OR from:openreview.net OR from:cmt3.research.microsoft.com) newer_than:180d -category:promotions';
 const hdr = (d) => Object.fromEntries((d.payload?.headers || []).map((x) => [x.name.toLowerCase(), x.value]));
 // known: {id: item} already read; only new ids are fetched (one call each), at most `fresh` per run
@@ -207,16 +202,13 @@ export async function outlookSend(env, userId, accountId, { to, subject, text },
   return { id: "", thread: "" };
 }
 
-// ---- a service's own tools, all of them (11-23, the user: "最好是能调用服务自带工具里的全部，标准化一点接入。既然通过composio都能
-// 连接了"): Composio's catalogue for a toolkit is searched by what is to be done, a tool is run by its slug for this
-// person's connected account. kind: read (readOnlyHint), destructive (destructiveHint), else write.
+// Run tools by slug for the connected account; classify reads and destructive calls by their hints.
 const kindOf = (tags) => (tags || []).includes("readOnlyHint") ? "read" : (tags || []).includes("destructiveHint") ? "destructive" : "write";
 const brief = (schema) => {
   const req = new Set(schema?.required || []);
   return Object.entries(schema?.properties || {}).map(([k, v]) => ({ name: k, type: v.type || (v.anyOf ? "any" : ""), required: req.has(k), ...v.enum ? { enum: v.enum.slice(0, 12) } : {}, ...v.default !== undefined && v.default !== null ? { default: v.default } : {}, about: String(v.description || "").slice(0, 160) }));
 };
-// a toolkit's whole catalogue, short: Composio's search matches literal words only (11-23: "profile total messages" found
-// nothing), so the model reads the list and picks; the arguments come with toolInfo for the one it picked
+// List the catalogue for selection, then fetch argument definitions for the chosen tool.
 export async function toolsAll(env, toolkit, fetcher) {
   const out = [];
   let cursor = "";

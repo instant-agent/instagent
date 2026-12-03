@@ -1,5 +1,4 @@
-// Global daily hard cap on model spend (ported from PR #5 by QiShaoXuan): the cron keeps the last 24 hours' figure in
-// spend_cap, model calls and /ask are refused above SPEND_HARD_CAP_USD, and every doubtful case means no cap.
+// The gateway and /ask enforce the configured cap when the rolling daily total is available and current.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';

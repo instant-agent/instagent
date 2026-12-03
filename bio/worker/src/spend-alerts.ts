@@ -1,6 +1,6 @@
 import { createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/spend-alerts.ts");
-// Spend alerts (11-23, the user: "每小时不超过200美元的，每天不超过1000美元的告警"): every 10 minutes the model cost in
+// Every ten minutes, check model spending recorded in
 // usage_log (every call, test rows included: they are paid too) over the last hour and the last 24 hours is checked;
 // above SPEND_HOUR_USD (200) or SPEND_DAY_USD (1000) it is an alarm: a "SPEND ALERT" line in Workers Logs and, with
 // RESEND_API_KEY and ALERT_TO set, one mail. The same alarm is sent again at most once an hour (hour) or every 6 hours
@@ -34,7 +34,7 @@ export async function spendCheck(env: any) {
       }
     } catch (e: any) { projectLog.error("spend openrouter", 35, e); }
   }
-  // the last 24 hours' figure for the daily hard cap (spendCapped in model-gateway.ts, ported from PR #5 by QiShaoXuan):
+  // Record the rolling 24-hour total for the gateway’s global spend cap.
   // written every check, read by each isolate at most once a minute; a failure here only means no cap
   try {
     await db.prepare("CREATE TABLE IF NOT EXISTS spend_cap (k TEXT PRIMARY KEY, at INTEGER, usd REAL)").run();
