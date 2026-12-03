@@ -680,6 +680,22 @@ test('a signed DingTalk reply keeps the quoted bot message on the same private c
   assert.equal(args[6].chat, 'fixture-chat');
 });
 
+test('the personal harness shows a translated handle receipt with the original handle', async (t) => {
+  const f = await fixture(t, {
+    bindings: { INTERCONTEXT_NETWORK: 'off', OPENROUTER_API_KEY: 'fixture', CTX_JUDGE: 'off' },
+    modelAnswer(messages) {
+      if (messages[0].content.startsWith('Translate only displayText')) return '사용자 이름은 이미 @fixture 입니다.';
+      return JSON.stringify({ calls: [{ tool: 'set_handle', args: { handle: 'fixture' } }] });
+    },
+  });
+  const contact = 'web-fixture-translate';
+  const response = await f.http('/__test/thread', { method: 'POST', body: {
+    name: contact, op: 'hDecide', args: [contact, '제 사용자 이름을 확인해 주세요.', null, { log: [] }, [], 'fixture', null, null],
+  } });
+  assert.equal(response.status, 200, await response.clone().text());
+  assert.equal((await response.json()).result.reply, '사용자 이름은 이미 @fixture 입니다.');
+});
+
 test('the real conversation harness fills an empty answer from a completed tool and prefers an existing reply', async (t) => {
   let step = 0, existing = '';
   const receipts = [];

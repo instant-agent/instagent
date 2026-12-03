@@ -7,7 +7,24 @@ import { live } from './support/live-modules.mjs';
 // and answered in English; B14 "新会话" then "hi" was greeted in English with no word of NeurIPS; B6 a member's bot
 // asked at NeurIPS spoke of AI Engineer Shanghai as "this time".
 const { attachmentParts, attachmentType, sniffType, imageUnreadLine, MODEL_MAX_BYTES } = await live('instant/image-input.js');
-const { keptTurnLang } = await live('instant/turn-lang.js');
+const { keptTurnLang, personalToolDisplay } = await live('instant/turn-lang.js');
+
+test('personal handle receipts preserve literals and fall back when translation fails', async () => {
+  const receipt = { show: 'Your handle is @fixture.', info: 'The handle was saved.' };
+  const korean = '제 이름을 바꿔 주세요';
+  const translate = async messages => {
+    assert.deepEqual(JSON.parse(messages[1].content), { languageSample: '제이름을바꿔주세요', displayText: receipt.show });
+    return '사용자 이름은 @fixture 입니다.';
+  };
+  assert.deepEqual(await personalToolDisplay(receipt, 'set_handle', korean, translate), { ...receipt, show: '사용자 이름은 @fixture 입니다.' });
+  assert.equal(await personalToolDisplay(receipt, 'set_handle', korean, async () => '사용자 이름은 @different 입니다.'), receipt);
+  assert.equal(await personalToolDisplay(receipt, 'set_handle', korean, async () => '사용자 이름은 @fixture 입니다. [[welcome]]'), receipt);
+  assert.equal(await personalToolDisplay(receipt, 'set_handle', korean, async () => { throw Error('unavailable'); }), receipt);
+  assert.equal(await personalToolDisplay(receipt, 'set_handle', 'Set my handle', translate), receipt);
+  assert.equal(await personalToolDisplay(receipt, 'show_waiting', korean, translate), receipt);
+  const pictured = { ...receipt, pic: true };
+  assert.equal(await personalToolDisplay(pictured, 'set_handle', korean, translate), pictured);
+});
 const { welcomeLineInfo } = await live('instant/entry-welcome.js');
 const { turnSystem } = await live('context/person-prompts.js');
 const { nodeConf } = await live('node-config.js');
