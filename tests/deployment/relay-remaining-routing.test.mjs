@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { adminDefinitions, request, samplePath, invoke, kvFixture } from './remaining-route-fixture.mjs';
 import { resolveRoute, runRoute } from '../../relink-relay/live/http-routing.js';
 
-test('every remaining admin/debug definition denies before body, state or business access', async () => {
+test('every remaining admin definition denies before body, state or business access', async () => {
   assert.equal(new Set(adminDefinitions.map(r => r.id)).size, adminDefinitions.length);
   for (const route of adminDefinitions) {
     const method = route.methods?.[0] || 'POST', req = request(samplePath(route), method, method === 'GET' || method === 'HEAD' ? undefined : 'unread');
@@ -52,11 +52,4 @@ test('admin grants validate presets and staging protects code reset', async () =
   assert.deepEqual(JSON.parse(fixture.state.get('grant:fixture')), { preset: 'quiet' });
   assert.equal((await invoke('/admin/grant/fixture', 'PUT', { preset: 'bad' }, fixture)).status, 400);
   assert.equal((await invoke('/admin/resetcode/fixture', 'POST', {}, fixture)).status, 403);
-});
-
-test('debug reset clears conversations through the original object names without touching ownership', async () => {
-  const fixture = kvFixture({ 'ownerc:fixture': 'web-first', 'agentc:fixture': 'web-second' }), resets = [];
-  const response = await invoke('/debug/convreset', 'POST', { handle: 'fixture', contacts: ['web-first|enam', 'web-third'] }, { ...fixture, resolveHandle: h => h, doStub: (_, name) => ({ reset: async setup => resets.push([name,setup]) }) });
-  assert.equal(response.status, 200); assert.deepEqual(resets, [['web-first|enam',false],['web-second|enam',false],['web-third|enam',false]]);
-  assert.deepEqual(fixture.writes, []);
 });

@@ -1,10 +1,9 @@
-import { routes as debugRoutes } from "../../relink-relay/live/debug-http-routes.js";
 import { matchPublicHttpRoute } from '../../relink-relay/live/public-http-routes.js';
 import { routes as adminRoutes } from '../../relink-relay/live/admin-http-routes.js';
 import { routes as mediaRoutes } from '../../relink-relay/live/admin-media-http-routes.js';
 import { routes as toolRoutes } from '../../relink-relay/live/admin-tools-http-routes.js';
 import { resolveRoute, runRoute, withHttpRouting } from '../../relink-relay/live/http-routing.js';
-export const adminDefinitions = [...mediaRoutes, ...toolRoutes, ...adminRoutes, ...debugRoutes];
+export const adminDefinitions = [...mediaRoutes, ...toolRoutes, ...adminRoutes];
 export const json = (value, status = 200) => Response.json(value, { status });
 export function request(path, method = 'GET', body) {
   return new Request('https://fixture.example' + path, { method, ...body === undefined ? {} : { body: typeof body === 'string' ? body : JSON.stringify(body) } });

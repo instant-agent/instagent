@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { invoke } from './remaining-route-fixture.mjs';
 import { NOT_IN_TEST, operatorLoopAllowed, operatorWebNoticeAllowed } from '../../relink-relay/live/instant/test-reach.js';
 
-const contact = '+15550100001', media = ['https://fixture.example/photo.jpg'];
+const contact = '+15550100001';
 function staging(answer, record = () => {}) {
   return { RELAY_ENV: 'staging', TESTENV_KEY: 'fixture-key', PROD: { async fetch(request) {
     record(await request.json());
@@ -29,7 +29,6 @@ test('staging raw sends check production instead of using an older object author
   const text = 'Fixture notice';
   const cases = [
     ['/admin/notify', { contact, text }, [contact, text, 'fixture-finder']],
-    ['/admin/sendtest', { contact, text, media }, [contact, text, 'fixture-finder', media]],
   ];
   for (const [path, body, args] of cases) {
     for (const bound of [false, true]) {

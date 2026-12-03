@@ -97,7 +97,7 @@ test('staging operator HTTP sends cannot use recently forwarded history as autho
   for (const answer of [null, { bound: false }, { bound: 'true' }]) {
     if (answer) await prod.put('answer', JSON.stringify(answer));
     assert.equal((await post('/admin/notify', { contact: number, text: 'Fixture notice' })).status, 409);
-    assert.equal((await post('/admin/sendtest', { contact: number, text: 'Fixture check' })).status, 409);
+    assert.equal((await post('/admin/sendtest', { contact: number, text: 'Fixture check' })).status, 404);
     assert.equal((await post('/admin/matchpics/' + web, { send: true })).status, 404);
     assert.equal((await post('/admin/notify', { contact: web, text: 'Fixture held notice' })).status, 409);
     assert.equal(await webThread.testBound(web, { strict: true, requireLoop: true }), false);
@@ -115,7 +115,7 @@ test('staging operator HTTP sends cannot use recently forwarded history as autho
     assert.equal((await post('/admin/notify', { contact: group, text: 'Fixture group notice' })).status, 409);
   }
   assert.equal(await prod.get('delivery'), null);
-  const sent = await post('/admin/sendtest', { contact: number, text: 'Fixture check' });
+  const sent = await post('/admin/notify', { contact: number, text: 'Fixture check' });
   assert.equal(sent.status, 200);
   assert.equal((await sent.json()).message_id, 'fixture-delivery');
   assert.equal((await prod.get('delivery', 'json')).contact, number);

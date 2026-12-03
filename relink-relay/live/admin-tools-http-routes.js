@@ -1,4 +1,3 @@
-import { modelStreamChunks } from "./model-client.js";
 import { resolveRoute } from './http-routing.js';
 import { operatorLoopAllowed, operatorNoticeSent, NOT_IN_TEST } from './instant/test-reach.js';
 import { photoUrl } from './instant/photo-url.js';
@@ -88,21 +87,6 @@ export const routes = [
     }
   },
   {
-    id: 'admin.sendtest.post', path: '/admin/sendtest', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/sendtest") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, FINDER, doStub, json }, authorization }) => {
-
-      const b = await req.json();
-      const contact = String(b.contact || "");
-      if (!contact || contact.startsWith("web-")) return json({ error: "contact required" }, 400);
-      const media = (Array.isArray(b.media) ? b.media : []).filter((u) => /^https:\/\//.test(u)).slice(0, 10);
-      if (!await operatorLoopAllowed(env, contact)) return json(NOT_IN_TEST, 409);
-      const id = await doStub(env.CONTACT, contact).send(contact, String(b.text || "").slice(0, 3800), FINDER, media);
-      return json({ ok: true, message_id: id, media: media.length });
-
-    }
-  },
-  {
     id: 'admin.deckfont.post', path: '/admin/deckfont/:token/:weight', methods: ["POST"], auth: 'admin',
     match: (url, req, { env }) => {
       const p = url.pathname; const dfp = p.match(/^\/admin\/deckfont\/([a-f0-9]{10,24})\/(300|400|700)$/);
@@ -141,21 +125,6 @@ export const routes = [
     handle: async ({ request: req, url, params: { }, dependencies: { env, json, makeCards }, authorization }) => {
 
       return json(await makeCards(env, await req.json()));
-    }
-  },
-  {
-    id: 'admin.points.post', path: '/admin/points/:handle', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const ptm = p.match(/^\/admin\/points\/([\w-]+)$/);
-      return (ptm) ? { ptm } : null;
-    },
-    handle: async ({ request: req, url, params: { ptm }, dependencies: { env, POINTS_SYS, json, textModel, wellFormed }, authorization }) => {
-
-      const b = await req.json(), h = ptm[1].toLowerCase(), ch = await env.RL.get(`pchar:${h}`, "json"), t0 = Date.now();
-      const content = `Request: ${b.query || ""}\n\nCharacter file:\n${ch?.text || ""}`;
-      const r = await env.BIO_LLM.chat({ ...env.SONNET_VIA ? { via: env.SONNET_VIA } : {}, ...env.PROMPT_CACHE === "on" ? { cache: true } : {}, model: textModel(env), max_tokens: 1000, messages: wellFormed([{ role: "system", content: POINTS_SYS(true) }, { role: "user", content }]) }).catch((e) => ({ error: String(e?.message || e) }));
-      return json({ ms: Date.now() - t0, ok: r?.ok, status: r?.status, error: r?.error, text: r?.text, len: (r?.text || "").length });
-
     }
   },
   {
@@ -283,53 +252,6 @@ export const routes = [
     }
   },
   {
-    id: 'admin.streamtest.post', path: '/admin/streamtest', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/streamtest") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, textModel }, authorization }) => {
-
-      const b = await req.json().catch(() => ({}));
-      const stream = env.BIO_LLM.chatStream({ ...env.SONNET_VIA ? { via: env.SONNET_VIA } : {}, ...env.PROMPT_CACHE === "on" ? { cache: true } : {}, messages: [{ role: "user", content: String(b.q || "Say hello in five words.") }], max_tokens: +b.max || 60, model: textModel(env), end_marker: true });
-      let raw = "";
-      for await (const chunk of modelStreamChunks(stream)) raw += chunk;
-      return json({ tail: raw.slice(-60).replace(/\u0000/g, "\\0"), length: raw.length });
-
-    }
-  },
-  {
-    id: 'admin.grep.any', path: '/admin/grep/:handle', methods: null, auth: 'admin',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const grm = p.match(/^\/admin\/grep\/([\w-]+)$/);
-      return (grm) ? { grm } : null;
-    },
-    handle: async ({ request: req, url, params: { grm }, dependencies: { env, doStub, json }, authorization }) => {
-
-      return json(await doStub(env.PERSON, grm[1].toLowerCase()).textSearch(url.searchParams.get("q") || "", +(url.searchParams.get("k") || 20)));
-    }
-  },
-  {
-    id: 'admin.resume.post', path: '/admin/resume', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/resume") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, resumeText }, authorization }) => {
-
-      const b = await req.json();
-      return json({ text: await resumeText(env, b.messages || [], String(b.sofar || ""), 700, true, b.model) });
-
-    }
-  },
-  {
-    id: 'admin.figpick.post', path: '/admin/figpick/:handle', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => {
-      const p = url.pathname; const fpm = p.match(/^\/admin\/figpick\/([\w-]+)$/);
-      return (fpm) ? { fpm } : null;
-    },
-    handle: async ({ request: req, url, params: { fpm }, dependencies: { env, json, pickFigures }, authorization }) => {
-
-      const b = await req.json();
-      return json(await pickFigures(env, fpm[1].toLowerCase(), String(b.question || ""), String(b.answer || ""), { aid: String(b.aid || "") }));
-
-    }
-  },
-  {
     id: 'admin.figimg.any', path: '/admin/figimg/:handle/:figure.:format', methods: null, auth: 'admin',
     match: (url, req, { env }) => {
       const p = url.pathname; const fim = p.match(/^\/admin\/figimg\/([\w-]+)\/([a-f0-9]{12})\.(jpg|gif)$/);
@@ -386,16 +308,6 @@ export const routes = [
     }
   },
   {
-    id: 'admin.llmprobe.post', path: '/admin/llmprobe', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/llmprobe") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, json, llm }, authorization }) => {
-
-      const b = await req.json(), t0 = Date.now();
-      try { return json({ ms: Date.now() - t0, text: await llm(env, [{ role: "user", content: String(b.q || "Which model are you? Reply with only your model name and version.") }], 200, false, String(b.model || ""), true) }); } catch (e) { return json({ error: String(e?.message || e) }, 500); }
-
-    }
-  },
-  {
     id: 'admin.digest.get', path: '/admin/digest/:handle', methods: ["GET"], auth: 'admin',
     match: (url, req, { env }) => {
       const p = url.pathname; const dgm = p.match(/^\/admin\/digest\/([\w-]+)$/);
@@ -415,18 +327,6 @@ export const routes = [
     handle: async ({ request: req, url, params: { ctm }, dependencies: { env, doStub, json }, authorization }) => {
 
       return json(await doStub(env.PERSON, ctm[1].toLowerCase()).catalog(req.method === "POST", url.searchParams.get("dry") === "1"));
-    }
-  },
-  {
-    id: 'admin.harness.post', path: '/admin/harness', methods: ["POST"], auth: 'admin',
-    match: (url, req, { env }) => { const p = url.pathname; return (p === "/admin/harness") ? {} : null; },
-    handle: async ({ request: req, url, params: { }, dependencies: { env, connThread, json }, authorization }) => {
-
-      if (env.RELAY_ENV !== "staging") return json({ error: "test_only" }, 403);
-      const b = await req.json().catch(() => ({})), c = String(b.contact || "");
-      if (!/^[\w@.+:|-]{3,80}$/.test(c)) return json({ error: "bad_contact" }, 400);
-      return json(await connThread(env, c).hSet(b.on !== false));
-
     }
   },
   {
