@@ -1,10 +1,12 @@
-// The iMessage / WhatsApp entry: the relay's /optin answers with the deployment's Loop number for the channel asked.
-// The web session and the handoff stay with the page's own relay.
-export function loopOptin(request, url, relay, relayHost) {
+// A deployment may publish a dedicated Loop number for owner handoffs.
+export function loopPhone(env) {
+  const phone = String(env.PERSONAL_LOOP_PHONE || "").trim();
+  return /^\+[1-9]\d{7,14}$/.test(phone) ? phone : null;
+}
+
+export function loopOptin(request, url, env) {
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
-  const target = new URL("/optin", `https://${relayHost}`);
-  for (const key of ["channel", "code", "lang"]) {
-    if (url.searchParams.has(key)) target.searchParams.set(key, url.searchParams.get(key));
-  }
-  return relay.fetch(new Request(target));
+  const phone = loopPhone(env);
+  const channel = url.searchParams.get("channel") === "whatsapp" ? "whatsapp" : "sms";
+  return Response.json({ channel, phone }, { headers: { "cache-control": "no-store" } });
 }

@@ -82,6 +82,7 @@ PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locall
 | Your own Cloudflare document conversion | `.env.join` | `DOCUMENT_PROVIDER=cloudflare`, `DOCUMENT_ACCOUNT_ID` and `DOCUMENT_API_TOKEN`. Files to convert are sent to your Workers AI account. [API](https://developers.cloudflare.com/api/resources/ai/subresources/to_markdown/methods/transform/) |
 | Google Calendar, Gmail, Outlook | `.env.connect` | `COMPOSIO_API_KEY` of your Composio project, and `COMPOSIO_GOOGLE_AUTH_CONFIG`, `COMPOSIO_GMAIL_AUTH_CONFIG` or `COMPOSIO_OUTLOOK_AUTH_CONFIG`. The callback must reach your Connect instance. Set `MAIL_DOMAIN` for the inbound mail domain. |
 | iMessage, WhatsApp | `.env.relay` | Your LoopMessage account: `LOOP_API_KEY`, `LOOP_SENDER` and the inbound `WEBHOOK_SECRET`. |
+| iMessage, WhatsApp links on the site | `.env.site` | `PERSONAL_LOOP_PHONE`, the dedicated public recipient number with country code, e.g. `+12025550123`. Set it once the channels can receive messages. |
 | Feishu | `.env.relay` | `FEISHU_APP_ID`, `FEISHU_APP_SECRET`, `FEISHU_VERIFY_TOKEN`, and `FEISHU_ENCRYPT_KEY` when encryption is on. |
 | DingTalk | `.env.relay` | `DINGTALK_APP_KEY` and `DINGTALK_APP_SECRET`. |
 | WeChat customer service | `.env.relay` | `WXKF_CORPID`, `WXKF_SECRET`, `WXKF_TOKEN`, `WXKF_AESKEY`, and the service account. |
@@ -91,6 +92,35 @@ PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locall
 Provider callbacks need an HTTPS address the provider can reach; the local services listen on loopback only, which is enough for local checks. The MCP address for external apps is under **BYO Agents** on the signed-in page. It contains a personal credential; give it only to clients you run.
 
 When the model drafts an email or a write to an external service, it shows the details first. The owner confirms in the signed-in web chat with the confirmation command shown. A confirmation works once and expires after 10 minutes. Read-only calendar and mail queries run directly.
+
+## Deploy on Cloudflare
+
+Use a Cloudflare account with an existing model Worker that exposes the same `LLM` entrypoint as `bio/worker/src/model-gateway.ts`. Intercontext's service is called `bio-proxy`. Join and relay send model requests to it over a service binding. Model credentials, provider billing and usage accounting stay with that service. The installation needs its own KV namespace, private R2 bucket and Worker names. The relay and join also use Workers AI for embeddings and file conversion. Join and cards use Browser Rendering.
+
+Install the locked npm dependencies from “Prepare a new computer”. For this deployment you only need Node and the npm packages. Set `CLOUDFLARE_ACCOUNT_ID` to the account that owns both the domains and the model Worker. Set `STANDALONE_PREFIX` to an unused Worker name prefix. Create a dedicated KV namespace and R2 bucket in that account. Set `STANDALONE_KV_ID` to the namespace ID and `STANDALONE_BUCKET` to the bucket name. Preserve the namespace, bucket, prefix and encryption keys between releases.
+
+`SITE_DOMAIN` selects the zone for the site and personal pages (default `neu.rip`). `SERVICE_DOMAIN` selects the zone for the lab, relay and connect hosts (default `and.bot`). Both may name the same hosted zone. `LLM_SERVICE` defaults to `bio-proxy`. The default text model is DeepSeek Flash. To select the gateway's Bedrock Sonnet route, set `TEXT_MODEL`, `PERSON_MODEL` and `SONNET_VIA` to the model IDs and route supported by your gateway.
+
+Generate configs and check the bundles before publishing:
+
+```sh
+config_root=$(node scripts/standalone/cloudflare.mjs)
+wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+for worker in cards connect join relay lab site; do
+  "$wrangler" deploy --dry-run --config "$config_root/public/$worker/wrangler.json" || exit 1
+done
+```
+
+On a new installation, deploy `first/relay` privately to register its RPC entrypoint for Connect and Join. Then deploy the complete `private` configs in order: cards, connect, join, relay, lab, site. Each deploy uses `"$wrangler" deploy --config "$config_root/<stage>/<worker>/wrangler.json"`. For secrets, add `--secrets-file /private/path/to/worker-secrets.json` to that Worker’s deploy. Use fresh random 32-byte secrets for the installation, kept in protected files outside the repository:
+
+- Use one shared `OPS_KEY` on site, join and relay. Set join's `CLAIM_KEY` and relay's `JOIN_CLAIM_KEY` to a second shared secret.
+- Give join separate `ADOPT_KEY` and `OPERATOR_KEY` secrets. Give connect a permanent `VAULT_KEY` containing 32 random bytes encoded in base64.
+
+Before attaching public routes, check existing DNS records, custom domains and Worker routes for the selected zones. The public site config claims the apex, `www` and the personal-page wildcard. For an unused zone, add a proxied wildcard DNS record for personal pages. Deploy the `public` configs for connect, lab and relay, then site. Keep join and cards private. On later releases use the same public configs for those four Workers. Reapplying the private or first-install config to a live Worker can detach routes or service bindings.
+
+Check HTTPS at the apex (redirects to `www`), the home page, and `/join/`. Complete onboarding and a chat with fictional material to verify the model service, storage and routing together.
+
+For the [hosted installation](https://www.insagt.network/), each push to `main` runs Standalone CI. After validation it uploads versions of the six existing Workers, switches traffic to those exact versions, and checks the join page and app icons. GitHub's `standalone-production` environment supplies `CLOUDFLARE_ACCOUNT_ID`, `STANDALONE_KV_ID` and the `CLOUDFLARE_API_TOKEN` secret. The token has Individual Workers Editor access on the six `standalone-insagt-*` Workers. Domain setup and first-install migrations use the installation steps above.
 
 ## Checks
 

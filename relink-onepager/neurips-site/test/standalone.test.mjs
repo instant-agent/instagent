@@ -41,13 +41,23 @@ test('a standalone owner gets the deployment’s configured channel links', asyn
     RELAY,
     PERSONAL_FEISHU_URL: 'https://feishu.example.invalid/agent',
     PERSONAL_DINGTALK_URL: 'https://dingtalk.example.invalid/agent',
+    PERSONAL_LOOP_PHONE: '+12025550123',
     PERSONAL_WECHAT_URL: 'http://not-https.example.invalid/',
   }, { headers: { cookie: sessionCookie } });
   assert.equal(response.status, 200);
   assert.deepEqual((await response.json()).channels, {
+    loop: true,
     feishu: 'https://feishu.example.invalid/agent',
     dingtalk: 'https://dingtalk.example.invalid/agent',
   });
+});
+
+test('opt-in returns only the configured public number without a relay admin call', async () => {
+  for (const [value, phone] of [[undefined, null], ['invalid', null], ['+12025550123', '+12025550123']]) {
+    const response = await request('/im/optin?channel=whatsapp', { PERSONAL_LOOP_PHONE: value });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { channel: 'whatsapp', phone });
+  }
 });
 
 test('identity outage leaves the account unavailable', async () => {
