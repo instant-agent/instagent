@@ -98,14 +98,18 @@ export function modelProxyEndpoint(env: Bindings, path: "/api/v1/bedrock" | "/ap
 }
 
 export class LLM extends WorkerEntrypoint<Bindings> {
+  private get personalProvider() {
+    return this.env.MODEL_PROVIDER === "deepseek" || this.env.MODEL_PROVIDER === "openai-compatible";
+  }
   private completionTarget(req: any) {
-    if (this.env.MODEL_PROVIDER !== "deepseek") return { via: "openrouter", model: req.model };
+    if (!this.personalProvider) return { via: "openrouter", model: req.model };
     const visual = req.messages?.some((m: any) => Array.isArray(m.content) && m.content.some((p: any) => p.type !== "text"));
-    return visual ? { via: "openrouter", model: this.env.OPENROUTER_VISION_MODEL } : { via: "deepseek", model: "deepseek-flash" };
+    if (visual) return { via: "openrouter", model: this.env.OPENROUTER_VISION_MODEL };
+    if (this.env.MODEL_PROVIDER === "openai-compatible") return { via: "openai-compatible", model: this.env.MODEL_NAME };
+    return { via: "deepseek", model: "deepseek-flash" };
   }
   private async completion(body: string) {
-    if (this.env.MODEL_PROVIDER === "deepseek") {
-      if (!this.env.DEEPSEEK_API_KEY) return new Response("DeepSeek key missing", { status: 503 });
+    if (this.personalProvider) {
       const request = JSON.parse(body);
       if (this.completionTarget(request).via === "openrouter") {
         if (!this.env.OPENROUTER_VISION_MODEL || !this.env.OPENROUTER_API_KEY) {
@@ -118,11 +122,22 @@ export class LLM extends WorkerEntrypoint<Bindings> {
           body: JSON.stringify(request)
         });
       }
-      request.model = "deepseek-flash";
-      request.thinking = { type: "disabled" };
+      const compatible = this.env.MODEL_PROVIDER === "openai-compatible";
+      const key = compatible ? this.env.MODEL_API_KEY : this.env.DEEPSEEK_API_KEY;
+      if (!key) return new Response("Text model key missing", { status: 503 });
+      request.model = this.completionTarget(request).model;
       delete request.reasoning;
       delete request.usage;
       if (request.stream) request.stream_options = { include_usage: true };
+      if (compatible) {
+        if (!this.env.MODEL_BASE_URL || !request.model) return new Response("Text model configuration incomplete", { status: 503 });
+        return fetch(this.env.MODEL_BASE_URL.replace(/\/+$/, "") + "/chat/completions", {
+          method: "POST", redirect: "manual",
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+          body: JSON.stringify(request)
+        });
+      }
+      request.thinking = { type: "disabled" };
       if (request.response_format?.type === "json_schema") {
         const schema = request.response_format.json_schema.schema;
         request.messages = [{ role: "system", content: "Return JSON matching this schema: " + JSON.stringify(schema) }, ...request.messages];
@@ -144,7 +159,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
   }
   private async completionWithProxy(body: string) {
     const response = await this.completion(body);
-    if (this.env.MODEL_PROVIDER === "deepseek" || response.status !== 403) return response;
+    if (this.personalProvider || response.status !== 403) return response;
     const proxy = modelProxyEndpoint(this.env, "/api/v1/chat/completions");
     if (!proxy || !this.env.OPENROUTER_API_KEY) return response;
     await response.body?.cancel();
@@ -238,7 +253,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     "anthropic/claude-haiku-5.5": "claude-haiku-5-5"
   };
   viaBedrock(req: any) {
-    if (this.env.MODEL_PROVIDER === "deepseek" || !modelProxyEndpoint(this.env, "/api/v1/bedrock")) return null;
+    if (this.personalProvider || !modelProxyEndpoint(this.env, "/api/v1/bedrock")) return null;
     const via = req.via || this.env.SONNET_VIA || "openrouter";
     // "replicate" (a relay not yet told) means Bedrock too: Replicate is no longer called
     return (via === "bedrock" || via === "replicate") && req.model in LLM.BEDROCK ? LLM.BEDROCK[req.model] : null;
@@ -501,7 +516,7 @@ export class LLM extends WorkerEntrypoint<Bindings> {
     return withService("bio-proxy", this.env, () => boundarySpan("rpc.decide", {}, async () => {
     if (await spendCapped(this.env)) return { ok: false, status: 429, error: SPEND_CAP_ERROR };
     const model = /^~?typesafe\/jev-[\w.-]+$/.test(req.model || "") ? req.model : "typesafe/jev-1.13";
-    if (this.env.MODEL_PROVIDER === "deepseek") return { ok: false, status: 503, error: "Decision provider unavailable" };
+    if (this.personalProvider) return { ok: false, status: 503, error: "Decision provider unavailable" };
     const r = await fetch("https://openrouter.ai/api/alpha/decisions", {
       method: "POST",
       headers: { Authorization: `Bearer ${this.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },

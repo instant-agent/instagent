@@ -22,7 +22,17 @@ curl -fL --retry 2 -o .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf \
 echo '06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439  .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf' | shasum -a 256 -c -
 ```
 
-Put `DEEPSEEK_API_KEY` in a private `.env` file at the repository root (mode `0600`). Model calls go through the bio Worker's model gateway. The web pages, join, relay, bio, connect and card Workers all run locally with local storage and bindings. The lab chat page is at [lab.localhost](http://lab.localhost:8884/).
+Choose a text model in a private `.env` file at the repository root (mode `0600`). For DeepSeek, set `DEEPSEEK_API_KEY` to use the built-in Flash configuration. For a service compatible with OpenAI Chat Completions, set all three variables below and restart.
+
+```dotenv
+MODEL_BASE_URL=https://api.openai.com/v1
+MODEL_NAME=replace-with-your-model-id
+MODEL_API_KEY=replace-with-your-provider-key
+```
+
+Use the provider's HTTPS API base URL. The launcher appends `/chat/completions`. Your chosen service receives prompts and relevant material. Features such as streaming, tool calls and structured output depend on the model.
+
+Model calls go through the bio Worker's model gateway. The web pages, join, relay, bio, connect and card Workers all run locally with local storage and bindings. The lab chat page is at [lab.localhost](http://lab.localhost:8884/).
 
 ## Configuration
 
@@ -67,7 +77,7 @@ PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locall
 
 | Feature | File | Settings |
 | --- | --- | --- |
-| Vision model for images and scans | `.env.bio` | `OPENROUTER_API_KEY` and an image-capable `OPENROUTER_VISION_MODEL`. Plain text still uses DeepSeek. |
+| Vision model for images and scans | `.env.bio` | `OPENROUTER_API_KEY` and an image-capable `OPENROUTER_VISION_MODEL`. Plain text uses the text model configured above. |
 | Your own model proxy | `.env.bio` | `MODEL_PROXY_ORIGIN` and `PROXY_SECRET`. Use HTTPS and a proxy you control; it receives the model credentials. |
 | Your own Cloudflare document conversion | `.env.join` | `DOCUMENT_PROVIDER=cloudflare`, `DOCUMENT_ACCOUNT_ID` and `DOCUMENT_API_TOKEN`. Files to convert are sent to your Workers AI account. [API](https://developers.cloudflare.com/api/resources/ai/subresources/to_markdown/methods/transform/) |
 | Google Calendar, Gmail, Outlook | `.env.connect` | `COMPOSIO_API_KEY` of your Composio project, and `COMPOSIO_GOOGLE_AUTH_CONFIG`, `COMPOSIO_GMAIL_AUTH_CONFIG` or `COMPOSIO_OUTLOOK_AUTH_CONFIG`. The callback must reach your Connect instance. Set `MAIL_DOMAIN` for the inbound mail domain. |

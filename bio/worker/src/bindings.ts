@@ -3,6 +3,9 @@ import type { LocalPublicFetchBindings } from "../../../relink-relay/live/public
 export type Bindings = LocalPublicFetchBindings & {
   MODEL_PROVIDER?: string;
   MODEL_PROXY_ORIGIN?: string;
+  MODEL_BASE_URL?: string;
+  MODEL_NAME?: string;
+  MODEL_API_KEY?: string;
   DEEPSEEK_API_KEY?: string;
   OPENROUTER_VISION_MODEL?: string;
   DASHSCOPE_API_KEY: string;
