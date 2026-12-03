@@ -190,33 +190,7 @@ export async function shownCommitMany(storage, kv, pairs) {
   if (done.length) { await storage.put("handles", cur); await kv.put("handles", JSON.stringify(cur)); }
   return { ok: true, done, refused, map: cur };
 }
-// one bot folded into another (network/fold.js, 11-30, the user: "＠shaoxuan 的所有入口都通向 ＠qsx"): <from> and every
-// name it went by become names of <to>, as a rename's old names are (byShown), so an @mention, <from>.and.bot, /a/<from>,
-// a tool call or a card reaches <to>, and nobody else can take <from>. <from> is shown as nothing of its own any more
-// (no shown entry); <to> keeps the name it goes by. byShown has always been many names to one id, so the map is the
-// same shape an older version reads. Pure: {map, names} or {error}
-export function shownAlias(map, from, to) {
-  const m = clean(map);
-  if (!HANDLE.test(String(from || "")) || !HANDLE.test(String(to || "")) || from === to) return { error: "bad_handle" };
-  // <to> must be a bot's id, not a name another bot goes by; <from> not a name of a third bot
-  if (m.byShown[to] && m.byShown[to] !== to) return { error: "to_is_a_name", holder: m.byShown[to] };
-  if (m.byShown[from] && m.byShown[from] !== from && m.byShown[from] !== to) return { error: "handle_taken", holder: m.byShown[from] };
-  const shown = { ...m.shown }, byShown = { ...m.byShown };
-  const names = [...new Set([from, ...Object.keys(byShown).filter((n) => byShown[n] === from), ...typeof shown[from] === "string" && shown[from] ? [shown[from]] : []])];
-  for (const n of names) byShown[n] = to;
-  delete shown[from];
-  return { map: { shown, byShown, at: new Date().toISOString() }, names };
-}
-// shownAlias inside the registry's one-edit-at-a-time queue, on its stored copy, then published (as shownCommit)
-export async function shownAliasCommit(storage, kv, from, to) {
-  const cur = await shownStored(storage, kv);
-  if (cur.byShown[from] === to && cur.shown[from] === undefined && !Object.values(cur.byShown).includes(from)) return { ok: true, same: true, names: [], map: cur };
-  const r = shownAlias(cur, from, to);
-  if (r.error) return r;
-  await storage.put("handles", r.map);
-  await kv.put("handles", JSON.stringify(r.map));
-  return { ok: true, names: r.names, map: r.map };
-}
+
 // is <to> free for <id> to go by: not reserved, not another bot's id or a listed, held or preset handle, not a name
 // someone else goes or went by, not held or retired in the identity store (unless held for this same bot)
 // d: {reserved(h), isBot(h), identity(op, input) | null}

@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
-import { shownAlias } from '../../relink-relay/live/handles.js';
 
 // A live bot's new handle, said in the chat (11-05): andbot-join asks the relay (/admin/rename, the bot's id and the
 // contact asking; only the map of shown names changes there), then attaches <to>.and.bot. A name any bot goes or went
@@ -67,9 +66,8 @@ test('im/handle: a live bot (current, or the draft saying live) is renamed; the 
   assert.doesNotMatch(source, /meta\.build\.handle = to/);
 });
 
-test('a bot folded into another (the relay\'s /admin/fold): its handle is never free for a new build, out of the directory too', async () => {
-  // 11-30: @presetbot folded into @ownbot; the directory no longer lists @presetbot, the name map keeps it as @ownbot's
-  const { map } = shownAlias({ shown: {}, byShown: {} }, 'presetbot', 'ownbot');
+test('a handle held by another profile in an old name map remains reserved', async () => {
+  const map = { shown: {}, byShown: { presetbot: 'ownbot' } };
   const e = env({ map });
   assert.equal(await handleFree(e, 'presetbot'), false);
   assert.equal(await shownOf(e, 'ownbot'), 'ownbot');
