@@ -12,8 +12,12 @@ import { startPublicFetch } from "./public-fetch.mjs";
 import { bindNetworkOrigin } from "./network-origin.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const fixtureModel = process.argv.includes("--fixture-model");
 const { MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY } = process.env;
 const customModel = [MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY].some(value => value !== undefined);
+if (fixtureModel && (customModel || process.env.DEEPSEEK_API_KEY || process.env.INTERCONTEXT_NETWORK_ACCESS_TOKEN)) {
+  throw new Error("The local fixture model cannot be used with real model or Network credentials");
+}
 if (customModel) {
   if (![MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY].every(value => value?.trim())) {
     throw new Error("Configure MODEL_BASE_URL, MODEL_NAME and MODEL_API_KEY together");
@@ -107,7 +111,8 @@ worker("join", "andbot-join/worker.js", {
 }, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review", CRAWL_PLATFORMS: "homepage,github,bluesky,huggingface",
   LOCAL_DOCUMENTS_URL: `http://127.0.0.1:${documentPort}`, LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
 { OPS_KEY: ops, CLAIM_KEY: claim, ADOPT_KEY: adopt, READER_KEY: key("reader"), LOCAL_DOCUMENTS_KEY: key("documents"), LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
-worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
+if (fixtureModel) worker("bio", "tests/standalone/browser-model.mjs", {});
+else worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
   d1_databases: [{ binding: "DB", database_name: "personal-bio", database_id: "00000000-0000-0000-0000-000000000001" }]
 }, customModel ? { MODEL_PROVIDER: "openai-compatible", MODEL_BASE_URL, MODEL_NAME, LOCAL_PUBLIC_FETCH_URL: publicFetch.origin } : { MODEL_PROVIDER: "deepseek", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
 customModel ? { MODEL_API_KEY, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey } : { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "", LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
