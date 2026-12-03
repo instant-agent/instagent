@@ -98,6 +98,25 @@ try {
     await page.reload();
     await answer.waitFor();
   });
+  await step('Open the personal address as its owner and as a visitor', async () => {
+    const personal = new URL(origin.href);
+    personal.hostname = handle + '.localhost';
+    const ownerLink = '[data-personal-nav][href="/context"]';
+    await page.goto(personal.href, { waitUntil: 'commit' });
+    await page.locator(ownerLink).waitFor();
+    assert.equal(page.url(), personal.href);
+    assert.equal(await page.evaluate(async () => (await (await fetch('/me')).json()).person.handle), handle);
+    await page.goto(personal.href + '?view=visitor');
+    assert.equal(await page.evaluate(async () => (await (await fetch('/me?view=visitor')).json()).visitor), true);
+    assert.equal(await page.locator(ownerLink).count(), 0);
+    const visitor = await chrome.newPage();
+    try {
+      await visitor.goto(personal.href, { waitUntil: 'commit' });
+      await visitor.waitForFunction(() => !location.hash && document.readyState === 'complete' && !!document.querySelector('#f'));
+      assert.equal(await visitor.evaluate(async () => (await (await fetch('/me')).json()).visitor), true);
+      assert.equal(await visitor.locator(ownerLink).count(), 0);
+    } finally { await visitor.close(); }
+  });
   assert.deepEqual([...escapedHosts], []);
   console.log('Browser ownership verified for fictional account @' + handle);
 } catch (error) {
