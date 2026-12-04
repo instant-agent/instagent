@@ -951,7 +951,7 @@ test('a chat draft is told once when reading is done, 90 s after the last item, 
   q.due = Date.now() - 1; await storage.put('imQuiet', q);
   await draft.alarm();
   assert.equal(sent.length, 1); assert.equal(sent[0].contact, 'web-ktest00001');
-  assert.match(sent[0].text, /1 样东西/); assert.match(sent[0].text, /lab\.and\.bot\/join\/review#0123456789abcdef\./);
+  assert.match(sent[0].text, /1 样东西/); assert.match(sent[0].text, /lab\.invalid\/join\/review#0123456789abcdef\./);
   await draft.alarm(); await draft.alarm();
   assert.equal(sent.length, 1, 'once per batch');
   // a draft from the web join page (no chat contact) is never told
@@ -962,7 +962,7 @@ test('a chat draft is told once when reading is done, 90 s after the last item, 
 // the handle is needed and the name is not; the role comes from the link they joined by, and the review page cannot
 // change it
 test('review links use REVIEW_URL, else the hosted review page under JOIN_ORIGIN; the personal edition stays on its own origin', () => {
-  assert.equal(reviewUrl({}), 'https://lab.and.bot/join/review');
+  assert.equal(reviewUrl({}), 'https://lab.invalid/join/review');
   assert.equal(reviewUrl({ JOIN_ORIGIN: 'https://join.example.com/' }), 'https://join.example.com/join/review');
   assert.equal(reviewUrl({ REVIEW_URL: 'https://review.example.com/r' }), 'https://review.example.com/r');
   assert.equal(reviewUrl({ INTERCONTEXT_NETWORK: 'off' }), '/join/review');

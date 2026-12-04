@@ -19,11 +19,12 @@ if (customModel) {
     throw new Error("Configure MODEL_BASE_URL, MODEL_NAME and MODEL_API_KEY together");
   }
   const url = URL.parse(MODEL_BASE_URL);
-  if (!url || url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
-    throw new Error("MODEL_BASE_URL must be an HTTPS API base URL without credentials, query or fragment");
+  if (!url || !(url.protocol === "https:" || (url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) || url.username || url.password || url.search || url.hash) {
+    throw new Error("MODEL_BASE_URL must be an HTTPS or loopback HTTP API base URL without credentials, query or fragment");
   }
 }
 const check = process.argv.includes("--check");
+if (!check && !customModel && !process.env.DEEPSEEK_API_KEY?.trim() && !existsSync(join(root, ".env.bio"))) console.warn("Set DEEPSEEK_API_KEY in .env before building an agent (README, step 3).");
 const state = check ? mkdtempSync(join(tmpdir(), "standalone-build-")) : join(root, ".artifacts/standalone");
 const wrangler = join(root, "bio/worker/node_modules/wrangler/bin/wrangler.js");
 const port = Number(process.env.PORT || 8884);
@@ -42,7 +43,7 @@ for (const listenPort of check ? [] : listenPorts) {
 }
 const documentPython = process.env.DOCUMENT_PYTHON || join(state, "converter-env/bin/python");
 const modelPath = process.env.EMBED_MODEL_PATH || join(root, ".artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf");
-if (!check && !existsSync(modelPath)) throw new Error("Set EMBED_MODEL_PATH to the local Qwen3-Embedding-0.6B GGUF file");
+if (!check && !existsSync(modelPath)) throw new Error("Download the search model (README, step 2) or set EMBED_MODEL_PATH to the local Qwen3-Embedding-0.6B GGUF file");
 mkdirSync(state, { recursive: true, mode: 0o700 });
 function key(name, encoding = "hex") {
   if (check) return "";
@@ -102,8 +103,8 @@ worker("relay", "relink-relay/live/index.js", {
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
   RELAY_ENV: "local", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin,
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
-  HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: "on", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: "on",
-  RECORD_FULL: "on", DIR_SEED_EMPTY: "on", ...network }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
+  HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: process.env.PERSON_LOG === "on" ? "on" : "off", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: process.env.SESSION_REC === "on" ? "on" : "off",
+  RECORD_FULL: process.env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on", ...network }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey, NETWORK_VAULT_KEY: key("network-vault", "base64") });
 worker("join", "andbot-join/worker.js", {
   ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser: { binding: "BROWSER", remote: false }
@@ -153,6 +154,16 @@ async function startDingTalk() {
     // The local Worker may still be starting. The next tick retries.
   });
 }
+async function announceReady() {
+  while (!ending) {
+    try {
+      const response = await fetch(origin, { signal: AbortSignal.timeout(2000) });
+      await response.body?.cancel();
+      if (response.ok) { console.log("Open " + origin); return; }
+    } catch { /* Wrangler is starting. */ }
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+}
 const dingTalkBootstrap = setTimeout(startDingTalk, 1000);
 const dingTalkTimer = setInterval(startDingTalk, 30000);
 let ending = false;
@@ -173,11 +184,12 @@ function run(cmd, args) {
   delete env.MODEL_API_KEY;
   const child = spawn(cmd, args, { cwd: root, env, stdio: "inherit" });
   children.push(child);
-  child.on("error", err => { console.error(err.message); stop(1); });
+  child.on("error", err => { console.error(cmd === "llama-server" && err.code === "ENOENT" ? "Install llama.cpp (README, step 1) to provide llama-server." : err.message); stop(1); });
   child.on("exit", code => stop(code ?? 1));
 }
 run("llama-server", ["-m", modelPath, "--embedding", "--pooling", "last", "--alias", "Qwen3-Embedding-0.6B",
   "--host", "127.0.0.1", "--port", String(embedPort), "-c", "8192", "-b", "4096", "-ub", "4096","--log-disable"]);
 run(process.execPath, [wrangler, "dev", ...configs.flatMap(config => ["-c", config]),
   "--local","--ip","127.0.0.1","--port",String(port),"--inspector-port","0","--persist-to",join(state,"storage"),"--log-level","warn","--show-interactive-dev-session=false"]);
+void announceReady();
 for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => stop(0));

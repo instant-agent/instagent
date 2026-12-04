@@ -21,7 +21,7 @@ export function clientMetadata(origin) {
   return {
     client_id: clientId(origin),
     client_name: "instagent",
-    client_uri: "https://instagent.network",
+    client_uri: origin,
     redirect_uris: [redirectUri(origin)],
     grant_types: ["authorization_code", "refresh_token"],
     response_types: ["code"],

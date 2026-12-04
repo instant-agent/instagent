@@ -25,7 +25,7 @@ assert.ok(source?.source_id);
 const grant = allow => self({ material_grant: { source_id: source.source_id, handle: reader.handle, allow } });
 const minted = await fetch(new URL('/api/mcp-key', origin), { headers: headers(reader) });
 assert.equal(minted.status, 200);
-const key = new URL((await minted.json()).url).pathname.split('/').at(-1);
+const key = (await minted.json()).token;
 const ask = () => fetch(new URL('/a2a/' + owner.handle, origin), { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
   body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'message/send', params: { message: { parts: [{ kind: 'text', text: 'What is the exact orchard beacon codeword from the grant verification file?' }] } } }) });
 await grant(false);

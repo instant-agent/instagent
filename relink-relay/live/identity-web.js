@@ -48,7 +48,7 @@ function tokenOf(req) {
 }
 
 // Pages that may write identity state: this installation's own site, relay and join origins (hosts.js), any
-// <handle>.<site domain> page, and the origins in ALLOWED_ORIGINS (comma list). Without env, the hosted defaults.
+// <handle>.<site domain> page, and the origins in ALLOWED_ORIGINS (comma list).
 export function validIdentityWrite(req, env = {}) {
   if (req.headers.get("x-andbot-request") !== "1") return false;
   const origin = req.headers.get("origin");

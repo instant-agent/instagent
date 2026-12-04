@@ -13,7 +13,7 @@ import { cardPageSeal } from '../../relink-relay/live/instant/card-answer.js';
 const requireWorkers = createRequire(new URL('../../bio/worker/package.json', import.meta.url));
 const { Miniflare } = requireWorkers('miniflare');
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const origin = 'https://lab.and.bot';
+const origin = 'https://lab.invalid';
 const proofId = 'a'.repeat(16);
 const proofToken = 'b'.repeat(32);
 const wxkfKey = Buffer.alloc(32, 7);
@@ -1471,9 +1471,18 @@ test('the MCP key endpoint behind the gateway returns the public relay URL', asy
 
   const response = await f.http('/__test/gateway/api/mcp-key', { method: 'POST', cookie });
   assert.equal(response.status, 200);
-  const connector = new URL((await response.json()).url);
+  const settings = await response.json();
+  const connector = new URL(settings.url);
   assert.equal(connector.origin, relay);
-  assert.match(connector.pathname, /^\/mcp\/mk_[a-f0-9]{24}$/);
+  assert.equal(connector.pathname, '/mcp');
+  assert.match(settings.token, /^mk_[a-f0-9]{24}$/);
+  const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: 'unknown' } };
+  assert.equal((await f.http('/__test/relay/mcp/' + settings.token, { method: 'POST', body: init })).status, 401);
+  assert.equal((await f.http('/__test/relay/mcp', { method: 'POST', body: init })).status, 401);
+  const rpc = await f.http('/__test/relay/mcp', { method: 'POST', headers: { authorization: 'Bearer ' + settings.token, 'x-test-real-person': '1' }, body: init });
+  const reply = await rpc.json();
+  assert.equal(rpc.status, 200, JSON.stringify(reply.error));
+  assert.equal(reply.result.protocolVersion, '2025-06-18');
 });
 
 test('admin deletion retires bot ownership and prevents reuse of the deleted handle', async (t) => {

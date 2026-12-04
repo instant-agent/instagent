@@ -7,7 +7,7 @@ import { recentWorks, workDate, FULL_MS, OLDER_HEAD } from "./quality.js";
 import { both } from "./note-lang.js";
 import { fetchPublic, readPublicText } from "../relink-relay/live/public-fetch.js";
 
-const UA = "Mozilla/5.0 (compatible; and.bot-join/1.0; +https://lab.and.bot/join)";
+const UA = "Mozilla/5.0 (compatible; Intercontext-Standalone/1.0)";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function getText(env, url, accept) {
   const { response: r } = await fetchPublic(url, { env, headers: { "user-agent": UA, accept: accept || "text/html,application/xhtml+xml", "accept-language": "zh-CN,zh;q=0.9,en;q=0.8" }, cf: { cacheTtl: 0 } });

@@ -66,6 +66,3 @@ relink-relay/live/index.js.prev*
 relink-relay/live/bundle
 andbot-join/worker.prev-*.js
 .alma-snapshots
-authors.json
-role_codes.json
-relink-relay/pool/agents*/

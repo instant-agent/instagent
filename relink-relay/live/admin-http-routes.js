@@ -139,10 +139,7 @@ export const routes = [
   {
     id: 'admin.home', path: '/', methods: ["GET"], auth: 'admin',
     match: (url, req, { env }) => { const p = url.pathname; return (p === "/") ? {} : null; },
-    handle: async ({ params: { }, dependencies: { CHAT_PAGE } }) => {
-
-      return new Response(CHAT_PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
-    }
+    handle: () => Response.json({ service: "relay", ok: true })
   },
   {
     id: 'admin.grant.get', path: '/admin/grant/:handle', methods: ["GET"], auth: 'admin',

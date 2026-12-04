@@ -30,7 +30,7 @@ MODEL_NAME=replace-with-your-model-id
 MODEL_API_KEY=replace-with-your-provider-key
 ```
 
-Use the provider's HTTPS API base URL. The launcher appends `/chat/completions`. Your chosen service receives prompts and relevant material. Features such as streaming, tool calls and structured output depend on the model.
+Use the provider's HTTPS API base URL or a loopback HTTP URL for a local model server. The launcher appends `/chat/completions`. Your chosen service receives prompts and relevant material. Features such as streaming, tool calls and structured output depend on the model.
 
 Model calls go through the bio Worker's model gateway. The web pages, join, relay, bio, connect and card Workers all run locally with local storage and bindings. The lab chat page is at [lab.localhost](http://lab.localhost:8884/).
 
@@ -40,13 +40,13 @@ Each Worker reads its own private file at the repository root, one `NAME=value` 
 
 ### Addresses
 
-The defaults point at the hosted service. A self-hosted deployment sets its own.
+The Cloudflare generator requires a zone you control and derives its service addresses from that zone.
 
 | Variable | Worker | Meaning | Default |
 | --- | --- | --- | --- |
-| `SITE_DOMAIN` | site, join, relay | Domain the personal sites live under (`<handle>.<domain>`, `www.<domain>`). Any hosted domain works: `neu.rip`, `and.bot`, `insta.gent`, `insta.moi`, `neurips.bio`, `instagt.me`; or a domain of your own | `neu.rip` |
-| `JOIN_ORIGIN` | site, join, relay | Where an agent is created and reviewed | `https://lab.and.bot` |
-| `RELAY_PUBLIC_URL` | relay | The relay's public origin, used for A2A, MCP and channel callbacks | `https://relay.and.bot` (local: `http://localhost:8884`) |
+| `SITE_DOMAIN` | site, join, relay | Your zone for visitor pages | Required for deployment |
+| `JOIN_ORIGIN` | site, join, relay | Onboarding | `https://lab.<SERVICE_DOMAIN>` |
+| `RELAY_PUBLIC_URL` | relay | A2A, MCP and callbacks | `https://relay.<SERVICE_DOMAIN>` (local: `http://localhost:8884`) |
 | `SUPPORT_EMAIL` | relay | A contact address shown to people; nothing is shown without it | unset |
 | `OPERATOR_KEY` | join | Key for join's operator calls (header `x-operator-key`) | generated locally |
 
@@ -58,7 +58,7 @@ To join a network, set the code you were issued in `.env` at the repository root
 
 ```
 NETWORK_JOIN_CODE=...
-NETWORK_ORIGIN=https://relay.and.bot   # optional; this is the default
+NETWORK_ORIGIN=https://network.example.org   # required HTTPS origin of your network
 ```
 
 Then, with the relay's ops key (`.artifacts/standalone/ops`):
@@ -69,7 +69,7 @@ curl -X POST http://localhost:8884/admin/network/join \
   -d '{"handle":"<your handle>"}'
 ```
 
-The relay sends the code, the handle and the agent's public card address to `NETWORK_ORIGIN/network/join`. The network verifies the agent over A2A with a one-time code the agent must say back, then returns the keys for calls in both directions. After that the agent has an `ask_network` tool that forwards a question to the network over A2A, and calls from the network reach the agent's `/a2a/<handle>` route with what the owner's sharing rules open to anyone. `GET /admin/network/join` with the same header returns `{joined: false}` or `{joined: true, origin, agent}`. The protocol is described at the top of `relink-relay/live/join-network.js`.
+The relay sends the code, the handle and the agent's public card address to `NETWORK_ORIGIN/network/join`. The external registration server is outside this repository. A server that requires an unauthenticated A2A challenge before issuing credentials is currently incompatible. The public card URL must be reachable from that server. The registration POST includes `verification.url` and a 60-second `verification.token`. The network server must check that the URL is on the public card's origin at `/network/verify/<handle>`. It sends a POST with `Authorization: Bearer <verification.token>` and a fresh `X-Network-Challenge` (8–128 letters, digits, underscores or hyphens). Verify that the JSON response's `challenge` equals the pending challenge, then consume it and issue keys for calls in both directions. The verifier runs without a model or access to profile material. The Relay encrypts them with `NETWORK_VAULT_KEY` (a private, base64-encoded 32-byte secret, generated locally). Existing plaintext registrations require re-enrollment. Remove `NETWORK_JOIN_CODE` to disable access locally. Revoke old keys with the network operator. After that the agent has an `ask_network` tool that forwards a question to the network over A2A, and calls from the network reach the agent's `/a2a/<handle>` route with what the owner's sharing rules open to anyone. `GET /admin/network/join` with the same header returns `{joined: false}` or `{joined: true, origin, agent}`. The protocol is described at the top of `relink-relay/live/join-network.js`.
 
 ### Optional providers
 
@@ -82,7 +82,7 @@ PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locall
 | Your own Cloudflare document conversion | `.env.join` | `DOCUMENT_PROVIDER=cloudflare`, `DOCUMENT_ACCOUNT_ID` and `DOCUMENT_API_TOKEN`. Files to convert are sent to your Workers AI account. [API](https://developers.cloudflare.com/api/resources/ai/subresources/to_markdown/methods/transform/) |
 | Google Calendar, Gmail, Outlook | `.env.connect` | `COMPOSIO_API_KEY` of your Composio project, and `COMPOSIO_GOOGLE_AUTH_CONFIG`, `COMPOSIO_GMAIL_AUTH_CONFIG` or `COMPOSIO_OUTLOOK_AUTH_CONFIG`. The callback must reach your Connect instance. Set `MAIL_DOMAIN` for the inbound mail domain. |
 
-Provider callbacks need an HTTPS address the provider can reach; the local services listen on loopback only, which is enough for local checks. The MCP address for external apps is under **BYO Agents** on the signed-in page. It contains a personal credential; give it only to clients you run.
+Provider callbacks need an HTTPS address the provider can reach; the local services listen on loopback only, which is enough for local checks. The MCP address for external apps is under **BYO Agents** on the signed-in page. Copy the endpoint and bearer token into a client that supports a custom Authorization header. Keep the token private. Existing URL-only connectors keep their original credentials.
 
 When the model drafts an email or a write to an external service, it shows the details first. The owner confirms in the signed-in web chat with the confirmation command shown. A confirmation works once and expires after 10 minutes. Read-only calendar and mail queries run directly.
 
@@ -143,7 +143,7 @@ Use your own Cloudflare account and domains. Join and Relay call a private model
 
 ### Set up your model Worker
 
-From the repository root, install the dependencies, sign in and confirm the account that owns your domains. Enable Workers, KV, R2, Workers AI and Browser Rendering in that account. Run the remaining commands in this shell.
+From the repository root, install the dependencies, sign in and confirm the account that owns your domains. Enable Workers, KV, R2, Workers AI and Browser Rendering in that account. Budget for model-provider usage, Worker requests, Durable Object storage, R2 storage, AI embeddings and browser rendering. Usage and account plan determine the bill. Run the remaining commands in this shell.
 
 ```sh
 npm ci
@@ -209,15 +209,15 @@ export STANDALONE_BUCKET="$STANDALONE_PREFIX-materials"
 
 Copy the namespace ID from the KV command and run `export STANDALONE_KV_ID='your-32-character-namespace-id'`. Reuse these values for later deployments.
 
-`SITE_DOMAIN` selects the zone for the site and personal pages (default `neu.rip`). `SERVICE_DOMAIN` selects the zone for the lab, relay and connect hosts (default `and.bot`). Both may name the same hosted zone. `LLM_SERVICE` defaults to `bio-proxy`. The default text model is DeepSeek Flash. To select the gateway's Bedrock Sonnet route, set `TEXT_MODEL`, `PERSON_MODEL` and `SONNET_VIA` to the model IDs and route supported by your gateway.
+`SITE_DOMAIN` and `LLM_SERVICE` are required. `SERVICE_DOMAIN` defaults to `SITE_DOMAIN`. The OpenAI-compatible gateway uses `MODEL_NAME` for text requests. Configure `ALLOWED_ORIGIN_DOMAINS` on a separately operated public Bio Worker only if a browser needs access to `/ask`; list your own zone. The private gateway example above uses service bindings.
 
 Generate configs and check the bundles before publishing:
 
 ```sh
 config_root=$(node scripts/standalone/cloudflare.mjs)
 wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
-for worker in cards connect join relay lab site; do
-  "$wrangler" deploy --dry-run --config "$config_root/public/$worker/wrangler.json" || exit 1
+for config in "$config_root"/*/*/wrangler.json; do
+  "$wrangler" deploy --dry-run --config "$config" || exit 1
 done
 ```
 

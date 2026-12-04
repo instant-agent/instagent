@@ -48,9 +48,9 @@ export default observeWorker("instagent-connect", {
     const p = u.pathname;
     try {
       if (p === "/oauth/client/luma.json") return Response.json(luma.clientMetadata(origin(env)), { headers: { "cache-control": "public, max-age=300" } });
-      if (p === "/") return env.INTERCONTEXT_NETWORK === "off" && !env.PUBLIC_ORIGIN
+      if (p === "/") return !env.PUBLIC_ORIGIN
         ? new Response("Calendar connection links open from your personal bot.")
-        : Response.redirect(env.INTERCONTEXT_NETWORK === "off" ? env.PUBLIC_ORIGIN : "https://instagent.network/", 302);
+        : Response.redirect(env.PUBLIC_ORIGIN, 302);
       // local runs only: DEV_KEY exists in .dev.vars, never as a production secret
       if (p === "/dev/rpc" && env.DEV_KEY && req.headers.get("x-dev-key") === env.DEV_KEY) {
         const { method, args } = await req.json();

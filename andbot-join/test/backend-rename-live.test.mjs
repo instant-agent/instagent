@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
+import { handleDomain } from "../hosts.js";
 import { shownAlias } from '../../relink-relay/live/handles.js';
 
 // A live bot's new handle, said in the chat: andbot-join asks the relay (/admin/rename, the bot's id and the
 // contact asking; only the map of shown names changes there), then attaches the new domain. A name any bot goes or
 // went by is never free for a new build; the review page shows a live bot by the name it goes by now.
 const source = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
-const context = vm.createContext({ ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Headers, console, JSON });
+const context = vm.createContext({ handleDomain, ...logging, boundarySpan: logging.logSpan, projectLog: logging.createLogger("fixture", "vm"), crypto: webcrypto, TextEncoder, TextDecoder, structuredClone, URL, Request, Response, Headers, console, JSON });
 const cut = (from, to) => { const a = source.indexOf(from), b = source.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return source.slice(a, b); };
 const part = [cut('const HANDLE = /^[a-z]', '\n'), cut('async function handleFree(env, h) {', 'const CODE_CHARS'), cut('async function attachDomain(env, h) {', '// this contact\'s own draft')].join('\n');
 const { handleFree, renameLive, shownOf } = vm.runInContext(`(() => { ${part}; return { handleFree, renameLive, shownOf }; })()`, context);
@@ -37,7 +38,8 @@ test('a name a bot goes or went by is not free for a new build; nobody renamed: 
 
 test('renameLive asks the relay with the id and the contact, then the address; refusals come back as they are', async () => {
   const e = env();
-  const r = await renameLive(e, { id: 'tester', to: '@Mingke', contact: 'web-lf6e296104ea269' });
+  e.SITE_DOMAIN = 'agents.example';
+  const r = await renameLive(e, { id: 'tester', to: 'Mingke.agents.example', contact: 'web-lf6e296104ea269' });
   assert.deepEqual(e.calls, [{ url: 'https://relay/admin/rename', body: { id: 'tester', to: 'mingke', contact: 'web-lf6e296104ea269' } }]);
   assert.equal(r.ok, true);
   assert.equal(r.renamed, true);

@@ -40,7 +40,7 @@ function fixture(overrides = {}) {
 function request(path, body, headers = {}) {
   return new Request('https://relay.and.bot/identity/' + path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { cookie: `__Host-andbot_session=${TOKEN}`, ...(body === undefined ? {} : { origin: 'https://lab.and.bot', 'content-type': 'application/json', 'x-andbot-request': '1' }), 'cf-connecting-ip': '192.0.2.4', ...headers },
+    headers: { cookie: `__Host-andbot_session=${TOKEN}`, ...(body === undefined ? {} : { origin: 'https://lab.invalid', 'content-type': 'application/json', 'x-andbot-request': '1' }), 'cf-connecting-ip': '192.0.2.4', ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }

@@ -95,11 +95,11 @@ export async function readBuildProvenance(env, handle) {
 
 function matchesBuild(provenance, build) {
   if (!["code", "im", "operator"].includes(build.by) || (build.id ?? null) !== provenance.operationId) return false;
-  const proof = provenance.optIn;
+  const proof = provenance.optIn?.replace(/^self-submitted on lab\.and\.bot\/join; /, "self-submitted on the onboarding page; ");
   if (typeof proof !== "string" || !Number.isFinite(build.started) || !Number.isFinite(build.done) || build.done < build.started) return false;
   const origin = build.by === "im"
     ? `self-submitted in chat${build.channel ? " (" + build.channel + ")" : ""}; built at the person's own request from that chat at `
-    : `self-submitted on lab.and.bot/join; confirmed by ${build.by}${build.channel ? " via " + build.channel : ""} at `;
+    : `self-submitted on the onboarding page; confirmed by ${build.by}${build.channel ? " via " + build.channel : ""} at `;
   if (!proof.startsWith(origin)) return false;
   const stamp = proof.slice(origin.length), at = Date.parse(stamp);
   return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(stamp) && at >= build.started && at <= build.done;

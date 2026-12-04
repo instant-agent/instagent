@@ -34,7 +34,7 @@ test('bare review gives new users entry/binding guidance without minting a sessi
   const h = setup({ fragment: '' }); await h.controller.load();
   assert.equal(h.controller.getState().phase, 'entry');
   assert.deepEqual(h.calls.map(call => call.url), ['/api/identity/session']);
-  assert.deepEqual(reviewLinks('?c=EXAMPLE26'), { home: '/?c=EXAMPLE26', join: '/join/?c=EXAMPLE26', bind: '/bind/?c=EXAMPLE26', review: '/join/review?c=EXAMPLE26', terms: '/join/terms', domain: 'and.bot' });
+  assert.deepEqual(reviewLinks('?c=EXAMPLE26'), { home: '/?c=EXAMPLE26', join: '/join/?c=EXAMPLE26', bind: '/bind/?c=EXAMPLE26', review: '/join/review?c=EXAMPLE26', terms: '/join/terms', domain: 'site.invalid' });
   assert.equal(reviewLinks('?c=%3Cscript%3E').join, '/join/');
 });
 
@@ -48,7 +48,7 @@ test('on the personal-agent site the way back, the terms and a bot\'s address ar
   assert.equal(reviewLinks('', 'sample-owner.agents.example', domains).domain, 'agents.example');
   assert.equal(reviewLinks('', 'join.example.org', domains).terms, '/join/terms');
   assert.equal(reviewLinks('', 'evil-agents.example', domains).domain, 'bots.example');
-  assert.equal(reviewLinks('', 'join.example.org').domain, 'and.bot', 'the default handle domain');
+  assert.equal(reviewLinks('', 'join.example.org').domain, 'site.invalid', 'the default handle domain');
 });
 
 test('review failures preserve references, use safe copy, and clear stale references after recovery', async () => {

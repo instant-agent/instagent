@@ -1,11 +1,12 @@
 import { resolveRoute } from './http-routing.js';
+import { siteHandle } from "./hosts.js";
 import { networkCaller } from "./join-network.js";
 import { readRpcBody, tooLargeRpc } from './rpc-limits.js';
 import { namedProfile, profileOrNull, PROFILE_UNAVAILABLE } from './context/profile-read.js';
 
 function agentMatch(pattern, aliases, lower = false) {
-  return (url, request, { reserved }) => {
-    const sub = url.hostname.match(/^([\w-]+)\.and\.bot$/)?.[1]?.toLowerCase();
+  return (url, request, { reserved, env }) => {
+    const sub = siteHandle(env, url.hostname);
     const own = sub && !reserved.has(sub) ? sub : null;
     if (own && aliases.includes(url.pathname)) return { handle: own };
     const match = url.pathname.match(pattern);
@@ -69,11 +70,11 @@ export const adminAgentRoutes = [
     } },
 ];
 
-export function matchAgentRoute(request, url, reserved, admin) {
+export function matchAgentRoute(request, url, reserved, admin, env) {
   // Public credentials retain the public protocol where it exists. Otherwise
   // identify an admin interface before its guard denies access (still 401).
-  return (!admin && resolveRoute(publicAgentRoutes, request, url, { reserved })) ||
-    resolveRoute(adminAgentRoutes, request, url, { reserved });
+  return (!admin && resolveRoute(publicAgentRoutes, request, url, { reserved, env })) ||
+    resolveRoute(adminAgentRoutes, request, url, { reserved, env });
 }
 
 export function publicProfile({ params, dependencies: d }) {
@@ -92,7 +93,9 @@ export async function personalKey(input) {
   const rpc = body.value;
   const deny = (code, message, status) => json({ jsonrpc: "2.0", id: rpc?.id ?? null, error: { code, message } }, status);
   // a call from the network this installation joined (join-network.js): what the owner's rules open to anyone
-  if (key && await networkCaller(env, key)) {
+  const network = key && await networkCaller(env, key, ah);
+  if (network === "wrong_handle") return deny(-32003, "This handle has not joined the network.", 403);
+  if (network === true) {
     try {
       if (!await hourly(env, `a2a:network`, 600)) return deny(-32002, "rate limited", 429);
       const g = grantFor(await nodeState(env), ah, { self: null, events: [], follows: [] });

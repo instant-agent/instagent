@@ -1,7 +1,7 @@
 import { defaultAvatar, githubIdenticon, imageInfo } from "./social-pictures.js";
 import { fetchPublic, publicHttpUrl } from "../relink-relay/live/public-fetch.js";
 
-export const UA = "Mozilla/5.0 (compatible; and.bot-join/1.0; +https://lab.and.bot/join)";
+export const UA = "Mozilla/5.0 (compatible; Intercontext-Standalone/1.0)";
 
 export class SocialError extends Error {
   constructor(reason) { super(reason); this.reason = reason; }

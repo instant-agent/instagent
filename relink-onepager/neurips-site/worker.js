@@ -3,9 +3,9 @@
 // Run locally, *.localhost hosts are mapped onto the configured domain before routing (localSite).
 //
 // Configuration (all optional):
-//   SITE_DOMAIN       the hosted domain the site answers on (default "neu.rip")
+//   SITE_DOMAIN       the hosted domain the site answers on (default "site.invalid")
 //   SITE_NAME         the name shown in the title and link previews (default: SITE_DOMAIN)
-//   JOIN_ORIGIN       where the join (onboarding) site lives (default "https://lab.and.bot")
+//   JOIN_ORIGIN       where the join (onboarding) site lives (default "https://lab.invalid")
 //   PERSONAL_ORIGIN   the relay's own public origin, for avatar URLs it returns
 //   PERSONAL_FEISHU_URL / PERSONAL_DINGTALK_URL / PERSONAL_WECHAT_URL   the owner's channel entry links
 //   UI + UI_EVENTS    a D1 database and "on" to collect anonymous UI events (ui-events.js)
@@ -17,7 +17,7 @@ import { limitUiRows, parseBatch, readReport, readUiBody, rollupAndPrune, writeR
 // Service bindings pick the Worker; the host only has to be a valid name.
 const RELAY_HOST = "relay.invalid";
 const NOINDEX = { "x-robots-tag": "noindex, nofollow" };
-const DEFAULT_JOIN_ORIGIN = "https://lab.and.bot";
+const DEFAULT_JOIN_ORIGIN = "https://lab.invalid";
 const json = (d, extra = {}, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", ...NOINDEX, ...extra } });
 const siteName = (env) => String(env.SITE_NAME || siteDomain(env));
 const isLocal = (host) => host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
@@ -114,7 +114,7 @@ async function localSite(req, env, ctx) {
   const path = local.pathname;
   if (path === "/admin/dingtalk/start" && req.method === "POST") return env.RELAY.fetch(req);
   // joining the network (relay join-network.js); the relay checks the operator key
-  if (path === "/admin/network/join") return env.RELAY.fetch(req);
+  if (path === "/admin/network/join" || path.startsWith("/network/verify/")) return env.RELAY.fetch(req);
   if (NETWORK_PATHS.test(path)) return new Response("Not found", { status: 404 });
   if (path === "/bind" || path.startsWith("/bind/")) {
     if (!env.LOCAL_CHAT_SITE) return new Response("Local bind page unavailable", { status: 503 });
@@ -167,6 +167,9 @@ async function siteFetch(req, env, ctx, browserUrl = new URL(req.url)) {
   if (u.hostname === domain) { u.hostname = www; return Response.redirect(u.toString(), 301); }
   if (NETWORK_PATHS.test(u.pathname)) return new Response("Not found", { status: 404, headers: NOINDEX });
   const hh = profileHost(u.hostname, domain);
+  if (hh && req.method === "GET" && u.pathname === "/.well-known/agent-card.json") {
+    return env.RELAY.fetch(new Request(new URL("/a/" + hh + "/card", env.PERSONAL_ORIGIN || u.origin), req));
+  }
   // Any other name under the domain (a reserved subdomain such as img.) goes to its own origin untouched.
   if (u.hostname !== www && !hh) return fetch(req);
   if (u.pathname === "/api/ui") return uiCollect(req, env, ctx, u, hh);
