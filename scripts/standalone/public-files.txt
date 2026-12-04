@@ -385,6 +385,7 @@ tests/identity/runtime-worker.mjs
 tests/identity/runtime.test.mjs
 tests/identity/store.test.mjs
 tests/identity/web.test.mjs
+tests/standalone/handle-domain.test.mjs
 tests/standalone/network-join.test.mjs
 tests/standalone/outbound.test.mjs
 tests/standalone/public-assets.test.mjs

@@ -17,6 +17,8 @@ function domain(value) {
   return value;
 }
 const site = domain(env.SITE_DOMAIN || "");
+const zone = domain(env.SITE_ZONE || site);
+if (site !== zone && !site.endsWith("." + zone)) throw new Error("SITE_DOMAIN must belong to SITE_ZONE");
 const services = domain(env.SERVICE_DOMAIN || site);
 const prefix = env.STANDALONE_PREFIX || "standalone";
 if (!/^[a-z][a-z0-9-]{0,40}$/.test(prefix)) throw new Error("Invalid STANDALONE_PREFIX");
@@ -46,7 +48,7 @@ const custom = host => ({ pattern: host, custom_domain: true });
 // When the site wildcard also covers a service host, route it to its own Worker.
 const publicService = label => {
   const host = label + "." + services;
-  return [custom(host), ...(services === site ? [{ pattern: host + "/*", zone_name: site }] : [])];
+  return [custom(host), ...(services === site ? [{ pattern: host + "/*", zone_name: zone }] : [])];
 };
 function worker(name, main, config, vars, routes = []) {
   const base = {
@@ -90,6 +92,6 @@ worker("lab", "relink-onepager/chat-site/worker.js", {
 worker("site", "relink-onepager/neurips-site/worker.js", {
   assets: assets("relink-onepager/neurips-site/site"), services: [relay, onboard],
 }, { ...addresses, PERSONAL_ORIGIN: relayOrigin }, [
-  custom(site), custom("www." + site), { pattern: "*." + site + "/*", zone_name: site },
+  custom(site), custom("www." + site), { pattern: "*." + site + "/*", zone_name: zone },
 ]);
 console.log(out);

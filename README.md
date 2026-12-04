@@ -113,7 +113,7 @@ After setting up an IM channel, [bind it and check your bot’s handle](scripts/
 
 ## Publish on your domain
 
-The Cloudflare deployment runs under your account. Choose domains you control for `SITE_DOMAIN` (home and visitor pages) and `SERVICE_DOMAIN` (service endpoints). Set `LLM_SERVICE` to your own model Worker. The included deployment generator connects to an existing Worker exposing the [LLM entrypoint](bio/worker/src/model-gateway.ts). The local launcher sets this up on your machine automatically.
+The Cloudflare deployment runs under your account. Choose domains you control for `SITE_DOMAIN` (home and visitor pages) and `SERVICE_DOMAIN` (service endpoints). If `SITE_DOMAIN` is a subdomain, set `SITE_ZONE` to its parent Cloudflare zone. Configure wildcard DNS and a certificate covering `*.<SITE_DOMAIN>` for visitor pages. Set `LLM_SERVICE` to your own model Worker. The included deployment generator connects to an existing Worker exposing the [LLM entrypoint](bio/worker/src/model-gateway.ts). The local launcher sets this up on your machine automatically.
 
 Follow the [Cloudflare deployment guide](scripts/standalone/README.md#deploy-on-cloudflare) to prepare storage, configure secrets and attach the domains. On your new site, create a bot with a sample bio, check owner and visitor chat in separate browser sessions, then try the connectors you enabled.
 

@@ -43,11 +43,11 @@ test('a join code registers the agent card, then questions go over A2A with the 
   assert.deepEqual(registration, { code: 'JOIN-1234', handle: 'alex', card_url: 'https://agent.example.com/a/alex/card' });
   assert.deepEqual(await networkState(env), { joined: true, origin: 'https://network.example.com', agent: 'hub' });
   assert.deepEqual(await askNetwork(env, 'alex', 'who works on agent memory?', fetcher), { ok: true, answer: 'network answer' });
-  assert.equal(await networkCaller(env, 'inbound-key', 'other'), 'wrong_handle');
+  assert.equal(await networkCaller(env, 'inbound-key', 'other'), "wrong_handle");
   assert.deepEqual(await askNetwork(env, 'other', 'private question', fetcher), { ok: false, error: 'not_joined' });
   assert.deepEqual(await networkState(env, 'other'), { joined: false });
   assert.equal(seen.length, 2);
-  const stored = await env.RL.get('network:join');
+  const stored = await env.RL.get('network:join:handle:alex');
   for (const secret of ['JOIN-1234', 'inbound-key', 'outbound-key']) assert.ok(!stored.includes(secret));
   assert.deepEqual(await networkState({ ...env, NETWORK_ORIGIN: 'https://other.example' }), { joined: false });
   assert.equal(seen[1].url, 'https://network.example.com/a2a/hub');
@@ -55,6 +55,12 @@ test('a join code registers the agent card, then questions go over A2A with the 
   assert.equal(seen[1].body.method, 'message/send');
   assert.equal(await networkCaller(env, 'inbound-key', 'alex'), true);
   assert.equal(await networkCaller(env, 'outbound-key', 'alex'), false);
+  const other = async () => Response.json({ ok: true, agent: 'hub', key: 'second-out', inbound_key: 'second-in' });
+  await joinNetwork(env, 'blair', other);
+  assert.equal(await networkCaller(env, 'inbound-key', 'alex'), true);
+  assert.equal(await networkCaller(env, 'second-in', 'blair'), true);
+  assert.equal(await networkCaller(env, 'second-in', 'alex'), "wrong_handle");
+  assert.equal(await networkCaller(env, 'inbound-key', 'blair'), "wrong_handle");
 });
 
 test('a join the network refuses leaves the agent standalone', async () => {

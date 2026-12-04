@@ -789,7 +789,7 @@ export class ReliableDraft extends DurableObject {
       if (textKey) { current.textKey = textKey; current.chars = text.length; current.preview = text.replace(/\s+/g, " ").slice(0, 160); }
       // each note in both languages (note-lang.js): the reader's own, or the words for its status here
       if (result.wait || result.deferred) { current.status = "waiting"; current.waiting = true; current.site = result.wait?.site || current.site; if (result.note) putNote(current, result.note, result.note_en, Infinity); else if (result.wait?.site === "feishu") putNote(current, "等待云端浏览器读取公开文档", "Waiting for the cloud browser to read the public doc"); else putNote(current, "等待浏览器补读，可取消或替换材料", "Waiting for a browser to read it; you can cancel or replace it"); }
-      else if (result.skip || result.dup) { current.status = "skipped"; if (result.skip) putNote(current, result.skip, result.skip_en, Infinity); else putNote(current, "这篇已经读过", "Already read"); }
+      else if (result.skip || result.dup) { current.status = "skipped"; if (result.skip) { putNote(current, result.skip, result.skip_en, Infinity); current.missReason = result.reason; } else putNote(current, "这篇已经读过", "Already read"); }
       else if (result.error || result.challenge || !text) { current.status = "error"; if (result.error) putNote(current, result.error, result.error_en); else if (result.challenge) putNote(current, "网站需要人工验证，可以换用文字或截图", "The site asks for human verification; send the text or a screenshot instead"); else putNote(current, "没有读到文字", "No text came through"); }
       else { current.status = "done"; putNote(current, result.note || "", result.note_en, Infinity); if (picKeys.length) current.pics = picKeys; }
       if (result.title) current.title = String(result.title).slice(0, 120);

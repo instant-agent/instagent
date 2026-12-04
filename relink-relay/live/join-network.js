@@ -11,7 +11,7 @@
 //        agent        the network agent this installation talks to (its A2A handle on NETWORK_ORIGIN)
 //        key          the Bearer key for calls to {NETWORK_ORIGIN}/a2a/<agent>
 //        inbound_key  the Bearer key the network presents when it calls this agent's /a2a/<handle>
-//      They are kept in KV under "network:join" and never shown.
+//      They are kept in KV under a per-handle key and never shown.
 //
 // After that, the ask_network tool forwards a question to the network over A2A (message/send). Calls from the network
 // come in on the existing /a2a/<handle> route and get what the owner's sharing rules open to anyone.
@@ -29,19 +29,29 @@ const vault = env => ({ VAULT_KEY: env.NETWORK_VAULT_KEY });
 // a join code is configured; whether the join itself went through is networkState().joined
 export const networkConfigured = (env) => CODE.test(String(env?.NETWORK_JOIN_CODE || ""));
 
-async function stored(env) {
+async function inboundIndex(key) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  return KV_KEY + ":issued:" + Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, "0")).join("");
+}
+
+async function stored(env, handle) {
   if (!networkConfigured(env) || !env.RL) return null;
   const origin = networkOrigin(env);
   if (!origin || !env.NETWORK_VAULT_KEY) return null;
-  const record = await env.RL.get(KV_KEY, "json");
+  if (handle === null) return null;
+  const selected = handle ?? await env.RL.get(KV_KEY + ":latest");
+  const current = selected && await env.RL.get(KV_KEY + ":handle:" + selected, "json");
+  // Read existing encrypted registrations from the single-handle release.
+  const record = current || await env.RL.get(KV_KEY, "json");
   if (record?.origin !== origin || !record.box) return null;
-  const j = await open(vault(env), "network:" + origin, record.box);
+  const scope = current ? JSON.stringify(["network", origin, selected]) : "network:" + origin;
+  const j = await open(vault(env), scope, record.box);
   return j?.code === env.NETWORK_JOIN_CODE && j.agent && j.key ? j : null;
 }
 
 // what a page or the model may know: joined or not, and where to
 export async function networkState(env, handle = undefined) {
-  const j = await stored(env);
+  const j = await stored(env, handle);
   return j && (handle === undefined || handle === j.handle) ? { joined: true, origin: networkOrigin(env), agent: j.agent } : { joined: false };
 }
 
@@ -66,9 +76,11 @@ export async function joinNetwork(env, handle, fetcher = fetch) {
   } catch (e) { return { ok: false, error: "network_unreachable", detail: String(e?.message || e).slice(0, 160) }; }
   const b = await r.json().catch(() => ({}));
   if (!r.ok || !b?.ok || !b.agent || typeof b.agent !== "string" || !b.key || typeof b.key !== "string" || !b.inbound_key || typeof b.inbound_key !== "string") return { ok: false, error: b?.error || `status_${r.status}` };
-  const box = await seal(vault(env), "network:" + origin, { code: env.NETWORK_JOIN_CODE, handle, agent: b.agent, key: b.key,
+  const box = await seal(vault(env), JSON.stringify(["network", origin, handle]), { code: env.NETWORK_JOIN_CODE, handle, agent: b.agent, key: b.key,
     inbound_key: b.inbound_key, at: new Date().toISOString() });
-  await env.RL.put(KV_KEY, JSON.stringify({ origin, box }));
+  await env.RL.put(KV_KEY + ":handle:" + handle, JSON.stringify({ origin, box }));
+  await env.RL.put(await inboundIndex(b.inbound_key), handle);
+  await env.RL.put(KV_KEY + ":latest", handle);
   return { ok: true, agent: b.agent };
 }
 
@@ -91,17 +103,21 @@ export async function verifyRegistration(request, env, handle) {
 
 // a call from the network to this agent: true when it carries the inbound key the network was given at join time
 export async function networkCaller(env, bearer, handle) {
-  const j = await stored(env);
-  if (!j?.inbound_key || !bearer || bearer.length !== j.inbound_key.length) return false;
-  let diff = 0;
-  for (let i = 0; i < bearer.length; i++) diff |= bearer.charCodeAt(i) ^ j.inbound_key.charCodeAt(i);
-  if (diff !== 0) return false;
-  return j.handle === handle ? true : "wrong_handle";
+  const j = await stored(env, handle);
+  if (!bearer || !networkConfigured(env) || !env.RL) return false;
+  if (j?.inbound_key && bearer.length === j.inbound_key.length) {
+    let diff = 0;
+    for (let i = 0; i < bearer.length; i++) diff |= bearer.charCodeAt(i) ^ j.inbound_key.charCodeAt(i);
+    if (diff === 0) return j.handle === handle ? true : "wrong_handle";
+  }
+  // This index can only deny a call. Only the encrypted record can grant one.
+  const issuedTo = await env.RL.get(await inboundIndex(bearer));
+  return issuedTo && issuedTo !== handle ? "wrong_handle" : false;
 }
 
 // one question to the network, answered as text; asker is the local agent's handle
 export async function askNetwork(env, asker, question, fetcher = fetch) {
-  const j = await stored(env);
+  const j = await stored(env, asker);
   if (!j || j.handle !== asker) return { ok: false, error: "not_joined" };
   const id = crypto.randomUUID();
   let r;

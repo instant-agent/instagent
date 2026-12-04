@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "dependencies": {
-    "@cloudflare/puppeteer": "^1.4.0",
+    "@cloudflare/puppeteer": "2.0.1",
     "fflate": "^0.8.2",
     "pinyin-pro": "3.29.5"
   },

@@ -4,7 +4,7 @@
 // caller falls back to its usual path (the plain page reader).
 
 import { recentWorks, workDate, FULL_MS, OLDER_HEAD } from "./quality.js";
-import { both } from "./note-lang.js";
+import { skipped, both } from "./note-lang.js";
 import { fetchPublic, readPublicText } from "../relink-relay/live/public-fetch.js";
 
 const UA = "Mozilla/5.0 (compatible; Intercontext-Standalone/1.0)";
@@ -53,12 +53,12 @@ async function readYouTube(u, env) {
   const k = youtubeKind(u);
   if (!k) return null;
   if (k.video) {
-    if (!/^[\w-]{6,20}$/.test(k.video)) return both("skip", "这个 YouTube 链接找不到视频", "Could not find a video at this YouTube link");
+    if (!/^[\w-]{6,20}$/.test(k.video)) return skipped("unreachable", "这个 YouTube 链接找不到视频", "Could not find a video at this YouTube link");
     const html = await getText(env, `https://www.youtube.com/watch?v=${k.video}`);
     const at = html.indexOf('"videoDetails":');
     if (at < 0) return null;
     const title = field(html, "title", at), author = field(html, "author", at), desc = field(html, "shortDescription", at), date = field(html, "publishDate", Math.max(0, html.indexOf('"microformat"')));
-    if (!title) return both("skip", "这个 YouTube 视频找不到，或者不公开", "This YouTube video could not be found, or it is not public");
+    if (!title) return skipped("unreachable", "这个 YouTube 视频找不到，或者不公开", "This YouTube video could not be found, or it is not public");
     return { text: [`YouTube 视频：${title}`, author && `频道：${author}`, date && `发布：${day(date)}`, "", desc].filter((x) => x !== false && x !== "").join("\n"),
       title: `YouTube · ${cut(title, 80)}`, ...both("note", "读了标题和简介（字幕没有公开的读法，先不读）", "Read the title and description (captions have no public way in, so not yet)") };
   }
@@ -189,7 +189,7 @@ const NOT_THEIRS = /(^|\.)(bonjour\.bio|apple\.com|google\.com|googleapis\.com|g
 async function readBonjour(u, convert, env) {
   if (!/(^|\.)bonjour\.bio$/.test(u.hostname)) return null;
   const seg = u.pathname.split("/").filter(Boolean);
-  if (seg.length !== 1 || BONJOUR_RESERVED.test(seg[0])) return both("skip", "这不是 Bonjour 的个人主页，发你自己的 bonjour.bio/<名字> 链接", "This is not a Bonjour profile; send your own bonjour.bio/<name> link");
+  if (seg.length !== 1 || BONJOUR_RESERVED.test(seg[0])) return skipped("not_yours", "这不是 Bonjour 的个人主页，发你自己的 bonjour.bio/<名字> 链接", "This is not a Bonjour profile; send your own bonjour.bio/<name> link");
   const html = await getText(env, `https://bonjour.bio/${seg[0]}`);
   const name = metaOf(html, "og:title").replace(/\s*[|-]\s*Bonjour.*$/i, ""), bio = metaOf(html, "og:description") || metaOf(html, "description");
   let body = "";
@@ -239,12 +239,12 @@ async function readWeixinName(u, env) {
   const search = `https://weixin.sogou.com/weixin?type=2&query=${encodeURIComponent(name)}`;
   const { response: r, url: landed } = await fetchPublic(search, { env, headers: { "user-agent": BROWSER_UA, "accept-language": "zh-CN,zh;q=0.9" } });
   const html = await r.text();
-  if (!r.ok || /antispider/.test(landed) || !/txt-box|noresult/.test(html) && /antispider|验证码/.test(html)) return both("skip", `搜狗微信搜索没给结果（${r.ok ? "要求人工验证" : "HTTP " + r.status}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search gave no results (${r.ok ? "it asked for human verification" : "HTTP " + r.status}); send links to a few of the account's articles instead`);
+  if (!r.ok || /antispider/.test(landed) || !/txt-box|noresult/.test(html) && /antispider|验证码/.test(html)) return skipped("unreachable", `搜狗微信搜索没给结果（${r.ok ? "要求人工验证" : "HTTP " + r.status}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search gave no results (${r.ok ? "it asked for human verification" : "HTTP " + r.status}); send links to a few of the account's articles instead`);
   const cookie = (r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get("set-cookie") || ""]).map((c) => c.split(";")[0]).filter(Boolean).join("; ");
   const norm = (x) => String(x || "").replace(/\s+/g, "").toLowerCase();
   // only the account's own articles: what others wrote about it is not theirs, so it is never kept
   const all = parseSogou(html), own = all.filter((x) => norm(x.source) === norm(name));
-  if (!own.length) return both("skip", `搜狗微信搜索里没找到「${name}」这个公众号自己发的文章，可以直接发几篇公众号文章的链接`, `Sogou's WeChat search found no articles posted by the account "${name}"; send links to a few of its articles instead`);
+  if (!own.length) return skipped("unreadable", `搜狗微信搜索里没找到「${name}」这个公众号自己发的文章，可以直接发几篇公众号文章的链接`, `Sogou's WeChat search found no articles posted by the account "${name}"; send links to a few of its articles instead`);
   // their own articles of the last 60 days are read in full at the mp.weixin address (Sogou's own links expire)
   const fresh = (x) => { const t = workDate(x.at); return t && Date.now() - t <= FULL_MS; };
   for (const x of own.filter(fresh).slice(0, 3)) {
@@ -278,6 +278,6 @@ export async function readSource(u, helpers) {
   if (/(^|\.)xiaoyuzhoufm\.com$/.test(host)) return readXiaoyuzhou(u, env);
   if (/(^|\.)okjike\.com$/.test(host)) return readJike(u, env);
   if (/(^|\.)bonjour\.bio$/.test(host)) return readBonjour(u, helpers.convert, env);
-  if (host === "weixin.sogou.com" && u.pathname === "/weixin") return readWeixinName(u, env).catch((e) => { const why = String(e && e.message || e).slice(0, 80); return both("skip", `搜狗微信搜索没读成（${why}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search did not work (${why}); send links to a few of the account's articles instead`); });
+  if (host === "weixin.sogou.com" && u.pathname === "/weixin") return readWeixinName(u, env).catch((e) => { const why = String(e && e.message || e).slice(0, 80); return skipped("unreadable", `搜狗微信搜索没读成（${why}），可以直接发几篇公众号文章的链接`, `Sogou's WeChat search did not work (${why}); send links to a few of the account's articles instead`); });
   return null;
 }

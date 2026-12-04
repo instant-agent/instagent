@@ -12,7 +12,7 @@ export const HANDLE = /^[a-z][a-z0-9-]{2,23}$/;
 export const SIM_PREFIX = /^qa-sim-/;
 const TTL = 30e3;
 const EMPTY = Object.freeze({ shown: Object.freeze({}), byShown: Object.freeze({}) });
-const cache = { map: EMPTY, at: 0, rx: null };
+const cache = { domain: "site.invalid", map: EMPTY, at: 0, rx: null };
 
 const clean = (m) => {
   if (!m || typeof m !== "object" || Array.isArray(m)) return EMPTY;
@@ -21,6 +21,8 @@ const clean = (m) => {
 };
 // the map from KV, at most every 30 s per isolate (one read); a failed read keeps what was there
 export async function handlesLoad(env, force = false) {
+  const domain = env?.SITE_DOMAIN || "site.invalid";
+  if (domain !== cache.domain) { cache.domain = domain; cache.map = EMPTY; cache.rx = null; cache.at = 0; }
   if (!force && cache.at && Date.now() - cache.at < TTL) return cache.map;
   if (!env?.RL?.get) return cache.map;
   try { handlesSet(await env.RL.get("handles", "json")); } catch {}
@@ -45,7 +47,7 @@ export function shownHandle(id, m = cache.map) {
 // a name (with or without @, any case, or <name>.<domain>) -> the id it stands for; anything else as it was given
 export function resolveHandle(name, m = cache.map) {
   if (typeof name !== "string") return name;
-  const n = name.trim().replace(/^[@＠]/, "").replace(/\.and\.bot$/i, "").toLowerCase();
+  const n = handleInput(name, cache.domain);
   const id = m.byShown?.[n];
   return typeof id === "string" && id && id !== n ? id : name;
 }
@@ -56,16 +58,17 @@ const KEYS = "handle|h|me|pk|for|by|other|from|to|current";
 // alternation of every name gets slow to compile and to run with thousands of names; a token and a lookup cost the same
 // with 10 names or 10,000). The lookup is exact: a word that is no one's name is left as it was.
 const TOK = "[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9]";
-const TOKEN_RX = `(?<![\\w.@\\-])(@)(${TOK})(?![\\w\\-])|(?<![\\w.\\-])()(${TOK})(?=\\.and\\.bot\\b)|(\\/a(?:2a)?\\/)(${TOK})(?![\\w\\-])|("(?:${KEYS})"\\s*:\\s*")(${TOK})(?=")`;
+const tokenPattern = domain => `(?<![\\w.@\\-])(@)(${TOK})(?![\\w\\-])|(?<![\\w.\\-])()(${TOK})(?=\\.${domain}(?![\\w-]|\\.[a-z0-9]))|(\\/a(?:2a)?\\/)(${TOK})(?![\\w\\-])|("(?:${KEYS})"\\s*:\\s*")(${TOK})(?=")`;
 function rxFor(pairs, flags) {
   if (!pairs.length) return null;
-  return new RegExp(TOKEN_RX, flags);
+  const domain = cache.domain.split(".").map(label => /^[a-z0-9-]+$/i.test(label) ? label : "(?!)").join("\\.");
+  return new RegExp(tokenPattern(domain), flags);
 }
 function rxs(m) {
   if (cache.rx && cache.rx.m === m) return cache.rx;
   const out = Object.entries(m.shown || {}).filter(([id, s]) => s && s !== id);
   const back = Object.entries(m.byShown || {}).filter(([n, id]) => id && n !== id);
-  const r = { m, show: rxFor(out, "g"), showTo: Object.fromEntries(out), resolve: rxFor(back, "gi"), resolveTo: Object.fromEntries(back) };
+  const r = { m, show: rxFor(out, "gi"), showTo: Object.fromEntries(out), resolve: rxFor(back, "gi"), resolveTo: Object.fromEntries(back) };
   if (m === cache.map) cache.rx = r;
   return r;
 }
