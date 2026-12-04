@@ -57,8 +57,6 @@ const publicFetchKey = key("public-fetch");
 const publicFetch = check ? { origin: "http://127.0.0.1:0" } : await startPublicFetch(publicFetchKey);
 // INTERCONTEXT_NETWORK "off" is the join service's personal mode (the hosted service runs the same code).
 const localVars = { INTERCONTEXT_NETWORK: "off", LOG_ENV: "local" };
-// Joining the hosted network is optional: set NETWORK_JOIN_CODE (and NETWORK_ORIGIN for another network) in .env or the environment.
-const network = process.env.NETWORK_JOIN_CODE ? { NETWORK_JOIN_CODE: process.env.NETWORK_JOIN_CODE, ...process.env.NETWORK_ORIGIN ? { NETWORK_ORIGIN: process.env.NETWORK_ORIGIN } : {} } : {};
 const assets = dir => ({ directory: join(root, dir), binding: "ASSETS", run_worker_first: true });
 const service = (binding, target, entrypoint) => ({ binding, service: "personal-" + target, entrypoint });
 const relay = service("RELAY", "relay"), joinSvc = service("JOIN", "join"), llm = service("BIO_LLM", "bio", "LLM");
@@ -104,7 +102,7 @@ worker("relay", "relink-relay/live/index.js", {
   RELAY_ENV: "local", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin,
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
   HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: process.env.PERSON_LOG === "on" ? "on" : "off", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: process.env.SESSION_REC === "on" ? "on" : "off",
-  RECORD_FULL: process.env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on", ...network }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey, NETWORK_VAULT_KEY: key("network-vault", "base64") });
+  RECORD_FULL: process.env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("join", "andbot-join/worker.js", {
   ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser: { binding: "BROWSER", remote: false }

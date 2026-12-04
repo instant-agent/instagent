@@ -2,20 +2,8 @@ import { resolveRoute } from './http-routing.js';
 import { profileOrNull, requireProfile } from './context/profile-read.js';
 import { MAX_IDENTITY_CONTACT_LENGTH } from './identity-store.mjs';
 import { invalidateNodeState, POLICY_DEFAULT } from './context/scope.js';
-import { joinNetwork, networkState } from './join-network.js';
 // Ordered definitions preserve legacy path/method acceptance and fallthrough.
 export const routes = [
-  {
-    // join the network with NETWORK_JOIN_CODE (join-network.js): GET says whether this installation has joined
-    id: 'admin.network.join', path: '/admin/network/join', methods: ['GET', 'POST'], auth: 'admin',
-    match: (url) => url.pathname === '/admin/network/join' ? {} : null,
-    handle: async ({ request, dependencies: { env, json } }) => {
-      if (request.method === 'GET') return json(await networkState(env, new URL(request.url).searchParams.get("handle") ?? undefined));
-      const { handle } = await request.json().catch(() => ({}));
-      const r = await joinNetwork(env, String(handle || '').toLowerCase());
-      return json(r, r.ok ? 200 : r.error === 'no_join_code' || r.error === 'bad_handle' ? 400 : 502);
-    },
-  },
   {
     // an agent's sharing rules (who sees what of its material); PUT null restores the default
     id: 'admin.policy', path: '/admin/policy/:handle', methods: ['GET', 'PUT'], auth: 'admin',
@@ -436,7 +424,7 @@ export const routes = [
       await removeFromDirectory(env, h);
       await doStub(env.PERSON, h).wipe();
       // their own log goes with the bot
-      if (env.CONTACT) try { await doStub(env.CONTACT, `self|${h}`).plogWipe(); } catch (e) { projectLog.error("person log wipe", 8740, e); }
+      if (env.CONTACT) try { await doStub(env.CONTACT, `self|${h}`).plogWipe(); } catch (e) { projectLog.error("person log wipe", e); }
       const vouched = [];
       if (keep) {
         let cursor;

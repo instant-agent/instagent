@@ -208,7 +208,7 @@ export function observeEnv(env) {
 // Migrated logs retain their source event and safe numerical/status metadata.
 // Free text and arbitrary objects can contain user content or credentials.
 const numericKeys = new Set(['status', 'code', 'count', 'n', 'ms', 'in', 'out', 'cost', 'attempt', 'tries', 'tokens', 'input_tokens', 'output_tokens']);
-export function createLogger(service, component) {
+export function createLogger(service, component, { legacyLineNumbers = true } = {}) {
   const write = (level, event, location, values) => {
     const metadata = {};
     try { values.forEach((value, index) => {
@@ -229,5 +229,5 @@ export function createLogger(service, component) {
     const record = { schema_version: 1, timestamp: new Date().toISOString(), environment: 'unknown', service, trace_id: null, span_id: null, ...context.getStore(), ...httpRouteFields(), component, event, message: event, level, location, metadata };
     try { output(record); } catch { /* Logging is best effort. */ }
   };
-  return Object.fromEntries(['log', 'info', 'warn', 'error', 'debug'].map((level) => [level, (event, location, ...values) => write(level === 'log' ? 'info' : level, event, location, values)]));
+  return Object.fromEntries(['log', 'info', 'warn', 'error', 'debug'].map((level) => [level, (event, ...values) => write(level === 'log' ? 'info' : level, event, legacyLineNumbers ? values.shift() : undefined, values)]));
 }

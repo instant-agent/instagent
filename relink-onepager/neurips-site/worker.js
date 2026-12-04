@@ -113,8 +113,6 @@ async function localSite(req, env, ctx) {
   if (local.hostname === "connect.localhost") return env.CONNECT_HTTP.fetch(req);
   const path = local.pathname;
   if (path === "/admin/dingtalk/start" && req.method === "POST") return env.RELAY.fetch(req);
-  // joining the network (relay join-network.js); the relay checks the operator key
-  if (path === "/admin/network/join" || path.startsWith("/network/verify/")) return env.RELAY.fetch(req);
   if (NETWORK_PATHS.test(path)) return new Response("Not found", { status: 404 });
   if (path === "/bind" || path.startsWith("/bind/")) {
     if (!env.LOCAL_CHAT_SITE) return new Response("Local bind page unavailable", { status: 503 });
@@ -369,8 +367,8 @@ export function shapeProfile(h, d, personalOrigin) {
   };
 }
 
-// The agent this browser's relay session owns, and whether it has joined the network. The relay answers POST /whoami
-// with { handle, network?: { joined: boolean } }. A failed check is an outage, never "signed out".
+// The agent this browser's relay session owns, as reported by Relay. The relay answers POST /whoami
+// with { handle }. A failed check is an outage, never "signed out".
 async function whoami(req, env, u) {
   if (!env.RELAY || !/__Host-andbot_session=/.test(req.headers.get("cookie") || "")) return null;
   const hd = new Headers({ "content-type": "application/json", "x-andbot-request": "1", origin: u.origin, cookie: req.headers.get("cookie") || "" });
@@ -382,7 +380,7 @@ async function whoami(req, env, u) {
   // On a handle's own address only that handle's owner counts as signed in.
   const host = profileHost(u.hostname, siteDomain(env));
   if (host && host !== handle) return null;
-  return { handle, network: { joined: who.network?.joined === true } };
+  return { handle };
 }
 
 // Who this visit is, for the page. The owner gets their profile and the configured channel links; anyone else on a
@@ -410,7 +408,7 @@ async function me(req, env, u) {
     const value = env["PERSONAL_" + key.toUpperCase() + "_URL"];
     if (typeof value === "string" && /^https:\/\//.test(value)) channels[key] = value;
   }
-  return json({ invited: true, profile: true, person, facets: pr.facets, sources: pr.sources, channels, network: who.network, personal: true }, priv);
+  return json({ invited: true, profile: true, person, facets: pr.facets, sources: pr.sources, channels, personal: true }, priv);
 }
 
 // The join site's review page, shown inside this page's settings panel: a close button is added when it is framed.

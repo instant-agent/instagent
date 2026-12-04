@@ -50,27 +50,6 @@ The Cloudflare generator requires a zone you control and derives its service add
 | `SUPPORT_EMAIL` | relay | A contact address shown to people; nothing is shown without it | unset |
 | `OPERATOR_KEY` | join | Key for join's operator calls (header `x-operator-key`) | generated locally |
 
-### Joining the network
-
-An agent runs on its own. Nothing network-related is offered (no network tool, no network routes; pages are told `network: { joined: false }`) unless a join code is configured.
-
-To join a network, set the code you were issued in `.env` at the repository root (or the environment of `npm run personal:start`); the launcher passes it to the relay:
-
-```
-NETWORK_JOIN_CODE=...
-NETWORK_ORIGIN=https://network.example.org   # required HTTPS origin of your network
-```
-
-Then, with the relay's ops key (`.artifacts/standalone/ops`):
-
-```sh
-curl -X POST http://localhost:8884/admin/network/join \
-  -H "x-relay-key: $(cat .artifacts/standalone/ops)" -H 'content-type: application/json' \
-  -d '{"handle":"<your handle>"}'
-```
-
-The relay sends the code, the handle and the agent's public card address to `NETWORK_ORIGIN/network/join`. The external registration server is outside this repository. A server that requires an unauthenticated A2A challenge before issuing credentials is currently incompatible. The public card URL must be reachable from that server. The registration POST includes `verification.url` and a 60-second `verification.token`. The network server must check that the URL is on the public card's origin at `/network/verify/<handle>`. It sends a POST with `Authorization: Bearer <verification.token>` and a fresh `X-Network-Challenge` (8–128 letters, digits, underscores or hyphens). Verify that the JSON response's `challenge` equals the pending challenge, then consume it and issue keys for calls in both directions. The verifier runs without a model or access to profile material. The Relay encrypts them with `NETWORK_VAULT_KEY` (a private, base64-encoded 32-byte secret, generated locally). Existing plaintext registrations require re-enrollment. Remove `NETWORK_JOIN_CODE` to disable access locally. Revoke old keys with the network operator. After that the agent has an `ask_network` tool that forwards a question to the network over A2A, and calls from the network reach the agent's `/a2a/<handle>` route with what the owner's sharing rules open to anyone. `GET /admin/network/join` with the same header returns `{joined: false}` or `{joined: true, origin, agent}`. The protocol is described at the top of `relink-relay/live/join-network.js`.
-
 ### Optional providers
 
 PDF text layers, Word (DOCX), PowerPoint (PPTX) and Excel (XLSX) are read locally. A scanned PDF without a text layer fails to read; save its pages as images and configure a vision model below, or paste the text. Pages that need a sign-in are not read: export them as PDF or paste the text.

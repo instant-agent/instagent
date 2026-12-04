@@ -12,4 +12,5 @@ export function observeDelivery<T>(channel: string, operation: () => T | Promise
 export function observeWorker<T>(service: string, worker: T): T;
 export function requestTrace(request: Request): LogContext | undefined;
 export function serviceFetch(binding: { fetch(request: Request): Promise<Response> }, input: Request | string, init?: RequestInit): Promise<Response>;
+export function createLogger(service: string, component: string, options: { legacyLineNumbers: false }): Record<'log' | 'info' | 'error' | 'warn' | 'debug', (event: string, ...values: unknown[]) => void>;
 export function createLogger(service: string, component: string): Record<'log' | 'info' | 'error' | 'warn' | 'debug', (event: string, location: number, ...values: unknown[]) => void>;

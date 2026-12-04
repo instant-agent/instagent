@@ -144,41 +144,12 @@ test('/relay: framed and answered only for our own sites', async (t) => {
   assert.equal(okOrigin('https://and.bot.x.com'), false);
 });
 
-test('relay signatures: a nonce is refused on replay, also by a fresh isolate (Durable Object)', async (t) => {
-  const script = await bundle();
-  const { mkdtemp, rm } = await import('node:fs/promises');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
-  const dir = await mkdtemp(join(tmpdir(), 'bio-nonce-'));
-  t.after(() => rm(dir, { recursive: true, force: true }));
-  const kp = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
-  const jwk = await crypto.subtle.exportKey('jwk', kp.publicKey);
-  const jwks = { keys: [{ kty: 'OKP', crv: 'Ed25519', x: jwk.x, kid: 'k1' }] };
-  const make = () => new Miniflare({
-    modules: true, compatibilityDate: '2026-06-11', compatibilityFlags: ['nodejs_compat'], script, d1Databases: ['DB'],
-    bindings: { DASHSCOPE_API_KEY: 'x' },
-    durableObjects: { RATE: { className: 'RateCount', useSQLite: true } },
-    durableObjectsPersist: dir,
-    outboundService: (req) => new URL(req.url).pathname.endsWith('/jwks.json') ? Response.json(jwks) : new Response('no', { status: 503 }),
-  });
-  const b64 = (u8) => Buffer.from(u8).toString('base64');
-  const signed = async (mf, nonce) => {
-    const body = '{"messages":[{"role":"assistant","content":"x"}]}', url = 'https://api.and.bot/ask';
-    const digest = `sha-256=:${b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(body))))}:`;
-    const comps = '("@method" "@target-uri" "content-digest")';
-    const params = `;created=${Math.floor(Date.now() / 1e3)};keyid="k1";alg="ed25519";tag="andbot-relay";nonce="${nonce}"`;
-    const base = `"@method": POST\n"@target-uri": ${url}\n"content-digest": ${digest}\n"@signature-params": ${comps}${params}`;
-    const sig = b64(new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, kp.privateKey, new TextEncoder().encode(base))));
-    const r = await mf.dispatchFetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'content-digest': digest, 'signature-input': `sig1=${comps}${params}`, signature: `sig1=:${sig}:` }, body });
-    await r.text();
-    return r.headers.get('x-andbot-relay');
-  };
-  const a = make();
-  assert.equal(await signed(a, 'n-1'), 'verified');
-  assert.equal(await signed(a, 'n-1'), 'invalid');
-  await a.dispose();
-  const b = make();
-  t.after(() => b.dispose());
-  assert.equal(await signed(b, 'n-1'), 'invalid');
-  assert.equal(await signed(b, 'n-2'), 'verified');
+test('signed requests do not trigger hosted key discovery', async t => {
+  const requests = [];
+  const mf = new Miniflare({ modules: true, compatibilityDate: '2026-06-11', compatibilityFlags: ['nodejs_compat'], script: await bundle(),
+    outboundService(req) { requests.push(req.url); return new Response(null, { status: 503 }); } });
+  t.after(() => mf.dispose());
+  const r = await mf.dispatchFetch('https://agent.example/ask', { method: 'POST', headers: { 'signature-input': 'sig1=("@method")', 'content-type': 'application/json' }, body: '{}' });
+  assert.equal(r.headers.has('x-andbot-relay'), false);
+  assert.deepEqual(requests, []);
 });

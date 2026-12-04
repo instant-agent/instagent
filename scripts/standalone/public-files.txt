@@ -242,6 +242,7 @@ relink-relay/live/agenda.js
 relink-relay/live/agent-api.js
 relink-relay/live/agent-http-routes.js
 relink-relay/live/connector-approval.js
+relink-relay/live/contact-thread.js
 relink-relay/live/context-page.js
 relink-relay/live/context/answer.js
 relink-relay/live/context/ask-person.js
@@ -322,7 +323,6 @@ relink-relay/live/instant/web-turn.js
 relink-relay/live/instant/wxkf-outbox.js
 relink-relay/live/instant/wxkf-webhook.js
 relink-relay/live/instant/wxkf.js
-relink-relay/live/join-network.js
 relink-relay/live/llm-json.js
 relink-relay/live/mcp-context.js
 relink-relay/live/mcp-http-routes.js
@@ -333,6 +333,7 @@ relink-relay/live/observability.js
 relink-relay/live/public-fetch.d.ts
 relink-relay/live/public-fetch.js
 relink-relay/live/public-http-routes.js
+relink-relay/live/relay-runtime.js
 relink-relay/live/root-http-routes.js
 relink-relay/live/rpc-limits.js
 relink-relay/live/rpc-log-contracts.js
@@ -386,6 +387,5 @@ tests/identity/runtime.test.mjs
 tests/identity/store.test.mjs
 tests/identity/web.test.mjs
 tests/standalone/handle-domain.test.mjs
-tests/standalone/network-join.test.mjs
 tests/standalone/outbound.test.mjs
 tests/standalone/public-assets.test.mjs
