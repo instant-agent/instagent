@@ -5,7 +5,7 @@
 //      of the last message, the node. Never guessed by a model.
 //   2. JUDGMENT, one model call that reads state + the newest sentence (judgeMessages → parseJudge):
 //        {refers_to, action, pick, filter_delta, subtasks}
-//      No word lists and no patterns decide what a message means.
+//      This model interprets the message. Separately, retrieval.settingsOut filters sentences describing sharing settings before sending passages to the model.
 //   3. RULES the harness then holds to (judgeLines, judgeBlocks, mergeFilters, needOf): a pick is that person, a refine
 //      keeps every earlier condition, the waiting-suggestions queue answers only someone who asked for it, and a message
 //      with several things in it is answered in full in the same turn.

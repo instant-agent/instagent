@@ -10,6 +10,7 @@ const FIELDS = ["skip", "error", "note"];
 
 // {field: zh, field_en: en}
 export const both = (field, zh, en) => ({ [field]: zh, [`${field}_en`]: en });
+export const skipped = (reason, zh, en) => ({ ...both("skip", zh, en), reason });
 // an error whose message is Chinese and whose .en is English
 export const failure = (zh, en) => Object.assign(new Error(zh), { en });
 // a thrown error as a read result: {error, error_en?}
@@ -25,6 +26,7 @@ export function resultNote(r, fallback = ["", ""]) {
 }
 // an item's note set in both languages; no English leaves only note
 export function putNote(item, zh, en, max = 200) {
+  delete item.missReason;
   item.note = String(zh || "").slice(0, max);
   if (en) item.note_en = String(en).slice(0, max); else delete item.note_en;
   return item;

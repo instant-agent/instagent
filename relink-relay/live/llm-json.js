@@ -1,3 +1,34 @@
+import { lastJSON } from "./instant/last-json.js";
+
+// Models sometimes put a bare ASCII quote inside a JSON string ("Alex"). Parse leniently:
+// inside a string, a quote counts as the closing one only when what follows can end a value.
+// A reply can also hold two objects (an answer, then a corrected one); the last whole object is the answer (lastJSON).
+export function looseJSON(raw) {
+  raw = String(raw ?? "");
+  const t = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
+  try { return JSON.parse(t); } catch {}
+  try { return repairJSON(t); } catch (e) {
+    const last = lastJSON(raw, repairJSON);
+    if (last) return last;
+    throw e;
+  }
+}
+function repairJSON(t) {
+  let out = "", inStr = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inStr && c === "\\") { out += c + (t[i + 1] ?? ""); i++; continue; }
+    if (c === '"') {
+      if (!inStr) { inStr = true; out += c; continue; }
+      const rest = t.slice(i + 1).match(/^\s*(.)/);
+      if (!rest || ",:}]".includes(rest[1])) { inStr = false; out += c; } else out += '\\"';
+      continue;
+    }
+    out += inStr && c === "\n" ? "\\n" : c;
+  }
+  return JSON.parse(out);
+}
+
 // A model's answer that has to be JSON. One path for every caller:
 //   1. the call carries the shape (a JSON schema, sent as OpenRouter's response_format, which the Claude and DeepSeek
 //      models follow); a shape with keys we cannot name in advance (one per person) goes without one

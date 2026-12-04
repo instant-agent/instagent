@@ -740,7 +740,7 @@ export function createJoinApp({ document: doc, window: win, navigator: nav, stor
   function on(id, event, callback) { $(id).addEventListener(event, (...args) => Promise.resolve().then(() => callback(...args)).catch(error => notice(errorMessage(error), { error: true, retry: () => poller.refresh() }))); }
   function localize() {
     if (zh) return;
-    doc.documentElement.lang = 'en'; doc.title = 'and.bot · Put yourself in';
+    doc.documentElement.lang = 'en'; doc.title = personal ? 'Create your personal agent' : 'and.bot · Put yourself in';
     text('binding-link', 'Already have a bot? Bind it to this browser');
     $('dismiss-activity').setAttribute('aria-label', 'Dismiss task message');
     const labels = { h1: 'Put yourself into and.bot', lede: 'The text, folders and links you add become your bot’s material. Nothing appears in the network until you confirm it is you.', 'l-name': 'Your name', 't-text': 'Text', 's-text': 'about you', 't-files': 'A folder or files', 's-files': 'papers, CV, slides, writing', 'drop-t': 'Drop a folder or files here', 'h-files': 'PDF, Word, Markdown, spreadsheets, web files and exported archives are supported. Up to 25 MB per file. Hidden files, .git and node_modules are skipped.', 't-links': 'Your main links', 's-links': 'one per line', 'h-links': 'Add your own profile or public documents. If a site cannot be read, paste its text or replace it with a screenshot.', 't-list': 'Your material', 't-confirm': 'Confirm it is you', 'p-confirm': 'Choose a handle. Once your identity is confirmed, and.bot builds your bot from the material above.', 'retry-action': 'Reconnect / retry', 'retry-send': 'Retry sending links', 'continue-event': 'Continue without an event', 'reset-local': 'Reset the expired local connection' };

@@ -2,7 +2,7 @@
 // Instagram ("Download your information"), or any zip of documents. Only what describes the person is read:
 // their profile, work history and their own posts. Messages, contact and follower lists are never read.
 import { unzipSync, strFromU8 } from "fflate";
-import { both } from "./note-lang.js";
+import { skipped } from "./note-lang.js";
 
 // LinkedIn CSVs that describe the person (file name, lower case -> heading)
 const LI_KEEP = {
@@ -81,7 +81,7 @@ function linkedinExport(files) {
 // {docs: [{name, bytes}]} for a plain zip of documents, {skip} for private files, or null when it is not an export.
 export function readExport(name, bytes) {
   const p = lower(name), b = base(name);
-  if (NEVER.test(p)) return both("skip", "这是私信、联系人或关注列表，不读", "These are messages, contacts or a follow list, which are never read");
+  if (NEVER.test(p)) return skipped("unreadable", "这是私信、联系人或关注列表，不读", "These are messages, contacts or a follow list, which are never read");
   if (p.endsWith(".zip")) {
     const files = unzipSync(bytes, { filter: (f) => f.originalSize < 40 * 1024 * 1024 && !NEVER.test(lower(f.name)) &&
       (LI_KEEP[base(f.name)] || /(^|\/)articles\/.*\.html?$/i.test(f.name) || X_KEEP.test(f.name) || IG_POSTS.test(f.name) || IG_PROFILE.test(f.name) || DOC.test(f.name)) && !/(^|\/)(__macosx|\.)/i.test(f.name) });
@@ -90,9 +90,9 @@ export function readExport(name, bytes) {
     if (names.some((n) => /(^|\/)tweets?(-part\d+)?\.js$/i.test(n))) return xArchive(files);
     if (names.some((n) => IG_POSTS.test(n) || IG_PROFILE.test(n))) return igExport(files);
     const docs = names.filter((n) => DOC.test(n)).slice(0, 40).map((n) => ({ name: n, bytes: files[n] }));
-    return docs.length ? { docs } : both("skip", "压缩包里没有能读的文件", "Nothing readable in the archive");
+    return docs.length ? { docs } : skipped("unreadable", "压缩包里没有能读的文件", "Nothing readable in the archive");
   }
-  if (LI_KEEP[b]) { const t = linkedinFile(b, strFromU8(bytes)); return t ? { text: t, title: `LinkedIn · ${LI_KEEP[b]}` } : both("skip", "这个表格是空的", "This table is empty"); }
+  if (LI_KEEP[b]) { const t = linkedinFile(b, strFromU8(bytes)); return t ? { text: t, title: `LinkedIn · ${LI_KEEP[b]}` } : skipped("unreadable", "这个表格是空的", "This table is empty"); }
   if (X_KEEP.test(p)) return xArchive({ [name]: bytes });
   if (IG_POSTS.test(p) || IG_PROFILE.test(p)) return igExport({ [name]: bytes });
   return null;

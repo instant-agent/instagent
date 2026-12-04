@@ -9,7 +9,7 @@ import { avatarHow, base64, htmlPictureCandidates, pickPictures, portraitKeyword
 import { challengePage, downloadPicture, SocialError, UA } from "./social-http.js";
 import { SITES, SHORT, siteOfHost, siteNameEn } from "./sites.js";
 import { describeAll, fetchImage, htmlImages, PER_DOC, picNote, picNoteEn, picSection } from "./vision.js";
-import { both, failure, joinEn, joinZh } from "./note-lang.js";
+import { skipped, both, failure, joinEn, joinZh } from "./note-lang.js";
 import { checkReading, FULL_MS, hasMark, jsonLd, LIST_PATH, mainHtml, pathYear, recentWorks, sameAsLinks, scrubContacts, staleNote, weight, workDate, WORKS_MS } from "./quality.js";
 
 export { UA };
@@ -364,7 +364,7 @@ async function readArxiv(env, aid, ctx = {}) {
   if (!title) throw failure(`arXiv 上没找到 ${aid}`, `${aid} was not found on arXiv`);
   const marks = ctx.marks || [];
   if (marks.length && !ctx.said && authors.length && !hasMark(authors.join(", "), marks)) {
-    return both("skip", `这篇论文（${title}）的作者里没看到你的名字（作者：${authors.slice(0, 5).join("、")}${authors.length > 5 ? " 等" : ""}）。我还没理解它和你的关系。${RELATE_ASK}`,
+    return skipped("not_yours", `这篇论文（${title}）的作者里没看到你的名字（作者：${authors.slice(0, 5).join("、")}${authors.length > 5 ? " 等" : ""}）。我还没理解它和你的关系。${RELATE_ASK}`,
       `I didn't see your name among the authors of this paper (${title}; authors: ${authors.slice(0, 5).join(", ")}${authors.length > 5 ? " et al." : ""}), so I don't yet see how it relates to you. ${RELATE_ASK_EN}`);
   }
   const head = [`arXiv:${aid} · ${title}`, authors.length && `作者：${authors.join(", ")}`, tag("published").slice(0, 10) && `发表：${tag("published").slice(0, 10)}`, "", `摘要：${tag("summary")}`].filter((x) => x !== false && x !== undefined).join("\n");
@@ -391,9 +391,9 @@ const RELATE_ASK_EN = "Could you tell me how it relates to you? For example, did
 const WHAT = { page: ["这一页", "this page"], outlink: ["这篇外链", "this linked page"] };
 export const notTheirs = (l, kind = "page") => {
   const [zh, en] = WHAT[kind] || WHAT.page, it = (l && l.what) || "?";
-  if (l && l.relation === "repost") return both("skip", `${zh}是转发或转载别人的内容（${it}），我先没算进你自己的材料。如果里面有你自己写的部分，或者你也参与了，讲讲是哪部分`,
+  if (l && l.relation === "repost") return skipped("not_yours", `${zh}是转发或转载别人的内容（${it}），我先没算进你自己的材料。如果里面有你自己写的部分，或者你也参与了，讲讲是哪部分`,
     `${en[0].toUpperCase() + en.slice(1)} reposts or quotes someone else's content (${it}), so I haven't counted it as your own material yet. If part of it is yours, or you took part in it, tell me which part.`);
-  return both("skip", `${zh}${l && l.unverified ? "上没看到你的名字或账号，" : ""}我还没理解它和你的关系（它是：${it}）。${RELATE_ASK}`,
+  return skipped("not_yours", `${zh}${l && l.unverified ? "上没看到你的名字或账号，" : ""}我还没理解它和你的关系（它是：${it}）。${RELATE_ASK}`,
     `${l && l.unverified ? `I didn't see your name or account on ${en}, and I` : "I"} don't yet see how ${l && l.unverified ? "it" : en} relates to you (it is: ${it}). ${RELATE_ASK_EN}`);
 };
 const titlesOnly = (text) => text.split("\n").filter((l) => /^#{1,4} |^- \S/.test(l)).slice(0, 300).join("\n");
@@ -514,7 +514,7 @@ export async function readSite(env, url, ctx = {}, renderPage = readPublicPage) 
   const noteEn = u && !u.failed ? `Read ${pages.length} pages, used ${used.length}${dropped ? ` (${dropped} unrelated or unclear)` : ""}${postsOk ? `, ${posts.length} posts` : ""}${seenNoteEn}${outer.length ? `; also looking at ${outer.length} profiles it lists` : ""}` : `Read ${pages.length} pages${posts.length ? ` and ${posts.length} posts` : ""}; could not make sense of them (${u && (u.failed_en || u.failed) || "?"}), kept as they are`;
   if (u && !u.failed && !used.length && !postsOk) {
     const l = (u.pages || []).find((x) => x.unverified), it = u.who ? String(u.who).slice(0, 60) : "";
-    return both("skip", `这个网站${l ? "上没看到你的名字或账号，" : ""}我还没理解它和你的关系${it ? `（它是：${it}）` : ""}。${RELATE_ASK}`,
+    return skipped("not_yours", `这个网站${l ? "上没看到你的名字或账号，" : ""}我还没理解它和你的关系${it ? `（它是：${it}）` : ""}。${RELATE_ASK}`,
       `${l ? "I didn't see your name or account on this site, and I don't yet see how it relates" : "I don't yet see how this site relates"} to you${it ? ` (it is: ${it})` : ""}. ${RELATE_ASK_EN}`);
   }
   return { text: parts.join("\n\n"), title: `个人网站 · ${title.slice(0, 60)}`, ...both("note", `${note}${rendered ? "；已执行 JavaScript 读取正文" : ""}`, `${noteEn}${rendered ? "; ran JavaScript to read the text" : ""}`), ...outer.length ? { outer } : {}, ...kept.length ? { pics: kept } : {} };
@@ -599,20 +599,20 @@ function apiReadHint(platform, reason) {
     rate_limited: ["暂时限制读取，请稍后重试。", "Reading is rate-limited. Try again later."],
   };
   const message = hints[reason] || ["暂时无法读取，请稍后重试。", "Could not read this profile. Try again later."];
-  return both("skip", `${name} · ${message[0]}`, `${name} · ${message[1]}`);
+  return skipped("unreachable", `${name} · ${message[0]}`, `${name} · ${message[1]}`);
 }
 
 export async function readLink(env, raw, ctx = {}, renderPage = readPublicPage) {
   let url;
-  try { url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw); } catch (e) { return both("skip", "这不像一个链接", "This doesn't look like a link"); }
+  try { url = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw); } catch (e) { return skipped("unreadable", "这不像一个链接", "This doesn't look like a link"); }
   const host = url.hostname.replace(/^www\./, "").toLowerCase(), seg = url.pathname.split("/").filter(Boolean);
-  if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return both("skip", "LinkedIn " + LOGIN_WALL, "LinkedIn " + LOGIN_WALL_EN);
-  if (host === "instagram.com" || host.endsWith(".instagram.com")) return both("skip", "Instagram " + LOGIN_WALL, "Instagram " + LOGIN_WALL_EN);
+  if (host === "linkedin.com" || host.endsWith(".linkedin.com")) return skipped("unreachable", "LinkedIn " + LOGIN_WALL, "LinkedIn " + LOGIN_WALL_EN);
+  if (host === "instagram.com" || host.endsWith(".instagram.com")) return skipped("unreachable", "Instagram " + LOGIN_WALL, "Instagram " + LOGIN_WALL_EN);
   // Xiaohongshu shows nothing without a login: only the person's own profile is read, by the logged-in reader
-  if (host === "xhslink.com" || host.endsWith(".xhslink.com")) return both("skip", "这个小红书短链接没能打开。" + XHS_HINT, "This Xiaohongshu short link didn't open. " + XHS_HINT_EN);
-  if (SHORT.test(url.hostname)) return both("skip", "这个短链接没能打开。可以在 App 里打开自己的主页，复制主页链接发过来；或者传一张主页截图", "This short link didn't open. Open your own profile in the app and send its link, or send a screenshot of your profile");
-  if (/(^|\.)(xiaohongshu|rednote)\.com$/.test(host)) return seg[0] === "user" ? both("skip", "小红书要登录才看得到。" + XHS_HINT, "Xiaohongshu needs a login to see. " + XHS_HINT_EN)
-    : both("skip", "小红书只读你自己的主页，单篇笔记先不读。" + XHS_HINT, "On Xiaohongshu only your own profile is read, not single posts for now. " + XHS_HINT_EN);
+  if (host === "xhslink.com" || host.endsWith(".xhslink.com")) return skipped("unreachable", "这个小红书短链接没能打开。" + XHS_HINT, "This Xiaohongshu short link didn't open. " + XHS_HINT_EN);
+  if (SHORT.test(url.hostname)) return skipped("unreachable", "这个短链接没能打开。可以在 App 里打开自己的主页，复制主页链接发过来；或者传一张主页截图", "This short link didn't open. Open your own profile in the app and send its link, or send a screenshot of your profile");
+  if (/(^|\.)(xiaohongshu|rednote)\.com$/.test(host)) return seg[0] === "user" ? skipped("unreachable", "小红书要登录才看得到。" + XHS_HINT, "Xiaohongshu needs a login to see. " + XHS_HINT_EN)
+    : skipped("not_yours", "小红书只读你自己的主页，单篇笔记先不读。" + XHS_HINT, "On Xiaohongshu only your own profile is read, not single posts for now. " + XHS_HINT_EN);
   // (a profile address on these sites is queued for the logged-in reader before it gets here; see Draft.read)
   if (host === "github.com" && seg.length) return readGitHub(env, seg.slice(0, 2), ctx);
   const platform = host === "bsky.app" ? "bluesky" : host === "huggingface.co" ? "huggingface" : null;
@@ -644,8 +644,8 @@ export async function readLink(env, raw, ctx = {}, renderPage = readPublicPage) 
   catch (e) {
     if (/HTTP (403|429|503)/.test(String(e.message))) {
       const site = siteOfHost(url.hostname);
-      return site ? both("skip", `${SITES[site].name}这一页不让程序读取。可以粘贴内容、上传导出文件或截图`, `${siteNameEn(site)} doesn't let programs read this page. Paste the content, or upload an export or a screenshot`)
-        : both("skip", "这个网站不让程序读取。可以把页面内容复制粘贴到上面的文字框，或者传一张页面截图", "This site doesn't let programs read it. Copy the page's content into the text box above, or send a screenshot of the page");
+      return site ? skipped("unreachable", `${SITES[site].name}这一页不让程序读取。可以粘贴内容、上传导出文件或截图`, `${siteNameEn(site)} doesn't let programs read this page. Paste the content, or upload an export or a screenshot`)
+        : skipped("unreachable", "这个网站不让程序读取。可以把页面内容复制粘贴到上面的文字框，或者传一张页面截图", "This site doesn't let programs read it. Copy the page's content into the text box above, or send a screenshot of the page");
     }
     throw e;
   }

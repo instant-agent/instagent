@@ -35,7 +35,6 @@ import { loopOutbox as createLoopOutbox, whatsappOutbox as createWhatsappOutbox,
 import { readPart, deckUrl } from "./instant/parts.js";
 import { photoUrl } from "./instant/photo-url.js";
 import { contactKind, isChatKey, zhSaid } from "./instant/contact-kind.js";
-import { lastJSON } from "./instant/last-json.js";
 import { networkState, askNetwork } from "./join-network.js";
 import { siteDomain, siteHandle, siteOrigin, relayOrigin, handleOrigin } from "./hosts.js";
 import { imMarkup, urlSpace, imParas, imLeft, textOfTurn, linkPreview, zhPunct, speakerLine } from "./instant/text.js";
@@ -71,7 +70,7 @@ import { readDirectorySnapshot } from "./dir-store.js";
 import { flagOn } from "./instant/flags.js";
 import { PersonLog, PendingLog, personLogTables, turnEvents, backfillRows } from "./instant/person-log.js";
 import { judgeLines, judgeBlocks, holdHandover, withSaid, picked, HELD, HANDOVER, findArgs, ctxAfter, judgeState, stateLines, nudgeOf, fixTarget, retarget, sessionCounts, holdForTie, TIE_HELD, personRules } from "./ctx-judge.js";
-import { askJSON, shape } from "./llm-json.js";
+import { askJSON, looseJSON, shape } from "./llm-json.js";
 import { registry, bindingCommand, imBindingHelp, imIdentity, ensureImIdentity, handleImBinding, legacyOwner, secretEqual, sendLoopBinding, onLoopSent } from "./identity-im.js";
 import { handleInput, handlesLoad, anyRenamed, shownHandle, resolveHandle, showText, resolveText, showDeep, resolveDeep, showBody, resolveUrl, renameShown, imHide } from "./handles.js";
 
@@ -514,36 +513,6 @@ async function removeFromDirectory(env, handle) {
   return doStub(env.PERSON, "_registry").registryEdit("remove", { handle });
 }
 __name(removeFromDirectory, "removeFromDirectory");
-// Models sometimes put a bare ASCII quote inside a JSON string ("Alex"). Parse leniently:
-// inside a string, a quote counts as the closing one only when what follows can end a value.
-// A reply can also hold two objects (an answer, then a corrected one); the last whole object is the answer (lastJSON).
-function looseJSON(raw) {
-  raw = String(raw ?? "");
-  const t = raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1);
-  try { return JSON.parse(t); } catch {}
-  try { return repairJSON(t); } catch (e) {
-    const last = lastJSON(raw, repairJSON);
-    if (last) return last;
-    throw e;
-  }
-}
-__name(looseJSON, "looseJSON");
-function repairJSON(t) {
-  let out = "", inStr = false;
-  for (let i = 0; i < t.length; i++) {
-    const c = t[i];
-    if (inStr && c === "\\") { out += c + (t[i + 1] ?? ""); i++; continue; }
-    if (c === '"') {
-      if (!inStr) { inStr = true; out += c; continue; }
-      const rest = t.slice(i + 1).match(/^\s*(.)/);
-      if (!rest || ",:}]".includes(rest[1])) { inStr = false; out += c; } else out += '\\"';
-      continue;
-    }
-    out += inStr && c === "\n" ? "\\n" : c;
-  }
-  return JSON.parse(out);
-}
-__name(repairJSON, "repairJSON");
 // "what do you look like / how do I recognise them / send a photo": only then does a person's own photo go out
 var PHOTO_RE = new RegExp("\u7167\u7247|\u76F8\u7247|\u5934\u50CF|\u957F(\u4EC0\u4E48|\u5565|\u6210\u4EC0\u4E48|\u5F97\u600E\u4E48)\u6837|\u957F\u76F8|\u8BA4\u51FA|\u8BA4\u5F97\u51FA|\u600E\u4E48\u8BA4|\u8FA8\u8BA4|\u81EA\u62CD|\u53D1\u5F20\u56FE|\u770B\u770B(\u4F60|\u4ED6|\u5979|TA)\u957F|\\b(photos?|selfie|headshot|pics?)\\b|look(s)? like|\\brecogni[sz]e\\b|picture of (you|him|her|them)", "i");
 __name(focusLabel, "focusLabel");

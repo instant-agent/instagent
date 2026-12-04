@@ -10,7 +10,7 @@ export const routes = [
     id: 'admin.network.join', path: '/admin/network/join', methods: ['GET', 'POST'], auth: 'admin',
     match: (url) => url.pathname === '/admin/network/join' ? {} : null,
     handle: async ({ request, dependencies: { env, json } }) => {
-      if (request.method === 'GET') return json(await networkState(env));
+      if (request.method === 'GET') return json(await networkState(env, new URL(request.url).searchParams.get("handle") ?? undefined));
       const { handle } = await request.json().catch(() => ({}));
       const r = await joinNetwork(env, String(handle || '').toLowerCase());
       return json(r, r.ok ? 200 : r.error === 'no_join_code' || r.error === 'bad_handle' ? 400 : 502);

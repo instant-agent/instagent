@@ -15,7 +15,7 @@ import { shrinkPics } from "./page-pictures.js";
 import { SITES, profileOf, SHORT, siteNameEn } from "./sites.js";
 import { reviewPage, handleDomain, siteDomain, defaultNode } from "./hosts.js";
 import { handleBase } from "./handle-base.js";
-import { both, errorOf, failure, langCode, noteIn, putNote, resultNote } from "./note-lang.js";
+import { skipped, both, errorOf, failure, langCode, noteIn, putNote, resultNote } from "./note-lang.js";
 
 // how long a confirmed draft waits for material still being read before it is built with what is read
 const BUILD_WAIT = 10 * 60e3;
@@ -861,7 +861,7 @@ function laneOf(it) {
 // why something could not be used: the reader's own reason first (skipCode); a page that isn't theirs is said so even
 // when the note mentions a login or a 404 in passing (a public repo of someone else's must not read as "couldn't open it")
 const MISSED = new Set(["skipped", "error", "failed", "upload_error"]);
-function missWhy(x) { const n = String(x.note || x.error || ""), c = skipCode(n); if (c === "unrelated" || c === "not_profile") return "not_yours"; if (["refused", "login_wall", "not_found", "short_unresolved"].includes(c)) return "unreachable"; return /关系|不是.{0,8}本人|与.{0,8}无关|not (?:theirs|yours|about)/i.test(n) ? "not_yours" : /HTTP \d|打不开|无法访问|超时|timeout|unreach|not found|登录|login/i.test(n) ? "unreachable" : "unreadable"; }
+function missWhy(x) { if (x.missReason) return x.missReason; const n = String(x.note || x.error || ""), c = skipCode(n); if (c === "unrelated" || c === "not_profile") return "not_yours"; if (["refused", "login_wall", "not_found", "short_unresolved"].includes(c)) return "unreachable"; return /关系|不是.{0,8}本人|与.{0,8}无关|not (?:theirs|yours|about)/i.test(n) ? "not_yours" : /HTTP \d|打不开|无法访问|超时|timeout|unreach|not found|登录|login/i.test(n) ? "unreachable" : "unreadable"; }
 // the reader's own words for a miss, both languages when it has them (note-lang.js): the review page shows the one in its
 // language, under the reason above
 const missNote = (x) => x.note ? { note: String(x.note).slice(0, 300), ...x.note_en ? { note_en: String(x.note_en).slice(0, 300) } : {} } : {};
@@ -1466,7 +1466,7 @@ ${aimsText(aims, true) || "（没说）"}
     if (text) { it.textKey = `drafts/${meta.id}/text/${iid}-v1.md`; await this.env.FILES.put(it.textKey, text, { httpMetadata: { contentType: "text/markdown; charset=utf-8" } }); it.chars = text.length; if (!o.hold) it.sourceSync = { at: Date.now(), tries: 0, note: String(r?.note || "").slice(0, 200), ...r?.note_en ? { note_en: String(r.note_en).slice(0, 200) } : {} }; }
     delete it.text; // kept in FILES (textKey), not in the item list
     // read: waiting until the relay has it (pushLateSource), then done
-    it.status = text ? (o.hold ? "held" : "waiting") : r?.skip ? "skipped" : "error"; putNote(it, ...resultNote(r)); it.late = true;
+    it.status = text ? (o.hold ? "held" : "waiting") : r?.skip ? "skipped" : "error"; putNote(it, ...resultNote(r)); if (r?.skip) it.missReason = r.reason; it.late = true;
     if (o.hold && text) it.held = Date.now();
     if (r?.title) it.title = String(r.title).slice(0, 120);
     // and its pictures (a homepage added after the build brought none to the bot)
@@ -1972,12 +1972,12 @@ ${aimsText(aims, zh) || "（没说）"}
       if (ls && ls.site === "xiaoyuzhou") { try { const r = await readSource(new URL(url), { env: this.env }); if (r && r.text) return r; } catch (e) { /* not readable this way */ } }
       if (ls && ls.site === "jike") { try { const r = await readJike(new URL(url), this.env); if (r && r.text && r.text.length >= THIN) return r; } catch (e) { /* not readable this way */ } }
       // Feishu docs render in the browser only: an exported PDF reads reliably
-      if (ls && ls.site === "feishu") return both("skip", "飞书文档要在浏览器里打开才看得到正文，没有读取。可以导出成 PDF 上传，或粘贴正文。", "Feishu docs only render in a browser, so it was not read. Export it as a PDF and upload that, or paste its text.");
+      if (ls && ls.site === "feishu") return skipped("unreadable", "飞书文档要在浏览器里打开才看得到正文，没有读取。可以导出成 PDF 上传，或粘贴正文。", "Feishu docs only render in a browser, so it was not read. Export it as a PDF and upload that, or paste its text.");
       // a profile on a site that shows it only to signed-in visitors is never scraped: the owner pastes or uploads it
-      if (ls) { const name = SITES[ls.site]?.name || ls.site; return both("skip", `${name}的主页要登录才看得到，没有读取。可以粘贴主页上的文字，或上传导出文件、截图。`, `${siteNameEn(ls.site)} shows profiles only to signed-in visitors, so it was not read. Paste its text, or upload an export or a screenshot.`); }
+      if (ls) { const name = SITES[ls.site]?.name || ls.site; return skipped("unreachable", `${name}的主页要登录才看得到，没有读取。可以粘贴主页上的文字，或上传导出文件、截图。`, `${siteNameEn(ls.site)} shows profiles only to signed-in visitors, so it was not read. Paste its text, or upload an export or a screenshot.`); }
       let r;
       try { r = await readLink(this.env, url, { ...await this.identityCtx(it), depth: it.depth || (it.by ? 1 : 0), pics: { left: () => this.picLeft(), take: (n) => this.picTake(n), back: (n) => this.picBack(n) } }); }
-      catch (e) { if (!it.githubDerived) throw e; const why = errorOf(e, 120); return both("skip", `自动发现的 GitHub 同名主页暂未读到内容：${why.error}`, `The GitHub Pages site found under your account name gave nothing yet: ${why.error_en || why.error}`); }
+      catch (e) { if (!it.githubDerived) throw e; const why = errorOf(e, 120); return skipped("unreachable", `自动发现的 GitHub 同名主页暂未读到内容：${why.error}`, `The GitHub Pages site found under your account name gave nothing yet: ${why.error_en || why.error}`); }
       if (r && Object.hasOwn(r, "githubPages")) await this.addGitHubPages(it, r.githubPages);
       // a Bonjour card: the person's own links on it are read one level, each kept only when it is theirs
       if (r && Array.isArray(r.outer) && r.outer.length && !it.depth) await this.addOuter(r.outer, it.url, { parentIid: it.iid, parentVersion: it.version || 1 });
@@ -1986,16 +1986,16 @@ ${aimsText(aims, zh) || "（没说）"}
     const ext = extOf(it.path);
     if (IMAGES.includes(ext)) {
       const mime = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" }[ext];
-      if (!okMime(mime)) return both("skip", `这种图片（.${ext}）暂时看不了，可以转成 JPG 或 PNG 再传`, `Pictures of this kind (.${ext}) can't be looked at yet; convert it to JPG or PNG and send it again`);
+      if (!okMime(mime)) return skipped("unreadable", `这种图片（.${ext}）暂时看不了，可以转成 JPG 或 PNG 再传`, `Pictures of this kind (.${ext}) can't be looked at yet; convert it to JPG or PNG and send it again`);
       // every picture counts toward the person's allowance, a screenshot too (: "shot"
       // comes from the uploader, so it may change the label and the icon check, never the limit); the slot is taken
       // atomically (picTake) after the R2 read, so parallel uploads cannot pass PER_PERSON
-      const full = both("skip", `图片已经看了 ${PER_PERSON} 张，这张先不看`, `${PER_PERSON} pictures have been looked at already, so not this one for now`);
+      const full = skipped("unreadable", `图片已经看了 ${PER_PERSON} 张，这张先不看`, `${PER_PERSON} pictures have been looked at already, so not this one for now`);
       if ((await this.picLeft()) <= 0) return full;
       const obj = await this.env.FILES.get(it.key);
       if (!obj) return both("error", "文件不见了", "The file is missing");
       const u8 = new Uint8Array(await obj.arrayBuffer());
-      if (!it.shot && u8.length < 12 * 1024) return both("skip", "图片太小，像是图标，没看", "The picture is too small, like an icon, so it was not looked at");
+      if (!it.shot && u8.length < 12 * 1024) return skipped("unreadable", "图片太小，像是图标，没看", "The picture is too small, like an icon, so it was not looked at");
       if (!(await this.picTake(1))) return full;
       return this.readPic(it, u8, mime);
     }
@@ -2006,12 +2006,12 @@ ${aimsText(aims, zh) || "（没说）"}
       const buf = new Uint8Array(await obj.arrayBuffer()), r = readExport(it.path, buf);
       if (r && r.docs) return this.readDocs(r.docs);
       if (r) return r;
-      if (ext === "js") return both("skip", "代码文件不读", "Code files are not read");
+      if (ext === "js") return skipped("unreadable", "代码文件不读", "Code files are not read");
       return { text: strFromU8(buf) };
     }
     if (PLAIN.includes(ext)) return { text: await obj.text() };
     const supported = await this.supported();
-    if (supported.size && !supported.has(ext)) return both("skip", `这种文件（.${ext || "?"}）暂时读不了`, `Files of this kind (.${ext || "?"}) can't be read yet`);
+    if (supported.size && !supported.has(ext)) return skipped("unreadable", `这种文件（.${ext || "?"}）暂时读不了`, `Files of this kind (.${ext || "?"}) can't be read yet`);
     return { text: await convert(this.env, baseName(it.path), new Blob([await obj.arrayBuffer()], { type: it.type || "application/octet-stream" })) };
   }
   /* ---------- confirm it is you, then build ---------- */
@@ -2327,7 +2327,7 @@ ${aimsText(aims, zh) || "（没说）"}
     if (u8.length > 5 * 1024 * 1024) return both("error", "图片太大（超过 5 MB），压缩一下或分几张传", "The picture is too large (over 5 MB); compress it or send it in parts");
     const d = await describe(this.env, { data: b64(u8), mime, ctx: { doc: it.path } });
     if (!d) return both("error", "图片没看成，可以换一张试试", "Could not look at the picture; try another one");
-    if (!it.shot && !d.keep) return both("skip", "像是装饰或图标，没用", "Looks like decoration or an icon, not used");
+    if (!it.shot && !d.keep) return skipped("unreadable", "像是装饰或图标，没用", "Looks like decoration or an icon, not used");
     const kind = it.shot ? "截图" : "图片", kindEn = it.shot ? "screenshot" : "picture";
     return { text: `${d.what}${d.text ? `\n\n图里的字：\n${d.text}` : ""}`, title: `${kind} · ${baseName(it.path)}`, ...d.dense ? both("note", `从${kind}里读出来的（字多，用 Sonnet 抄了一遍）`, `Read from the ${kindEn} (lots of text, copied out by Sonnet)`) : both("note", `从${kind}里读出来的`, `Read from the ${kindEn}`) };
   }
@@ -2355,7 +2355,7 @@ ${aimsText(aims, zh) || "（没说）"}
       const ext = extOf(d.name);
       try { parts.push(`## ${d.name}\n\n` + (PLAIN.includes(ext) ? strFromU8(d.bytes) : await convert(this.env, baseName(d.name), new Blob([d.bytes])))); } catch (e) { /* one unreadable file does not stop the rest */ }
     }
-    return parts.length ? { text: parts.join("\n\n"), title: `压缩包 · ${parts.length} 个文件` } : both("skip", "压缩包里的文件都读不了", "None of the files in the archive could be read");
+    return parts.length ? { text: parts.join("\n\n"), title: `压缩包 · ${parts.length} 个文件` } : skipped("unreadable", "压缩包里的文件都读不了", "None of the files in the archive could be read");
   }
   async supported() {
     if (this._sup) return this._sup;
