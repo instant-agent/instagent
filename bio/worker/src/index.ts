@@ -8,7 +8,7 @@ import { spendCapped } from "./model-gateway";
 import { asciiSafe } from "./text-encoding";
 import { spendCheck } from "./spend-alerts";
 import type { Bindings } from "./bindings";
-import { askAllowed, askClient, nonceFirst, originAllowed, relayOriginScript, relayFrameAncestors } from "./abuse";
+import { askAllowed, askClient, originAllowed, relayOriginScript, relayFrameAncestors } from "./abuse";
 import { PROMPT_MODES, systemPrompt, type PromptMode } from "./prompts";
 
 export { LLM };
@@ -90,7 +90,6 @@ app.use("*", async (c, next) => {
     h.append("Vary", "Origin");
     if (allowed) {
       h.set("Access-Control-Allow-Origin", origin);
-      h.set("Access-Control-Expose-Headers", "x-andbot-relay");
     }
   };
   try { set(c.res.headers); } catch {
@@ -381,69 +380,11 @@ app.get("/diag", async (c) => {
   return safeJson(c, results, 200);
 });
 
-// and.bot relay signatures (and.bot protocol v0, §5 and §8.4). A request the and.bot central network forwards to this
-// bot carries RFC 9421 Signature-Input / Signature headers and an RFC 9530 Content-Digest, signed with the relay's
-// Ed25519 key published at <NETWORK_ORIGIN>/.well-known/jwks.json. They are checked here and the result goes back
-// in the x-andbot-relay response header: verified, invalid or unsigned. Nothing is refused for it: this API is public
-// and the web page calls it unsigned (L1-compat); the check is so the bot knows a request really came through the network.
-// Nonces: a nonce is recorded only after a valid signature, in the RateCount
-// Durable Object so a replay to another isolate is caught too; the in-memory map stays as the first check and as the
-// fallback when the object is not there.
-// the network's keys: NETWORK_ORIGIN (default the hosted relay) /.well-known/jwks.json
-var andbotJwks = (env: any) => `${String(env?.NETWORK_ORIGIN || "https://relay.and.bot").replace(/\/+$/, "")}/.well-known/jwks.json`;
-var andbotKeys: { at: number; keys: any[] } = { at: 0, keys: [] };
-var andbotNonces = new Map<string, number>();
-var andbotB64 = (buf: ArrayBuffer) => { const u8 = new Uint8Array(buf); let x = ""; for (let i = 0; i < u8.length; i += 32768) x += String.fromCharCode.apply(null, u8.subarray(i, i + 32768) as any); return btoa(x); };
-async function andbotRelayKey(kid: string, env: any) {
-  if (Date.now() - andbotKeys.at > 36e5 || !andbotKeys.keys.some((k: any) => k.kid === kid)) {
-    const r = await fetch(andbotJwks(env)).catch(() => null);
-    const j: any = r && r.ok ? await r.json().catch(() => null) : null;
-    if (j && Array.isArray(j.keys)) andbotKeys = { at: Date.now(), keys: j.keys };
-  }
-  const k = andbotKeys.keys.find((x: any) => x.kid === kid && x.crv === "Ed25519");
-  return k ? crypto.subtle.importKey("jwk", { kty: "OKP", crv: "Ed25519", x: k.x }, { name: "Ed25519" }, false, ["verify"]) : null;
-}
-async function andbotVerifyRelay(req: Request, env: any) {
-  const input = req.headers.get("signature-input"), sig = req.headers.get("signature");
-  if (!input || !sig) return "unsigned";
-  try {
-    const m = input.match(/^([\w-]+)=(\((?:"[^"]+"\s*)*\))(.*)$/);
-    if (!m) return "invalid";
-    const [, label, comps, params] = m;
-    const p: any = Object.fromEntries([...params.matchAll(/;([\w-]+)=(?:"([^"]*)"|(\d+))/g)].map((x) => [x[1], x[2] !== void 0 ? x[2] : +x[3]]));
-    const now = Math.floor(Date.now() / 1e3);
-    if (p.tag !== "andbot-relay" || p.alg !== "ed25519" || !p.keyid) return "invalid";
-    if (!(p.created <= now + 60 && p.created >= now - 300) || p.expires && p.expires < now) return "invalid";
-    const names = [...comps.matchAll(/"([^"]+)"/g)].map((x) => x[1]);
-    if (!["@method", "@target-uri", "content-digest"].every((n) => names.includes(n))) return "invalid";
-    const digest = `sha-256=:${andbotB64(await crypto.subtle.digest("SHA-256", await req.clone().arrayBuffer()))}:`;
-    if ((req.headers.get("content-digest") || "") !== digest) return "invalid";
-    if (p.nonce && andbotNonces.has(p.nonce)) return "invalid";
-    const value = (n: string) => n === "@method" ? req.method : n === "@target-uri" ? req.url : req.headers.get(n) || "";
-    const base = names.map((n) => `"${n}": ${value(n)}`).join("\n") + `\n"@signature-params": ${comps}${params}`;
-    const sm = sig.match(new RegExp(`(?:^|,\\s*)${label}=:([^:]+):`));
-    const key = sm && await andbotRelayKey(p.keyid, env);
-    if (!key || !sm) return "invalid";
-    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, Uint8Array.from(atob(sm[1]), (ch) => ch.charCodeAt(0)), new TextEncoder().encode(base));
-    if (ok && p.nonce) {
-      if (andbotNonces.has(p.nonce)) return "invalid";
-      if (await nonceFirst(env, String(p.nonce)) === false) return "invalid";
-      andbotNonces.set(p.nonce, now);
-      for (const [n, t] of andbotNonces) if (t < now - 600) andbotNonces.delete(n);
-    }
-    return ok ? "verified" : "invalid";
-  } catch (e) {
-    return "invalid";
-  }
-}
 app.use("/ask", async (c, next) => {
   // the digest reads the whole body: nothing over the cap is read for it (the handler refuses it with 413)
   const declared = parseInt(c.req.header("content-length") || "0", 10);
   if (declared > MAX_ATTACH_BODY_BYTES) return safeJson(c, { error: "Request too large: at most 6 MiB with an attachment, 2 MiB without" }, 413);
-  const relay = await andbotVerifyRelay(c.req.raw, c.env);
-  if (relay !== "unsigned") projectLog.log("and.bot relay signature:", 446, relay);
   await next();
-  try { c.res.headers.set("x-andbot-relay", relay); } catch (e) {}
 });
 app.post("/ask", async (c) => {
   const ip =

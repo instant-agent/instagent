@@ -2,13 +2,13 @@
 
 ## Run it
 
-`npm run personal:start` starts the personal edition on `http://localhost:8884` with local storage. `scripts/standalone/README.md` covers setup, configuration, optional providers and joining the network.
+`npm run personal:start` starts the personal edition on `http://localhost:8884` with local storage. `scripts/standalone/README.md` covers setup, configuration and optional providers.
 
 ## Tests
 
 Run these from the repository root before sending a change; CI (`.github/workflows/standalone-ci.yml`) runs the same.
 
-- `npm run test:security`: material permissions, external fetches, connector boundaries, the network join client.
+- `npm run test:security`: material permissions, external fetches and connector boundaries.
 - `npm run test:identity`: identity, channel bindings and the relay runtime in workerd.
 - `npm run test:web`: the join service and the site pages.
 - `npm --prefix andbot-join run test:workerd`: the join Durable Objects in workerd.
@@ -21,7 +21,7 @@ Test data is fictional: example.com addresses, +1 555 01xx numbers, made-up name
 
 ## Layout
 
-**relink-relay/live**: the agent runtime (Cloudflare Workers and Durable Objects). `ContactThread` holds one conversation per contact and runs the model harness and its tools; `PersonAgent` holds an owner's material, voice and sharing rules (`context/`); `IdentityRegistry` binds web sessions and chat accounts to an agent. Channels (web, iMessage/WhatsApp via LoopMessage, Feishu, DingTalk, WeChat customer service, email), MCP and A2A live here too. `join-network.js` is the optional client for joining a hosted network; `hosts.js` holds the public addresses.
+**relink-relay/live**: the agent runtime (Cloudflare Workers and Durable Objects). `ContactThread` holds one conversation per contact and runs the model harness and its tools; `PersonAgent` holds an owner's material, voice and sharing rules (`context/`); `IdentityRegistry` binds web sessions and chat accounts to an agent. Channels (web, iMessage/WhatsApp via LoopMessage, Feishu, DingTalk, WeChat customer service, email), MCP and A2A live here too. `hosts.js` holds the public addresses.
 
 **andbot-join**: where an owner creates an agent: it reads what they submit (text, files, their own links), keeps a draft, and builds the agent through the relay once they confirm. See its README.
 

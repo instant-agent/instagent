@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const html = await readFile(new URL('../../relink-onepager/neurips-site/site/context.html', import.meta.url), 'utf8');
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
 const settle = () => new Promise(resolve => setImmediate(resolve));
-const me = { personal: true, network: { joined: true }, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' },
+const me = { personal: true, person: { id: 'h:casey', handle: 'casey', name: 'Casey Fixture', institution: 'Example Lab' },
   facets: { interest: [{ name: 'Browser testing', quote: 'Retain an expanded source quote.' }] } };
 const defaults = { reach: 'quiet', mode: 'like', notify: 'now', when: ['count', 'breaks'], take_direct: false,
   name: 'Casey Fixture', institution: 'Example Lab', role: 'Researcher', scene_page: true };
@@ -128,30 +128,25 @@ test('returning from Mode keeps the Context scroll position', async () => {
   assert.equal(view.scroll(), 160);
 });
 
-test('network settings appear in Mode only when the agent has joined a network', async () => {
-  const solo = await page(server({ ...me, network: { joined: false } }));
-  solo.step(2);
-  assert.doesNotMatch(solo.markup(), /data-pref="(reach|accept|notify)"/);
-  assert.match(solo.markup(), /data-pref="mode"/);
-  const joined = await page(server());
-  joined.step(2);
-  assert.match(joined.markup(), /data-pref="reach"/);
-  assert.match(joined.markup(), /data-pref="accept"/);
-  assert.match(joined.markup(), /data-pref="notify"/);
+test('personal settings expose tone without event controls', async () => {
+  const view = await page(server());
+  view.step(2);
+  assert.doesNotMatch(view.markup(), /data-pref="(reach|accept|notify)"/);
+  assert.match(view.markup(), /data-pref="mode"/);
 });
 
 for (const embedded of [false, true]) test(`Mode waits for confirmed retry and reloads it (${embedded ? 'iframe' : 'standalone'})`, async () => {
   const api = server(), view = await page(api, { embedded });
   view.step(2);
-  assert.equal(view.pressed('reach', 'quiet'), true);
+  assert.equal(view.pressed('mode', 'like'), true);
   api.responses.push(() => Response.json({ error: 'unavailable' }, { status: 503 }));
-  view.pick('reach', 'active');
+  view.pick('mode', 'intro');
   assert.equal(view.blocked(), true);
   assert.match(view.status(), /Saving settings/);
   await settle();
-  assert.match(view.status(), /Save not confirmed for Finding people/);
-  assert.equal(view.pressed('reach', 'active'), true);
-  assert.equal(view.storage.get('nr-mode'), 'quiet');
+  assert.match(view.status(), /Save not confirmed for Tone/);
+  assert.equal(view.pressed('mode', 'intro'), true);
+  assert.equal(view.storage.get('nr-tone'), 'like');
   assert.equal(view.retryHidden(), false);
   view.confirm();
   assert.deepEqual([view.navigations, view.posted], [[], []]);
@@ -159,12 +154,12 @@ for (const embedded of [false, true]) test(`Mode waits for confirmed retry and r
   await settle();
   assert.equal(view.blocked(), false);
   assert.equal(view.retryHidden(), true);
-  assert.equal(view.storage.get('nr-mode'), 'active');
+  assert.equal(view.storage.get('nr-tone'), 'intro');
   view.confirm();
   assert.deepEqual(embedded ? view.posted : view.navigations, embedded ? ['close'] : ['/']);
-  const reloaded = await page(api, { storage: new Map([['nr-mode', 'quiet']]) });
+  const reloaded = await page(api, { storage: new Map([['nr-tone', 'like']]) });
   reloaded.step(2);
-  assert.equal(reloaded.pressed('reach', 'active'), true);
+  assert.equal(reloaded.pressed('mode', 'intro'), true);
 });
 
 test('a failed name can be re-submitted unchanged on blur, and an older response preserves ongoing edits', async () => {
@@ -191,34 +186,21 @@ test('a failed name can be re-submitted unchanged on blur, and an older response
   assert.equal((await page(api)).input('c-name'), 'Newer draft');
 });
 
-test('saves across fields run in order and response snapshots confirm only the requested field', async () => {
+test('profile writes confirm only their own field when responses overlap edits', async () => {
   const api = server(), view = await page(api);
-  view.step(2);
-  let finishReach, finishMode;
-  api.responses.push(() => new Promise(resolve => { finishReach = resolve; }), () => new Promise(resolve => { finishMode = resolve; }));
-  view.pick('reach', 'active');
+  let finish;
+  api.responses.push(() => new Promise(resolve => { finish = resolve; }));
+  view.type('c-name', 'New name');
+  view.blur('c-name');
   await settle();
-  view.pick('mode', 'intro');
-  view.pick('reach', 'quiet');
+  view.type('c-inst', 'New studio');
+  view.blur('c-inst');
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }]);
-  finishReach(Response.json({ reach: 'active', mode: 'intro' }));
+  assert.deepEqual(api.calls.map(x => x.change), [{ name: 'New name' }]);
+  finish(Response.json({ name: 'New name', institution: 'Stale studio' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { mode: 'intro' }]);
-  assert.equal(view.storage.get('nr-tone'), 'like');
-  finishMode(Response.json({ mode: 'intro', reach: 'active' }));
-  await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { mode: 'intro' }, { reach: 'quiet' }]);
-  assert.equal(view.pressed('mode', 'intro'), true);
-  assert.equal(view.pressed('reach', 'quiet'), true);
-  view.pick('accept', 'agent');
-  await settle();
-  assert.deepEqual(api.calls.at(-1).change, { accept: 'agent', take_direct: true });
-  assert.equal(view.storage.get('nr-accept'), 'agent');
-  assert.equal(view.blocked(), false);
-  const reloaded = await page(api);
-  reloaded.step(2);
-  assert.equal(reloaded.pressed('accept', 'agent'), true);
+  assert.deepEqual(api.calls.map(x => x.change), [{ name: 'New name' }, { institution: 'New studio' }]);
+  assert.equal(view.storage.get('nr-own-institution'), 'New studio');
 });
 
 test('a response arriving after the deadline cannot undo a newer save', async () => {
@@ -226,43 +208,43 @@ test('a response arriving after the deadline cannot undo a newer save', async ()
   view.step(2);
   let late;
   api.responses.push(() => new Promise(resolve => { late = resolve; }));
-  view.pick('reach', 'active');
+  view.pick('mode', 'intro');
   await settle();
   view.timeout();
   await settle();
-  view.pick('reach', 'quiet');
+  view.pick('mode', 'like');
   await settle();
-  late(Response.json({ reach: 'active' }));
+  late(Response.json({ mode: 'intro' }));
   await settle();
-  assert.deepEqual(api.calls.map(x => x.change), [{ reach: 'active' }, { reach: 'quiet' }]);
+  assert.deepEqual(api.calls.map(x => x.change), [{ mode: 'intro' }, { mode: 'like' }]);
   assert.equal(view.blocked(), false);
-  assert.equal(view.storage.get('nr-mode'), 'quiet');
-  assert.equal(view.pressed('reach', 'quiet'), true);
+  assert.equal(view.storage.get('nr-tone'), 'like');
+  assert.equal(view.pressed('mode', 'like'), true);
 });
 
 for (const [label, fail] of [
   ['transport error', () => { throw new TypeError('Failed to fetch'); }],
   ['invalid JSON', () => new Response('not JSON')],
   ['missing field', () => Response.json({ notify: 'now' })],
-  ['mismatched field', () => Response.json({ reach: 'quiet' })],
+  ['mismatched field', () => Response.json({ mode: 'like' })],
   ['request deadline', () => new Promise(() => {})],
 ]) test(`settings keep the draft when a write gets ${label}`, async () => {
   const api = server(), view = await page(api);
   view.step(2);
   api.responses.push(fail);
-  view.pick('reach', 'active');
+  view.pick('mode', 'intro');
   await settle();
   if (label === 'request deadline') {
     view.timeout();
     assert.equal(api.calls[0].signal.aborted, true);
     await settle();
   }
-  assert.equal(view.pressed('reach', 'active'), true);
+  assert.equal(view.pressed('mode', 'intro'), true);
   assert.equal(view.blocked(), true);
-  assert.equal(view.storage.get('nr-mode'), 'quiet');
+  assert.equal(view.storage.get('nr-tone'), 'like');
   assert.equal(view.retryHidden(), false);
   view.retry();
   await settle();
   assert.equal(view.blocked(), false);
-  assert.equal(view.storage.get('nr-mode'), 'active');
+  assert.equal(view.storage.get('nr-tone'), 'intro');
 });

@@ -1,7 +1,7 @@
 import { createLogger } from "../../../relink-relay/live/observability.js";
 const projectLog = createLogger("bio-proxy", "bio/worker/src/abuse.ts");
 // Abuse limits for the public /ask: which sites may call it from a browser, durable per-client hourly and daily counts,
-// and relay-signature nonces that hold across isolates.
+// across isolates.
 import { DurableObject } from "cloudflare:workers";
 
 // Our own sites: ALLOWED_ORIGIN_DOMAINS (comma-separated; each domain and its subdomains), empty by default. A browser request from anywhere else gets no CORS headers (and /ask refuses it); a request with no Origin
@@ -133,10 +133,4 @@ async function rateTake(env: any, shardKey: string, list: Array<[string, number,
     projectLog.error("rate take", 134, e);
     return null;
   }
-}
-
-// A relay-signature nonce seen once: true the first time, false on a replay, null when the counter is not there.
-export async function nonceFirst(env: any, nonce: string): Promise<boolean | null> {
-  const k = "biononce:" + nonce.slice(0, 200);
-  return rateCall(env, k, [[k, 1, 6e5]]);
 }

@@ -1,6 +1,5 @@
 import { resolveRoute } from './http-routing.js';
 import { siteHandle } from "./hosts.js";
-import { networkCaller } from "./join-network.js";
 import { readRpcBody, tooLargeRpc } from './rpc-limits.js';
 import { namedProfile, profileOrNull, PROFILE_UNAVAILABLE } from './context/profile-read.js';
 
@@ -92,20 +91,6 @@ export async function personalKey(input) {
   if (body.tooLarge) return json(tooLargeRpc(), 413);
   const rpc = body.value;
   const deny = (code, message, status) => json({ jsonrpc: "2.0", id: rpc?.id ?? null, error: { code, message } }, status);
-  // a call from the network this installation joined (join-network.js): what the owner's rules open to anyone
-  const network = key && await networkCaller(env, key, ah);
-  if (network === "wrong_handle") return deny(-32003, "This handle has not joined the network.", 403);
-  if (network === true) {
-    try {
-      if (!await hourly(env, `a2a:network`, 600)) return deny(-32002, "rate limited", 429);
-      const g = grantFor(await nodeState(env), ah, { self: null, events: [], follows: [] });
-      const grant = await doStub(env.PERSON, ah).personalGrant(grantWire(g), null);
-      if (grant.level === "none") return deny(-32003, "The owner has not shared this agent with the network.", 403);
-      return { rpc, grant, caller: null };
-    } catch {
-      return deny(-32000, "Permission check unavailable.", 503);
-    }
-  }
   if (!/^mk_[a-f0-9]{24}$/.test(key)) return deny(-32001, "A personal connector key is required.", 401);
   try {
     const rec = await env.RL.get(`mcpkey:${key}`, "json");

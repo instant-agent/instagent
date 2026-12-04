@@ -23,8 +23,7 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
 <main class="wrap" id="app" aria-busy="true"><div class="card loading" role="status">…</div></main>
 <script>
 /* Settings page (/context). Three steps, one screen at a time, with the step's buttons in a dock: who you are,
-   your context (sources, links, files, connectors) and how your agent behaves. Network-only settings appear only when
-   /me says the agent has joined a network (network.joined). The sprite, glyph and icon helpers mirror index.html. */
+   your context (sources, links, files, connectors) and how your agent behaves. The sprite, glyph and icon helpers mirror index.html. */
 (function(){
   'use strict';
   // same language as the chat page (nr-lang), English by default
@@ -36,7 +35,7 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
 
   var P = { download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/>', ffwd: '<path d="M4 6.5v11l7.5-5.5zM12.5 6.5v11l7.5-5.5z"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>', mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', phone: '<path d="M6.5 3.5h3l1.5 4-2 1.5a11 11 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>', mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', bot: '<rect x="4.5" y="8" width="15" height="11" rx="3"/><path d="M12 4.5V8"/><circle cx="9.5" cy="13.5" r=".9" fill="currentColor"/><circle cx="14.5" cy="13.5" r=".9" fill="currentColor"/>', person: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>', bolt: '<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>', inbox: '<path d="M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5M6 5h12l2.5 8.5V19h-17v-5.5z"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', stack: '<path d="M4 8.5 12 4.5l8 4-8 4zM4 12.5l8 4 8-4M4 16.5l8 4 8-4"/>', coffee: '<path d="M5 9.5h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 11h1.5a2.5 2.5 0 0 1 0 5H16"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', upload: '<path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M5 15v3.5h14V15"/>', close: '<path d="M7 7l10 10M17 7 7 17"/>', undo: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>', back: '<path d="M14.5 6 8.5 12l6 6"/>', out: '<path d="M7 17 17 7M9 7h8v8"/>', moon: '<path d="M19.5 14.5A8 8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z"/>', plus: '<path d="M12 5v14M5 12h14"/>' };
   var icon = function(n){ return '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + P[n] + '</svg>'; };
-  var app = document.getElementById('app'), ME = null, NET = false, step = 0, entered = -1, linkOpen = false;
+  var app = document.getElementById('app'), ME = null, step = 0, entered = -1, linkOpen = false;
   // On phones the page is pinned to the visual viewport (iOS keeps the layout viewport when the keyboard opens and
   // slides everything up), and only the column scrolls. Sheets follow the visual viewport too, and the dock steps aside
   // while a field outside it has the keyboard.
@@ -123,7 +122,6 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   function goHome(){ var mw = typeof mcpWantSay === 'function' ? mcpWantSay() : ''; if (mw) { try { var was0 = sessionStorage.getItem('nr-say'); sessionStorage.setItem('nr-say', (was0 ? was0 + '\n' : '') + mw); } catch (x) { /* not kept */ } } if (IN) { try { window.parent.postMessage({ nr: 'close' }, location.origin); } catch (x) { location.href = '/'; return; } step = 0; paint(); (app.scrollTop = 0); return; } location.href = '/'; }
   if (IN) { document.documentElement.classList.add('embedded'); window.addEventListener('message', function(e){ if (e.origin === location.origin && e.data && e.data.nr === 'open' && ME) { saveActiveSetting(); if (e.data.step) { var si = KEYS.indexOf(e.data.step); if (si >= 0) step = si; } paint(); } }); }
   function drops(){ try { return JSON.parse(sessionStorage.getItem('nr-drop') || '[]') || []; } catch (x) { return []; } }
-  function mode(){ return settingValue('reach') === 'active' ? 'active' : 'quiet'; }
   var KINDS = ['intent', 'interest', 'taste', 'skills', 'tools', 'repos'];
   function srcIcon(x){
     // a known site's own mark, else a generic glyph by kind
@@ -231,10 +229,9 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   // Profile and Mode share one queue. A POST echoes the whole profile, but only the field it wrote can confirm a draft.
   var SRV = false, settingsQueue = Promise.resolve(), settingsSaved = false;
   var lsp = function(k, d){ try { return localStorage.getItem(k) || d; } catch (x) { return d; } };
-  var settingKeys = { reach: 'nr-mode', mode: 'nr-tone', notify: 'nr-notify', when: 'nr-when', accept: 'nr-accept', name: 'nr-own-name', institution: 'nr-own-institution' };
-  var settingOptions = { reach: ['active', 'quiet'], mode: ['intro', 'like'], notify: ['now', 'digest'], when: ['hour', 'count', 'breaks', 'ask'], accept: ['ask', 'agent'] };
-  var legacyAccept = lsp('nr-accept', 'ask');
-  var settingsConfirmed = { reach: lsp('nr-mode', 'active'), mode: lsp('nr-tone', 'intro'), /* defaults: Active, I decide, Introduce me, Right away */ notify: lsp('nr-notify', 'now'), when: lsp('nr-when', 'count,breaks').split(',').filter(Boolean), accept: legacyAccept === 'direct' ? 'agent' : legacyAccept };
+  var settingKeys = { mode: 'nr-tone', name: 'nr-own-name', institution: 'nr-own-institution' };
+  var settingOptions = { mode: ['intro', 'like'] };
+  var settingsConfirmed = { mode: lsp('nr-tone', 'intro') };
   var settingsPending = {}, settingsInput = {}, invalidName = false, settingsPhotoDrawn;
   var settingInputs = { name: 'c-name', institution: 'c-inst', role: 'c-role' };
   function settingBase(k){
@@ -248,20 +245,14 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   function settingsBlocked(){ return invalidName || Object.keys(settingsPending).length > 0 || Object.keys(settingsInput).length > 0; }
   function settingsReply(k, d){
     var v = d[k];
-    if (k === 'accept' && settingOptions.accept.indexOf(v) < 0 && typeof d.take_direct === 'boolean') v = d.take_direct ? 'agent' : 'ask';
-    if (k === 'when') return Array.isArray(v) && v.length && new Set(v).size === v.length && v.every(function(x){ return settingOptions.when.indexOf(x) >= 0; }) ? v : undefined;
     if (settingOptions[k]) return settingOptions[k].indexOf(v) >= 0 ? v : undefined;
     if (k === 'scene_page') return typeof v === 'boolean' ? v : undefined;
     return typeof v === 'string' ? v : undefined;
   }
-  function settingsEqual(k, a, b){
-    if (k !== 'when') return a === b;
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every(function(v){ return b.indexOf(v) >= 0; });
-  }
   function settingsConfirm(k, v){
     settingsConfirmed[k] = v;
     if (!settingKeys[k]) return;
-    var stored = k === 'when' ? v.join(',') : v;
+    var stored = v;
     try { localStorage.setItem(settingKeys[k], stored); } catch (x) { /* this visit */ }
   }
   function settingsCall(body){
@@ -276,23 +267,22 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   }
   function settingSave(k, v){
     var previous = settingsPending[k];
-    if (previous ? previous.state === 'busy' && settingsEqual(k, previous.value, v) : settingsEqual(k, settingBase(k), v)) return;
+    if (previous ? previous.state === 'busy' && previous.value === v : settingBase(k) === v) return;
     var draft = settingsPending[k] = { value: v, state: 'busy' };
     settingsSaved = false;
     settingsQueue = settingsQueue.then(function(){
       if (settingsPending[k] !== draft) return;
       var body = {}; body[k] = v;
-      if (k === 'accept') body.take_direct = v === 'agent';
       return settingsCall(body).then(function(d){
         var confirmed = settingsReply(k, d);
         // Photo writes mint a new URL. The request's data URL is never used as the confirmed value.
-        if (k === 'photo' ? !confirmed || confirmed === settingBase(k) : !settingsEqual(k, confirmed, v)) throw new Error('Setting was not confirmed');
+        if (k === 'photo' ? !confirmed || confirmed === settingBase(k) : confirmed !== v) throw new Error('Setting was not confirmed');
         settingsConfirm(k, confirmed);
         if (k === 'photo') try { localStorage.removeItem('nr-photo'); } catch (x) { /* kept */ }
-        if (settingsReply('reach', d) !== undefined) SRV = true;
+        if (settingsReply('mode', d) !== undefined) SRV = true;
         if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; }
       }).catch(function(e){
-        if (e && e.noBot) { var o = {}; o[k] = v; if (k === 'accept') o.take_direct = v === 'agent'; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; } return; }
+        if (e && e.noBot) { var o = {}; o[k] = v; pendAdd(o); settingsConfirm(k, v); if (settingsPending[k] === draft) { delete settingsPending[k]; settingsSaved = true; } return; }
         if (settingsPending[k] === draft) draft.state = 'fail';
       }).then(settingsUpdate);
     });
@@ -312,8 +302,8 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   }
   function settingsLoad(){
     settingsQueue = pendSend(function(p){ return settingsCall(p).then(function(){ return true; }); }).then(function(){ return settingsCall({}); }).then(function(d){
-      SRV = settingsReply('reach', d) !== undefined;
-      ['reach', 'mode', 'notify', 'when', 'accept', 'scene_page', 'name', 'institution', 'role', 'photo'].forEach(function(k){
+      SRV = settingsReply('mode', d) !== undefined;
+      ['mode', 'scene_page', 'name', 'institution', 'role', 'photo'].forEach(function(k){
         var value = settingsReply(k, d);
         if (value !== undefined && ((k !== 'name' && k !== 'role' && k !== 'photo') || value)) settingsConfirm(k, value);
       });
@@ -716,20 +706,12 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   function repaintKeep(){ var y = app.scrollTop, sc = document.querySelector('.msheet-in'), sy = sc ? sc.scrollTop : 0; paint(); (app.scrollTop = y); var n = document.querySelector('.msheet-in'); if (n) n.scrollTop = sy; }
   function modeStep(){
     var opts = function(k, list){ return '<div class="opts" role="group">' + list.map(function(o){ return '<button type="button" class="opt" data-pref="' + k + '" data-v="' + o[0] + '" aria-pressed="' + (settingValue(k) === o[0]) + '"><span class="opt-ic">' + icon(o[1]) + '</span><b>' + esc(o[2]) + '</b>' + (o[3] ? '<small>' + esc(o[3]) + '</small>' : '') + '</button>'; }).join('') + '</div>'; };
-    var conds = '<div class="conds" role="group" data-when-options' + (settingValue('notify') === 'digest' ? '' : ' hidden') + '>' + [['hour', 'clock', L('每小时', 'Hourly')], ['count', 'stack', L('满 5 条', 'Every 5')], ['breaks', 'coffee', L('茶歇和午餐', 'Breaks and lunch')], ['ask', 'person', L('等我问', 'When I ask')]].map(function(c){ return '<button type="button" class="cond" data-when="' + c[0] + '" aria-pressed="' + (settingValue('when').indexOf(c[0]) >= 0) + '">' + icon(c[1]) + esc(c[2]) + '</button>'; }).join('') + '</div>';
     return '<h1 class="step-title">' + esc(L('模式', 'Mode')) + '</h1><section class="prefs flat">'
-      // network only (network.joined): Active / Quiet, and who answers a knock, I decide or the agent (accept "ask" | "agent")
-      + (NET ? '<div class="pref"><h3>' + esc(L('授权', 'Auth')) + '</h3><div class="opts four" role="group">'
-      + [['reach', 'active', 'out', L('主动', 'Active'), L('替你找合适的人', 'Finds people for you')], ['reach', 'quiet', 'moon', L('安静', 'Quiet'), L('只等别人找到你', 'Only found by others')],
-         ['accept', 'ask', 'person', L('我来决定', 'I decide'), L('每次敲门都问我', 'Every knock waits for me')], ['accept', 'agent', 'bot', L('Agent 决定', 'Agent decides'), '']]
-         .map(function(o){ return '<button type="button" class="opt" data-pref="' + o[0] + '" data-v="' + o[1] + '" aria-pressed="' + (settingValue(o[0]) === o[1]) + '"><span class="opt-ic">' + icon(o[2]) + '</span><b>' + esc(o[3]) + '</b>' + (o[4] ? '<small>' + esc(o[4]) + '</small>' : '') + '</button>'; }).join('')
-      + '</div></div>' : '')
       + '<div class="pref"><h3>' + esc(L('语气', 'Tone')) + '</h3>' + opts('mode', [['intro', 'bot', L('介绍我', 'Introduce me'), L('第三人称，像别人介绍你', 'Third person, as if someone introduces you')], ['like', 'person', L('像我说', 'Speak as me'), L('第一人称，像你自己在说', 'First person, as if you were speaking')]]) + '</div>'
-      + (NET ? '<div class="pref"><h3>' + esc(L('通知', 'Notifications')) + '</h3>' + opts('notify', [['now', 'bolt', L('马上', 'Right away'), L('有人找你就告诉你', 'Tell me as soon as someone reaches out')], ['digest', 'inbox', L('汇总', 'Digest'), L('攒着，满足任一条件一起发', 'Collected, sent together when any one is met')]]).replace(/(<button[^>]*data-v="digest"[\s\S]*?<\/button>)/, '<div class="ncol">$1' + conds + '</div>') + '</div>' : '')
       + sceneHtml() + '</section>';
   }
 
-  var settingNames = { reach: L('找人', 'Finding people'), accept: L('敲门授权', 'Knock approval'), mode: L('语气', 'Tone'), notify: L('通知', 'Notifications'), when: L('汇总时间', 'Digest timing'), scene_page: L('个人主页', 'Personal page'), name: L('名字', 'Preferred name'), institution: L('机构', 'Institution'), role: L('身份', 'Role'), photo: L('照片', 'Photo') };
+  var settingNames = { mode: L('语气', 'Tone'), scene_page: L('个人主页', 'Personal page'), name: L('名字', 'Preferred name'), institution: L('机构', 'Institution'), role: L('身份', 'Role'), photo: L('照片', 'Photo') };
   function settingsFailures(){ return Object.keys(settingsPending).filter(function(k){ return settingState(k) === 'fail' && settingsInput[k] === undefined; }); }
   function settingsMessage(failed){
     var message = [];
@@ -766,11 +748,6 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
     app.querySelectorAll('[data-pref]').forEach(function(b){
       b.setAttribute('aria-pressed', String(settingValue(b.dataset.pref) === b.dataset.v));
     });
-    app.querySelectorAll('[data-when]').forEach(function(b){
-      b.setAttribute('aria-pressed', String(settingValue('when').indexOf(b.dataset.when) >= 0));
-    });
-    var when = app.querySelector('[data-when-options]');
-    if (when) when.hidden = settingValue('notify') !== 'digest';
     var scene = app.querySelector('[data-scene-setting]'), on = settingValue('scene_page');
     if (scene) {
       scene.hidden = typeof on !== 'boolean';
@@ -797,7 +774,6 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
     out.push('## ' + L('机构', 'Institution'), '', pe.institution || '', '');
     out.push('## ' + L('意图 · 兴趣 · 品味 · 会 · 技术栈', 'Intent · Interest · Taste · Skills · Stack'), '');
     KINDS.forEach(function(k){ (f[k] || []).forEach(function(t, i){ if (off.indexOf(k + ':' + i) >= 0) return; var name = t.name || L(t.zh || t.en, t.en || t.zh); out.push('- [' + L(MDW[k][0], MDW[k][1]) + '] ' + name + (t.q ? ' <!-- ' + String(t.q).replace(/--/g, '—') + (t.from ? ' · ' + t.from : '') + ' -->' : '')); }); });
-    if (NET) out.push('', '## ' + L('模式', 'Mode'), '', '- ' + L('找人：', 'Finding people: ') + (mode() === 'active' ? L('主动', 'active') : L('安静', 'quiet')));
     out.push('');
     out.push('## Context', '');
     var T = ME.sources || {}, seen = {}, offS = srcOff();
@@ -932,8 +908,6 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
       return;
     }
     if (b.hasAttribute('data-scenepage')) return settingSave('scene_page', settingValue('scene_page') === false);
-    // When I ask stands alone (nothing is sent by itself); picking any other condition removes it
-    if (b.dataset.when) { var wv = b.dataset.when, wl = settingValue('when').slice(), wi = wl.indexOf(wv); if (wi >= 0) { if (wl.length > 1) wl.splice(wi, 1); } else if (wv === 'ask') wl = ['ask']; else { wl = wl.filter(function(x){ return x !== 'ask'; }); wl.push(wv); } return settingSave('when', wl); }
     if (b.dataset.pref) return settingSave(b.dataset.pref, b.dataset.v);
     if (b.hasAttribute('data-otheradd')) { var oi = document.getElementById('c-other'), ov = oi && oi.value.trim(); if (ov) { ov.split(/[\s,，、]+/).filter(Boolean).forEach(function(u){ pendAdd(/^https?:\/\//i.test(u) ? u : 'https://' + u); }); BLK.links = true; repaintKeep(); } return; }
     if (b.dataset.pendx) { pendDrop(b.dataset.pendx); return repaintKeep(); }
@@ -960,7 +934,7 @@ window.NR_ME = fetch('/me', { credentials: 'same-origin' }).then(function(r){ re
   });
   (window.NR_ME ? window.NR_ME.then(function(x){ if (x.e) throw x.e; return x.d; }) : fetch('/me', { credentials: 'same-origin' }).then(function(r){ return r.json(); })).then(function(d){
     if (!d || !d.person) { location.replace('/'); return; }
-    ME = d; NET = !!(ME.network && ME.network.joined);
+    ME = d;
     // nothing prepared yet: the page opens empty, ready to add to
     if (!ME.facets) ME.facets = {};
     if (location.hash === '#context') step = KEYS.indexOf('context');
