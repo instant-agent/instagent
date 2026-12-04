@@ -15,7 +15,7 @@ test('network-free site reads only the profile of the account returned by the lo
     const path = new URL(req.url).pathname;
     paths.push(path);
     if (path === '/whoami') {
-      assert.equal(req.headers.get('origin'), 'https://www.neu.rip');
+      assert.equal(req.headers.get('origin'), 'https://www.site.invalid');
       assert.equal(req.headers.get('cookie'), sessionCookie);
       return Response.json({ handle: 'fictional-local' });
     }
@@ -173,5 +173,5 @@ test('browser identity writes keep the local origin requirement and reach the bo
   }
   assert.equal(requests.length, 1);
   assert.equal(new URL(requests[0].url).pathname, '/identity/session');
-  assert.equal(requests[0].headers.get('origin'), 'https://www.neu.rip');
+  assert.equal(requests[0].headers.get('origin'), 'https://www.site.invalid');
 });
