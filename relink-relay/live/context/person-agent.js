@@ -1,4 +1,4 @@
-import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan } from "../observability.js";
+import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan, logEvent } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/person-agent.js");
 import { DurableObject } from "cloudflare:workers";
 import { withTimeout, llm, llmStream, personModel } from "../model-client.js";
@@ -1005,12 +1005,12 @@ export const createPersonAgent = ({
   }
   // their agent's own call on the items it may decide, for this asker and this question (share.js judgeMessages):
   // {hold: [item ids], need_ok: [item ids]}; a failed call holds nothing (what it did before) and is logged
-  async shareJudge(question, askerRole, recent, items, asked) {
+  async shareJudge(question, askerRole, recent, items, asked, approved) {
     if (!items.length && !asked.length) return { hold: [], need_ok: [] };
     const p = await this.profile(), notes = (await this.ctx.storage.get("prompt:owner"))?.text || "";
     try {
-      const j = await llmJSON(this.env, judgeMessages({ owner: p.name, notes: notes.slice(0, 2e3), asker: String(askerRole || "").slice(0, 300), question: String(question).slice(0, 1500), recent, items, asked }),
-        { tag: "share judge", max: 400, model: this.env.SHARE_JUDGE_MODEL || "anthropic/claude-haiku-5.5", schema: shape({ hold: ["string"], need_ok: ["string"], why: "string" }) });
+      const j = await llmJSON(this.env, judgeMessages({ owner: p.name, notes: notes.slice(0, 2e3), asker: String(askerRole || "").slice(0, 300), question: String(question).slice(0, 1500), recent, items, asked, approved }),
+        { tag: "share judge", max: 400, model: this.env.SHARE_JUDGE_MODEL || this.env.TEXT_MODEL, schema: shape({ hold: ["string"], need_ok: ["string"], why: "string" }) });
       const ids = new Set(items.map((x) => x.id)), aids = new Set(asked.map((x) => x.id));
       return { hold: (j?.hold || []).filter((x) => ids.has(x)), need_ok: (j?.need_ok || []).filter((x) => aids.has(x)), why: String(j?.why || "").slice(0, 200) };
     } catch (e) { projectLog.error("share judge", 640, e); return { hold: [], need_ok: [], failed: "error" }; }
@@ -1079,27 +1079,48 @@ export const createPersonAgent = ({
     // not followed by a refusal
     const okd = new Set();
     if (materialAccess && !isSelf && grant?.asker) { const oks = this.shareOks(); for (const s0 of p.sourceIndex || []) if ((oks.get(shareKeyOf(s0)) || new Set()).has(grant.asker)) okd.add(String(s0.id)); }
-    const jc = jc0 ? { ...jc0, items: (jc0.items || []).filter((x) => (!allow || allow.has(`${x.source_id}|${x.url || ""}`)) && !okd.has(String(x.source_id))) } : jc0;
-    const needsVerification = new Set((p.sourceIndex || []).filter((s) => s.check || s.removed).map((s) => String(s.id)));
-    const askItems = [...!isSelf && jc0 ? (jc0.items || []).filter((x) => !x.check && !needsVerification.has(String(x.source_id)) && heldNow.has(String(x.source_id))) : [], ...contactAsk];
-    const judgeP = !isSelf && this.env.SHARE_JUDGE === "on" && materialAccess && (jc?.items?.length || askItems.length || contactAgent.length)
-      ? withTimeout(this.shareJudge(question, askerRole, recent, [...jc?.items || [], ...contactAgent], askItems), 2500, "share judge").catch(() => ({ hold: [], need_ok: [], failed: "timeout" })) : Promise.resolve(null);
+    const needsVerification = new Set((p.sourceIndex || []).filter(s => s.check || s.removed).map(s => String(s.id)));
+    const judging = !isSelf && materialAccess && this.env.SHARE_JUDGE === "on";
+    let candidates = jc0?.items || [];
+    if (judging) {
+      for (const id of removedSourceIds(this.ctx.storage.sql)) needsVerification.add(String(id));
+      const listed = new Set(candidates.map(x => String(x.source_id)));
+      if (cat0 && (p.sourceIndex || []).some(s => !listed.has(String(s.id)) && !needsVerification.has(String(s.id)))) {
+        const live = await this.catalog(false, true);
+        const missing = live.items.filter(x => !listed.has(String(x.source_id)));
+        candidates = candidates.concat(missing.map((x, i) => ({ ...x, id: `H${i + 1}`, title: x.label || x.project, takeaway: x.head })));
+      }
+    }
+    const eligible = candidates.filter(x => !x.check && !needsVerification.has(String(x.source_id)));
+    const available = eligible.filter(x => !heldNow.has(String(x.source_id)) && (!allow || allow.has(`${x.source_id}|${x.url || ""}`)));
+    const approved = available.filter(x => okd.has(String(x.source_id)));
+    const decide = available.filter(x => !okd.has(String(x.source_id)));
+    const askItems = [...eligible.filter(x => heldNow.has(String(x.source_id))), ...contactAsk];
+    const judgeP = judging && (decide.length || askItems.length || contactAgent.length)
+      ? withTimeout(this.shareJudge(question, askerRole, recent, [...decide, ...contactAgent], askItems, approved), 15000, "share judge").catch(() => ({ hold: [], need_ok: [], failed: "timeout" })) : Promise.resolve(null);
     const [{ hits: hits0, debug }, judged] = await Promise.all([this.retrieve(question, p.name, 8, recent, grant), judgeP]);
+    if (!isSelf && materialAccess) {
+      logEvent("material.sharing.decision", {
+        flag: "SHARE_JUDGE", enabled: judging,
+        outcome: judged?.failed || (judged ? "completed" : "skipped"),
+        count: judged?.need_ok?.length || 0,
+      });
+    }
     const keyOf = (x) => `${x.source_id}|${x.url || ""}`;
-    const holdKeys = new Set((jc?.items || []).filter((x) => judged?.hold?.includes(x.id)).map(keyOf));
+    const holdKeys = new Set(decide.filter((x) => judged?.hold?.includes(x.id)).map(keyOf));
     // contacts the judge holds for this asker join those set to "ask"
     const heldC = new Set([...heldC0, ...contactAgent.filter((x) => judged?.hold?.includes(x.id)).map((x) => x.key)]);
     const hits = hits0.filter((h) => !holdKeys.has(keyOf(h))).map((h) => heldC.size > heldC0.size ? { ...h, text: withheldContacts(h.text, heldC) } : h).map((h) => solo ? { ...h, text: noContacts(h.text) } : h);
     const catU = holdKeys.size && cat ? { ...cat, items: cat.items.filter((x) => !holdKeys.has(keyOf(x))) } : cat;
     const allowU = holdKeys.size ? new Set([...allow || this.ctx.storage.sql.exec("SELECT DISTINCT source_id, COALESCE(url, '') AS url FROM chunks").toArray().map(keyOf)].filter((k) => !holdKeys.has(k))) : allow;
-    let needLine = "", shareNeed = [];
+    let needLine = askItems.length ? "If the available material does not answer, say you have nothing to share on it here. Never claim it does not exist." : "", shareNeed = [];
     const need = askItems.filter((x) => judged?.need_ok?.includes(x.id));
     if (need.length) {
       const bySrc = new Map((p.sourceIndex || []).map((x) => [String(x.id), x]));
       const keys = [...new Set(need.map((x) => x.key || shareKeyOf(bySrc.get(String(x.source_id)))).filter(Boolean))];
       shareNeed = keys;
       needLine = grant?.asker
-        ? "Part of your material that bears on this question is something you give only once you yourself say yes to this person, and it has been put to you. Tell them plainly you will check and pass it on if you agree. Never hint at what it holds or name it."
+        ? "For the requested detail, simply say that sharing it needs your approval. Do not say that you lack the file or that the detail does not exist. Do not name the file, speculate about its contents, or discuss unrelated material."
         : "Part of your material that bears on this question is something you give only to people you say yes to, and this asker has not signed in as anyone. Say plainly it is not something you share here. Never hint at what it holds or name it.";
     }
     // Jev keeps no one waiting: at most half a second past the retrieval, else the answer goes on without its picks
@@ -1124,7 +1145,7 @@ ${h.text}`)].join("\n\n");
     const first = p.name.split(" ")[0];
     // assembled for this turn: the bot's own persona card (who it is, how it talks), the network's rules for the
     // material, the tools, then this turn's inputs (scene, photo, asker, channel, the conversation, other people, CONTEXT)
-    const limited = !isSelf && (grant?.level !== "all" || needsVerification.size > 0 || cat0?.items?.some((item) => item.check));
+    const limited = !isSelf && (grant?.level !== "all" || heldNow.size > 0 || needsVerification.size > 0 || cat0?.items?.some((item) => item.check));
     const self = limited ? { text: `You are the personal agent of ${p.name}. Answer only from the material available in CONTEXT.` } : await this.selfPrompt(false, p.kind === "archive" ? opts.reach || null : null);
     // preset (presetsAll): the network tells the asker about this person; the CONTEXT is what was gathered in public
     if (opts.preset) self.text = presetSelf(p, opts.preset);
@@ -1143,7 +1164,7 @@ ${h.text}`)].join("\n\n");
       index.filter((s) => isFileSource(s) && !isRemovedSource(this.ctx.storage.sql, s) && (isSelf || !s.check)), fileHeld, citationFor
     );
     const fileLink = offered.length ? async (cid) => { const f = offered.find((x) => String(x.cid).toUpperCase() === cid); if (!f) return null; const url = await fileUrl(this.env, { handle: p.handle, source_key: f.source_key, asker: isSelf ? p.handle : grant?.asker || "" }); return url ? { cid: f.cid, name: f.name, url } : null; } : null;
-    const sysFor0 = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), okd.size ? "Part of your material you held back earlier you have since said yes to giving this person: it is in CONTEXT now, so give it to them plainly (if you told them you would check, say you did and you agreed)." : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", ctxAll);
+    const sysFor0 = turnSystem(self.text, gh, opts.scene || "chat", { ...opts, askerRole, catalogue, ...solo ? { visitName: oneScriptName(p.name, question) } : {}, share: [shareLine(grant), needLine, filesLine(offered), approved.length ? `The owner has explicitly approved the following sources for this reader: ${approved.map(x => citationFor(x.source_id)).join(", ")}. Give requested facts from those sources in CONTEXT, even when the file describes itself as private. Mention approval only if the reader asks about it.` : ""].filter(Boolean).join("\n") }, cross ? crossBlock({ ...opts, others }) : "", ctxAll);
     const sysFor = opts.preset ? (...a) => `${sysFor0(...a)}\n\n${PRESET_LAST}` : sysFor0;
     this.lastQuestion = question;
     const model = opts.model || personModel(this.env);

@@ -102,13 +102,13 @@ export function seedRows(items) {
 
 // the judge's question: which of these items to hold back from this asker, for this request; and which items set to
 // "ask" this request needs (so the owner is asked)
-export function judgeMessages({ owner, notes, asker, question, recent, items, asked }) {
+export function judgeMessages({ owner, notes, asker, question, recent, items, asked, approved = [] }) {
   const line = (x) => `${x.id} [${x.kind || "item"}] ${x.title || ""}${x.takeaway ? ` — ${String(x.takeaway).slice(0, 160)}` : ""}`;
   return [
     { role: "system", content: `You are ${owner}'s own agent. Someone is asking you something, and ${owner} left it to you to decide, item by item, what of their material you give this person. Judge only this request.
 Use an item when giving it fits: it is what the question is about or helps answer it, and nothing in ${owner}'s own notes or in the item says it is not for someone like this asker or for this purpose. Hold an item when giving it to this asker for this question would go against ${owner}'s notes, or it is personal (family, health, money, private messages, contact details, a private address) and this asker has no reason to have it. Public work (papers, repos, talks, posts, a profile page) is normally fine to use. When unsure about an item this question does not need, use it: holding is for real reasons, not caution.
-Separately, of the items that need ${owner}'s OK (NEED OK), list those this question would need to be answered well; none when it does not need them.
-Output ONLY JSON: {"hold":["C3"],"need_ok":["C9"],"why":"one short line"}` },
+Separately, of the items that need ${owner}'s OK (NEED OK): such an item is normally just not used, and the answer comes from the items you decide. List one only when the question explicitly asks for something that clearly comes from that item (a fact, detail or document only it states) and nothing among the available or already approved items answers it. A broad question (who they are, an introduction, what they work on, their background in general) never needs one. None when in doubt.
+Return JSON with hold and need_ok arrays of exact IDs copied from their respective lists, and a short why string. Use empty arrays when nothing matches.` },
     { role: "user", content: `${owner}'s own notes: ${notes || "(none)"}
 Asker: ${asker || "(unknown)"}
 ${recent ? `Conversation so far:\n${recent}\n` : ""}Question: ${question}
@@ -116,7 +116,7 @@ ${recent ? `Conversation so far:\n${recent}\n` : ""}Question: ${question}
 ITEMS (you decide):
 ${items.map(line).join("\n") || "(none)"}
 
-NEED OK (only with ${owner}'s yes):
+${approved.length ? "ALREADY APPROVED (available to this asker):\n" + approved.map(line).join("\n") + "\n\n" : ""}NEED OK (only with ${owner}'s yes):
 ${asked.map(line).join("\n") || "(none)"}` }
   ];
 }

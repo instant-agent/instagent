@@ -1631,3 +1631,36 @@ test('PersonAgent gives a seeded contact to someone else only once it is confirm
   const own = await ask({ level: 'all', self: true });
   assert.match(own, /email: cand@home\.example \(candidate\)/);
 });
+
+test('an older catalogue puts both existing and newly uploaded held files only in NEED OK', async t => {
+  let judgeInput;
+  const answerPrompts = [];
+  const f = await fixture(t, {
+    bindings: { OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture-model', PERSON_MODEL: 'fixture-person', SHARE_JUDGE: 'on', PREFETCH: 'off' },
+    modelAnswer(messages) {
+      if (messages[0].content.includes('NEED OK')) {
+        judgeInput = messages.at(-1).content;
+        return JSON.stringify({ hold: [], need_ok: ['H1'], why: 'explicit request' });
+      }
+      answerPrompts.push(messages[0].content);
+      return 'Fixture answer.';
+    },
+  });
+  const handle = 'share-owner';
+  const call = (op, ...args) => f.person(handle, op, ...args);
+  const index = ['public', 'old-held', 'late-held'].map((label, i) => ({
+    id: 'S' + (i + 1), url: 'file:' + label + '.txt', label,
+  }));
+  const items = index.slice(0, 2).map(s => ({ id: s.id.replace('S', 'C'), source_id: s.id, url: s.url, title: s.label }));
+  await call('loadAll', { kv: { profile: { handle, name: 'Fixture', sourceIndex: index }, 'catalog:v2': { items } },
+    chunks: index.map(s => ({ source_id: s.id, project: s.label, url: s.url, idx: 0, vec: '[1]', text: s.label + ' evidence' })) });
+  await call('setShare', { [index[0].url]: 'agent', [index[1].url]: 'ask', [index[2].url]: 'ask' });
+  const response = await call('ask', 'What detail is in the new handover file?', [], '', null, { grant: { level: 'all', asker: 'reader' } });
+  const [available, held] = judgeInput.split('NEED OK (');
+  assert.match(available, /public/);
+  assert.doesNotMatch(available, /old-held|late-held/);
+  assert.match(held, /C2 .*old-held/);
+  assert.match(held, /H1 .*late-held/);
+  assert.deepEqual(response.share_need, [index[2].url]);
+  assert.doesNotMatch(answerPrompts.join('\n'), /late-held evidence|old-held evidence/);
+});

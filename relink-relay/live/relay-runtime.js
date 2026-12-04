@@ -1785,24 +1785,12 @@ async function renderCards(env, id, n, scale) {
   for (let i = 0; i < imgs.length; i++) if (imgs[i]?.b64) { await env.RL.put(`deckimg:${id}:c${i}:jpg`, Uint8Array.from(atob(imgs[i].b64), (ch) => ch.charCodeAt(0)), { expirationTtl: 90 * 86400 }); delete imgs[i].b64; }
   return imgs;
 }
-async function connZh(env, pk) {
-  const c = await connContactOf(env, pk);
-  return c ? connThread(env, c).talkZh(c).catch(() => true) : true;
-}
-// Another agent's question needs material the owner marked "I decide": the owner is asked in their own chat.
+// Pending requests are reviewed on the owner's material settings page.
 async function shareRequest(env, h, asker, question, keys) {
   if (!asker || !keys?.length) return 0;
-  const st = doStub(env.PERSON, h);
-  const ap = await doStub(env.PERSON, asker).profile().catch(() => ({}));
-  const made = await st.shareAsk(asker, ap?.name || asker, question, keys);
-  if (!made.length) return 0;
-  const items = ((await st.shareList().catch(() => null))?.items || []).filter((x) => made.some((m) => m.key === x.key));
-  const zh = await connZh(env, h), who = `${ap?.name || asker} (@${asker})`, what = items.map((x) => x.title || x.url || x.key).slice(0, 3);
-  const text = zh
-    ? `${who} 问的问题用得上你设为「由我决定」的资料：${what.map((x) => `「${x}」`).join("、")}。\n问题：${String(question).slice(0, 200)}\n在 Context 里点「给」或「暂不」。对方不会知道你没给。`
-    : `${who} asked something your material set to "I decide" would answer: ${what.map((x) => `"${x}"`).join(", ")}.\nTheir question: ${String(question).slice(0, 200)}\nShare or Not now in Context. They won't know if you don't.`;
-  const c = await connContactOf(env, h).catch(() => null);
-  if (c) await connThread(env, c).personSend(c, text).catch((e) => projectLog.error("share ask push", e));
+  const owner = doStub(env.PERSON, h);
+  const profile = await doStub(env.PERSON, asker).profile().catch(() => null);
+  const made = await owner.shareAsk(asker, profile?.name || asker, question, keys);
   return made.length;
 }
 // what handles.js needs from here for a rename

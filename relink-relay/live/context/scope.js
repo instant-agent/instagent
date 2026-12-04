@@ -100,7 +100,7 @@ export const grantWire = (g) => g ? { level: g.level, kinds: g.kinds || [], item
 export function shareLine(g) {
   if (!g || g.level === "all") return "";
   if (g.level === "summary") return "Sharing (your own rule for this asker): only who you are and what you work on, from your public summary in CONTEXT. You have nothing else of yours for them here; if they ask for more, say plainly that it is not something you share with them.";
-  return `Sharing (your own rule for this asker): only ${[g.kinds?.length && `your ${g.kinds.join(", ")}`, g.items?.length && "some of your files"].filter(Boolean).join(" and ")}, which is what CONTEXT and YOUR CATALOGUE hold. For anything else, say plainly that you do not share it with them.`;
+  return `Sharing (your own rule for this asker): only ${[g.kinds?.length && `your ${g.kinds.join(", ")}`, (g.items?.length || g.directSources?.length) && "the material approved for this reader"].filter(Boolean).join(" and ")}, which is what CONTEXT and YOUR CATALOGUE hold. For anything else, say plainly that you do not share it with them.`;
 }
 
 // One row per member, in the registry object's own storage, which reads back what was written. A member list kept as one

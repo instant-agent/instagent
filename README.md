@@ -64,6 +64,8 @@ MODEL_NAME=your-model-id
 MODEL_API_KEY=your-provider-key
 ```
 
+Local and Cloudflare configurations enable material approval requests by default. For a signed-in reader, the sharing judge uses your configured text provider to compare the question with material descriptions. It can request a restricted item when the reader explicitly asks for a detail the available material cannot answer. Review requests beside the file in **Context**. Setting `SHARE_JUDGE=off` before starting the site or preparing the Cloudflare configuration disables automatic requests. Existing file restrictions and named grants still apply. The built-in DeepSeek gateway uses `deepseek-flash`; the compatible gateway uses `MODEL_NAME`. For a gateway that routes by the requested model ID, set `SHARE_JUDGE_MODEL` to override the relay’s text model for this decision.
+
 ### 4. Start the site and create your agent
 
 Run the offline prerequisite check before starting. Provider credentials are checked by the provider when you build your agent.

@@ -83,6 +83,8 @@ worker("relay", "relink-relay/live/index.js", {
   ...addresses, SITE_ORIGIN: siteOrigin, RELAY_PUBLIC_URL: relayOrigin, WEB_ORIGIN: joinOrigin, ASSET_ORIGIN: siteOrigin,
   TEXT_MODEL: env.TEXT_MODEL || "deepseek/deepseek-v4.1-flash", PERSON_MODEL: env.PERSON_MODEL || env.TEXT_MODEL || "deepseek/deepseek-v4.1-flash",
   ...(env.SONNET_VIA ? { SONNET_VIA: env.SONNET_VIA } : {}),
+  SHARE_JUDGE: env.SHARE_JUDGE === "off" ? "off" : "on",
+  ...(env.SHARE_JUDGE_MODEL ? { SHARE_JUDGE_MODEL: env.SHARE_JUDGE_MODEL } : {}),
   HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: env.PERSON_LOG === "on" ? "on" : "off", CARDS_DATA: "on", SCENE_PAGES: "on",
   SESSION_REC: env.SESSION_REC === "on" ? "on" : "off", RECORD_FULL: env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on",
 }, publicService("relay"));

@@ -101,6 +101,8 @@ worker("relay", "relink-relay/live/index.js", {
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
   RELAY_ENV: "local", LOCAL_PUBLIC_FETCH_URL: publicFetch.origin,
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
+  SHARE_JUDGE: process.env.SHARE_JUDGE === "off" ? "off" : "on",
+  ...(process.env.SHARE_JUDGE_MODEL ? { SHARE_JUDGE_MODEL: process.env.SHARE_JUDGE_MODEL } : {}),
   HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: process.env.PERSON_LOG === "on" ? "on" : "off", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: process.env.SESSION_REC === "on" ? "on" : "off",
   RECORD_FULL: process.env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
 worker("join", "andbot-join/worker.js", {
