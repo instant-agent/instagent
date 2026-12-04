@@ -14,7 +14,7 @@ export function reviewLinks(search = '', host = '', domains = {}) {
   const query = /^[a-zA-Z0-9_-]{2,40}$/.test(event) ? '?c=' + encodeURIComponent(event) : '';
   const site = String(domains.site || ''), own = onSite(String(host || '').toLowerCase(), site);
   return { home: '/' + query, join: '/join/' + query, bind: '/bind/' + query, review: '/join/review' + query,
-    terms: own ? '/terms' : '/join/terms', domain: own ? site : String(domains.handle || 'and.bot') };
+    terms: own ? '/terms' : '/join/terms', domain: own ? site : String(domains.handle || site || 'site.invalid') };
 }
 // the tag kinds: what they want this time, what they are into, and what they like to eat, drink and play
 export const KINDS = ['intent', 'interest', 'taste'];

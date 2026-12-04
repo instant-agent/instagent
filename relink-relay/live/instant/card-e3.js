@@ -168,7 +168,7 @@ export function e3DeckPage(d, { photos = [], only = -1, sheet = -1, toHant, scen
   const ppl = (d.people || []).map((p, i) => [p, i]).filter(([, i]) => sheet >= 0 ? i >= sheet && i < sheet + 4 : only < 0 || i === only);
   const body = sheet >= 0 ? `<main class="deck W">${ppl.map(([p, i], k) => e3Cell(p, k + 1, photos[i] || "", i, sc)).join("")}</main>${FIT}`
     : `<main class="deck">${ppl.map(([p, i]) => e3Card(p, photos[i] || "", i, sc)).join("")}</main>`;
-  const html = `<!doctype html><html lang="${d.zh ? "zh" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>neu.rip</title><style>
+  const html = `<!doctype html><html lang="${d.zh ? "zh" : "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Agent card</title><style>
 ${BASE}
 ${CARD_CSS}
 </style></head><body><svg id="glyphs" width="0" height="0" style="position:absolute" aria-hidden="true">${GLYPH_SPRITE}</svg>${body}${sc ? sceneScript(d, scenes) : ""}</body></html>`;
@@ -224,5 +224,5 @@ export function dingtalkPeopleCard(ppl, head, zh, sheetUrl, more, go) {
   const four = ppl.slice(0, 4);
   const btns = four.map((p, i) => ({ title: `${zh ? "敲门" : "Knock"} ${i + 1} ${String(p.name || p.handle).slice(0, 20)}`, actionURL: go(knockSaid(p.handle, zh)) }));
   if (more) btns.push({ title: zh ? "更多" : "More", actionURL: go(zh ? "更多" : "More") });
-  return { title: String(head || "").slice(0, 30) || "neu.rip", btnOrientation: "0", text: [sheetUrl ? `![](${sheetUrl})` : "", `**${mdLine(head)}**`].filter(Boolean).join("\n\n"), btns };
+  return { title: String(head || "").slice(0, 30) || "Agent card", btnOrientation: "0", text: [sheetUrl ? `![](${sheetUrl})` : "", `**${mdLine(head)}**`].filter(Boolean).join("\n\n"), btns };
 }

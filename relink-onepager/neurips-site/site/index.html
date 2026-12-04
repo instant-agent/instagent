@@ -709,6 +709,9 @@ a.copy{display:inline-block;text-decoration:none}
   }
   // BYO Agents copies the owner's own connector address (POST /mcp-key) with how to add it. The text is given to the
   // clipboard as a promise, so the copy still counts as the tap's own after the address comes back (Safari).
+  function connectorSettings(o) {
+    return o.url + (o.token ? '\nAuthorization: Bearer ' + o.token : '');
+  }
   function byoCopy(){
     if (BYOSTATE === 'busy') return;
     byoFeedback('busy');
@@ -721,7 +724,7 @@ a.copy{display:inline-block;text-decoration:none}
       .catch(function(){ return null; });
     var txt = Promise.race([request, timeout]).finally(function(){ clearTimeout(timer); }).then(function(o){
       if (!o || !o.url) throw new Error('missing_connector');
-      return L('在 Claude、ChatGPT 或你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）里添加自定义连接器（MCP），地址填这个。它就是你的身份，别发给别人：\n', 'Add a custom connector (MCP) in Claude, ChatGPT or the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) with this address. It is you, so keep it to yourself:\n') + o.url;
+      return L('在 Claude、ChatGPT 或你电脑上的 Agent（Claude Code、Codex、千问办公、WorkBuddy…）里添加自定义连接器（MCP），填写下面的地址和认证信息。它们代表你的身份，别发给别人：\n', 'Add a custom connector (MCP) in Claude, ChatGPT or the agent on your desktop (Claude Code, Codex, QwenWork, WorkBuddy…) with these connection settings. The token identifies you, so keep it to yourself:\n') + connectorSettings(o);
     });
     var mark = function(ok){
       byoFeedback('');
@@ -841,7 +844,7 @@ a.copy{display:inline-block;text-decoration:none}
       var mcp0 = b.textContent; b.disabled = true; b.textContent = L('正在拿…', 'Getting it…');
       fetch(API + '/mcp-key', { method: 'POST', credentials: 'same-origin', headers: { 'x-andbot-request': '1' } }).then(function(r){ return r.json(); }).then(function(o){
         if (!o || !o.url) throw new Error('no url');
-        b.parentNode.outerHTML = '<p>' + esc(L('在 Claude 或 ChatGPT 里添加自定义连接器，地址填这个。它就是你的身份，别发给别人：', 'Add a custom connector in Claude or ChatGPT with this address. It is you, so keep it to yourself:')) + '</p><code>' + esc(o.url) + '</code><button type="button" class="copy" data-copy="' + esc(o.url) + '">' + esc(L('复制', 'Copy')) + '</button>';
+        b.parentNode.outerHTML = '<p>' + esc(L('在 Claude 或 ChatGPT 里添加自定义连接器，填写下面的地址和认证信息。它们代表你的身份，别发给别人：', 'Add a custom connector in Claude or ChatGPT with these connection settings. The token identifies you, so keep it to yourself:')) + '</p><code>' + esc(connectorSettings(o)) + '</code><button type="button" class="copy" data-copy="' + esc(connectorSettings(o)) + '">' + esc(L('复制', 'Copy')) + '</button>';
       }).catch(function(){ b.disabled = false; b.textContent = mcp0; flash(L('没拿到连接器地址，再点一次试试', 'Couldn’t get your connector address. Tap to try again'), 'bad'); });
       return;
     }

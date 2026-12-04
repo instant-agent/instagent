@@ -31,6 +31,11 @@ export function handlesSet(m) { cache.map = clean(m); cache.at = Date.now(); cac
 // is anyone shown under a name other than their id
 export const anyRenamed = (m = cache.map) => Object.keys(m.shown || {}).some((id) => m.shown[id] !== id) || Object.keys(m.byShown || {}).some((n) => m.byShown[n] !== n);
 
+export function handleInput(input, domain = "site.invalid") {
+  const value = String(input || "").trim().toLowerCase().replace(/^[@＠]/, "");
+  const suffix = "." + domain.toLowerCase();
+  return value.endsWith(suffix) ? value.slice(0, -suffix.length) : value;
+}
 // id -> the name it goes by now
 export function shownHandle(id, m = cache.map) {
   if (typeof id !== "string") return id;
@@ -125,12 +130,13 @@ export function showBody(text, json, m = cache.map) {
 }
 // a request's URL as the ids: <name>.<domain>, /a/<name>/…, /a2a/<name>, and the handle in /admin/<what>/<name>…;
 // null when nothing in it is a name someone goes by
-export function resolveUrl(raw, m = cache.map, reserved = () => false) {
+export function resolveUrl(raw, m = cache.map, reserved = () => false, domain = "site.invalid") {
   if (!anyRenamed(m)) return null;
   const u = new URL(raw);
   let moved = false;
-  const sub = u.hostname.match(/^([\w-]+)\.and\.bot$/i)?.[1]?.toLowerCase();
-  if (sub && !reserved(sub)) { const id = resolveHandle(sub, m); if (id !== sub) { u.hostname = `${id}.and.bot`; moved = true; } }
+  const [label, ...suffix] = u.hostname.split(".");
+  const sub = suffix.join(".") === domain ? label : null;
+  if (sub && !reserved(sub)) { const id = resolveHandle(sub, m); if (id !== sub) { u.hostname = `${id}.${domain}`; moved = true; } }
   const pm = u.pathname.match(/^\/(a|a2a)\/([\w-]+)(\/.*)?$/) || u.pathname.match(/^\/(admin\/[\w-]+)\/([\w-]+)(\/.*)?$/);
   if (pm) { const id = resolveHandle(pm[2], m); if (id !== pm[2]) { u.pathname = `/${pm[1]}/${id}${pm[3] || ""}`; moved = true; } }
   return moved ? u.toString() : null;
@@ -244,7 +250,7 @@ export async function renameShown(env, o, d) {
   const map = clean(d.current ? await d.current() : await handlesLoad(env, true));
   const raw = String(o.id || "").trim().toLowerCase().replace(/^[@＠]/, "");
   const id = resolveHandle(raw, map);
-  const to = String(o.to || "").trim().toLowerCase().replace(/^[@＠]/, "").replace(/\.and\.bot$/, "");
+  const to = handleInput(o.to, env.SITE_DOMAIN);
   if (!HANDLE.test(id)) return { error: "bad_handle", handle: id };
   if (!HANDLE.test(to) || d.reserved(to)) return { error: "bad_handle", handle: to };
   // the test accounts' prefix (instant/flags.js isQuiet) is never a real person's: a rename into it only from the admin path

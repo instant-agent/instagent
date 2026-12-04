@@ -1,9 +1,15 @@
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
 const ref = process.argv[2] || "HEAD";
+if (!process.argv[2] && !existsSync(join(root, ".git"))) {
+  console.log("Skipped Git distribution check for source archive. Run in a clone to verify the tracked file manifest.");
+  process.exit(0);
+}
 const tree = git("rev-parse", "--verify", "--end-of-options", ref + "^{tree}").trim();
 const manifest = "scripts/standalone/public-files.txt";
 const files = git("ls-tree", "--full-tree", "-r", "-z", tree).split("\0").filter(Boolean).map(line => {

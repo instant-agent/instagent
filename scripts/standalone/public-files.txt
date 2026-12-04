@@ -1,5 +1,6 @@
 .github/workflows/standalone-ci.yml
 .gitignore
+ARCHITECTURE.md
 AUTHORS
 CONTRIBUTING.md
 DEPENDENCY-LICENSES.md
@@ -125,9 +126,6 @@ bio/worker/tsconfig.json
 card-render/index.js
 card-render/package-lock.json
 card-render/package.json
-docs/images/hosted-owner.png
-docs/images/hosted-visitor-chat.png
-docs/images/hosted-visitor.png
 docs/images/local-setup.png
 instagent-connect/access.js
 instagent-connect/action-approval.js
@@ -278,6 +276,7 @@ relink-relay/live/dir-snapshot.js
 relink-relay/live/dir-store.js
 relink-relay/live/embedding.js
 relink-relay/live/handles.js
+relink-relay/live/harness-turn.js
 relink-relay/live/hosts.js
 relink-relay/live/http-routing.js
 relink-relay/live/identity-im.js
@@ -345,6 +344,7 @@ scripts/standalone/check-distribution.mjs
 scripts/standalone/cloudflare.mjs
 scripts/standalone/convert.py
 scripts/standalone/converter-requirements.txt
+scripts/standalone/doctor.mjs
 scripts/standalone/documents.mjs
 scripts/standalone/local-assets.cjs
 scripts/standalone/public-fetch.mjs

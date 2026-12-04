@@ -1,7 +1,6 @@
-// Public addresses of this installation. Each comes from the environment; without it, the hosted service is used.
+// Public addresses of this installation. Each comes from the environment; missing addresses use reserved .invalid names.
 //   SITE_DOMAIN       the domain personal sites live under (<handle>.<domain>, www.<domain>)
-//                     default neu.rip; any hosted domain works (neu.rip, and.bot, insta.gent, insta.moi, neurips.bio,
-//                     instagt.me), or a domain of your own
+//                     set to a zone you control
 //   SITE_ORIGIN       the site's own origin, when it is not www.<SITE_DOMAIN>
 //   RELAY_PUBLIC_URL  this relay's public origin (A2A, MCP, channel callbacks)
 //   JOIN_ORIGIN       where an agent is created and reviewed (andbot-join)
@@ -11,17 +10,21 @@
 //   SERVICE_NAME      the name the service signs with (page titles, mail From, link previews)
 //   SITE_TITLE        the network's own name in link previews and menus (for an event: the event's name)
 // A local installation sets SELF_ORIGIN, which then serves all of them.
-export const DEFAULT_SITE_DOMAIN = "neu.rip";
-export const DEFAULT_RELAY_ORIGIN = "https://relay.and.bot";
-export const DEFAULT_JOIN_ORIGIN = "https://lab.and.bot";
-export const DEFAULT_WEB_ORIGIN = "https://aie.and.bot";
-export const DEFAULT_ASSET_ORIGIN = "https://instagent.network";
-export const DEFAULT_SERVICE_NAME = "and.bot";
+export const DEFAULT_SITE_DOMAIN = "site.invalid";
+export const DEFAULT_RELAY_ORIGIN = "https://relay.invalid";
+export const DEFAULT_JOIN_ORIGIN = "https://lab.invalid";
+export const DEFAULT_WEB_ORIGIN = "https://chat.invalid";
+export const DEFAULT_ASSET_ORIGIN = "https://assets.invalid";
+export const DEFAULT_SERVICE_NAME = "Intercontext";
 
 const bare = (d) => String(d || "").trim().replace(/^https?:\/\//, "").replace(/[/:].*$/, "").toLowerCase();
 const origin = (u) => String(u || "").trim().replace(/\/+$/, "");
 
 export const siteDomain = (env) => bare(env?.SITE_DOMAIN) || DEFAULT_SITE_DOMAIN;
+export function siteHandle(env, hostname) {
+  const [label, ...suffix] = hostname.toLowerCase().split(".");
+  return /^[a-z0-9-]+$/.test(label) && suffix.join(".") === siteDomain(env) ? label : null;
+}
 export const siteOrigin = (env) => origin(env?.SITE_ORIGIN) || origin(env?.SELF_ORIGIN) || `https://www.${siteDomain(env)}`;
 export const relayOrigin = (env, fallback = DEFAULT_RELAY_ORIGIN) => origin(env?.RELAY_PUBLIC_URL) || origin(env?.SELF_ORIGIN) || fallback;
 export const joinOrigin = (env) => origin(env?.JOIN_ORIGIN) || origin(env?.SELF_ORIGIN) || DEFAULT_JOIN_ORIGIN;

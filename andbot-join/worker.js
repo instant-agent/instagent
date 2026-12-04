@@ -124,7 +124,7 @@ async function admin(env, method, path, body, ctype = "application/json") {
   if (!r.ok) throw new Error(`${path.split("?")[0]} ${r.status} ${String(j?.error || t).replace(/\s+/g, " ").slice(0, 300)}`);
   return j || { text: t };
 }
-const HANDLE = /^[a-z][a-z0-9-]{2,23}$/, RESERVED = /^(hub|aie-origin|search|img|hk|send|rsend|simconn|cf-bounce|edgeonereclaim|option|admin|andbot|and-bot|bot|relay|lab|join|api|help|support|official|archive|system|null|undefined|test|www|mail|i|news|dian|oral|zone|lw|connect|hello|luckily|onepager|relink|tabbit|tabbit-staging|tabbit-test|tab-popup|catalyst|anb|aie|1terminal|relay-cn|saas-fallback|login|signin|signup|account|accounts|billing|pay|payment|payments|security|verify|status|docs|blog|team|staff|root|cdn|static|assets|app|apps|dashboard|console|auth|oauth|sso|mcp|a2a|agent|agents|registry|find|home|about|contact|press|legal|privacy|terms|abuse|postmaster|webmaster|noreply|no-reply)$/;
+const HANDLE = /^[a-z][a-z0-9-]{2,23}$/, RESERVED = /^(hub|search|img|send|admin|bot|relay|lab|join|api|help|support|official|archive|system|null|undefined|test|www|mail|i|news|connect|hello|login|signin|signup|account|accounts|billing|pay|payment|payments|security|verify|status|docs|blog|team|staff|root|cdn|static|assets|app|apps|dashboard|console|auth|oauth|sso|mcp|a2a|agent|agents|registry|find|home|about|contact|press|legal|privacy|terms|abuse|postmaster|webmaster|noreply|no-reply)$/;
 // the test accounts' prefix (the relay's QUIET_PREFIX): a handle starting with it is quiet everywhere (its knocks and
 // notes never reach real people), so nobody real may take one; sims are made through the relay's admin path, not here
 async function handleFree(env, h) {
@@ -156,7 +156,9 @@ async function shownOf(env, id) {
 // contact that owns it), then <to>.<HANDLE_DOMAIN> is attached here as the build attaches one (the old address keeps
 // answering). The draft that built it is not touched.
 async function renameLive(env, { id, to, contact }) {
-  const h = String(to || "").trim().toLowerCase().replace(/^[@＠]/, "").replace(/\.and\.bot$/, "");
+  const value = String(to || "").trim().toLowerCase().replace(/^[@＠]/, "");
+  const suffix = "." + handleDomain(env);
+  const h = value.endsWith(suffix) ? value.slice(0, -suffix.length) : value;
   if (!HANDLE.test(h) || RESERVED.test(h)) return { error: "bad_handle", handle: h };
   let r;
   try {
@@ -2045,7 +2047,7 @@ ${aimsText(aims, zh) || "（没说）"}
     if (aimsNow) sources.push({ id: "S" + (sources.length + 1), ...aimsSource(meta, aimsNow) });
     await this.ctx.storage.put("aimsPushed", aimsNow); await this.ctx.storage.delete("aimsDue");
     // draft: which draft built it (the relay's event room merges this draft's chat copy c_<draft> into the bot)
-    return { handle: meta.build.handle, draft: meta.id, name: meta.name, ...meta.current_role ? { current_role: meta.current_role } : {}, links, sources, prefs: (await this.ctx.storage.get("prefs")) || null, verification: { operationId: meta.build.id, opt_in: meta.build.by === "im" ? `self-submitted in chat${meta.build.channel ? " (" + meta.build.channel + ")" : ""}; built at the person's own request from that chat at ${new Date().toISOString()}` : `self-submitted on lab.and.bot/join; confirmed by ${meta.build.by}${meta.build.channel ? " via " + meta.build.channel : ""} at ${new Date().toISOString()}` } };
+    return { handle: meta.build.handle, draft: meta.id, name: meta.name, ...meta.current_role ? { current_role: meta.current_role } : {}, links, sources, prefs: (await this.ctx.storage.get("prefs")) || null, verification: { operationId: meta.build.id, opt_in: meta.build.by === "im" ? `self-submitted in chat${meta.build.channel ? " (" + meta.build.channel + ")" : ""}; built at the person's own request from that chat at ${new Date().toISOString()}` : `self-submitted on the onboarding page; confirmed by ${meta.build.by}${meta.build.channel ? " via " + meta.build.channel : ""} at ${new Date().toISOString()}` } };
   }
   // a build step writes its own part of meta (build, status) onto what is stored now, not the whole of what the alarm
   // read when it began: a step takes seconds, and what was written meanwhile (reviewed by the confirm that started the

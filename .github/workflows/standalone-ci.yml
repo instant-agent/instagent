@@ -2,9 +2,9 @@ name: Standalone CI
 
 on:
   pull_request:
-    branches: [main, q/standalone-public-candidate]
+    branches: [main]
   push:
-    branches: [main, q/standalone-public-candidate]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

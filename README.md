@@ -11,13 +11,7 @@ Run your own personal-agent site. Each person can build a bot from their bio, do
 | Your own AI assistant | An assistant that accepts a remote MCP connector. The owner gets the URL from the signed-in site. | Ask the assistant to use the connector to message the bot. |
 | A messaging app | The provider account for each [channel you enable](#use-your-bot). | Send a private message, confirm the handle and receive a reply in the app. |
 
-See the experience from a visitor’s side on [Tom’s example visitor page](https://tom.neu.rip/?view=visitor). The screenshots show the owner’s home, the visitor page and a visitor conversation.
-
-<p>
-  <a href="docs/images/hosted-owner.png"><img src="docs/images/hosted-owner.png" width="204" alt="Owner home with the agent card and Review &amp; Curate button"></a>
-  <a href="docs/images/hosted-visitor.png"><img src="docs/images/hosted-visitor.png" width="204" alt="Visitor page with an animated scene and a question field"></a>
-  <a href="docs/images/hosted-visitor-chat.png"><img src="docs/images/hosted-visitor-chat.png" width="204" alt="English visitor conversation about comparing a small memory experiment over coffee"></a>
-</p>
+For example, a bot named `alex` has a visitor page at `https://alex.example.org/?view=visitor` when you deploy on `example.org`.
 
 ## Run locally
 
@@ -28,7 +22,7 @@ git clone https://github.com/instant-agent/Intercontext-Standalone.git
 cd Intercontext-Standalone
 ```
 
-For local use you need Node.js 22.15 or newer (24 recommended), npm, Python 3, Chrome, and `llama-server` from llama.cpp. You also need a text-model API key to build an agent and generate answers. If you plan to go straight to [Cloudflare deployment](scripts/standalone/README.md#deploy-on-cloudflare), you can skip the local Python environment and search-model download.
+For local use you need Node.js 22.15 or newer (24 recommended), npm, Python 3.10 or newer, Chrome, and `llama-server` from llama.cpp. You also need a text-model API key to build an agent and generate answers. If you plan to go straight to [Cloudflare deployment](scripts/standalone/README.md#deploy-on-cloudflare), you can skip the local Python environment and search-model download.
 
 ### 1. Install the dependencies
 
@@ -45,12 +39,12 @@ python3 -m venv .artifacts/standalone/converter-env
 
 ### 2. Download the local search model
 
-The agent uses Qwen3-Embedding to find passages in your material that relate to a question. Download the file once and check its checksum before starting.
+The agent uses Qwen3-Embedding to find passages in your material that relate to a question. To use a mirror you trust, set `HF_ENDPOINT` to its HTTPS origin. Download the file once and check its checksum before starting.
 
 ```sh
 mkdir -p .artifacts/models
 curl -fL --retry 2 -o .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf \
-  https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf
+  "${HF_ENDPOINT:-https://huggingface.co}/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf"
 echo '06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439  .artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf' | shasum -a 256 -c -
 ```
 
@@ -62,7 +56,7 @@ Create a private `.env` file at the repository root (`touch .env && chmod 600 .e
 DEEPSEEK_API_KEY=your-deepseek-key
 ```
 
-For another provider that supports the OpenAI Chat Completions API, set all three values below. Use the provider’s HTTPS API base URL. The launcher adds `/chat/completions`. Your provider receives the question and the relevant material used to answer it.
+For another provider that supports the OpenAI Chat Completions API, set all three values below. Use the provider’s HTTPS API base URL. A local server such as Ollama can use `http://127.0.0.1:11434/v1` with the installed model name and a placeholder key if the server requires none. The launcher adds `/chat/completions`. Your provider receives the question and the relevant material used to answer it.
 
 ```dotenv
 MODEL_BASE_URL=https://api.openai.com/v1
@@ -72,13 +66,26 @@ MODEL_API_KEY=your-provider-key
 
 ### 4. Start the site and create your agent
 
+Run the offline prerequisite check before starting. Provider credentials are checked by the provider when you build your agent.
+
 ```sh
+npm run doctor
 npm run personal:start
 ```
 
 Open [localhost:8884](http://localhost:8884/) in Chrome and choose **Create your agent**. Paste a short bio or add a document, then wait for the material to finish reading. Choose a handle, review the draft and select **Confirm with this browser account**. Reopen the home page in the same browser to manage your agent.
 
 <a href="docs/images/local-setup.png"><img src="docs/images/local-setup.png" width="480" alt="Standalone running locally, with fields for a name, text, files and links"></a>
+
+**Conversation storage.** Relay saves conversation history and tool results in its own storage. Three optional settings default to `off` both locally and on Cloudflare. Set them in the launch environment before starting or generating the deployment configuration.
+
+| Setting | What enabling it adds |
+| --- | --- |
+| `RECORD_FULL` | Longer stored messages and more detailed tool results. With it off, ordinary history still retains up to 8,000 characters per item. |
+| `PERSON_LOG` | An additional per-person activity log across turns. |
+| `SESSION_REC` | Previously recorded session history in the context prepared for a turn, when available. |
+
+Changing these settings applies to future turns. Existing history stays in storage.
 
 The browser cookie keeps you signed in. Drafts, files, sharing settings and conversations persist between restarts. To back up the installation, keep the entire `.artifacts/standalone/` directory, including its private keys.
 
@@ -90,7 +97,7 @@ The browser cookie keeps you signed in. Drafts, files, sharing settings and conv
 
 To check before publishing, use `http://<handle>.localhost:8884/?view=visitor` in a private window on the same computer. Try a public sample fact and a second, made-up fact in an owner-only document. The visitor should get the public fact and should never receive the private one.
 
-**Connect your own AI assistant.** On the signed-in home page, choose **BYO Agents**. It copies instructions and a personal connector URL. Add the URL to your assistant as a custom MCP connector (a way for an assistant to call tools). Ask it to use `and_bot_message` to ask your bot a question. The connector identifies you as the owner, so keep it private. A cloud-based assistant needs a publicly reachable instance.
+**Connect your own AI assistant.** On the signed-in home page, choose **BYO Agents**. It copies an endpoint and a private bearer token. Use a client that can set the `Authorization` header and enter both as a custom MCP connector (a way for an assistant to call tools). Ask it to use `and_bot_message` to ask your bot a question. The connector identifies you as the owner, so keep it private. A cloud-based assistant needs a publicly reachable instance.
 
 **Chat from a messaging app.** Choose a channel below. Each setup uses a provider account you control. First configure message delivery, then link your private chat to the bot you created on the web.
 
@@ -111,6 +118,8 @@ The Cloudflare deployment runs under your account. Choose domains you control fo
 Follow the [Cloudflare deployment guide](scripts/standalone/README.md#deploy-on-cloudflare) to prepare storage, configure secrets and attach the domains. On your new site, create a bot with a sample bio, check owner and visitor chat in separate browser sessions, then try the connectors you enabled.
 
 ## Architecture
+
+See the [contributor guide to a conversation turn](ARCHITECTURE.md) for the request flow, storage and source files.
 
 The launcher runs seven Cloudflare Workers (small services) on your machine. When you create an agent, **Join** reads your material and builds a draft. After you confirm it, **Relay** manages the agent. When a visitor asks a question, Relay checks what they can see, retrieves relevant material and calls the text model through **Bio**.
 

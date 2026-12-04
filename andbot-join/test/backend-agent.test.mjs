@@ -24,7 +24,7 @@ const { checkAgent, attachDomain } = loadJoinWorker(context, '{ checkAgent, atta
 // the join API checks the address, then the relay (which signs every call) sends the one-time code
 const CARD = 'https://agent.example/.well-known/agent-card.json';
 const relayCalls = [];
-const relay = (answer) => ({ RELAY: { fetch: async (req) => { relayCalls.push([req.method, new URL(req.url).pathname, await req.json()]); return new Response(JSON.stringify(answer)); } }, OPS_KEY: 'k' });
+const relay = (answer) => ({ HANDLE_DOMAIN: 'and.bot', RELAY: { fetch: async (req) => { relayCalls.push([req.method, new URL(req.url).pathname, await req.json()]); return new Response(JSON.stringify(answer)); } }, OPS_KEY: 'k' });
 
 test('an A2A card goes to the relay to be checked, and its answer comes back', async () => {
   relayCalls.length = 0;
@@ -53,7 +53,7 @@ test('plain http, and.bot hosts and empty input never reach the relay', async ()
   assert.equal(relayCalls.length, 0);
 });
 
-const ENV = { CF_API_TOKEN: 't', CF_ACCOUNT_ID: 'acc', CF_ZONE_ID: 'zone' };
+const ENV = { HANDLE_DOMAIN: 'and.bot', CF_API_TOKEN: 't', CF_ACCOUNT_ID: 'acc', CF_ZONE_ID: 'zone' };
 const ok = (result) => new Response(JSON.stringify({ success: true, result }));
 
 test('a free handle gets its address on the relay', async () => {
@@ -70,7 +70,7 @@ test('a host held by another Worker, a host with its own DNS record, or a reserv
   assert.match(await attachDomain(ENV, 'zhou-ke'), /别的服务占用/);
   net = async (url) => url.includes('dns_records') ? ok([{ type: 'CNAME' }]) : ok([]);
   assert.match(await attachDomain(ENV, 'zhou-ke'), /已有记录/);
-  for (const h of ['tabbit', 'saas-fallback', 'relay-cn', 'lab', 'login']) assert.match(await attachDomain(ENV, h), /不能做地址/);
+  for (const h of ['api', 'admin', 'mail', 'lab', 'login']) assert.match(await attachDomain(ENV, h), /不能做地址/);
   assert.equal(calls.filter(([m]) => m === 'PUT').length, 0);
   assert.match(await attachDomain({}, 'zhou-ke'), /未配置/);
 });

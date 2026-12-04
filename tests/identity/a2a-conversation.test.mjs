@@ -13,7 +13,7 @@ const keys = ['mk_' + '1'.repeat(24), 'mk_' + '2'.repeat(24)];
 async function fixture(t, peer, mode = 'on') {
   const directory = await mkdtemp(join(tmpdir(), 'a2a-conversation-'));
   const options = {
-    modules: true, modulesRoot: relay, scriptPath: relay + 'index.js',
+    modules: true, modulesRoot: fileURLToPath(new URL("../../", import.meta.url)), scriptPath: relay + 'index.js',
     modulesRules: [{ type: 'ESModule', include: ['**/*.js', '**/*.mjs'] }], compatibilityFlags: ['nodejs_als'], compatibilityDate: '2026-06-11',
     durableObjects: { CONTACT: { className: 'ContactThread', useSQLite: true }, PERSON: { className: 'PersonAgent', useSQLite: true }, IDENTITY: { className: 'IdentityRegistry', useSQLite: true } },
     kvNamespaces: ['RL'],

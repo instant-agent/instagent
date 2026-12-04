@@ -60,6 +60,7 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
   if (think) maxTokens = Math.max(maxTokens, 16e3);
   const m = model || textModel(env), viaBio = BIO_MODELS.has(m);
   let why = "";
+  let status;
   if (env.BIO_LLM && viaBio) {
     try {
       // use "match": calls counted apart in bio-proxy's usage log
@@ -72,6 +73,7 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
         r = await withTimeout(env.BIO_LLM.chat({ ...env.SONNET_VIA ? { via: env.SONNET_VIA } : {}, ...env.PROMPT_CACHE === "on" ? { cache: true } : {},  messages: wellFormed(messages), max_tokens: budget(m, maxTokens), model: m, ...rf, ...use ? { use } : {} }), 9e4, "llm retry");
         if (r.ok && r.text) return r.text;
       }
+      status = r.status;
       why = `bio ${r.status}${r.ok ? " empty reply" : ""}${r.error ? ` ${String(r.error).slice(0, 160)}` : ""}; `;
       // an empty reply: once more as a stream, which also says why it ended (bio-proxy's end marker)
       if (r.ok) {
@@ -88,6 +90,7 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
       projectLog.error("bio LLM unreachable — falling back", 56, String(e));
     }
   }
+  if ((status === 401 || status === 403) && !env.AI && !env.OPENROUTER_API_KEY) throw new Error(`Model provider rejected the configured API key (${status}).`);
   // Answers about a person never fall back to a weaker model: it invents details. Fail instead.
   if (strict && viaBio) throw new Error("llm unavailable (strict)");
   // the fallback: FALLBACK_MODEL (default GLM 5.3) through bio-proxy, before Workers AI's Llama. Its reasoning (low)
@@ -123,7 +126,7 @@ async function llmRaw(env, messages, maxTokens = 700, strict = false, model = nu
       }
     } finally { clearTimeout(timer); }
   }
-  if (exact || strict || !viaBio) throw new Error(`llm unavailable for ${m}: ${why}`);
+  if (exact || strict || !viaBio || !env.AI?.run) throw new Error(`llm unavailable for ${m}: ${why}`);
   // the last resort has a 24k-token window: a prompt that cannot fit fails here, plainly, instead of as its 8007
   const raw = JSON.stringify(messages), wide = (raw.match(/[^\x00-\x7f]/g) || []).length, est = Math.round((raw.length - wide) / 4 + wide);
   if (est + maxTokens > 23e3) throw new Error(`llm unavailable for ${m}: ${why}; prompt too long for the fallback (~${est} tokens)`);

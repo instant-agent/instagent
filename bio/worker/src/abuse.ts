@@ -4,11 +4,10 @@ const projectLog = createLogger("bio-proxy", "bio/worker/src/abuse.ts");
 // and relay-signature nonces that hold across isolates.
 import { DurableObject } from "cloudflare:workers";
 
-// Our own sites: ALLOWED_ORIGIN_DOMAINS (comma-separated; each domain and its subdomains), by default the hosted
-// service's. A browser request from anywhere else gets no CORS headers (and /ask refuses it); a request with no Origin
+// Our own sites: ALLOWED_ORIGIN_DOMAINS (comma-separated; each domain and its subdomains), empty by default. A browser request from anywhere else gets no CORS headers (and /ask refuses it); a request with no Origin
 // at all (server to server: the stdio MCP client, a bridge, prewarm, curl) is not a browser and passes.
-const DEFAULT_ORIGIN_DOMAINS = "and.bot,neu.rip,insta.gent,instagent.network";
-type OriginEnv = { ALLOWED_ORIGIN_DOMAINS?: string } | undefined;
+const DEFAULT_ORIGIN_DOMAINS = "";
+type OriginEnv = { ALLOWED_ORIGIN_DOMAINS?: string; LOG_ENV?: string } | undefined;
 const originDomains = (env?: OriginEnv): string[] => String(env?.ALLOWED_ORIGIN_DOMAINS || DEFAULT_ORIGIN_DOMAINS).split(",")
   .map((d) => d.trim().toLowerCase().replace(/^\*?\.+|\.+$/g, "")).filter((d) => /^[a-z0-9.-]+\.[a-z0-9-]+$/.test(d));
 const originHosts = (env?: OriginEnv): RegExp[] => originDomains(env).map((d) => new RegExp(`^(?:[a-z0-9-]+\\.)*${d.replace(/[.]/g, "\\.")}$`));
@@ -19,18 +18,18 @@ export function originAllowed(origin: string | null | undefined, env?: OriginEnv
   let u: URL;
   try { u = new URL(origin); } catch { return false; }
   if (u.origin !== origin) return false; // "null", paths, userinfo ...
-  if (LOCAL_HOSTS.has(u.hostname)) return u.protocol === "http:" || u.protocol === "https:";
+  if (env?.LOG_ENV === "local" && LOCAL_HOSTS.has(u.hostname)) return u.protocol === "http:" || u.protocol === "https:";
   return u.protocol === "https:" && originHosts(env).some((re) => re.test(u.hostname));
 }
 
 // The same check inside the /relay iframe page (okOrigin), and who that page tells it is ready (parentOrigin)
 export function relayOriginScript(env?: OriginEnv): string {
-  return `var OKH=${JSON.stringify(originHosts(env).map((r) => r.source))}.map(function(x){return new RegExp(x)}),LOC=${JSON.stringify([...LOCAL_HOSTS])};
+  return `var OKH=${JSON.stringify(originHosts(env).map((r) => r.source))}.map(function(x){return new RegExp(x)}),LOC=${JSON.stringify(env?.LOG_ENV === "local" ? [...LOCAL_HOSTS] : [])};
 function okOrigin(o){try{var u=new URL(o);if(u.origin!==o)return false;if(LOC.indexOf(u.hostname)>=0)return u.protocol==="http:"||u.protocol==="https:";return u.protocol==="https:"&&OKH.some(function(r){return r.test(u.hostname)})}catch(e){return false}}
 function parentOrigin(){try{var a=location.ancestorOrigins;if(a&&a.length)return a[0]}catch(e){}try{return document.referrer?new URL(document.referrer).origin:""}catch(e){return ""}}`;
 }
 export const relayFrameAncestors = (env?: OriginEnv): string =>
-  ["'self'", ...originDomains(env).flatMap((d) => [`https://${d}`, `https://*.${d}`]), "http://localhost:*", "http://127.0.0.1:*"].join(" ");
+  ["'self'", ...originDomains(env).flatMap((d) => [`https://${d}`, `https://*.${d}`]), ...(env?.LOG_ENV === "local" ? ["http://localhost:*", "http://127.0.0.1:*"] : [])].join(" ");
 
 // Same shape as the relay's RateCount (relink-relay/live/worker-runtime.js): SQLite, one request at a time, so a count
 // holds in a burst; 64 of them chosen by the key; each count forgotten after its ttl.

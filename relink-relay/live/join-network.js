@@ -6,8 +6,7 @@
 //
 //   1. This relay sends { code, handle, card_url } to {NETWORK_ORIGIN}/network/join.
 //      card_url is this agent's public card ({RELAY_PUBLIC_URL}/a/<handle>/card).
-//   2. The network verifies the agent the way it verifies any connected service: it reads the card, then sends a
-//      one-time code over A2A to the card's JSON-RPC address, and the agent must say it back.
+//   2. The network operator implements registration. Public A2A requires authorization, including before join.
 //   3. The network answers { ok, agent, key, inbound_key }:
 //        agent        the network agent this installation talks to (its A2A handle on NETWORK_ORIGIN)
 //        key          the Bearer key for calls to {NETWORK_ORIGIN}/a2a/<agent>
@@ -16,60 +15,94 @@
 //
 // After that, the ask_network tool forwards a question to the network over A2A (message/send). Calls from the network
 // come in on the existing /a2a/<handle> route and get what the owner's sharing rules open to anyone.
+import { seal, open } from "../../instagent-connect/crypto.js";
 import { relayOrigin } from "./hosts.js";
 
-export const DEFAULT_NETWORK_ORIGIN = "https://relay.and.bot";
 const KV_KEY = "network:join";
 const CODE = /^[A-Za-z0-9-]{4,64}$/;
 
-export const networkOrigin = (env) => String(env?.NETWORK_ORIGIN || "").trim().replace(/\/+$/, "") || DEFAULT_NETWORK_ORIGIN;
+export function networkOrigin(env) {
+  const url = URL.parse(env?.NETWORK_ORIGIN || "");
+  return url?.protocol === "https:" && url.href === url.origin + "/" ? url.origin : null;
+}
+const vault = env => ({ VAULT_KEY: env.NETWORK_VAULT_KEY });
 // a join code is configured; whether the join itself went through is networkState().joined
 export const networkConfigured = (env) => CODE.test(String(env?.NETWORK_JOIN_CODE || ""));
 
 async function stored(env) {
   if (!networkConfigured(env) || !env.RL) return null;
-  const j = await env.RL.get(KV_KEY, "json").catch(() => null);
+  const origin = networkOrigin(env);
+  if (!origin || !env.NETWORK_VAULT_KEY) return null;
+  const record = await env.RL.get(KV_KEY, "json");
+  if (record?.origin !== origin || !record.box) return null;
+  const j = await open(vault(env), "network:" + origin, record.box);
   return j?.code === env.NETWORK_JOIN_CODE && j.agent && j.key ? j : null;
 }
 
 // what a page or the model may know: joined or not, and where to
-export async function networkState(env) {
+export async function networkState(env, handle = undefined) {
   const j = await stored(env);
-  return j ? { joined: true, origin: networkOrigin(env), agent: j.agent } : { joined: false };
+  return j && (handle === undefined || handle === j.handle) ? { joined: true, origin: networkOrigin(env), agent: j.agent } : { joined: false };
 }
 
 export async function joinNetwork(env, handle, fetcher = fetch) {
   if (!networkConfigured(env)) return { ok: false, error: "no_join_code" };
   if (!/^[a-z][a-z0-9-]{1,39}$/.test(String(handle || ""))) return { ok: false, error: "bad_handle" };
-  const card_url = `${relayOrigin(env)}/a/${handle}/card`;
+  const origin = networkOrigin(env);
+  if (!origin || !env.NETWORK_VAULT_KEY) return { ok: false, error: "network_configuration_required" };
+  const relay = relayOrigin(env);
+  const card_url = `${relay}/a/${handle}/card`;
+  const verification = {
+    url: `${relay}/network/verify/${handle}`,
+    token: await seal(vault(env), verificationScope(env, handle), Date.now() + 60_000),
+  };
   let r;
   try {
     r = await fetcher(`${networkOrigin(env)}/network/join`, {
       method: "POST", headers: { "content-type": "application/json" }, redirect: "error",
-      body: JSON.stringify({ code: env.NETWORK_JOIN_CODE, handle, card_url }),
+      body: JSON.stringify({ code: env.NETWORK_JOIN_CODE, handle, card_url, verification }),
       signal: AbortSignal.timeout(30e3),
     });
   } catch (e) { return { ok: false, error: "network_unreachable", detail: String(e?.message || e).slice(0, 160) }; }
   const b = await r.json().catch(() => ({}));
-  if (!r.ok || !b?.ok || typeof b.agent !== "string" || typeof b.key !== "string") return { ok: false, error: b?.error || `status_${r.status}` };
-  await env.RL.put(KV_KEY, JSON.stringify({ code: env.NETWORK_JOIN_CODE, handle, agent: b.agent, key: b.key,
-    inbound_key: typeof b.inbound_key === "string" ? b.inbound_key : "", at: new Date().toISOString() }));
+  if (!r.ok || !b?.ok || !b.agent || typeof b.agent !== "string" || !b.key || typeof b.key !== "string" || !b.inbound_key || typeof b.inbound_key !== "string") return { ok: false, error: b?.error || `status_${r.status}` };
+  const box = await seal(vault(env), "network:" + origin, { code: env.NETWORK_JOIN_CODE, handle, agent: b.agent, key: b.key,
+    inbound_key: b.inbound_key, at: new Date().toISOString() });
+  await env.RL.put(KV_KEY, JSON.stringify({ origin, box }));
   return { ok: true, agent: b.agent };
 }
 
+function verificationScope(env, handle) {
+  return JSON.stringify(["verify", networkOrigin(env), env.NETWORK_JOIN_CODE, handle]);
+}
+
+// A short-lived registration capability only authorizes a challenge response for this handle.
+export async function verifyRegistration(request, env, handle) {
+  const token = /^Bearer (v1\.[A-Za-z0-9+/=]+\.[A-Za-z0-9+/=]+)$/.exec(request.headers.get("authorization") || "")?.[1];
+  const challenge = request.headers.get("x-network-challenge") || "";
+  if (networkConfigured(env) && networkOrigin(env) && env.NETWORK_VAULT_KEY && token && token.length <= 512 && /^[A-Za-z0-9_-]{8,128}$/.test(challenge)) {
+    try {
+      const expires = await open(vault(env), verificationScope(env, handle), token);
+      if (Number.isSafeInteger(expires) && Date.now() < expires) return Response.json({ challenge }, { headers: { "cache-control": "no-store" } });
+    } catch { /* A different handle, network or key cannot open this capability. */ }
+  }
+  return new Response(null, { status: 403 });
+}
+
 // a call from the network to this agent: true when it carries the inbound key the network was given at join time
-export async function networkCaller(env, bearer) {
+export async function networkCaller(env, bearer, handle) {
   const j = await stored(env);
   if (!j?.inbound_key || !bearer || bearer.length !== j.inbound_key.length) return false;
   let diff = 0;
   for (let i = 0; i < bearer.length; i++) diff |= bearer.charCodeAt(i) ^ j.inbound_key.charCodeAt(i);
-  return diff === 0;
+  if (diff !== 0) return false;
+  return j.handle === handle ? true : "wrong_handle";
 }
 
 // one question to the network, answered as text; asker is the local agent's handle
 export async function askNetwork(env, asker, question, fetcher = fetch) {
   const j = await stored(env);
-  if (!j) return { ok: false, error: "not_joined" };
+  if (!j || j.handle !== asker) return { ok: false, error: "not_joined" };
   const id = crypto.randomUUID();
   let r;
   try {

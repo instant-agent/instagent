@@ -45,19 +45,21 @@ const ask = (mf, { origin, ip = '203.0.113.7', body = '{"messages":[{"role":"ass
 test('/ask: CORS only for our own sites; no Origin (MCP, imsg-bridge) still passes', async (t) => {
   const mf = runtime(await bundle());
   t.after(() => mf.dispose());
-  for (const origin of ['https://i.and.bot', 'https://aie.and.bot', 'https://www.neu.rip', 'https://neu.rip', 'https://insta.gent', 'https://instagent.network', 'http://localhost:8787']) {
-    const r = await ask(mf, { origin, ip: '198.51.100.' + origin.length });
+  const configured = runtime(await bundle(), { bindings: { ALLOWED_ORIGIN_DOMAINS: 'agents.example', LOG_ENV: 'local' } });
+  t.after(() => configured.dispose());
+  for (const origin of ['https://agents.example', 'https://www.agents.example', 'http://localhost:8787']) {
+    const r = await ask(configured, { origin, ip: '198.51.100.' + origin.length });
     assert.equal(r.status, 400, origin);
     assert.equal(r.headers.get('access-control-allow-origin'), origin);
-    const pre = await mf.dispatchFetch('https://api.and.bot/ask', { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
+    const pre = await configured.dispatchFetch('https://api.and.bot/ask', { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' } });
     assert.equal(pre.status, 204);
     assert.equal(pre.headers.get('access-control-allow-origin'), origin);
   }
-  for (const origin of ['https://evil.example', 'https://i.and.bot.evil.example', 'http://i.and.bot', 'null', 'https://notneu.rip']) {
+  for (const origin of ['https://agents.example.evil.test', 'https://i.and.bot', 'https://neu.rip', 'https://evil.example', 'https://i.and.bot.evil.example', 'http://i.and.bot', 'null', 'https://notneu.rip']) {
     const r = await ask(mf, { origin, ip: '198.51.100.99' });
     assert.equal(r.status, 403, origin);
     assert.equal(r.headers.get('access-control-allow-origin'), null);
-    const pre = await mf.dispatchFetch('https://api.and.bot/ask', { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST' } });
+    const pre = await configured.dispatchFetch('https://api.and.bot/ask', { method: 'OPTIONS', headers: { origin, 'access-control-request-method': 'POST' } });
     assert.equal(pre.headers.get('access-control-allow-origin'), null);
   }
   const plain = await ask(mf, { ip: '198.51.100.100' });
@@ -130,14 +132,14 @@ test('/relay: framed and answered only for our own sites', async (t) => {
   t.after(() => mf.dispose());
   const r = await mf.dispatchFetch('https://api.and.bot/relay');
   const html = await r.text();
-  assert.match(r.headers.get('content-security-policy') || '', /frame-ancestors 'self' https:\/\/and\.bot https:\/\/\*\.and\.bot/);
+  assert.match(r.headers.get('content-security-policy') || '', /frame-ancestors 'self'(?:;|$)/);
   assert.doesNotMatch(html, /postMessage\([^)]*"\*"\)/);
   assert.match(html, /e\.source!==parent\|\|!okOrigin\(e\.origin\)/);
   // the page's own okOrigin, evaluated
   const src = html.match(/<script>([\s\S]*?)window\.addEventListener/)[1];
   const okOrigin = new Function('location', 'document', src + '; return okOrigin;')({}, {});
-  assert.equal(okOrigin('https://i.and.bot'), true);
-  assert.equal(okOrigin('https://www.neu.rip'), true);
+  assert.equal(okOrigin('https://i.and.bot'), false);
+  assert.equal(okOrigin('https://www.neu.rip'), false);
   assert.equal(okOrigin('https://x.com'), false);
   assert.equal(okOrigin('https://and.bot.x.com'), false);
 });
