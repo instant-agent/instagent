@@ -424,7 +424,7 @@ export const routes = [
       await removeFromDirectory(env, h);
       await doStub(env.PERSON, h).wipe();
       // their own log goes with the bot
-      if (env.CONTACT) try { await doStub(env.CONTACT, `self|${h}`).plogWipe(); } catch (e) { projectLog.error("person log wipe", 8740, e); }
+      if (env.CONTACT) try { await doStub(env.CONTACT, `self|${h}`).plogWipe(); } catch (e) { projectLog.error("person log wipe", e); }
       const vouched = [];
       if (keep) {
         let cursor;

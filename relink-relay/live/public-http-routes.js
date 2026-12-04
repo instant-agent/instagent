@@ -187,7 +187,7 @@ export const routes = [
           ctx.waitUntil(env.RL.put(tk, small, { expirationTtl: 90 * 86400 }));
           return new Response(small, { headers: hd });
         }
-      } catch (e) { projectLog.error("thumb", 7585, e); }
+      } catch (e) { projectLog.error("thumb", e); }
       return new Response(full, { headers: hd });
 
     }
