@@ -22,6 +22,6 @@ These transitive versions describe the reviewed Python environment. The requirem
 
 The Join icon directory and the personal site's `icons/sites` directory include CC0 notices. Commit `df344891` replaced unverified artwork with neutral drawings. A later change, `cb752b4e`, restored 19 assets in the personal site's `icons/` directory. Those comprise five versions of the project mark and fourteen service logos. The adjacent CC0 notices do not establish a license for the restored files.
 
-The repository records the restoration but contains no file-specific redistribution grant for the fourteen service logos. The project mark is covered by the branding terms in CONTRIBUTING.md. The original inline illustrations in the personal home and settings pages also have an outstanding rights review. Keep these items on the publication checklist until the maintainers can document permission or replace the artwork. See [icon history and scope](relink-onepager/neurips-site/site/icons/README.md).
+On 2026-12-04, the maintainer confirmed that Standalone may distribute the fourteen restored service logos and the original inline illustrations on the personal home and settings pages with this repository. The five versions of the project mark are covered by the [branding terms](CONTRIBUTING.md). See [icon history and scope](relink-onepager/neurips-site/site/icons/README.md).
 
 The two bundled browser scripts retain their [MIT notices](relink-onepager/neurips-site/site/vendor/LICENSES.md). The project itself is licensed under the MIT License; see LICENSE.
