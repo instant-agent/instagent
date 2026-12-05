@@ -1030,6 +1030,323 @@
   // the shore's colour also runs on under the name (themeOf().low): their main colour, moved just far enough for the name to read on it
   TEMPLATES.fiesta.low = (pal, fg, light) => { for (let t = 0; t <= 1.001; t += 0.08) { const x = mix(pal[0], light ? "#ffffff" : "#000000", Math.min(1, t)); if (contrast(fg, x) >= 4.5) return x; } return pal[0]; };
 
+  /* ---------- 11-30: eight more scenes, for the subjects that crowd the first set (reasoning and agents, RL, robots,
+     vision, theory, systems, safety, biology). Same rules as above: the 400 x 400 box, fields may run into the bleed,
+     every word whole inside the frame, and each scene is complete with no words at all (hidden cards, empty specs).
+     Word i goes with prop i (arcs: the words ride the long arcs); a word beyond the props gets a small star of its own. ---------- */
+  const io = (k) => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  const things = (c, max) => { const room = Math.max(1, max - c.daily.length), k = Math.min(c.props.length, room), n = Math.max(k, Math.min(c.words.length, 4, room)); return Array.from({ length: n }, (_, i) => ({ i, id: i < k ? c.props[i] : null, w: i < 4 ? c.words[i] : null })); };
+  const thing = (c, parent, it, x, y, size, delay, o) => {
+    let g;
+    if (it.id) g = prop(c, parent, it.id, x, y, size, Object.assign({ colors: cols3(c, it.i), echo: 1, delay }, o));
+    else { const col = c.pal[it.i % 3]; g = c.el("g", {}, parent); c.fade(c.el("circle", { cx: f(x), cy: f(y), r: f(size * 0.3), fill: "none", stroke: col, "stroke-width": 1.2, "stroke-dasharray": "2 6", "stroke-linecap": "round", opacity: 0.8 }, g), 600, delay, 0.8); sparkle(c, g, x, y, size * 0.2, col); }
+    if (g) g.setAttribute("data-thing", f(size));
+    return g;
+  };
+  // labels that would sit on each other move apart: the later one steps away from its thing (down, or up where the words sit over the things); each stays whole inside the frame
+  const settle = (c, ls, dir) => { ls = ls.filter(Boolean); dir = dir || 1; const num = (t, k) => +t.getAttribute(k);
+    for (let pass = 0; pass < 6; pass++) for (let a = 0; a < ls.length; a++) for (let b = a + 1; b < ls.length; b++) { const A = ls[a], B = ls[b], dy = num(B, "y") - num(A, "y");
+      if (Math.abs(num(A, "x") - num(B, "x")) >= A._hw + B._hw + 5 || Math.abs(dy) >= 14) continue;
+      const mv = dy * dir >= 0 ? B : A, other = mv === B ? A : B; mv.put(num(mv, "x"), num(other, "y") + dir * 14); } };
+  // a field keeps clear of the things standing in it: a mask with a hole at each ([x, y, r] or [x, y, r, w, h] = a rounded box)
+  const holes = (c, g, list) => { const id = c.uid + "h" + (++UID), m = c.el("mask", { id, maskUnits: "userSpaceOnUse", x: -3000, y: -3000, width: 6400, height: 6400 }, c.el("defs"));
+    c.el("rect", { x: -3000, y: -3000, width: 6400, height: 6400, fill: "#fff" }, m);
+    list.forEach(([x, y, r, w, h]) => (w ? c.el("rect", { x: f(x), y: f(y), width: f(w), height: f(h), rx: r, fill: "#000" }, m) : c.el("circle", { cx: f(x), cy: f(y), r: f(r), fill: "#000" }, m)));
+    g.setAttribute("mask", `url(#${id})`); };
+  // a polyline with its corners turned
+  const bent = (P, r) => { let d = `M${f(P[0][0])} ${f(P[0][1])}`;
+    for (let i = 1; i < P.length - 1; i++) { const a = P[i - 1], b = P[i], e = P[i + 1], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(e[0] - b[0], e[1] - b[1]) || 1, q1 = Math.min(r, l1 / 2), q2 = Math.min(r, l2 / 2);
+      if (Math.abs((b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0])) < 0.01) continue;
+      d += `L${f(b[0] - (b[0] - a[0]) / l1 * q1)} ${f(b[1] - (b[1] - a[1]) / l1 * q1)}Q${f(b[0])} ${f(b[1])} ${f(b[0] + (e[0] - b[0]) / l2 * q2)} ${f(b[1] + (e[1] - b[1]) / l2 * q2)}`; }
+    const z = P[P.length - 1]; return d + `L${f(z[0])} ${f(z[1])}`; };
+  // places in the box for one to six things standing in a field, each with a free line under it for its word
+  const SLOTS = { 1: [[[200, 184]], 124], 2: [[[128, 122], [272, 262]], 88], 3: [[[110, 100], [288, 192], [122, 296]], 72], 4: [[[104, 80], [294, 146], [108, 232], [296, 308]], 60],
+    5: [[[96, 70], [300, 108], [150, 188], [304, 260], [100, 304]], 54], 6: [[[92, 64], [296, 82], [178, 158], [84, 244], [304, 230], [196, 318]], 50] };
+  const slots = (c, m) => { const s = SLOTS[Math.max(1, Math.min(6, m))], flip = c.rnd(0, 1) < 0.5; return { size: s[1], pts: s[0].map(([x, y]) => [(flip ? 400 - x : x) + c.rnd(-5, 5), y + c.rnd(-3, 3)]) }; };
+  // label(), then measured again as it is set (label's own estimate leaves the letter-spacing out when it narrows a long word), and put back so the whole word is inside
+  const lab = (c, parent, str, x, y, o) => { const t = label(c, parent, str, x, y, o); if (!t) return null; let w = 0; try { w = t.getComputedTextLength(); } catch (e) {} if (!w) return t;
+    const room = c.x1 - c.x0 - 16; if (w > room) { t.setAttribute("font-size", f(+t.getAttribute("font-size") * room / w)); t.setAttribute("letter-spacing", 0.2); try { w = t.getComputedTextLength(); } catch (e) {} }
+    t._hw = w / 2 + 1; t.put(x, y); return t; };
+  const under = (c, layer, its, at, size, maxW, delay) => settle(c, its.map((it, i) => lab(c, layer, it.w, at(i)[0], at(i)[1] + size / 2 + 14, { delay: delay + i * 260, maxW })));
+
+  // arcs — a sequence and what attends to what: their things stand on a line of ticks, arcs leap between them, their words ride the long arcs
+  TEMPLATES.arcs = (c) => {
+    const [c1, c2, c3] = c.pal, Y = 214, its = things(c, 6), n = its.length, m = n + c.daily.length;
+    const size = m <= 3 ? 66 : m === 4 ? 58 : m === 5 ? 52 : 46, gap = Math.min(104, 348 / m), xs = Array.from({ length: m }, (_, i) => 200 + (i - (m - 1) / 2) * gap);
+    const defs = c.el("defs"), field = c.el("g", { fill: "none", "stroke-linecap": "round" }), live = c.el("g", { fill: "none", "stroke-linecap": "round" }), wordsG = c.el("g"), layer = c.el("g");
+    holes(c, field, xs.slice(0, n).map((x) => [x, Y, size / 2 + 4]));
+    const arc = (a, b, up, y) => { const lo = Math.min(a, b), hi = Math.max(a, b), r = f((hi - lo) / 2), yy = y == null ? Y : f(y); return `M${f(lo)} ${yy}A${r} ${r} 0 0 ${up ? 1 : 0} ${f(hi)} ${yy}`; };
+    c.draw(c.el("path", { d: `M${f(c.x0 - 10)} ${Y}H${f(c.x1 + 10)}`, stroke: c.fg, "stroke-opacity": 0.28 }, field), 1100, 0);
+    const step = 14, ticks = []; for (let x = 200 - Math.floor((200 - c.x0) / step) * step; x < c.x1; x += step) ticks.push(x);
+    const free = ticks.filter((x) => x > 14 && x < 386 && xs.every((px) => Math.abs(px - x) > size / 2 + 8));
+    ticks.forEach((x) => c.fade(c.el("circle", { cx: f(x), cy: Y, r: 1.3, fill: c.fg, stroke: "none", opacity: 0.55 }, field), 400, 200 + Math.abs(x - 200) * 2.5, 0.55));
+    // short arcs between the ticks, more above than below
+    const NA = c.card ? 12 : 14;
+    for (let i = 0, guard = 0; i < NA + 7 && guard < 500 && free.length > 3; guard++) { const up = i < NA, a = c.pick(free), b = c.pick(free), span = Math.abs(a - b); if (span < 28 || span > (up ? 168 : 112)) continue;
+      c.draw(c.el("path", { d: arc(a, b, up), stroke: [c1, c2, c3][i % 3], "stroke-width": 1, opacity: f(up ? c.rnd(0.35, 0.75) : c.rnd(0.22, 0.42)) }, field), 800, 500 + i * 70, "ease-out"); i++; }
+    // the long arcs: one each for up to four words (the longest outermost); they stand there without words too
+    const words = c.words.slice(0, 4).sort((a, b) => b.length - a.length), ox = c.rnd(-6, 6);
+    [[176, 1], [150, 1], [124, 1], [116, 0]].forEach(([R, up], i) => { const cx = 200 + (up ? 0 : ox), id = c.uid + "a" + i, d = arc(cx - R, cx + R, up);
+      c.el("path", { id, d }, defs);
+      c.draw(c.el("path", { d, stroke: [c2, c3, c1, c2][i], "stroke-width": 0.9, opacity: 0.5, transform: "translate(2.5 3.5)" }, field), 1500, 360 + i * 180, "ease-in-out");
+      c.draw(c.el("path", { d, stroke: [c1, c2, c3, c3][i], "stroke-width": up ? 1.5 : 1.2, opacity: 0.92 }, field), 1500, 250 + i * 180, "ease-in-out");
+      const w = words[i]; if (!w) return;
+      const t = text(c, wordsG, null, { "font-size": 12.5, "letter-spacing": 0.6, "font-weight": 500, dy: up ? -6 : 15, "text-anchor": "middle", stroke: c.theme.bg, "stroke-width": 5, "paint-order": "stroke", "stroke-linejoin": "round", opacity: 0.95 }), tp = c.el("textPath", { href: "#" + id, startOffset: "50%" }, t);
+      if (c.isNew(w)) t.setAttribute("fill", c.accent);
+      tp.textContent = w; c.fade(t, 800, 1300 + i * 220, 0.95);
+      const room = Math.PI * R * 0.6; let len = 0; try { len = tp.getComputedTextLength(); } catch (e) {} if (!len) len = w.length * 7.6;
+      if (len > room) t.setAttribute("font-size", f(Math.max(8, 12.5 * room / len))); });
+    // their things attend to each other
+    const top = Y - size / 2 - 6;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j <= Math.min(n - 1, i + 2); j++) c.draw(c.el("path", { d: arc(xs[i], xs[j], true, top), stroke: c.pal[(i + j) % 3], "stroke-width": 1.3, opacity: 0.85 }, field), 900, 1100 + (i + j) * 120, "ease-in-out");
+    its.forEach((it, i) => thing(c, layer, it, xs[i], Y, size, 500 + i * 240));
+    c.daily.forEach((d, i) => arrive(c, layer, d, xs[n + i], Y, size - 6, i, { label: false }));
+    // the sequence being read: a point walks the ticks and looks back at what came before
+    if (c.loop && free.length > 3) { const dot = c.el("circle", { r: 3, cy: Y, cx: -99, fill: c.fg }, live); let at = 0;
+      c.after(2600, () => c.every(430, () => { at = (at + 1) % free.length; dot.setAttribute("cx", f(free[at])); if (at < 2) return;
+        for (let q = 0; q < 2; q++) { const b = free[Math.floor(c.rnd(0, at - 0.01))]; if (free[at] - b < 20) continue;
+          const p = c.el("path", { d: arc(b, free[at], true), stroke: q ? c2 : c1, "stroke-width": 1.8, pathLength: 1 }, live); p.style.strokeDasharray = "1 1.1";
+          p.animate([{ strokeDashoffset: -1.03, opacity: 1 }, { strokeDashoffset: 0, opacity: 1, offset: 0.45 }, { strokeDashoffset: 0, opacity: 0 }], { duration: 1500, easing: "ease-out", fill: "forwards" }).onfinish = () => p.remove(); } })); }
+  };
+
+  // grid — a gridworld: walls, goals where their things stand, the route found between them and an agent walking it
+  TEMPLATES.grid = (c) => {
+    const [c1, c2, c3] = c.pal, S = 44, O = 24, its = things(c, 6), n = its.length, m = n + c.daily.length, fx = c.rnd(0, 1) < 0.5;
+    const sp = m === 1 ? 4 : m === 2 ? 3 : 2, size = m === 1 ? 128 : m === 2 ? 96 : m <= 4 ? 66 : 60;
+    const bl = { 1: [[2, 2]], 2: [[0, 0], [4, 3]], 3: [[1, 0], [5, 2], [2, 5]], 4: [[0, 0], [5, 1], [1, 3], [5, 5]], 5: [[0, 0], [5, 1], [3, 3], [6, 4], [0, 5]], 6: [[0, 0], [5, 0], [3, 2], [0, 4], [6, 4], [3, 5]] }[m].map(([a, b]) => [fx ? 8 - sp - a : a, b]);
+    const key = (i, j) => i + "," + j, block = {}, keep = {}, wall = {}, mid = ([a, b]) => [O + S * (a + sp / 2), O + S * (b + sp / 2)], ctr = ([i, j]) => [O + S * (i + 0.5), O + S * (j + 0.5)];
+    bl.forEach(([a, b], q) => { for (let i = a; i < a + sp; i++) for (let j = b; j < b + sp; j++) block[key(i, j)] = q + 1; for (let i = a - 2; i < a + sp + 2; i++) keep[key(i, b + sp)] = 1; });
+    const I0 = Math.floor((c.x0 - O) / S), I1 = Math.ceil((c.x1 - O) / S), J0 = Math.floor((c.y0 - O) / S), J1 = Math.ceil((c.y1 - O) / S);
+    for (let i = I0; i < I1; i++) for (let j = J0; j < J1; j++) if (!block[key(i, j)] && !keep[key(i, j)] && c.rnd(0, 1) < 0.15) wall[key(i, j)] = 1 + Math.floor(c.rnd(0, 3));
+    const lbl = {}; let relax = false, lo = 0, hi = 8; bl.forEach(([a, b], q) => { if (q < n && its[q].w) for (let i = a - 1; i <= a + sp; i++) lbl[key(i, b + sp)] = 1; });
+    const ok = (i, j) => i >= lo && i < hi && j >= lo && j < hi && !block[key(i, j)] && !wall[key(i, j)] && (relax || !lbl[key(i, j)]);
+    const around = ([a, b]) => { const l = []; for (let q = 0; q < sp; q++) l.push([a - 1, b + q], [a + sp, b + q], [a + q, b - 1], [a + q, b + sp]); return l.filter(([i, j]) => ok(i, j)); };
+    const bfs = (from, to) => { const goal = {}, prev = {}, qu = from.slice(); to.forEach(([i, j]) => (goal[key(i, j)] = 1)); from.forEach(([i, j]) => (prev[key(i, j)] = 0));
+      while (qu.length) { const [i, j] = qu.shift(); if (goal[key(i, j)]) { const path = []; let p = [i, j]; while (p) { path.unshift(p); p = prev[key(p[0], p[1])]; } return path; }
+        [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([di, dj]) => { const a = i + di, b = j + dj; if (ok(a, b) && prev[key(a, b)] === undefined) { prev[key(a, b)] = [i, j]; qu.push([a, b]); } }); }
+      return null; };
+    // the start: the free cell farthest from the first goal; then one leg to each goal in turn
+    const legs = []; let start = null;
+    const route = () => { legs.length = 0; start = null; let best = -1; const g0 = mid(bl[0]), seen = {}, qu = around(bl[0]); qu.forEach(([i, j]) => (seen[key(i, j)] = 1));
+      while (qu.length) { const [i, j] = qu.shift(); [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([di, dj]) => { const k = key(i + di, j + dj); if (ok(i + di, j + dj) && !seen[k]) { seen[k] = 1; qu.push([i + di, j + dj]); } }); }   // only cells the first goal can be reached from
+      for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if (seen[key(i, j)] && !keep[key(i, j)]) { const p = ctr([i, j]), dd = Math.hypot(p[0] - g0[0], p[1] - g0[1]) + ((i * 7 + j * 3) % 5); if (dd > best) { best = dd; start = [i, j]; } }
+      if (!start) return false; let src = [start];
+      for (let q = 0; q < n; q++) { const to = around(bl[q]), path = to.length ? bfs(src, to) : null; if (!path) return false; legs.push({ cells: path, q }); src = to; }
+      return true; };
+    // no way through inside the box: walls come down one at a time (the words' lines stay clear), then the route may use the margin, and only then cross a word's line
+    if (!route()) { const ws = c.shuffle(Object.keys(wall)); let done = false; while (!done && ws.length) { delete wall[ws.pop()]; done = route(); } if (!done) { lo = -1; hi = 9; done = route(); } if (!done) { relax = true; route(); } }
+    // the board keeps its walls: where some had to come down, others go up on cells the route does not use
+    const used = {}; legs.forEach((L) => L.cells.forEach((p) => (used[key(p[0], p[1])] = 1))); if (start) used[key(start[0], start[1])] = 1;
+    { const spare = []; let have = 0; for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const k = key(i, j); if (wall[k]) have++; else if (!block[k] && !keep[k] && !used[k]) spare.push(k); }
+      c.shuffle(spare).slice(0, Math.max(0, 8 - have)).forEach((k) => (wall[k] = 1 + Math.floor(c.rnd(0, 3)))); }
+    const lat = c.el("g", { fill: "none", stroke: c.fg, "stroke-opacity": 0.15 }), walls = c.el("g"), paths = c.el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }), layer = c.el("g");
+    for (let i = I0; i <= I1; i++) c.draw(c.el("path", { d: `M${O + i * S} ${f(c.y0 - 10)}V${f(c.y1 + 10)}` }, lat), 900, Math.abs(i - 4) * 70);
+    for (let j = J0; j <= J1; j++) c.draw(c.el("path", { d: `M${f(c.x0 - 10)} ${O + j * S}H${f(c.x1 + 10)}` }, lat), 900, Math.abs(j - 4) * 70);
+    holes(c, lat, bl.map(([a, b]) => [O + a * S + 3, O + b * S + 3, 10, sp * S - 6, sp * S - 6]));
+    for (const k in wall) { const [i, j] = k.split(",").map(Number), col = c.pal[wall[k] - 1], e = c.el("rect", { x: O + i * S + 5, y: O + j * S + 5, width: S - 10, height: S - 10, rx: 7, fill: col, "fill-opacity": 0.16, stroke: col, "stroke-opacity": 0.5, "stroke-width": 1 }, walls); c.fade(e, 500, 300 + Math.hypot(i - 3.5, j - 3.5) * 110); }
+    const edge = ([i, j], [a, b]) => { const p = ctr([i, j]), dx = i < a ? 1 : i >= a + sp ? -1 : 0, dy = dx ? 0 : j < b ? 1 : -1; return [p[0] + dx * (S / 2 + 5), p[1] + dy * (S / 2 + 5)]; };
+    legs.forEach((L, li) => {
+      const pts = L.cells.map(ctr); if (L.q) pts.unshift(edge(L.cells[0], bl[L.q - 1])); pts.push(edge(L.cells[L.cells.length - 1], bl[L.q])); const d = bent(pts, 13);
+      c.draw(c.el("path", { d, stroke: c.pal[(L.q + 1) % 3], "stroke-width": 1, opacity: 0.5, transform: "translate(3 3)" }, paths), 1000, 800 + li * 520, "ease-in-out");
+      L.el = c.el("path", { d, stroke: c.pal[L.q % 3], "stroke-width": 2.2 }, paths); c.draw(L.el, 1000, 700 + li * 520, "ease-in-out"); L.len = 200; try { L.len = L.el.getTotalLength(); } catch (e) {} });
+    // what was tried and given up: short dashed dead ends
+    for (let t = 0, made = 0; t < 60 && made < 4 && legs.length; t++) { const p = c.pick(c.pick(legs).cells), [di, dj] = c.pick([[1, 0], [-1, 0], [0, 1], [0, -1]]), br = [p]; let q = [p[0] + di, p[1] + dj];
+      while (br.length < 4 && q[0] >= 0 && q[0] < 8 && q[1] >= 0 && q[1] < 8 && ok(q[0], q[1]) && !used[key(q[0], q[1])] && !keep[key(q[0], q[1])]) { br.push(q); used[key(q[0], q[1])] = 1; q = [q[0] + di, q[1] + dj]; }
+      if (br.length < 2) continue; made++; const z = ctr(br[br.length - 1]);
+      const e = c.el("path", { d: bent(br.map(ctr), 10) + `M${f(z[0] - 3.5)} ${f(z[1] - 3.5)}l7 7m0 -7l-7 7`, stroke: c.fg, "stroke-width": 1.1, "stroke-dasharray": "1.5 5", opacity: 0.5 }, paths); c.fade(e, 700, 1700 + made * 200, 0.5); }
+    if (start) { const p = ctr(start), e = c.el("circle", { cx: p[0], cy: p[1], r: 9, fill: "none", stroke: c.fg, "stroke-width": 1.2, "stroke-dasharray": "2 5", "stroke-linecap": "round", opacity: 0.8 }, paths); c.fade(e, 500, 500, 0.8); }
+    its.forEach((it, i) => { const p = mid(bl[i]), [a, b] = bl[i], col = c.pal[i % 3];
+      c.draw(c.el("rect", { x: O + a * S + 6, y: O + b * S + 6, width: sp * S - 12, height: sp * S - 12, rx: 13, fill: "none", stroke: col, "stroke-width": 1.2, "stroke-opacity": 0.7 }, layer), 900, 300 + i * 240);
+      thing(c, layer, it, p[0], p[1], size, 500 + i * 240); });
+    settle(c, its.map((it, i) => lab(c, layer, it.w, mid(bl[i])[0], O + (bl[i][1] + sp) * S + 15, { delay: 1100 + i * 240, maxW: 182 })));
+    c.daily.forEach((d, i) => { const p = mid(bl[n + i]); arrive(c, layer, d, p[0], p[1], size - 10, i, {}); });
+    if (!legs.length) return;
+    const agent = c.el("g", { opacity: 0 }, layer); c.el("circle", { r: 9.5, fill: "none", stroke: c.fg, "stroke-opacity": 0.5 }, agent); c.el("circle", { r: 4.6, fill: c.fg }, agent);
+    const D = 2300, GAP = 600, cyc = legs.length * (D + GAP) + 900, T0 = 1500 + legs.length * 520;
+    c.frame((now) => { let q = 0, k = 0.55; if (c.loop) { const ph = Math.max(0, now - T0) % cyc; q = Math.min(legs.length - 1, Math.floor(ph / (D + GAP))); k = now < T0 ? 0 : Math.min(1, (ph - q * (D + GAP)) / D); }
+      const L = legs[q], pt = L.el.getPointAtLength(io(k) * L.len); agent.setAttribute("transform", `translate(${f(pt.x)} ${f(pt.y)})`); agent.setAttribute("opacity", c.loop ? f(Math.max(0, Math.min(1, (now - T0 + 400) / 400))) : 1); }, 30);
+  };
+
+  // reach — an arm on a bench: two links and a gripper reach for each of their things in turn; dotted sweeps mark where the hand has been
+  TEMPLATES.reach = (c) => {
+    const [c1, c2, c3] = c.pal, its = things(c, 6), n = its.length, m = n + c.daily.length, fx = c.rnd(0, 1) < 0.5, X = (x) => (fx ? 400 - x : x), sg = fx ? -1 : 1;
+    // their things stand round the arm, beyond the reach of its elbow, so neither link ever lies across one
+    const T = { 1: [[200, 120]], 2: [[104, 150], [300, 196]], 3: [[84, 196], [206, 84], [322, 206]], 4: [[66, 236], [128, 104], [272, 92], [334, 228]], 5: [[58, 262], [96, 136], [200, 60], [304, 136], [342, 262]], 6: [[56, 286], [70, 166], [146, 84], [262, 62], [334, 160], [344, 286]] }[m].map(([x, y]) => [X(x), y]);
+    const size = [0, 116, 86, 72, 60, 54, 50][m], bx = 200, by = 366, gy = by + 20, L1 = 112, L2 = 150, G = 24;
+    const back = c.el("g", { fill: "none", "stroke-linecap": "round" }), arm = c.el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }), layer = c.el("g");
+    // a pose = the three angles (upper link, forearm, hand) that put the open hand just short of a thing at (tx, ty)
+    const pose = (tx, ty, s) => { const dx = tx - bx, dy = ty - by, d = Math.hypot(dx, dy) || 1, a = Math.atan2(dy, dx), wd = Math.max(L2 - L1 + 6, Math.min(L1 + L2 - 4, d - s / 2 - 7 - G));
+      const q = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + wd * wd - L2 * L2) / (2 * L1 * wd)))), up = Math.sin(a - q) < Math.sin(a + q) - 0.02 ? -1 : Math.sin(a + q) < Math.sin(a - q) - 0.02 ? 1 : -sg;   // the elbow is the higher of the two
+      const t1 = a + up * q, ex = bx + L1 * Math.cos(t1), ey = by + L1 * Math.sin(t1); let t2 = Math.atan2(by + Math.sin(a) * wd - ey, bx + Math.cos(a) * wd - ex); while (t2 - t1 > Math.PI) t2 -= TAU; while (t2 - t1 < -Math.PI) t2 += TAU; return [t1, t2, a]; };
+    const fk = (p) => { const e = [bx + L1 * Math.cos(p[0]), by + L1 * Math.sin(p[0])], w = [e[0] + L2 * Math.cos(p[1]), e[1] + L2 * Math.sin(p[1])]; return { e, w, tip: [w[0] + G * Math.cos(p[2]), w[1] + G * Math.sin(p[2])] }; };
+    const mixP = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const stops = T.map(([x, y]) => pose(x, y, size)), rest = pose(X(236), 262, 30), seq = stops.length > 1 ? stops : [stops[0], rest], P = 3600, MOVE = 1500;
+    // bench, reach of the arm, and the sweeps of the hand from each thing to the next
+    c.draw(c.el("path", { d: `M${f(c.x0 - 10)} ${gy}H${f(c.x1 + 10)}`, stroke: c.fg, "stroke-opacity": 0.35 }, back), 1000, 0);
+    for (let i = -2; i <= 2; i++) c.el("path", { d: `M${f(bx + i * 13 + 4)} ${gy + 5}l-7 9`, stroke: c.fg, "stroke-opacity": 0.35 }, back);
+    [[L1 + L2 + G, 0.3], [L1, 0.22]].forEach(([r, o], i) => c.fade(c.el("circle", { cx: f(bx), cy: by, r, stroke: c.fg, "stroke-dasharray": "1.5 7", opacity: o }, back), 900, 300 + i * 300, o));
+    seq.forEach((a, i) => { const b = seq[(i + 1) % seq.length], pts = []; if (seq.length === 2 && i) return; for (let q = 0; q <= 16; q++) pts.push(fk(mixP(a, b, q / 16)).tip);
+      c.fade(c.el("path", { d: smooth(pts), stroke: c.pal[(i + 2) % 3], "stroke-width": 1.1, "stroke-dasharray": "1 5.5", opacity: 0.7 }, back), 900, 1500 + i * 200, 0.7); });
+    its.forEach((it, i) => thing(c, layer, it, T[i][0], T[i][1], size, 500 + i * 280));
+    // the hand comes from below, so each word sits over its thing
+    settle(c, its.map((it, i) => lab(c, layer, it.w, T[i][0], T[i][1] - size / 2 - 9, { delay: 1100 + i * 260, maxW: m > 4 ? 160 : 190 })), -1);
+    c.daily.forEach((d, i) => arrive(c, layer, d, T[n + i][0], T[n + i][1], size - 8, i, {}));
+    // the arm: each link an outline with an offset line, joints, an open hand
+    const cap = (a, b, h) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * h, ny = dx / l * h; return `M${f(a[0] + nx)} ${f(a[1] + ny)}L${f(b[0] + nx)} ${f(b[1] + ny)}A${h} ${h} 0 0 0 ${f(b[0] - nx)} ${f(b[1] - ny)}L${f(a[0] - nx)} ${f(a[1] - ny)}A${h} ${h} 0 0 0 ${f(a[0] + nx)} ${f(a[1] + ny)}Z`; };
+    c.el("path", { d: `M${f(bx - 24)} ${gy}A24 24 0 0 1 ${f(bx + 24)} ${gy}`, stroke: c.fg, "stroke-width": 1.5 }, arm);
+    const e1 = c.el("path", { stroke: c2, "stroke-width": 1, opacity: 0.6, transform: "translate(3 3)" }, arm), e2 = c.el("path", { stroke: c3, "stroke-width": 1, opacity: 0.6, transform: "translate(3 3)" }, arm);
+    const l1 = c.el("path", { stroke: c1, "stroke-width": 1.7 }, arm), l2 = c.el("path", { stroke: c2, "stroke-width": 1.7 }, arm), hand = c.el("path", { stroke: c.fg, "stroke-width": 1.8 }, arm);
+    const js = [0, 1, 2].map((i) => c.el("circle", { r: i ? 4.2 : 5.5, fill: c.theme.bg, stroke: c.fg, "stroke-width": 1.5 }, arm));
+    js[0].setAttribute("cx", f(bx)); js[0].setAttribute("cy", by);
+    if (!c.still) c.fade(arm, 700, 200);
+    c.frame((now) => { let p = stops[0], open = 6;
+      if (c.loop) { if (now < 1900) { const k = ease((now - 300) / 1600); p = mixP(rest, seq[0], k); open = 6 + 5 * Math.sin(Math.PI * k); }
+        else { const t = now - 1900, q = Math.floor(t / P), k = io((t % P - (P - MOVE)) / MOVE); p = mixP(seq[q % seq.length], seq[(q + 1) % seq.length], k); open = 6 + 5 * Math.sin(Math.PI * k); } }
+      const { e, w } = fk(p), ux = Math.cos(p[2]), uy = Math.sin(p[2]), fin = (s, far, wide) => `${f(w[0] + ux * far - uy * s * wide)} ${f(w[1] + uy * far + ux * s * wide)}`;
+      const d1 = cap([bx, by], e, 8.5), d2 = cap(e, w, 6.5); l1.setAttribute("d", d1); e1.setAttribute("d", d1); l2.setAttribute("d", d2); e2.setAttribute("d", d2);
+      hand.setAttribute("d", `M${fin(1, G, open - 2)}L${fin(1, 9, open)}L${fin(-1, 9, open)}L${fin(-1, G, open - 2)}`);
+      js[1].setAttribute("cx", f(e[0])); js[1].setAttribute("cy", f(e[1])); js[2].setAttribute("cx", f(w[0])); js[2].setAttribute("cy", f(w[1])); }, 40);
+  };
+
+  // prism — one beam goes into a prism and comes out as a fan of coloured rays, one to each of their things
+  TEMPLATES.prism = (c) => {
+    const [c1, c2, c3] = c.pal, its = things(c, 6), n = its.length, m = n + c.daily.length, fx = c.rnd(0, 1) < 0.5, X = (x) => (fx ? 400 - x : x), sg = fx ? -1 : 1;
+    const p = Math.min(112, 356 / m), size = m === 1 ? 104 : Math.min(84, p - 17), top = 206 - m * p / 2, PX = m === 1 ? 306 : 320, ys = Array.from({ length: m }, (_, i) => (m === 1 ? 188 : top + i * p + size / 2 + 2));
+    const fan = c.el("g", { fill: "none", "stroke-linecap": "round" }), glass = c.el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }), layer = c.el("g"), xl = c.x0 - 12, xr = c.x1 + 12;
+    const A = [118, 146], Bl = [66, 236], Br = [170, 236], E = [A[0] + (Bl[0] - A[0]) * 0.52, A[1] + (Bl[1] - A[1]) * 0.52], src = [xl, E[1] + (E[0] - xl) * 0.3];
+    const ya = Math.min(ys[0], 150) - 16, yb = Math.max(ys[m - 1], 258) + 16, exit = (t) => { const s = 0.34 + 0.32 * t; return [A[0] + (Br[0] - A[0]) * s, A[1] + (Br[1] - A[1]) * s]; };
+    const hue = (t) => (t < 0.5 ? mix(c1, c2, t * 2) : mix(c2, c3, t * 2 - 1)), ray = (t, x) => { const q = exit(t), k = ((ya + t * (yb - ya)) - q[1]) / (PX - q[0]); return [q, [x, q[1] + k * (x - q[0])]]; };
+    const pt = ([x, y]) => `${f(X(x))} ${f(y)}`, seg = (a, b) => `M${pt(a)}L${pt(b)}`, ts = ys.map((y) => (y - ya) / (yb - ya));
+    holes(c, fan, ys.slice(0, n).map((y) => [X(PX), y, size * 0.46 + 2]));
+    // the beam, the glass, the light spreading inside it
+    c.draw(c.el("path", { d: seg(src, E), stroke: c.fg, "stroke-width": 7, opacity: 0.12 }, glass), 700, 0, "linear");
+    c.draw(c.el("path", { d: seg(src, E), stroke: c.fg, "stroke-width": 2.2 }, glass), 700, 0, "linear");
+    for (let j = 0; j <= 8; j++) c.draw(c.el("path", { d: seg(E, exit(j / 8)), stroke: hue(j / 8), "stroke-width": 0.9, opacity: 0.6 }, glass), 300, 700, "linear");
+    const tri3 = `M${pt(A)}L${pt(Br)}L${pt(Bl)}Z`;
+    c.draw(c.el("path", { d: tri3, stroke: c2, "stroke-width": 1, opacity: 0.6, transform: "translate(3 3.5)" }, glass), 1100, 300);
+    c.draw(c.el("path", { d: tri3, stroke: c.fg, "stroke-width": 1.7, fill: c.fg, "fill-opacity": 0.05 }, glass), 1100, 200);
+    c.draw(c.el("path", { d: seg([A[0] - 9, A[1] + 30], [Bl[0] + 14, Bl[1] - 9]), stroke: c.fg, "stroke-width": 1, opacity: 0.4 }, glass), 500, 900);
+    // the fan: thin rays fill it, a stronger one runs to each thing and on to the edge
+    for (let j = 0; j <= 18; j++) { const t = j / 18; if (ts.some((q) => Math.abs(q - t) < 0.03)) continue; const [a, b] = ray(t, xr), e = c.el("path", { d: seg(a, b), stroke: hue(t), "stroke-width": 0.9, opacity: 0.4 }, fan); c.draw(e, 800, 1000 + j * 40, "ease-out");
+      if (c.loop) e.animate([{ opacity: 0.2 }, { opacity: 0.55 }], { duration: c.rnd(1800, 3600), delay: 2000 + c.rnd(0, 2000), direction: "alternate", iterations: Infinity, easing: "ease-in-out" }); }
+    ts.forEach((t, i) => { const [a, b] = ray(t, xr), col = i < n ? c.pal[i % 3] : c.accent, e = c.el("path", { d: seg(a, b), stroke: col, "stroke-width": 1.8, opacity: 0.95 }, fan);
+      if (i < n) c.draw(e, 900, 1000 + i * 120, "ease-out"); else { e.setAttribute("opacity", 0); c.after(2600 + (i - n) * 900, () => { e.setAttribute("opacity", 0.95); c.draw(e, 900, 0, "ease-out"); }); }
+      if (c.loop) { const z = ray(t, PX - size * 0.46 - 5)[1], g = c.el("path", { d: `M${pt(src)}L${pt(E)}L${pt(a)}L${pt(z)}`, stroke: c.fg, "stroke-width": 2.6, pathLength: 1, opacity: 0 }, fan); g.style.strokeDasharray = ".045 1";
+        c.fade(g, 300, 2400, 0.9); g.animate([{ strokeDashoffset: 0.045 }, { strokeDashoffset: -1 }], { duration: 2600, delay: 2400 + i * 520, iterations: Infinity, easing: "cubic-bezier(.4,0,.6,1)" }); } });
+    its.forEach((it, i) => thing(c, layer, it, X(PX), ys[i], size, 1300 + i * 220));
+    settle(c, its.map((it, i) => lab(c, layer, it.w, X(PX), ys[i] + size / 2 + (m === 1 ? 15 : 13), { delay: 1800 + i * 220, maxW: 190 })));
+    c.daily.forEach((d, i) => arrive(c, layer, d, X(PX), ys[n + i], Math.min(size, 50), i, { label: false }));
+    [[46, 82, 9], [196, 44, 5], [150, 334, 6]].forEach(([x, y, r]) => sparkle(c, layer, X(x), y, r, c.fg));
+  };
+
+  // surface — a loss surface drawn as a mesh, with hills and one deep well; points roll down it; their things stand over it on thin stalks
+  TEMPLATES.surface = (c) => {
+    const [c1, c2, c3] = c.pal, its = things(c, 6), n = its.length, m = n + c.daily.length, N = 14, AX = 97, BY = 34, HS = 44, YC = 306, sw = c.rnd(0, 1) < 0.5;
+    const bumps = [[c.rnd(0.12, 0.42), c.rnd(0.12, 0.42), -1.1, 0.4], [c.rnd(-0.75, -0.55), c.rnd(-0.2, 0), 0.95, 0.34], [c.rnd(-0.2, 0), c.rnd(-0.8, -0.6), 0.6, 0.28]].map((b) => (sw ? [b[1], b[0], b[2], b[3]] : b));
+    const h = (u, v) => { let z = 0.16 * (u * u + v * v); for (const b of bumps) z += b[2] * Math.exp(-((u - b[0]) * (u - b[0]) + (v - b[1]) * (v - b[1])) / (2 * b[3] * b[3])); return z; };
+    const P = (u, v) => [200 + (u - v) * AX, YC + (u + v) * BY - h(u, v) * HS];
+    const mesh = c.el("g", { fill: "none", "stroke-linecap": "round" }), runs = c.el("g", { fill: "none", "stroke-linecap": "round" }), stalks = c.el("g", { fill: "none", "stroke-linecap": "round" }), layer = c.el("g");
+    for (let i = 0; i <= N; i++) { const a = -1 + 2 * i / N; [0, 1].forEach((fam) => { const pts = []; for (let q = 0; q <= 28; q++) { const b = -1 + q / 14; pts.push(fam ? P(b, a) : P(a, b)); }
+      c.draw(c.el("path", { d: smooth(pts), stroke: fam ? mix(c3, c2, i / N) : mix(c1, c2, i / N), "stroke-width": i % N ? 1.05 : 1.6, opacity: f(0.4 + 0.5 * i / N) }, mesh), 1300, 100 + i * 70 + fam * 250, "ease-in-out"); }); }
+    // their things in two rows over the surface; the words of each row keep clear of each other
+    const order = { 3: [0, 2, 1], 4: [0, 2, 1, 3], 5: [0, 2, 4, 3, 1], 6: [0, 2, 4, 5, 1, 3] }[m], size = [0, 112, 84, 66, 58, 52, 50][m], hi = [0, 0, 0, 64, 58, 54, 52][m], lo = [0, 0, 0, 154, 142, 132, 128][m];
+    const at = (i) => { if (m === 1) return [200, 98]; if (m === 2) return [[122, 84], [284, 116]][i]; const col = order.indexOf(i); return [400 / m * (col + 0.5), col % 2 ? lo : hi]; };
+    const stalk = (i, word, col, delay) => { const [x, y] = at(i), d = (x - 200) / AX, lim = Math.max(0, 1.94 - Math.abs(d)), s = Math.max(-lim, Math.min(lim, c.rnd(-0.5, 0.5))), q = P((d + s) / 2, (s - d) / 2);
+      c.fade(c.el("path", { d: `M${f(x)} ${f(y + size / 2 + (word ? 20 : 6))}V${f(q[1] - 4)}`, stroke: c.fg, "stroke-dasharray": "1.5 5", opacity: 0.5 }, stalks), 700, delay, 0.5);
+      c.fade(c.el("circle", { cx: f(q[0]), cy: f(q[1]), r: 3, stroke: col, "stroke-width": 1.4, fill: c.theme.bg }, stalks), 500, delay + 300); };
+    its.forEach((it, i) => { stalk(i, it.w, c.pal[i % 3], 900 + i * 240); thing(c, layer, it, at(i)[0], at(i)[1], size, 500 + i * 240); });
+    under(c, layer, its, at, size, m <= 3 ? 186 : 150, 1100);
+    c.daily.forEach((d, i) => { stalk(n + i, d.word, c.accent, 2900 + i * 900); arrive(c, layer, d, at(n + i)[0], at(n + i)[1], size - 8, i, {}); });
+    // descent: a point starts on the far rim and rolls, with some momentum, down into the well
+    const descend = () => { let u = -0.86, v = c.rnd(-0.86, 0.3), du = 0, dv = 0; if (c.rnd(0, 1) < 0.5) { u = v; v = -0.86; } const pts = [P(u, v)];
+      for (let q = 0; q < 110; q++) { const gu = (h(u + 0.02, v) - h(u - 0.02, v)) / 0.04, gv = (h(u, v + 0.02) - h(u, v - 0.02)) / 0.04; du = 0.86 * du - 0.011 * gu; dv = 0.86 * dv - 0.011 * gv;
+        u = Math.max(-0.97, Math.min(0.97, u + du)); v = Math.max(-0.97, Math.min(0.97, v + dv)); if (q % 2) pts.push(P(u, v)); if (q > 30 && Math.hypot(du, dv) < 0.003) break; }
+      return smooth(pts); };
+    const R = [], spawn = (born, i) => { const col = i ? c1 : c.fg, e = c.el("path", { d: descend(), stroke: col, "stroke-width": i ? 1.4 : 1.9, pathLength: 1, opacity: 0 }, runs), b = c.el("circle", { r: i ? 3.2 : 4.2, fill: col, opacity: 0 }, runs);
+      e.style.strokeDasharray = "1 1.1"; let L = 300; try { L = e.getTotalLength(); } catch (err) {} R[i] = { e, b, L, born }; };
+    spawn(c.loop ? 1700 : -9000, 0); spawn(c.loop ? 4300 : -9000, 1);
+    c.frame((now) => R.forEach((r, i) => { const t = c.loop ? now - r.born : 4000, k = Math.max(0, Math.min(1, t / 3400)), kk = 1 - Math.pow(1 - k, 2.2), pt = r.e.getPointAtLength(kk * r.L), o = t < 0 ? 0 : t > 5600 ? Math.max(0, 1 - (t - 5600) / 600) : 1;
+      r.e.style.strokeDashoffset = (1.03 * (1 - kk)).toFixed(3); r.e.setAttribute("opacity", f(o * 0.95)); r.b.setAttribute("opacity", f(o)); r.b.setAttribute("cx", f(pt.x)); r.b.setAttribute("cy", f(pt.y));
+      if (c.loop && t > 6300) { r.e.remove(); r.b.remove(); spawn(now + 300, i); } }), 30);
+  };
+
+  // traces — a board: their things are the parts, joined by bundles of fine parallel traces that turn at 45°, signals running along them
+  TEMPLATES.traces = (c) => {
+    const its = things(c, 6), n = its.length, m = n + c.daily.length, fx = c.rnd(0, 1) < 0.5, size = [0, 112, 84, 70, 60, 50, 44][m];
+    const pos = m === 1 ? [[200, 184]] : Array.from({ length: m }, (_, i) => [(i % 2 ? !fx : fx) ? 288 : 112, m === 2 ? 122 + i * 150 : 62 + i * (272 / (m - 1))]);
+    const g = c.el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 1.15 }), sig = c.el("g", { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }), layer = c.el("g"), all = [], pad = size / 2 + 7;
+    const line = (d, col, delay, ends) => { const e = c.el("path", { d, stroke: col, opacity: 0.85 }, g); c.draw(e, 1000, delay, "ease-in-out"); all.push(d);
+      (ends || []).forEach(([x, y], q) => c.fade(c.el("circle", { cx: f(x), cy: f(y), r: 2.1, fill: c.theme.bg, stroke: col, "stroke-width": 1.2 }, g), 300, delay + q * 900)); };
+    // a bundle from the inner side of one part, across, round a 45° corner and down into the top of the next (or off the lower edge)
+    const bus = (i, to, col, delay) => { const [xi, yi] = pos[i], dir = to[0] > xi ? 1 : -1;
+      [-7.5, -2.5, 2.5, 7.5].forEach((o, q) => { const cx = to[0] - dir * o, ch = 12 - 0.586 * o, x0 = xi + dir * pad; line(`M${f(x0)} ${f(yi + o)}H${f(cx - dir * ch)}L${f(cx)} ${f(yi + o + ch)}V${f(to[1])}`, col, delay + q * 70, to[2] ? [[x0, yi + o]] : [[x0, yi + o], [cx, to[1]]]); }); };
+    // three traces from the outer side to the page edge, with one jog
+    const out = (i, dir, col, delay, offs, jg) => { const [xi, yi] = pos[i], jog = jg || (i % 2 ? -1 : 1), edge = dir < 0 ? c.x0 - 12 : c.x1 + 12;
+      (offs || [-5, 0, 5]).forEach((o, q) => { const x0 = xi + dir * pad, a = xi + dir * (pad + 16) - jog * dir * 0.414 * o; line(`M${f(x0)} ${f(yi + o)}H${f(a)}L${f(a + dir * 16)} ${f(yi + o + jog * 16)}H${f(edge)}`, col, delay + q * 70, [[x0, yi + o]]); }); };
+    pos.slice(0, n).forEach(([x, y], i) => { const col = c.pal[i % 3], col2 = c.pal[(i + 2) % 3], inner = x < 200 ? 1 : -1;
+      if (m === 1) { out(i, -1, c.pal[1], 500, [-10, -5, 0, 5, 10], 1); out(i, 1, c.pal[2], 700, [-10, -5, 0, 5, 10], -1);
+        const y0 = y + pad + (its[0].w ? 26 : 0); [-7.5, -2.5, 2.5, 7.5].forEach((o, q) => line(`M${f(x + o)} ${f(y0)}V${f(y0 + 34 + o * 0.414)}L${f(x + o + 40)} ${f(y0 + 74 + o * 0.414)}V${f(c.y1 + 12)}`, c.pal[0], 900 + q * 70, [[x + o, y0]])); }
+      else { out(i, -inner, col2, 500 + i * 200); if (i + 1 < n) bus(i, [pos[i + 1][0], pos[i + 1][1] - pad], col, 700 + i * 260); else if (!c.daily.length) bus(i, [400 - x, c.y1 + 12, 1], col, 700 + i * 260); }
+      if (!i) [-7.5, -2.5, 2.5, 7.5].forEach((o, q) => line(`M${f(x + o)} ${f(c.y0 - 12)}V${f(y - pad)}`, c.pal[2], 200 + q * 70, [[x + o, y - pad]])); });
+    its.forEach((it, i) => thing(c, layer, it, pos[i][0], pos[i][1], size, 600 + i * 240));
+    under(c, layer, its, (i) => pos[i], size, 190, 1200);
+    c.daily.forEach((d, i) => arrive(c, layer, d, pos[n + i][0], pos[n + i][1], size - 6, i, {}));
+    c.after(2400, () => c.every(480, () => { const d = c.pick(all), back = c.rnd(0, 1) < 0.4, e = c.el("path", { d, stroke: c.fg, "stroke-width": 2.2, pathLength: 1 }, sig); e.style.strokeDasharray = ".07 1.2";
+      e.animate([{ strokeDashoffset: back ? -1 : 0.07 }, { strokeDashoffset: back ? 0.07 : -1 }], { duration: 1500, easing: "ease-in-out", fill: "forwards" }).onfinish = () => e.remove(); }));
+  };
+
+  // align — a field of small needles, each pointing its own way; a front crosses the page and they fall into line; their things stand in clearings
+  TEMPLATES.align = (c) => {
+    const [c1, c2, c3] = c.pal, its = things(c, 6), n = its.length, m = n + c.daily.length, sl = slots(c, m), rho = sl.size * 0.6 + 6, sp = c.card ? 29 : 27, g = c.el("g", { fill: "none", "stroke-linecap": "round" }), layer = c.el("g"), nd = [];
+    for (let y = 200 - Math.ceil((200 - c.y0) / (sp * 0.87)) * sp * 0.87, r = 0; y < c.y1 + sp; y += sp * 0.87, r++) for (let x = 200 - Math.ceil((200 - c.x0) / sp) * sp + (r % 2 ? sp / 2 : 0); x < c.x1 + sp; x += sp) {
+      const px = x + c.rnd(-2.5, 2.5), py = y + c.rnd(-2.5, 2.5), t = Math.max(0, Math.min(1, (py - c.y0) / (c.y1 - c.y0))), col = t < 0.5 ? mix(c1, c2, t * 2) : mix(c2, c3, t * 2 - 1), a0 = c.rnd(0, TAU), j = c.rnd(-1, 1);
+      let near = 1; sl.pts.forEach(([sx, sy]) => { near = Math.min(near, (Math.hypot(px - sx, py - sy) - rho) / 14); });
+      if (near <= 0.05) continue;
+      const e = c.el("g", { stroke: col }, g); c.el("path", { d: "M-7 0H7", "stroke-width": 1.2 }, e); c.el("path", { d: "M3.6 0H7", "stroke-width": 2.7 }, e);
+      nd.push({ e, x: px, y: py, a0, j, vis: near });
+    }
+    // the common direction is a slow wave, not a ruler; each new front brings a new one
+    const flow = (a, ph) => (x, y) => a + 0.4 * Math.sin((x * Math.cos(a + 1.2) + y * Math.sin(a + 1.2)) / 105 + ph), R = Math.hypot(c.x1 - c.x0, c.y1 - c.y0) / 2, T = 5200, HOLD = 4200;
+    let prev = null, next = flow(c.rnd(-0.9, 0.2), c.rnd(0, TAU)), psi = c.rnd(0, TAU), t0 = 500;
+    if (!c.still) c.fade(g, 900, 0);
+    c.frame((now) => {
+      if (c.loop && now - t0 > T + HOLD) { prev = next; next = flow(c.rnd(0, TAU), c.rnd(0, TAU)); psi = c.rnd(0, TAU); t0 = now; }
+      const F = c.loop ? -1.4 + 2.8 * Math.min(1, Math.max(0, (now - t0) / T)) : 0.62, cs = Math.cos(psi), sn = Math.sin(psi);
+      for (const q of nd) { const e = io((F - ((q.x - 200) * cs + (q.y - 200) * sn) / R) / 0.4), from = prev ? prev(q.x, q.y) : q.a0 + 0.5 * Math.sin(now / 1300 + q.a0 * 5), to = next(q.x, q.y), d = (((to - from) % TAU) + TAU + Math.PI) % TAU - Math.PI;
+        const a = Math.round((from + d * e + (prev ? (1 - Math.abs(2 * e - 1)) * q.j * 1.2 : 0)) * 573) / 10, o = f((prev ? 0.9 : 0.42 + 0.48 * e) * q.vis);
+        if (a !== q.la) { q.la = a; q.e.setAttribute("transform", `translate(${f(q.x)} ${f(q.y)}) rotate(${a})`); } if (o !== q.lo) { q.lo = o; q.e.setAttribute("opacity", o); } } }, 24);
+    its.forEach((it, i) => thing(c, layer, it, sl.pts[i][0], sl.pts[i][1], sl.size, 500 + i * 260));
+    under(c, layer, its, (i) => sl.pts[i], sl.size, m <= 2 ? 200 : 176, 1100);
+    c.daily.forEach((d, i) => arrive(c, layer, d, sl.pts[n + i][0], sl.pts[n + i][1], sl.size * 0.85, i, {}));
+  };
+
+  // cells — living tissue: the page divides into soft-walled cells that keep shifting against each other; their things are the nuclei of the large ones
+  TEMPLATES.cells = (c) => {
+    const its = things(c, 6), n = its.length, m = n + c.daily.length, sl = slots(c, m), g = c.el("g", { fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" }), layer = c.el("g");
+    const bx0 = c.x0 - 50, by0 = c.y0 - 50, bx1 = c.x1 + 50, by1 = c.y1 + 50, seeds = sl.pts.map(([x, y]) => ({ x, y: y + 7, fix: 1 })), need = sl.size + 32;
+    for (let k = 0; k < 1400 && seeds.length < 80; k++) { const x = c.rnd(bx0, bx1), y = c.rnd(by0, by1); if (seeds.every((s) => Math.hypot(s.x - x, s.y - y) > (s.fix ? need : 55))) seeds.push({ x, y, px: c.rnd(0, TAU), py: c.rnd(0, TAU) }); }
+    // a cell = the part of the page nearer to its seed than to any other (cut by each neighbour in turn), drawn a little inside its border, corners rounded
+    const cell = (i, S) => { let poly = [[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1]]; const a = S[i];
+      for (let j = 0; j < S.length && poly.length; j++) { if (j === i) continue; const b = S[j], dx = b[0] - a[0], dy = b[1] - a[1]; if (dx * dx + dy * dy > 78400) continue; const k = (dx * (a[0] + b[0]) + dy * (a[1] + b[1])) / 2, out = [];
+        for (let q = 0; q < poly.length; q++) { const u = poly[q], v = poly[(q + 1) % poly.length], su = dx * u[0] + dy * u[1] - k, sv = dx * v[0] + dy * v[1] - k; if (su <= 0) out.push(u); if ((su < 0) !== (sv < 0) && su !== sv) { const t = su / (su - sv); out.push([u[0] + (v[0] - u[0]) * t, u[1] + (v[1] - u[1]) * t]); } }
+        poly = out; }
+      return poly; };
+    const soft = (poly, inset) => { const L = poly.length; if (L < 3) return ""; let gx = 0, gy = 0, r = 0; poly.forEach((p) => { gx += p[0] / L; gy += p[1] / L; }); poly.forEach((p) => { r += Math.hypot(p[0] - gx, p[1] - gy) / L; });
+      const k = Math.max(0.5, 1 - inset / (r || 1)), Q = poly.map((p) => [gx + (p[0] - gx) * k, gy + (p[1] - gy) * k]), md = (a, b) => `${f((a[0] + b[0]) / 2)} ${f((a[1] + b[1]) / 2)}`; let d = "M" + md(Q[L - 1], Q[0]);
+      for (let i = 0; i < L; i++) d += `Q${f(Q[i][0])} ${f(Q[i][1])} ${md(Q[i], Q[(i + 1) % L])}`; return d + "Z"; };
+    seeds.forEach((s, i) => { const col = s.fix ? (i < n ? c.pal[i % 3] : c.accent) : c.pal[i % 3], e = c.el("g", { stroke: col }, g); s.wall = c.el("path", { "stroke-width": s.fix ? 1.6 : 1.2, opacity: s.fix ? 0.95 : 0.75, fill: col, "fill-opacity": s.fix ? 0.07 : 0.035 }, e);
+      if (s.fix) s.inner = c.el("path", { "stroke-width": 1, "stroke-dasharray": "1.5 5", opacity: 0.6 }, e);
+      else { s.nuc = c.el("ellipse", { rx: f(c.rnd(4.5, 8)), ry: f(c.rnd(3.2, 5.5)), "stroke-width": 1, opacity: 0.6 }, e); s.rot = f(c.rnd(0, 180)); s.dot = c.el("circle", { r: 1.3, fill: col, stroke: "none", opacity: 0.7 }, e); }
+      c.fade(e, 700, 150 + Math.hypot(s.x - 200, s.y - 200) * 3.2); });
+    c.frame((now) => { const S = seeds.map((s) => (s.fix ? [s.x, s.y] : [s.x + 6 * Math.sin(now / 2600 + s.px), s.y + 6 * Math.cos(now / 3100 + s.py)]));
+      seeds.forEach((s, i) => { const poly = cell(i, S); s.wall.setAttribute("d", soft(poly, 4.5)); if (s.inner) s.inner.setAttribute("d", soft(poly, 10));
+        if (s.nuc) { s.nuc.setAttribute("transform", `translate(${f(S[i][0])} ${f(S[i][1])}) rotate(${s.rot})`); s.dot.setAttribute("cx", f(S[i][0] + 1.5)); s.dot.setAttribute("cy", f(S[i][1] - 0.5)); } }); }, 14);
+    c.every(1300, () => { const s = c.pick(seeds); if (s.fix) return; s.wall.animate([{ strokeWidth: 1.2, opacity: 0.75 }, { strokeWidth: 2.6, opacity: 1 }, { strokeWidth: 1.2, opacity: 0.75 }], { duration: 1500, easing: "ease-in-out" }); });
+    its.forEach((it, i) => thing(c, layer, it, sl.pts[i][0], sl.pts[i][1], sl.size, 600 + i * 260));
+    under(c, layer, its, (i) => sl.pts[i], sl.size, m <= 2 ? 200 : 176, 1200);
+    c.daily.forEach((d, i) => arrive(c, layer, d, sl.pts[n + i][0], sl.pts[n + i][1], sl.size * 0.85, i, {}));
+  };
+
   /* ---------- node: the same person at ~64 px — motif and palette, drawn in once ---------- */
   function nodeScene(c) {
     const [c1, c2, c3] = c.pal, t = c.spec.template, W = 8, id = c.props[0], bgG = c.el("g", { fill: "none", "stroke-linecap": "round" });
@@ -1059,6 +1376,14 @@
     else if (t === "metro") { d(c.el("path", { d: "M-10 96H110L220 206H410", stroke: c2, "stroke-width": W * 1.1, "stroke-linejoin": "round" }, bgG)); d(c.el("path", { d: "M96 410V330L170 256V-10", stroke: c3, "stroke-width": W * 1.1, "stroke-linejoin": "round" }, bgG), 3); P(190); }
     else if (t === "press") { d(c.el("path", { d: "M40 92H360", stroke: c.fg, "stroke-width": W * 1.1 }, bgG)); d(c.el("path", { d: "M70 112H330", stroke: c.fg, "stroke-width": W * 0.4 }, bgG), 2); d(c.el("path", { d: "M70 318H330", stroke: c2, "stroke-width": W * 0.5 }, bgG), 4); P(170); }
     else if (t === "fiesta") { const ex = c.spec.palette || []; c.el("circle", { cx: 200, cy: 168, r: 132, fill: hexOk(ex[3]) ? ex[3] : "#E8442A" }, bgG); c.el("path", { d: "M29 300Q200 262 371 300A198 198 0 0 1 29 300Z", fill: c.theme.low || c1 }, bgG); P(214, [hexOk(ex[4]) ? ex[4] : c.fg, c.theme.bg, c3]); }
+    else if (t === "arcs") { d(c.el("path", { d: "M10 300A190 190 0 0 1 390 300", stroke: c2, "stroke-width": W * 0.62 }, bgG)); [[8, 104], [296, 392]].forEach(([a, b], i) => d(c.el("path", { d: `M${a} 300A48 48 0 0 1 ${b} 300`, stroke: c3, "stroke-width": W * 0.5 }, bgG), 3 + i * 2)); d(c.el("path", { d: "M-10 300H410", stroke: c.fg, "stroke-opacity": 0.4, "stroke-width": W * 0.35 }, bgG), 6); P(158); }
+    else if (t === "grid") { d(c.el("path", { d: "M66 -10V410M334 -10V410M-10 66H410M-10 334H410", stroke: c.fg, "stroke-opacity": 0.35, "stroke-width": W * 0.35 }, bgG)); [[18, 18, c2], [342, 342, c3]].forEach(([x, y, col]) => c.el("rect", { x, y, width: 40, height: 40, rx: 8, fill: col, stroke: "none" }, bgG)); d(c.el("path", { d: "M36 410V364Q36 334 66 334", stroke: c2, "stroke-width": W * 0.7 }, bgG), 4); P(196); }
+    else if (t === "reach") { d(c.el("path", { d: "M62 392L50 196L122 92", stroke: c2, "stroke-width": W * 1.1, "stroke-linejoin": "round" }, bgG)); [[62, 392], [50, 196]].forEach(([x, y]) => c.el("circle", { cx: x, cy: y, r: 13, fill: c3, stroke: "none" }, bgG)); d(c.el("path", { d: "M104 76L134 70L146 100", stroke: c.fg, "stroke-width": W * 0.6, "stroke-linejoin": "round" }, bgG), 5); P(188); }
+    else if (t === "prism") { [[410, 78, c1], [410, 200, c2], [410, 326, c3]].forEach(([x, y, col], i) => d(c.el("path", { d: `M92 204L${x} ${y}`, stroke: col, "stroke-width": W * 0.55 }, bgG), 2 + i * 2)); d(c.el("path", { d: "M-10 236L64 210", stroke: c.fg, "stroke-width": W * 0.7 }, bgG)); d(c.el("path", { d: "M74 164L112 236H36Z", stroke: c.fg, "stroke-width": W * 0.5, "stroke-linejoin": "round", fill: c.theme.bg }, bgG), 1); P(170); }
+    else if (t === "surface") { d(c.el("path", { d: "M26 336L200 286L374 336L200 388Z", stroke: c2, "stroke-width": W * 0.6, "stroke-linejoin": "round" }, bgG)); d(c.el("path", { d: "M113 311L287 362M287 311L113 362", stroke: c3, "stroke-width": W * 0.45 }, bgG), 3); P(176); }
+    else if (t === "traces") { d(c.el("path", { d: "M-10 82H44L70 108V410", stroke: c2, "stroke-width": W * 0.7, "stroke-linejoin": "round" }, bgG)); d(c.el("path", { d: "M-10 56H56L96 96V410", stroke: c3, "stroke-width": W * 0.7, "stroke-linejoin": "round" }, bgG), 2); d(c.el("path", { d: "M410 318H356L330 292V-10", stroke: c2, "stroke-width": W * 0.7, "stroke-linejoin": "round" }, bgG), 4); P(178); }
+    else if (t === "align") { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.26, x = 200 + 166 * Math.cos(a), y = 200 + 166 * Math.sin(a); d(c.el("path", { d: `M${f(x - 19)} ${f(y + 11)}L${f(x + 19)} ${f(y - 11)}`, stroke: i % 2 ? c2 : c3, "stroke-width": W * 0.7 }, bgG), i); } P(184); }
+    else if (t === "cells") { d(c.el("path", { d: smooth(Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU, r = c.rnd(140, 162); return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; }), true), stroke: c2, "stroke-width": W * 0.6 }, bgG)); [[30, 56, 46], [372, 96, 40], [352, 356, 50], [44, 346, 38]].forEach(([x, y, r], i) => d(c.el("circle", { cx: x, cy: y, r, stroke: c3, "stroke-width": W * 0.45, opacity: 0.8 }, bgG), 2 + i)); P(170); }
     else { d(c.el("circle", { cx: 200, cy: 200, r: 184, stroke: c2, "stroke-width": W * 0.6, "stroke-dasharray": "34 26", transform: `rotate(${f(c.rnd(0, 360))} 200 200)` }, bgG)); P(238); }
     if (c.daily.length) c.el("path", { d: starD(338, 62, 46), fill: c.fg }, c.svg);
   }

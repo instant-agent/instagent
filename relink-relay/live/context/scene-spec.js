@@ -34,11 +34,12 @@ export function specMaterial(rows, index, held = new Set()) {
 }
 
 const tmplLine = (t) => `- ${t.id}: ${t.suits} (words ${t.words?.min ?? 0}-${t.words?.max ?? 0}${t.words?.maxChars ? `, each <= ${t.words.maxChars} chars` : ""}${t.words?.totalChars ? `, together <= ${t.words.totalChars}` : ""}; props ${t.props?.min ?? 0}-${t.props?.max ?? 0})`;
-export function specMessages({ name, handle, affiliation, colour }, material) {
+export function specMessages({ name, handle, affiliation, colour, template }, material) {
   const sys = `You design one person's personal scene for their page on a professional network. You write a JSON spec; a renderer draws it. Everything you say about them must come from MATERIAL, their own public pages; never invent, never generalise beyond it.
 
 TEMPLATES (choose the one whose use fits what their work is about; orbit when unsure):
-${TEMPLATES.filter((t) => !t.life).map(tmplLine).join("\n")}
+${TEMPLATES.filter((t) => template ? t.id === template : !t.life).map(tmplLine).join("\n")}
+${template ? `The owner chose ${template}. Use exactly this template. Its scenery is a visual style, not evidence about the owner. Use only their actual material for words; never invent a hobby, place or biography to fit the template.` : ""}
 
 PROPS (line drawings; choose by the subjects their work is really about, within the template's limits):
 ${PROPS.map((p) => `${p.id} (${(p.subjects || []).slice(0, 6).join(", ")})`).join("; ")}

@@ -58,6 +58,7 @@ try {
   await step('Open owner settings and verify the session after reloading', async () => {
     // Join restores the browser credential before navigating back on its own.
     await page.waitForURL(origin.href);
+    await page.locator('.home-connectors > summary').click();
     await page.locator('[data-personal-nav][href="/context"]').click();
     const settings = page.frameLocator('iframe[src^="/context"]');
     const institution = settings.locator('[data-setting-input="institution"]');

@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { installInputBehavior } from '../../relink-onepager/neurips-site/site/input-behavior.js';
+
+test('dragging outside the focused field dismisses the mobile keyboard, but scrolling inside does not', () => {
+  const listeners = {}, field = { matches: () => true, contains: target => target === field, blur() { doc.activeElement = null; } };
+  const doc = { activeElement: field, addEventListener: (event, fn) => { listeners[event] = fn; } };
+  installInputBehavior(doc);
+  const event = (target, x, y) => ({ target, touches: [{ clientX: x, clientY: y }] });
+  listeners.touchstart(event(field, 0, 0)); listeners.touchmove(event(field, 0, 50));
+  assert.equal(doc.activeElement, field);
+  listeners.touchstart(event({}, 0, 0)); listeners.touchmove(event({}, 0, 8));
+  assert.equal(doc.activeElement, field);
+  listeners.touchmove(event({}, 0, 20)); assert.equal(doc.activeElement, null);
+  doc.activeElement = field;
+  listeners.touchstart(event({}, 0, 0)); listeners.touchcancel(); listeners.touchmove(event({}, 0, 50));
+  assert.equal(doc.activeElement, field);
+});
 
 // The personal home page's chat-app rows, BYO Agents, the copy buttons and the channel handoff, lifted out of the page.
 const html = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
@@ -18,6 +34,75 @@ const source = [
 const handoffSource = section('  function toApp(', '  function choose(');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const connectorUrl = 'https://connector.example.invalid/mcp';
+
+test('personal welcome groups the owner card, review and configured connections without networking', () => {
+  const context = vm.createContext({
+    ME: { person: { name: '<Ada> Example' }, facets: {} },
+    L: (_zh, en) => en, esc: value => String(value).replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    ownerCard: () => '<div class="ncard">Owner card</div>', glyph: () => '<svg></svg>',
+    apps: () => [{ k: 'agent' }], row: () => '<button data-go="agent">BYO Agents</button>',
+  });
+  vm.runInContext(section('  function personalWelcome(){', '  // the turns kept'), context);
+  const welcome = context.personalWelcome();
+  assert.match(welcome, /<details class="home-card"><summary>Hi &lt;Ada&gt;/);
+  assert.match(welcome, /href="\/join\/review"[^>]*>.*Review & Curate/);
+  assert.match(welcome, /<details class="home-connectors">.*BYO Agents/);
+  assert.match(welcome, /href="\/context"/);
+  assert.doesNotMatch(welcome, /Mutual|institution|NeurIPS|\/api\/conn|\/api\/hf|\/api\/gathers/);
+  context.ME = {};
+  assert.match(context.personalLinks(), /href="\/join\/".*href="\/bind\/"/);
+});
+
+test('the saved background covers the viewport, omits personal text and falls back cleanly', async () => {
+  const attrs = new Map(), renders = [], box = { style: {}, innerHTML: '', appendChild() {}, getBoundingClientRect: () => ({ width: 0, height: 0 }) };
+  let stops = 0, fail = false;
+  const context = vm.createContext({
+    innerWidth: 390, innerHeight: 844,
+    document: {
+      querySelector: () => box,
+      createElementNS: () => ({ setAttribute(key, value) { attrs.set(key, value); } }),
+      documentElement: { setAttribute: (key, value) => attrs.set(key, value), removeAttribute: key => attrs.delete(key), style: { setProperty: (key, value) => attrs.set(key, value) } },
+    },
+    setInterval: () => 1, clearInterval() {}, setTimeout() {}, clearTimeout() {}, addEventListener() {},
+    matchMedia: () => ({ matches: true }),
+    Scenes: {
+      themeOf: spec => ({ bg: spec.bg }),
+      renderScene(_svg, spec, options) { if (fail) throw new Error('broken scene'); renders.push({ spec, options }); return { stop() { stops++; } }; },
+    },
+  });
+  context.window = context;
+  vm.runInContext(section('  var BG =', '  var MARK ='), context);
+  const look = { template: 'orbit', bg: '#14122b', words: [{ text: 'private words' }], name: 'Owner', tags: ['tag'], asks: ['ask'], line: 'line', props: [{ kind: 'atom' }] };
+  context.bgSet(look); await tick();
+  assert.equal(attrs.get('data-bgui'), 'dark');
+  assert.match(attrs.get('viewBox'), /^0 -232\.8 400 865\.6$/);
+  assert.equal(renders[0].options.still, true);
+  assert.deepEqual(Array.from(renders[0].spec.words), []);
+  assert.equal(renders[0].spec.name, '');
+  assert.equal(renders[0].spec.tags, undefined);
+  assert.equal(renders[0].spec.asks, undefined);
+  assert.equal(renders[0].spec.line, undefined);
+  assert.equal(renders[0].spec.props, look.props);
+  assert.equal(look.name, 'Owner', 'the saved scene is not changed');
+
+  context.innerWidth = 1440; context.innerHeight = 900;
+  context.bgSet({ ...look, bg: '#fafaf7' }); await tick();
+  assert.equal(attrs.get('data-bgui'), 'light');
+  assert.equal(attrs.get('viewBox'), '-120.0 0 640.0 400');
+  box.getBoundingClientRect = () => ({ width: 880, height: 850 });
+  context.bgPaint();
+  assert.equal(attrs.get('viewBox'), '-7.1 0 414.1 400', 'the background uses the home frame, not the browser width');
+  assert.equal(stops, 2);
+  context.bgSet({ ...look, default: true }); await tick();
+  assert.equal(attrs.has('data-bgui'), false);
+  assert.equal(stops, 3);
+  fail = true;
+  context.bgSet(look); await tick();
+  assert.equal(attrs.has('data-bgui'), false);
+  fail = false;
+  context.bgSet(look); context.bgSet(null); await tick();
+  assert.equal(attrs.has('data-bgui'), false, 'a late engine load cannot restore a cleared scene');
+});
 
 function attributes(tag) {
   const attrs = new Map([...tag.matchAll(/ ([\w-]+)(?:="([^"]*)")?/g)].map(([, key, value = '']) => [key, value]));

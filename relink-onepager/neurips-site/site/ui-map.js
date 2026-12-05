@@ -28,6 +28,13 @@ export const RULES = [
   { sel: "form#form", ev: "chat.send_click", kind: "submit", keep: { len: "len" } },
   { sel: "#form #q", ev: "chat.send_enter", kind: "key", keep: { len: "len" } },
   { sel: '#kitmenu a[href="/context"]', ev: "kitmenu.settings_click" },
+  { sel: "[data-kdom]", ev: "kitmenu.domain_click" },
+  { sel: "[data-bgx]", ev: "background.close" },
+  { sel: "[data-bgvis]", ev: "background.visitor_preview" },
+  { sel: "[data-bgback], [data-bgmine]", ev: "background.current_preview" },
+  { sel: "[data-bgpick]", ev: "background.template_pick", keep: { template: "data-bgpick" }, patterns: { template: /^[a-z]{2,16}$/ } },
+  { sel: "[data-bgretry]", ev: "background.retry" },
+  { sel: "[data-bguse]", ev: "background.save" },
 
   { sel: "button.o[data-go]", ev: "apps.choose_click", keep: { app: "data-go" } },
   { sel: "button.copy[data-go]", ev: "apps.retry_click" },

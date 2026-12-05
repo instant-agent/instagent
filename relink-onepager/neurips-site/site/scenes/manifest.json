@@ -68,7 +68,7 @@
      "2-4 plain statements, 10-15 words each"
     ]
    },
-   "domain": "optional: the person’s own address as shown on card pictures (the handle on the root they chose); default <handle>.<SITE_DOMAIN>. Small at the bottom edge of ?card, ?rec and the match card (there: the recommended person’s); never on the home page or a node",
+   "domain": "optional: the person’s own address as shown on card pictures (the handle on the root they chose); default <handle>.neu.rip. Small at the bottom edge of ?card, ?rec and the match card (there: the recommended person’s); never on the home page or a node",
    "colour_source": "optional: where bg/palette came from, e.g. \"homepage https://…\" or \"subjects\"",
    "avatar": "optional image URL (their own public picture). Shown small and round above the name on page and card, ringed in the main colour; never in the scene, never in a node. Absent = nothing there",
    "asks": [
@@ -111,7 +111,7 @@
    "avatar: only a picture the person published themselves (homepage portrait, profile image); no logos, no group photos, no generated pictures",
    "daily.elements: at most 2; each arrives from the edge and takes a place in the scene; kind connection = linked by a line, event = dashed ring, item = marked by a star",
    "unknown prop ids are skipped; a daily element without a known prop shows as a star with its word",
-   "asks: a pool of up to 12 prompt capsules (the page shows 7 and can shuffle). Pick the densest, highest-quality parts of the person's own material open to visitors and mix kinds when the material allows: works/projects with the hook that makes them interesting (a result, a first, a number, a surprising pairing), personal/life (only if their own material states it), path/identity (a move between fields, a role change). label = the short hooky capsule; q = the full question. Never contacts, money, private matters, or other people as the subject; each carries the quote it rests on.",
+   "asks: a pool of up to 12 prompt capsules (the page shows 7 and can shuffle), as on i.and.bot. Pick the densest, highest-quality parts of the person's own material open to visitors and mix kinds when the material allows: works/projects with the hook that makes them interesting (a result, a first, a number, a surprising pairing), personal/life (only if their own material states it), path/identity (a move between fields, a role change). label = the short hooky capsule; q = the full question. Never contacts, money, private matters, or other people as the subject; each carries the quote it rests on.",
    "TEXT IN OTHER LANGUAGES (t) — the base strings of a spec are English. Another language only swaps the text: words[].t.<lang> / tags[].t.<lang> / line_t.<lang> are strings, asks[].t.<lang> = {label, q}, affiliation.t.<lang> = {institution, role}, name_t.<lang> only where the person's own material writes the name in that script (never translate a name). <lang> is the primary subtag (zh, ja). Scenes.localize(spec, lang) (index.html: navigator.language, ?lang= for preview) uses a language only when the scene has it for every shown string (all words, tags, asks, the affiliation, the line); otherwise the scene stays English. Never two languages in one render; layout, props and animation do not change. A phrase that stays in English on purpose (a talk title) repeats itself in t.<lang>"
   ]
  },
@@ -121,7 +121,7 @@
   "rec": "the recommendation card for chat apps, E3’s fields and structure: scene on top, then name · institution · role, the headline and up to 4 points, each point opened by a small drawing of the prop it is about. ?rec = the E3 shape (360 wide, picture 230 high, height by the text; shoot at 3x), ?rec=34 = fixed 3:4 (360 × 480; points that do not fit are dropped whole, last first)",
   "match": "the match card, about two people (index.html?rec&p=<person>&v=<viewer>, Scenes.renderMatch): picture = the viewer’s props on the left on the viewer’s ground, the person’s on the right on theirs, each shared subject a line joining the two props. Below, E3’s structure unchanged: name · institution · role, ONE headline (verdict) and up to 4 points; the points the two share come first and open with the joining-line mark, the others open with the prop they are about. Data: specs/_matches.json [{viewer, person, verdict, shared:[{a:<viewer prop>, b:<person prop>, text:<2-3 words on the line>, point:<the shared point as a sentence>, viewer_quote, person_quote}]}]; remaining points come from the person’s rec.points. A shared row needs a quote from each side; never invent a shared subject",
   "set": "what goes out per person: match card + background (page scene) + thumbnail (node)",
-  "mark": "Scenes.mark(spec, size): the agent octopus (black disc, white lines, the same for everyone) with the person’s first prop as a small badge at its edge in their main colour; in the dialog bar and beside the address on rec / match cards",
+  "mark": "Scenes.mark(spec, size): the instagent octopus (black disc, white lines, the same for everyone) with the person’s first prop as a small badge at its edge in their main colour; in the dialog bar and beside the address on rec / match cards",
   "node": "64 px: first prop + the template’s motif + palette on the person’s ground, drawn in once; a star marks a day with new elements; no avatar"
  },
  "templates": [
@@ -536,6 +536,156 @@
    },
    "ground": "paper and ink: white or off-white with near-black type and ONE spot colour (palette[0], their own accent); palette[1] a tint of it, palette[2] a neutral. Their own homepage colours suit it as they are",
    "name": "top-left above the masthead, like a nameplate (NAMEPOS tl)",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "arcs",
+   "suits": "Language models, reasoning, attention, sequence and dialogue work, agents that read and plan: a line of small ticks (the sequence) with their things standing on it; arcs leap between the ticks and between their things, a point walks the line and looks back at what came before; their words ride the three long arcs above and one below.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 40,
+    "note": "the words ride the long arcs, the longest on the outermost; they are not tied to a prop. With no words the arcs stand empty and the picture is complete"
+   },
+   "props": {
+    "min": 1,
+    "max": 6,
+    "note": "in a row on the line, left to right; 1-3 are drawn large, 4-6 smaller"
+   },
+   "ground": "any; strongest on black or a tinted dark",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "grid",
+   "suits": "Reinforcement learning, planning, search, games, exploration, decision making: a gridworld. A fine lattice with soft walls, each of their things a goal in its own block, the route found from a start to each goal in turn, short dashed dead ends where it gave up, and an agent walking the route.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 28,
+    "note": "word i sits under goal i; a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6,
+    "note": "the route visits them in order, first to last; 1 = one large goal in the centre, 2 = two large ones"
+   },
+   "ground": "any; black or a tinted dark reads as a game board, light paper as squared paper",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "reach",
+   "suits": "Robotics, manipulation, embodied AI, control, hands-on builders: an arm on a bench (two links, joints, an open hand) reaches for each of their things in turn and closes on it; dotted sweeps mark where the hand travels.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 26,
+    "note": "word i sits over prop i (the hand comes from below); a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6,
+    "note": "the arm reaches them in order; the first is the one a still shows it holding"
+   },
+   "ground": "any; light paper reads like a drawing-board sheet, black like a lab at night",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "prism",
+   "suits": "Vision, multimodal work, imaging, optics, graphics, anything that splits one signal into many or fuses many into one: a beam enters a glass prism and leaves as a fan of coloured rays, a stronger ray running to each of their things in a column, light pulses travelling along.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 28,
+    "note": "word i sits under prop i; a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6,
+    "note": "top to bottom down the column; 1-3 large, 6 are small (about 42 px on a 400 px picture)"
+   },
+   "ground": "black or a deep tinted dark (light in the dark); light paper also works. The three palette colours are the spectrum, so make them differ",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "surface",
+   "suits": "Optimization, learning theory, statistics, training dynamics, loss landscapes, physics and applied mathematics: a surface drawn as a fine mesh with two hills and one deep well; points start on the far rim and roll down into the well; their things stand over the surface on thin dotted stalks.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 28,
+    "note": "word i sits under prop i; a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6,
+    "note": "1-2 large over the surface; 3-6 in two rows"
+   },
+   "ground": "any; calm on a tinted dark or light paper",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "traces",
+   "suits": "Systems, hardware, efficient ML, compilers, infrastructure, quantization, on-device and distributed work: a circuit board. Their things are the parts, joined one to the next by bundles of fine parallel traces that turn at 45°, more traces run off to the edges, and signals travel along them.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 28,
+    "note": "word i sits under part i; a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6,
+    "note": "down the page in a zigzag, each wired to the next: put them in the order of a pipeline when there is one"
+   },
+   "ground": "black or a deep tinted dark (green, navy) like a board; white also works like a schematic",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "align",
+   "suits": "Safety, alignment, robustness, fairness, privacy, governance, evaluation; also statistical physics: a field of small needles, each first pointing its own way; a front crosses the page and they fall into line with one gently bending direction, and later a new front turns them all again. Their things stand in clearings.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 28,
+    "note": "word i sits under prop i; a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6
+   },
+   "ground": "any; fills the whole page with the palette (top colour to bottom colour)",
+   "daily": {
+    "max": 2
+   }
+  },
+  {
+   "id": "cells",
+   "suits": "Biology, medicine, health, neuroscience, chemistry and materials, anything living or grown: the page divides into soft-walled cells that keep shifting against each other like tissue under a microscope; their things are the nuclei of the large cells.",
+   "words": {
+    "min": 0,
+    "max": 4,
+    "maxChars": 28,
+    "note": "word i sits under prop i; a word beyond the props gets a small star of its own, so give as many props as words"
+   },
+   "props": {
+    "min": 1,
+    "max": 6
+   },
+   "ground": "any; light paper or white reads like a slide, black like fluorescence",
    "daily": {
     "max": 2
    }
