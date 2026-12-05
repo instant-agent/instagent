@@ -218,6 +218,7 @@ relink-onepager/neurips-site/site/icons/wechat.png
 relink-onepager/neurips-site/site/icons/whatsapp.png
 relink-onepager/neurips-site/site/icons/workbuddy.png
 relink-onepager/neurips-site/site/index.html
+relink-onepager/neurips-site/site/input-behavior.js
 relink-onepager/neurips-site/site/personal-agent.md
 relink-onepager/neurips-site/site/scenes/README.md
 relink-onepager/neurips-site/site/scenes/engine.js
@@ -265,6 +266,7 @@ relink-relay/live/context/retrieval.js
 relink-relay/live/context/scene-gaps.js
 relink-relay/live/context/scene-manifest.js
 relink-relay/live/context/scene-page.js
+relink-relay/live/context/scene-pick.js
 relink-relay/live/context/scene-spec.js
 relink-relay/live/context/scope.js
 relink-relay/live/context/self-material.js
@@ -389,3 +391,4 @@ tests/identity/web.test.mjs
 tests/standalone/handle-domain.test.mjs
 tests/standalone/outbound.test.mjs
 tests/standalone/public-assets.test.mjs
+tests/standalone/scene-pick.test.mjs

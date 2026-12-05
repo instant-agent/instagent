@@ -11,6 +11,7 @@ function request(path, env, options) {
 
 test('network-free site reads only the profile of the account returned by the local relay', async () => {
   const paths = [];
+  const look = { template: 'orbit', palette: ['#9b5de5', '#00bbf9'], words: [] };
   const relay = { async fetch(req) {
     const path = new URL(req.url).pathname;
     paths.push(path);
@@ -20,7 +21,7 @@ test('network-free site reads only the profile of the account returned by the lo
       return Response.json({ handle: 'fictional-local' });
     }
     assert.equal(path, '/a/fictional-local/profile');
-    return Response.json({ name: 'Local Person', affiliation: 'Fictional Lab' });
+    return Response.json({ name: 'Local Person', affiliation: 'Fictional Lab', look });
   } };
   const response = await request('/me', { RELAY: relay }, { headers: { cookie: sessionCookie } });
   assert.equal(response.status, 200);
@@ -28,6 +29,9 @@ test('network-free site reads only the profile of the account returned by the lo
   assert.equal(me.person.handle, 'fictional-local');
   assert.equal(me.person.name, 'Local Person');
   assert.equal(me.personal, true);
+  assert.deepEqual(me.look, look);
+  assert.equal(me.owner_url, 'http://fictional-local.localhost:8884/');
+  assert.match(response.headers.get('cache-control'), /no-store/);
   assert.deepEqual(paths, ['/whoami', '/a/fictional-local/profile']);
 });
 
@@ -72,7 +76,7 @@ test('personal address and an old invitation never identify two unrelated visito
       const path = new URL(req.url).pathname;
       if (path === '/whoami') return Response.json({ handle });
       assert.equal(path, '/a/fictional-local/profile');
-      return Response.json({ name: 'Local Person', facets: { skills: ['Painting'], intent: ['private intent'] } });
+      return Response.json({ name: 'Local Person', look: { template: 'orbit' }, facets: { skills: ['Painting'], intent: ['private intent'] } });
     } };
     const response = await site.fetch(new Request('http://fictional-local.localhost:8884/me', {
       headers: { cookie: sessionCookie + '; nr_inv=hfictional-local.abcd' }
@@ -80,6 +84,7 @@ test('personal address and an old invitation never identify two unrelated visito
     const view = await response.json();
     assert.equal(view.visitor, true);
     assert.equal(view.person, undefined);
+    assert.equal(view.look, undefined);
     assert.equal(view.owner.handle, 'fictional-local');
     assert.deepEqual(Object.keys(view.ownerFacets).sort(), ['interest', 'skills', 'tools']);
   }
@@ -143,6 +148,7 @@ test('a www-only session opens the matching personal workspace while explicit pr
     } },
   };
   const get = (url, cookie = '') => site.fetch(new Request(url, { headers: { cookie } }), env, context);
+  assert.equal((await (await get(main + '/me', sessionCookie)).json()).owner_url, personal + '/');
   assert.match(await (await get(personal)).text(), /www\.example\.test\/owner-home\/example-owner/);
   assert.doesNotMatch(await (await get(personal + '/?view=visitor', sessionCookie)).text(), /owner-home|scenes\/intro/);
   assert.equal((await (await get(personal + '/me?view=visitor', sessionCookie)).json()).visitor, true);
@@ -155,6 +161,32 @@ test('a www-only session opens the matching personal workspace while explicit pr
   assert.match(await owner.text(), /scenes\/intro\.js/);
   viewer = 'another-person';
   assert.equal((await get(frame, sessionCookie)).status, 204);
+});
+
+test('saving a background refreshes the visitor scene cached by the same worker', async () => {
+  const handle = 'picker-cache-owner', origin = 'https://' + handle + '.example.test';
+  let look = { template: 'orbit' }, reads = 0;
+  const env = { INTERCONTEXT_NETWORK: 'off', SITE_DOMAIN: 'example.test', RELAY: { fetch: async req => {
+    const path = new URL(req.url).pathname;
+    if (path === '/scene-pick/use') {
+      assert.equal(req.headers.get('x-agent-handle'), null);
+      look = { template: 'grid' };
+      return Response.json({ ok: true, handle, look });
+    }
+    assert.equal(path, '/a/' + handle + '/profile');
+    reads++;
+    return Response.json({ handle, name: 'Picker Owner', scene_page: true, look });
+  } } };
+  const load = path => site.fetch(new Request(origin + path), env, context);
+  assert.equal((await (await load('/api/scene')).json()).look.template, 'orbit');
+  await load('/api/scene'); assert.equal(reads, 1);
+  const saved = await site.fetch(new Request(origin + '/api/scene-pick/use', {
+    method: 'POST', headers: { origin, 'content-type': 'application/json', 'x-andbot-request': '1', 'x-agent-handle': 'forged' },
+    body: JSON.stringify({ template: 'grid', id: 'preview-id' }),
+  }), env, context);
+  assert.equal(saved.status, 200);
+  assert.equal((await (await load('/api/scene')).json()).look.template, 'grid');
+  assert.equal(reads, 2);
 });
 
 test('local proxy refuses cross-site writes before origin translation', async () => {

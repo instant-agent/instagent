@@ -1,4 +1,4 @@
-import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan } from "../observability.js";
+import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan, logEvent } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/person-agent.js");
 import { DurableObject } from "cloudflare:workers";
 import { withTimeout, llm, llmStream, personModel } from "../model-client.js";
@@ -19,6 +19,7 @@ export function oneScriptName(name, question) {
 import { specCheck, specMaterial, specMessages, lookHasLang, langSource, langMerge, LANG_NAMES, ITEM_MIN, quoteOk, specItems, pickMessages, pickable, writeMessages, itemSpec, groundOf } from "./scene-spec.js";
 import { ownerSceneDraft, commitScene, sceneVersion } from "./mcp-scene.js";
 import { cleanLook } from "./scene-page.js";
+import { pickOptions, pickStart, pickStatus, pickUse, pickRun } from "./scene-pick.js";
 import { SHARE_MODES, contactDefault, defaultMode, findContacts, heldContactKeys, heldFor, judgeMessages, noContacts, seedRows, shareKeyOf, withheldContacts } from "./share.js";
 import { generateAnswer } from "./answer.js";
 import { crossBlock, legacySys, presetSelf, PRESET_LAST, turnSystem } from "./person-prompts.js";
@@ -100,6 +101,19 @@ export const createPersonAgent = ({
       this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS contact_seed (key TEXT PRIMARY KEY, kind TEXT, value TEXT, origin TEXT, status TEXT, is_primary INTEGER DEFAULT 0, at TEXT)");
       if (this.ctx.storage.kv.get("profile")) this.ctx.storage.transactionSync(() => this.syncHeld());
     });
+  }
+  async alarm() { await pickRun(this); }
+  async scenePickOptions() { return pickOptions(this); }
+  async scenePickStart(template) { return pickStart(this, template); }
+  async scenePickStatus(template, id) { return pickStatus(this, template, id); }
+  async scenePickUse(template, id) { return pickUse(this, template, id); }
+  async sceneMaterialVersion() {
+    const p = await this.profile();
+    const rows = this.ctx.storage.sql.exec("SELECT source_id, url, idx, text FROM chunks ORDER BY source_id, idx").toArray();
+    const held = heldFor(p.sourceIndex || [], this.shareModes(), this.shareOks(), null);
+    const material = specMaterial(rows, p.sourceIndex || [], held);
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(material.text));
+    return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('');
   }
   keepText(id, text) {
     keepSourceText(this.ctx.storage.sql, id, text);
@@ -904,15 +918,22 @@ export const createPersonAgent = ({
     const rows = this.ctx.storage.sql.exec("SELECT source_id, url, idx, text FROM chunks ORDER BY source_id, idx").toArray();
     const held = heldFor(p.sourceIndex || [], this.shareModes(), this.shareOks(), null);
     const m = specMaterial(rows, p.sourceIndex || [], held);
-    const fromItems = await this.sceneFromItems(p, m, held, opts).catch((e) => ({ errs: [`items: ${e?.message || e}`] }));
+    // Explicit personal picks use only this object's sources, with no shared people index.
+    const fromItems = !opts.template && await this.sceneFromItems(p, m, held, opts).catch((e) => ({ errs: [`items: ${e?.message || e}`] }));
     if (fromItems) return fromItems;
     if (m.text.length < 120) return { empty: true, chars: m.text.length };
     const colour = Array.isArray(p.theme) && /^#[0-9a-f]{6}$/i.test(String(p.theme[0] || "")) ? p.theme[0] : null;
-    const msgs = specMessages({ name: p.name, handle: p.handle, affiliation: p.affiliation || "", colour }, m.text);
-    let raw = await llmJSON(this.env, msgs, { max: 3500, tag: "scene spec" }), c = specCheck(raw, p.handle, m.corpus), tries = 1;
+    const msgs = specMessages({ name: p.name, handle: p.handle, affiliation: p.affiliation || "", colour, template: opts.template }, m.text);
+    const check = raw => {
+      const checked = specCheck(raw, p.handle, m.corpus);
+      if (checked.errs?.length) logEvent("scene.spec.invalid", { step: opts.template || "auto", count: checked.errs.length,
+        reason: checked.errs.map(e => /quote not/.test(e) ? "quote_source" : /neither it/.test(e) ? "word_quote" : /^word /.test(e) ? "word_length" : /^ask label/.test(e) ? "ask_length" : /^English/.test(e) ? "language" : /props for/.test(e) ? "props_count" : /words;/.test(e) ? "words_count" : /^palette/.test(e) ? "palette" : /^template/.test(e) ? "template" : /^no quote/.test(e) ? "missing_quote" : /^affiliation/.test(e) ? "affiliation" : /^bad_/.test(e) ? e.split(" ").slice(0, 2).join(":") : "shape").filter((e, i, a) => a.indexOf(e) === i).join(",") }, "warn");
+      return opts.template && checked.look && checked.look.template !== opts.template ? { errs: [`template must be ${opts.template}`] } : checked;
+    };
+    let raw = await llmJSON(this.env, msgs, { max: 3500, tag: "scene spec" }), c = check(raw), tries = 1;
     while (c.errs && tries < 3) {
       raw = await llmJSON(this.env, [...msgs, { role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `These failed the check; fix them and answer with the whole JSON again: ${c.errs.slice(0, 12).join("; ")}` }], { max: 3500, tag: "scene spec retry" });
-      c = specCheck(raw, p.handle, m.corpus); tries++;
+      c = check(raw); tries++;
     }
     return { ...c, tries, chars: m.text.length };
   }

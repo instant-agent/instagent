@@ -184,7 +184,7 @@ async function siteFetch(req, env, ctx, browserUrl = new URL(req.url)) {
   // A file an agent shared (relay context/file-share.js): GET only, nothing of the visitor's goes with it.
   const fl = u.pathname.match(/^\/f\/([\w-]{40,1200})$/);
   if (fl && (req.method === "GET" || req.method === "HEAD")) return env.RELAY.fetch(new Request(`https://${RELAY_HOST}/f/${fl[1]}`, { method: req.method }));
-  if (u.pathname === "/me") return me(req, env, u);
+  if (u.pathname === "/me") return me(req, env, u, browserUrl);
   const frame = u.pathname.match(/^\/owner-home\/([a-z][a-z0-9-]{2,29})$/);
   if (frame && u.hostname === www) return ownerFrame(req, env, u, browserUrl, frame[1]);
   if ((u.pathname === "/join" || u.pathname.startsWith("/join/")) && env.JOIN) return joinProxy(req, env, u);
@@ -206,7 +206,12 @@ async function siteFetch(req, env, ctx, browserUrl = new URL(req.url)) {
     if (!req.headers.get("origin") && req.headers.get("sec-fetch-site") === "same-origin") r.headers.set("origin", u.origin);
     // Headers the relay trusts from a deployment's own services are never taken from the browser.
     for (const k of ["x-bridge-key", "x-invite-key", "x-invite-node", "x-agent-key", "x-agent-handle", "x-agent-invitee", "x-testenv"]) r.headers.delete(k);
-    return kept(await env.RELAY.fetch(r));
+    const response = await env.RELAY.fetch(r);
+    if (t.pathname === '/scene-pick/use' && response.ok) {
+      const result = await response.clone().json().catch(() => null);
+      if (result?.ok && typeof result.handle === 'string') SCENES.delete(result.handle);
+    }
+    return kept(response);
   }
   // answer cards: the relay serves the page and its pictures
   if (u.pathname.startsWith("/d/")) { const t = new URL(req.url); t.hostname = RELAY_HOST; return env.RELAY.fetch(new Request(t, req)); }
@@ -364,6 +369,7 @@ export function shapeProfile(h, d, personalOrigin) {
     theme: Array.isArray(d?.theme) ? d.theme.filter((x) => /^#[0-9a-f]{6}$/i.test(x)).slice(0, 3) : null,
     facets: { intent: F(f.intent), interest: F(f.interest), taste: F(f.taste), skills: F(f.skills), tools: F(f.tools) },
     sources: {},
+    look: d?.look && typeof d.look === "object" ? d.look : null,
   };
 }
 
@@ -385,7 +391,7 @@ async function whoami(req, env, u) {
 
 // Who this visit is, for the page. The owner gets their profile and the configured channel links; anyone else on a
 // handle's address gets that agent's public card (what they like, can do and use; never what they look for).
-async function me(req, env, u) {
+async function me(req, env, u, browserUrl = u) {
   const priv = { "cache-control": "private, no-store" };
   const visitorPreview = profileHost(u.hostname, siteDomain(env)) && u.searchParams.get("view") === "visitor";
   const who = visitorPreview ? null : await whoami(req, env, u);
@@ -408,7 +414,9 @@ async function me(req, env, u) {
     const value = env["PERSONAL_" + key.toUpperCase() + "_URL"];
     if (typeof value === "string" && /^https:\/\//.test(value)) channels[key] = value;
   }
-  return json({ invited: true, profile: true, person, facets: pr.facets, sources: pr.sources, channels, personal: true }, priv);
+  const ownerUrl = new URL('/', browserUrl);
+  ownerUrl.hostname = who.handle + '.' + (isLocal(browserUrl.hostname) ? 'localhost' : siteDomain(env));
+  return json({ invited: true, profile: true, person, facets: pr.facets, sources: pr.sources, look: pr.look, owner_url: ownerUrl.href, channels, personal: true }, priv);
 }
 
 // The join site's review page, shown inside this page's settings panel: a close button is added when it is framed.

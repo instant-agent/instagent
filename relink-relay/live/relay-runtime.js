@@ -47,6 +47,7 @@ import { feishuApi, feishuText, feishuBind } from "./instant/feishu.js";
 import { deckPage, deckSheetPage, docPage } from "./instant/card-pages.js";
 import { cardPageOpen, deckAnswer } from "./instant/card-answer.js";
 import { handleIdentityRequest, webPrincipal, validIdentityWrite } from "./identity-web.js";
+import { scenePickRequest } from "./context/scene-pick.js";
 import { agentRoutes, agentNote, fetchAgentUrl } from "./agent-api.js";
 import { agendaTool, MORE as AGENDA_MORE } from "./agenda.js";
 import { connectorApprovalCommand, confirmConnectorAction } from "./connector-approval.js";
@@ -801,7 +802,7 @@ var index_default = {
       const instantRoute = matchInstantRoute(req, url);
       if (instantRoute) return await runRoute(instantRoute, req, url, {
         env, ctx, json, doStub, isAdmin: (r) => authed(r, url, env), publicChat, publicHandoff, publicHeld,
-        publicSelf, publicSelfFile, publicConnect, publicSettings, publicShown, publicWhoami,
+        publicSelf, publicSelfFile, publicConnect, publicSettings, publicShown, publicWhoami, publicScenePick,
         loopWebhook, feishuWebhookDeps, dingtalkWebhookDeps, wxkfOne,
       }, instantRouteGuards);
       const mcpRoute = matchMcpRoute(req, url);
@@ -1882,6 +1883,9 @@ async function publicHandoff(req, env) {
 // a web page's own connectors: the signed-in web contact asks instagent-connect, without the model, for the link to
 // open in a small window, for what is connected now (the page's switches show it), or to take one off. Nothing is
 // said in the chat
+function publicScenePick(req, env, use = false) {
+  return scenePickRequest(req, env, { cors: CHAT_CORS, validIdentityWrite, webPrincipal, ownerOf, doStub }, use);
+}
 async function publicConnect(req, env) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CHAT_CORS });
   const out = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CHAT_CORS } });

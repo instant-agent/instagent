@@ -25,6 +25,7 @@ const projectLog = createLogger("relink-relay", "relink-relay/live/context/scene
 
 // the scene manifest's ids (v4); tests/deployment/scene-page.test.mjs keeps these equal to the manifest the site serves
 export const SCENE_TEMPLATES = ["orbit", "bloom", "line", "script", "stars", "form", "thread", "tide", "planet", "spiro", "print", "mobile", "ripple", "dots", "bands", "poster", "boil", "horizon", "radar", "branch", "metro", "fiesta", "press",
+  "arcs", "grid", "reach", "prism", "surface", "traces", "align", "cells",
   // life templates: scenes of one kind of life drawn from a member's own words
   "roots", "flight", "campus", "rail", "skyline", "postcard", "photo", "canvas", "running", "summit", "water", "racket", "teamball", "gym", "ride", "dance", "stage", "studio", "reading", "screen", "puzzle", "arcade", "code", "maker", "writing", "lingo", "food", "pets", "people", "sky", "summitflat", "petsflat", "stageflat"];
 export const SCENE_PROPS = ["neuron", "brain", "eye", "bubble", "signal", "helix", "molecule", "protein", "graph", "contour", "bell", "spiral", "cube", "atom", "knot", "globe", "leaf", "heart", "arm", "car", "chart", "circuit", "braces", "cursor", "octo", "lens", "key", "scales", "compass", "film", "clef", "guitar", "mountain", "shoe", "racket", "ball", "bike", "cup", "bowl", "book", "pen", "camera", "surf", "sail", "plane", "gamepad", "knight", "cat", "figure", "dog", "sheets", "moon", "sun", "wave", "banner", "torii", "agave", "dripper", "qwenocto"];

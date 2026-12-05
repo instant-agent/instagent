@@ -189,6 +189,33 @@ async function fixture(t, { bindings = {}, modelAnswer, joinClaim, roomViews = {
   };
 }
 
+test('personal scene picker generates through a real alarm without a people database and commits only on Use', async t => {
+  const prompts = [], quote = 'I study spectral graphs and build open tools for graph analysis. My public work explores algorithms and reliable programming systems.';
+  const f = await fixture(t, { bindings: { SCENE_PAGES: 'on', OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture-model', INTERCONTEXT_NETWORK: 'off' },
+    modelAnswer(messages) {
+      prompts.push(messages.map(m => m.content).join('\n'));
+      return JSON.stringify({ template: 'tide', palette: ['#14122b', '#00bbf9', '#fee440'], props: ['graph', 'braces'], words: [{ text: 'spectral graphs', quote }, { text: 'open tools', quote }], seed: 7 });
+    } });
+  const handle = 'scene-owner', call = (op, ...args) => f.person(handle, op, ...args);
+  await call('loadAll', { kv: { profile: { handle, name: 'Example', sourceIndex: [{ id: 'S1', url: 'https://example.invalid/work' }, { id: 'S2', url: 'file://private' }] } },
+    chunks: [{ source_id: 'S1', url: 'https://example.invalid/work', idx: 0, text: quote, vec: '[1]' }, { source_id: 'S2', url: 'file://private', idx: 0, text: 'PRIVATE_NOTE_MUST_NOT_APPEAR', vec: '[1]' }] });
+  const started = await call('scenePickStart', 'tide');
+  assert.equal(started.state, 'working');
+  let status;
+  for (let i = 0; i < 60; i++) {
+    status = await call('scenePickStatus', 'tide', started.id);
+    if (status.state !== 'working') break;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.equal(status.state, 'ready'); assert.equal((await call('profile')).look, undefined);
+  assert.ok(prompts.length); assert.match(prompts[0], /owner chose tide/);
+  assert.doesNotMatch(prompts.join('\n'), /PRIVATE_NOTE_MUST_NOT_APPEAR/);
+  await f.restart();
+  assert.equal((await call('scenePickUse', 'tide', started.id)).ok, true);
+  assert.equal((await call('profile')).look.template, 'tide');
+  assert.equal((await call('scenePickOptions')).pending, null);
+});
+
 test('a standalone handoff that carries no conversation reports only the current chat binding', async t => {
   const f = await fixture(t, { bindings: { PERSONAL_FIXTURE: 'on' } });
   const bound = await owner(f, 'handoff1', 'fixture-agent');
