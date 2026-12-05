@@ -6,11 +6,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cardPageSeal } from '../../relink-relay/live/instant/card-answer.js';
+import { cardPageSeal } from '../../instagent/instant/card-answer.js';
 
 // Use the already lockfile-managed Workers toolchain, not a new test dependency.
-// Install it with: npm ci --prefix bio/worker
-const requireWorkers = createRequire(new URL('../../bio/worker/package.json', import.meta.url));
+// Install it with: npm ci --prefix model-gateway/worker
+const requireWorkers = createRequire(new URL('../../model-gateway/worker/package.json', import.meta.url));
 const { Miniflare } = requireWorkers('miniflare');
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const origin = 'https://lab.invalid';

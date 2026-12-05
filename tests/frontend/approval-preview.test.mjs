@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../../interface/neurips-site/site/index.html', import.meta.url), 'utf8');
 const escStart = html.indexOf('  var esc =');
 const markdownStart = html.indexOf('  function linkText(');
 const markdownEnd = html.indexOf('  // a picture from the relay', markdownStart);

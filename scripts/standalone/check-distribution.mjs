@@ -25,13 +25,13 @@ if (allowed.join("\n") !== sorted.join("\n")) {
   const unexpected = files.filter(path => !allowed.includes(path));
   throw new Error(JSON.stringify({ missing, unexpected }));
 }
-const privatePath = /^(?:[.]github\/|aie-shanghai\/|project-hub-mcp\/|relink\/|relink-relay\/pool\/|research(?:_notes)?\/|bio\/worker\/live-)|(?:^|\/)(?:wrangler(?:[.][^/]+)?[.](?:toml|jsonc?)|person_draft[.]sql|[.]env(?:[.]|$)|[.]dev[.]vars(?:[.]|$))/i;
+const privatePath = /^(?:[.]github\/|aie-shanghai\/|project-hub-mcp\/|relink\/|relink-relay\/pool\/|research(?:_notes)?\/|model-gateway\/worker\/live-)|(?:^|\/)(?:wrangler(?:[.][^/]+)?[.](?:toml|jsonc?)|person_draft[.]sql|[.]env(?:[.]|$)|[.]dev[.]vars(?:[.]|$))/i;
 for (const path of files) {
-  if (path === "andbot-join/test/support/wrangler.local.jsonc" || path === ".github/workflows/standalone-ci.yml") continue;
+  if (path === "context/test/support/wrangler.local.jsonc" || path === ".github/workflows/standalone-ci.yml") continue;
   if (privatePath.test(path) && !path.endsWith(".example")) throw new Error("Private path in distribution: " + path);
 }
-const bioSources = files.filter(path => path.startsWith("bio/sources/"));
-if (bioSources.length !== 1 || bioSources[0] !== "bio/sources/example.md") throw new Error("Distribution must contain only the Bio example source");
+const bioSources = files.filter(path => path.startsWith("model-gateway/sources/"));
+if (bioSources.length !== 1 || bioSources[0] !== "model-gateway/sources/example.md") throw new Error("Distribution must contain only the Bio example source");
 if (JSON.parse(git("show", tree + ":package.json")).private !== true) throw new Error("The root package must be private");
 console.log(`${files.length} files match the Standalone distribution manifest.`);
 if (!files.some(path => /^LICENSE(?:[.]|$)/i.test(path))) {

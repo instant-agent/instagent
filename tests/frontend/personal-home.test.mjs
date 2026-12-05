@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { installInputBehavior } from '../../relink-onepager/neurips-site/site/input-behavior.js';
+import { installInputBehavior } from '../../interface/neurips-site/site/input-behavior.js';
 
 test('dragging outside the focused field dismisses the mobile keyboard, but scrolling inside does not', () => {
   const listeners = {}, field = { matches: () => true, contains: target => target === field, blur() { doc.activeElement = null; } };
@@ -20,7 +20,7 @@ test('dragging outside the focused field dismisses the mobile keyboard, but scro
 });
 
 // The personal home page's chat-app rows, BYO Agents, the copy buttons and the channel handoff, lifted out of the page.
-const html = readFileSync(new URL('../../relink-onepager/neurips-site/site/index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../../interface/neurips-site/site/index.html', import.meta.url), 'utf8');
 function section(start, end) {
   const from = html.indexOf(start), to = html.indexOf(end, from);
   assert.ok(from >= 0 && to > from, start);

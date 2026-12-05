@@ -12,9 +12,9 @@ node_modules/
 .deploy/
 .release/
 .wrangler/
-bio/worker/src/file-texts.ts
-bio/worker/src/file-texts.manifest.json
-bio/worker/test-results/
+model-gateway/worker/src/file-texts.ts
+model-gateway/worker/src/file-texts.manifest.json
+model-gateway/worker/test-results/
 
 # Logs can contain questions or credentials
 *.log

@@ -6,10 +6,10 @@ import { registerHooks } from 'node:module';
 const hooks = registerHooks({ resolve(specifier, context, next) {
   return specifier === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject {}', shortCircuit: true } : next(specifier, context);
 } });
-const { pickOptions, pickStart, pickRun, pickStatus, pickUse, pickTemplates, scenePickRequest, PICK_HOUR, PICK_ATTEMPTS } = await import('../../relink-relay/live/context/scene-pick.js');
-const { specMessages, personalPickMessages, personalPickCheck } = await import('../../relink-relay/live/context/scene-spec.js');
-import { TEMPLATES } from '../../relink-relay/live/context/scene-manifest.js';
-const { SCENE_TEMPLATES } = await import('../../relink-relay/live/context/scene-page.js');
+const { pickOptions, pickStart, pickRun, pickStatus, pickUse, pickTemplates, scenePickRequest, PICK_HOUR, PICK_ATTEMPTS } = await import('../../instagent/context/scene-pick.js');
+const { specMessages, personalPickMessages, personalPickCheck } = await import('../../instagent/context/scene-spec.js');
+import { TEMPLATES } from '../../instagent/context/scene-manifest.js';
+const { SCENE_TEMPLATES } = await import('../../instagent/context/scene-page.js');
 hooks.deregister();
 import { readFileSync } from 'node:fs';
 
@@ -29,7 +29,7 @@ function agent() {
 }
 
 test('picker templates agree with the engine manifest and forced life styles are offered to the chunk writer', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../../relink-onepager/neurips-site/site/scenes/manifest.json', import.meta.url)));
+  const manifest = JSON.parse(readFileSync(new URL('../../interface/neurips-site/site/scenes/manifest.json', import.meta.url)));
   assert.deepEqual(new Set(TEMPLATES.map(t => t.id)), new Set(manifest.templates.map(t => t.id)));
   assert.deepEqual(new Set(SCENE_TEMPLATES), new Set(TEMPLATES.map(t => t.id)));
   for (const id of ['arcs', 'grid', 'reach', 'prism', 'surface', 'traces', 'align', 'cells', 'skyline']) assert.ok(pickTemplates().includes(id));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-const requireWorkers = createRequire(new URL('../../bio/worker/package.json', import.meta.url));
+const requireWorkers = createRequire(new URL('../../model-gateway/worker/package.json', import.meta.url));
 const { Miniflare } = requireWorkers('miniflare');
 
 // the same all-or-nothing import in real Worker storage (workerd, a SQLite Durable Object), where

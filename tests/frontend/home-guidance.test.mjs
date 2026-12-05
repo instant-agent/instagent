@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHomeGuidance, mountHomeGuidance } from '../../relink-onepager/chat-site/site/home-guidance.mjs';
+import { createHomeGuidance, mountHomeGuidance } from '../../interface/chat-site/site/home-guidance.mjs';
 
 const draft = { id: '1234567890abcdef', token: 'a'.repeat(32) };
 const unbound = () => Response.json({ error: 'session_required' }, { status: 401 });

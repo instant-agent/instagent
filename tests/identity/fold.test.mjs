@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
+import { IdentityStore } from "../../instagent/identity-store.mjs";
 
 // An operator folding one bot into another: the contact's identity moves from the prepared bot to the bot they built,
 // in one transaction; the records as they were come back for keeping. Made-up handles and contacts.

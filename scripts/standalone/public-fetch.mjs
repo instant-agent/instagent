@@ -3,7 +3,7 @@ import { lookup } from "node:dns/promises";
 import { createServer, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { BlockList } from "node:net";
-import { publicHttpUrl } from "../../relink-relay/live/public-fetch.js";
+import { publicHttpUrl } from "../../instagent/public-fetch.js";
 
 const reserved = new BlockList();
 for (const [address, prefix] of [

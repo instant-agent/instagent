@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const { Miniflare } = createRequire(new URL('../../bio/worker/package.json', import.meta.url))('miniflare');
-const relay = fileURLToPath(new URL('../../relink-relay/live/', import.meta.url));
+const { Miniflare } = createRequire(new URL('../../model-gateway/worker/package.json', import.meta.url))('miniflare');
+const relay = fileURLToPath(new URL('../../instagent/', import.meta.url));
 const keys = ['mk_' + '1'.repeat(24), 'mk_' + '2'.repeat(24)];
 
 async function fixture(t, peer, mode = 'on') {

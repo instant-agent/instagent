@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 import { setImmediate } from 'node:timers/promises';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { RULES } from '../../relink-onepager/neurips-site/site/ui-map.js';
+import { RULES } from '../../interface/neurips-site/site/ui-map.js';
 
-const source = readFileSync(new URL('../../relink-onepager/neurips-site/site/ui.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../../interface/neurips-site/site/ui.js', import.meta.url), 'utf8')
   .replace('import { RULES } from "/ui-map.js";', '');
 const storage = () => {
   const entries = new Map();

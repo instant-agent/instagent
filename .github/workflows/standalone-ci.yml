@@ -33,9 +33,9 @@ jobs:
       - name: Install locked dependencies
         run: |
           npm ci --ignore-scripts
-          npm ci --ignore-scripts --prefix bio/worker
-          npm ci --ignore-scripts --prefix andbot-join
-          npm ci --ignore-scripts --prefix card-render
+          npm ci --ignore-scripts --prefix model-gateway/worker
+          npm ci --ignore-scripts --prefix context
+          npm ci --ignore-scripts --prefix card
       - name: Verify security boundaries and the distribution
         if: matrix.suite == 'security'
         run: |
@@ -48,13 +48,13 @@ jobs:
         if: matrix.suite == 'web-and-join'
         run: |
           npm run test:web
-          npm --prefix andbot-join run test:workerd
+          npm --prefix context run test:workerd
       - name: Build Standalone Workers and the web site
         if: matrix.suite == 'build'
         run: |
           npm run check:build
           npm run typecheck:bio
-          node relink-onepager/neurips-site/build.mjs
+          node interface/neurips-site/build.mjs
 
   validate:
     name: Standalone CI required

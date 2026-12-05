@@ -1,9 +1,9 @@
 // Local-only test entrypoint. Never deploy: /__test/rpc exposes internal methods.
-import { IdentityRegistry } from '../../relink-relay/live/identity.js';
-import { handleIdentityRequest, webPrincipal } from '../../relink-relay/live/identity-web.js';
-import relay, { ContactThread as RelayContactThread, PersonAgent as RelayPersonAgent } from '../../relink-relay/live/index.js';
-import { handleImBinding } from '../../relink-relay/live/identity-im.js';
-import gateway from '../../relink-onepager/chat-site/worker.js';
+import { IdentityRegistry } from '../../instagent/identity.js';
+import { handleIdentityRequest, webPrincipal } from '../../instagent/identity-web.js';
+import relay, { ContactThread as RelayContactThread, PersonAgent as RelayPersonAgent } from '../../instagent/index.js';
+import { handleImBinding } from '../../instagent/identity-im.js';
+import gateway from '../../interface/chat-site/worker.js';
 
 // Material is written only when every piece has its vector, and there is no AI binding here: the
 // pieces a person's bot stores get a fixed one. Everything else asked of the model fails as it did without a binding.

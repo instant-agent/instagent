@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 
-const html = await readFile(new URL('../../relink-onepager/chat-site/site/index.html', import.meta.url), 'utf8');
+const html = await readFile(new URL('../../interface/chat-site/site/index.html', import.meta.url), 'utf8');
 // Run the actual rendering/send/error functions, replacing only browser surfaces and transport.
 const source = html.slice(html.indexOf('  async function showReply('), html.indexOf("  form.addEventListener('submit'"));
 const flush = async () => { for (let i = 0; i < 80; i++) await Promise.resolve(); await new Promise(setImmediate); };

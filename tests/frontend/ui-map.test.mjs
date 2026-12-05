@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import ts from '../../bio/worker/node_modules/typescript/lib/typescript.js';
-import { RULES } from '../../relink-onepager/neurips-site/site/ui-map.js';
+import ts from '../../model-gateway/worker/node_modules/typescript/lib/typescript.js';
+import { RULES } from '../../interface/neurips-site/site/ui-map.js';
 
-const site = new URL('../../relink-onepager/neurips-site/site/', import.meta.url);
+const site = new URL('../../interface/neurips-site/site/', import.meta.url);
 const source = (name) => readFileSync(new URL(name, site), 'utf8');
 const dataAttribute = /^data-[a-z][a-z0-9-]*$/;
 const selectorAttributes = (selector) => Array.from(

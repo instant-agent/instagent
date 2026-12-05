@@ -68,15 +68,15 @@ function worker(name, main, config, vars, routes = []) {
       ...(value.assets ? { assets: { ...value.assets, directory: relative(dir, value.assets.directory) } } : {}) }, null, 2) + "\n", { mode: 0o600 });
   }
 }
-worker("cards", "card-render/index.js", { kv_namespaces: rl, browser }, { PUBLIC_ORIGIN: siteOrigin });
-worker("connect", "instagent-connect/worker.js", {
+worker("cards", "card/index.js", { kv_namespaces: rl, browser }, { PUBLIC_ORIGIN: siteOrigin });
+worker("connect", "connector/worker.js", {
   ...durable({ VAULT: "Vault" }), r2_buckets: files("JOIN_FILES"), services: [service("HOOK", "relay", "AgendaHook")],
 }, { SITE_DOMAIN: site, ORIGIN: "https://connect." + services, PUBLIC_ORIGIN: siteOrigin }, publicService("connect"));
-worker("join", "andbot-join/worker.js", {
-  ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
+worker("join", "context/worker.js", {
+  ...durable({ DRAFT: "Draft" }), assets: assets("context/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser, ai,
 }, { ...addresses, CONFIRM_LIVE: "1", REVIEW_URL: siteOrigin + "/join/review" });
-worker("relay", "relink-relay/live/index.js", {
+worker("relay", "instagent/index.js", {
   ...durable({ CONTACT: "ContactThread", PERSON: "PersonAgent", IDENTITY: "IdentityRegistry", RATE: "RateCount" }),
   kv_namespaces: rl, ai, services: [llm, onboard, service("CONNECT", "connect", "Connect"), service("RENDER", "cards", "Render")],
 }, {
@@ -86,11 +86,11 @@ worker("relay", "relink-relay/live/index.js", {
   HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: env.PERSON_LOG === "on" ? "on" : "off", CARDS_DATA: "on", SCENE_PAGES: "on",
   SESSION_REC: env.SESSION_REC === "on" ? "on" : "off", RECORD_FULL: env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on",
 }, publicService("relay"));
-worker("lab", "relink-onepager/chat-site/worker.js", {
-  assets: assets("relink-onepager/chat-site/site"), services: [relay, onboard],
+worker("lab", "interface/chat-site/worker.js", {
+  assets: assets("interface/chat-site/site"), services: [relay, onboard],
 }, addresses, publicService("lab"));
-worker("site", "relink-onepager/neurips-site/worker.js", {
-  assets: assets("relink-onepager/neurips-site/site"), services: [relay, onboard],
+worker("site", "interface/neurips-site/worker.js", {
+  assets: assets("interface/neurips-site/site"), services: [relay, onboard],
 }, { ...addresses, PERSONAL_ORIGIN: relayOrigin }, [
   custom(site), custom("www." + site), { pattern: "*." + site + "/*", zone_name: zone },
 ]);
