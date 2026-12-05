@@ -57,7 +57,10 @@ test('background changes isolate optional text failures while retaining grounded
   const quote = 'I build open tools for reliable graph analysis.', corpus = quote.toLowerCase();
   const old = { ...look('orbit'), affiliation: { institution: 'Invented Institute', quote: 'Not in the public material' },
     tags: [{ dim: 'skills', text: 'graph analysis', quote }, { dim: 'skills', text: 'withdrawn', quote: 'Withdrawn source' }],
-    asks: [{ label: 'Open tools', q: 'What tools do you build?', quote }], line: 'Withdrawn line' };
+    asks: [{ label: 'Open tools', q: 'What tools do you build?', quote },
+      { label: 'A grounded but excessively long question label', q: 'What do you build?', quote },
+      { label: '中文', q: 'What do you build?', quote },
+      { label: 'Withdrawn', q: 'What do you build?', quote: 'Withdrawn source' }], line: 'Withdrawn line' };
   const raw = { ...look('grid'), words: [{ text: 'open tools', quote }, { text: '中文', quote }, { text: 'invented', quote: 'Invented biography' }],
     asks: [{ label: 'an unnecessarily long question label that is not about the background', quote: 'PRIVATE_FILE_CONTENT' }],
     tags: [{ dim: 'skills', text: 'invented', quote: 'invented' }], affiliation: { institution: 'invented' } };
@@ -66,6 +69,7 @@ test('background changes isolate optional text failures while retaining grounded
   assert.deepEqual(checked.look.words.map(w => w.text), ['open tools']);
   assert.deepEqual(checked.look.tags.map(t => t.text), ['graph analysis']);
   assert.equal(checked.look.asks[0].label, 'Open tools');
+  assert.equal(checked.look.asks.length, 1, 'invalid old text is omitted without blocking the drawing');
   assert.equal(checked.look.affiliation, undefined); assert.equal(checked.look.line, undefined);
   assert.equal(checked.omitted, 2);
   assert.doesNotMatch(JSON.stringify(checked.look), /PRIVATE_FILE|invented|Withdrawn|中文/);
