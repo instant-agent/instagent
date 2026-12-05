@@ -1,4 +1,4 @@
-import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan } from "../observability.js";
+import { withService, observeEnv, logSpan as boundarySpan, createLogger, logSpan, logEvent } from "../observability.js";
 const projectLog = createLogger("relink-relay", "relink-relay/live/context/person-agent.js");
 import { DurableObject } from "cloudflare:workers";
 import { withTimeout, llm, llmStream, personModel } from "../model-client.js";
@@ -926,6 +926,8 @@ export const createPersonAgent = ({
     const msgs = specMessages({ name: p.name, handle: p.handle, affiliation: p.affiliation || "", colour, template: opts.template }, m.text);
     const check = raw => {
       const checked = specCheck(raw, p.handle, m.corpus);
+      if (checked.errs?.length) logEvent("scene.spec.invalid", { step: opts.template || "auto", count: checked.errs.length,
+        reason: checked.errs.map(e => /quote not/.test(e) ? "quote_source" : /neither it/.test(e) ? "word_quote" : /^word /.test(e) ? "word_length" : /^ask label/.test(e) ? "ask_length" : /^English/.test(e) ? "language" : /props for/.test(e) ? "props_count" : /words;/.test(e) ? "words_count" : /^palette/.test(e) ? "palette" : /^template/.test(e) ? "template" : /^no quote/.test(e) ? "missing_quote" : /^affiliation/.test(e) ? "affiliation" : /^bad_/.test(e) ? e.split(" ").slice(0, 2).join(":") : "shape").filter((e, i, a) => a.indexOf(e) === i).join(",") }, "warn");
       return opts.template && checked.look && checked.look.template !== opts.template ? { errs: [`template must be ${opts.template}`] } : checked;
     };
     let raw = await llmJSON(this.env, msgs, { max: 3500, tag: "scene spec" }), c = check(raw), tries = 1;

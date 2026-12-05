@@ -32,7 +32,7 @@ export async function pickStart(agent, template) {
     await st.put({ [STARTS]: [...starts, now], [KEY]: pending });
     const due = await st.getAlarm();
     if (!due || due > now) await st.setAlarm(now);
-    logEvent("scene.pick.started", { template, operation_id: pending.id });
+    logEvent("scene.pick.started", { step: template, job_id: pending.id });
     return { id: pending.id, state: "working", template };
   });
 }
@@ -57,7 +57,7 @@ export async function pickRun(agent) {
       if (current?.id !== pending.id) return true;
       const ok = sceneOn(agent.env) && stateOf(current) === "working" && draft?.look?.template === pending.template;
       await st.put(KEY, ok ? { ...current, state: "ready", look: draft.look } : { ...current, state: "failed", why: draft?.empty ? "no_material" : "generation_failed" });
-      logEvent("scene.pick.generated", { operation_id: pending.id, template: pending.template, outcome: ok ? "ready" : "failed" });
+      logEvent("scene.pick.generated", { job_id: pending.id, step: pending.template, outcome: ok ? "ready" : "failed" });
       return false;
     });
     if (!replaced) return;
@@ -89,7 +89,7 @@ export async function pickUse(agent, template, id) {
       if (!look) return { error: "invalid_scene" };
       st.put("profile", { ...p, look, look_auto: false, look_at: new Date().toISOString(), look_lang_tried: {} });
       st.delete("prompt:self"); st.delete(KEY);
-      logEvent("scene.pick.saved", { template, operation_id: id });
+      logEvent("scene.pick.saved", { step: template, job_id: id });
       return { ok: true, look, handle: p.handle };
     });
   });
