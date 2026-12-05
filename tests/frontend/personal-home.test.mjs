@@ -35,6 +35,23 @@ const handoffSource = section('  function toApp(', '  function choose(');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const connectorUrl = 'https://connector.example.invalid/mcp';
 
+test('a temporary preview read failure polls the same draft without generating again', async () => {
+  const timers = [], urls = [], statuses = [], use = { disabled: true };
+  const context = vm.createContext({
+    BG: { request: 1 }, L: (_zh, en) => en,
+    bgFetch: async url => { urls.push(url); if (urls.length === 1) throw new TypeError('offline'); return { state: 'ready', look: { template: 'grid' }, notice: 'unverified_text_omitted' }; },
+    bgStatus: (text, retry) => statuses.push({ text, retry }), bgMinis() {}, bgTry: template => ({ template }), bgError: () => 'Failed',
+    bgSheet: () => ({ querySelector: () => use }), setTimeout: fn => { timers.push(fn); return timers.length; },
+  });
+  vm.runInContext(section('  function bgPoll(', '  var bgStarts'), context);
+  context.bgPoll('grid', 'same-preview', 1, Date.now()); await tick();
+  assert.equal(timers.length, 1); assert.equal(use.disabled, true);
+  timers.shift()(); await tick();
+  assert.equal(urls.length, 2); assert.equal(urls[0], urls[1]); assert.match(urls[0], /id=same-preview/);
+  assert.equal(use.disabled, false); assert.equal(context.BG.draft.template, 'grid');
+  assert.match(statuses.at(-1).text, /unverified phrases were omitted/);
+});
+
 test('personal welcome groups the owner card, review and configured connections without networking', () => {
   const context = vm.createContext({
     ME: { person: { name: '<Ada> Example' }, facets: {} },

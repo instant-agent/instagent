@@ -16,7 +16,7 @@ export function oneScriptName(name, question) {
   const n = String(name || ""), han = (n.match(/[\u3400-\u9fff]+/g) || []).join(""), lat = n.replace(/[\u3400-\u9fff·・（）()]+/g, " ").replace(/\s+/g, " ").trim();
   return han && lat ? (/[\u3400-\u9fff]/.test(String(question || "")) ? han : lat) : n;
 }
-import { specCheck, specMaterial, specMessages, lookHasLang, langSource, langMerge, LANG_NAMES, ITEM_MIN, quoteOk, specItems, pickMessages, pickable, writeMessages, itemSpec, groundOf } from "./scene-spec.js";
+import { specCheck, specMaterial, specMessages, personalPickMessages, personalPickCheck, lookHasLang, langSource, langMerge, LANG_NAMES, ITEM_MIN, quoteOk, specItems, pickMessages, pickable, writeMessages, itemSpec, groundOf } from "./scene-spec.js";
 import { ownerSceneDraft, commitScene, sceneVersion } from "./mcp-scene.js";
 import { cleanLook } from "./scene-page.js";
 import { pickOptions, pickStart, pickStatus, pickUse, pickRun } from "./scene-pick.js";
@@ -923,16 +923,16 @@ export const createPersonAgent = ({
     if (fromItems) return fromItems;
     if (m.text.length < 120) return { empty: true, chars: m.text.length };
     const colour = Array.isArray(p.theme) && /^#[0-9a-f]{6}$/i.test(String(p.theme[0] || "")) ? p.theme[0] : null;
-    const msgs = specMessages({ name: p.name, handle: p.handle, affiliation: p.affiliation || "", colour, template: opts.template }, m.text);
+    const msgs = (opts.template ? personalPickMessages : specMessages)({ name: p.name, handle: p.handle, affiliation: p.affiliation || "", colour, template: opts.template }, m.text);
     const check = raw => {
-      const checked = specCheck(raw, p.handle, m.corpus);
+      const checked = opts.template ? personalPickCheck(p.look, opts.template, raw, p.handle, m.corpus) : specCheck(raw, p.handle, m.corpus);
       if (checked.errs?.length) logEvent("scene.spec.invalid", { step: opts.template || "auto", count: checked.errs.length,
         reason: checked.errs.map(e => /quote not/.test(e) ? "quote_source" : /neither it/.test(e) ? "word_quote" : /^word /.test(e) ? "word_length" : /^ask label/.test(e) ? "ask_length" : /^English/.test(e) ? "language" : /props for/.test(e) ? "props_count" : /words;/.test(e) ? "words_count" : /^palette/.test(e) ? "palette" : /^template/.test(e) ? "template" : /^no quote/.test(e) ? "missing_quote" : /^affiliation/.test(e) ? "affiliation" : /^bad_/.test(e) ? e.split(" ").slice(0, 2).join(":") : "shape").filter((e, i, a) => a.indexOf(e) === i).join(",") }, "warn");
       return opts.template && checked.look && checked.look.template !== opts.template ? { errs: [`template must be ${opts.template}`] } : checked;
     };
-    let raw = await llmJSON(this.env, msgs, { max: 3500, tag: "scene spec" }), c = check(raw), tries = 1;
+    let raw = await llmJSON(this.env, msgs, { max: opts.template ? 1800 : 3500, tag: "scene spec" }), c = check(raw), tries = 1;
     while (c.errs && tries < 3) {
-      raw = await llmJSON(this.env, [...msgs, { role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `These failed the check; fix them and answer with the whole JSON again: ${c.errs.slice(0, 12).join("; ")}` }], { max: 3500, tag: "scene spec retry" });
+      raw = await llmJSON(this.env, [...msgs, { role: "assistant", content: JSON.stringify(raw) }, { role: "user", content: `These failed the check; fix them and answer with the whole JSON again: ${c.errs.slice(0, 12).join("; ")}` }], { max: opts.template ? 1800 : 3500, tag: "scene spec retry" });
       c = check(raw); tries++;
     }
     return { ...c, tries, chars: m.text.length };
