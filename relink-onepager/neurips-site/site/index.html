@@ -687,7 +687,10 @@ a.copy{display:inline-block;text-decoration:none}
       e.stopPropagation();
       var v = e.target.closest('[data-bgvis]'); if (v) { if (!v.getAttribute('href')) e.preventDefault(); return; }
       if (e.target.closest('[data-bgx]')) return bgClose();
-      if (e.target.closest('[data-bgretry]')) return BG.tpl ? bgPick(BG.tpl) : bgOpen();
+      if (e.target.closest('[data-bgretry]')) {
+        if (BG.retryPoll && BG.tpl && BG.id) { bgStatus(L('正在读取生成结果…', 'Checking the generated preview…')); return bgPoll(BG.tpl, BG.id, ++BG.request, Date.now()); }
+        return BG.tpl ? bgPick(BG.tpl) : bgOpen();
+      }
       if (e.target.closest('[data-bgback]') || e.target.closest('[data-bgmine]')) return bgMine();
       var p = e.target.closest('[data-bgpick]'); if (p) return bgPick(p.getAttribute('data-bgpick'));
       var u = e.target.closest('[data-bguse]'); if (u && !u.disabled) return bgUse();
@@ -749,14 +752,16 @@ a.copy{display:inline-block;text-decoration:none}
       var response = await fetch(path, { method: body ? 'POST' : 'GET', credentials: 'same-origin', signal: controller.signal,
         headers: { accept: 'application/json', 'content-type': 'application/json', 'x-andbot-request': '1' }, body: body ? JSON.stringify(body) : undefined });
       var result = await response.json();
-      if (!response.ok || result.error) throw Object.assign(new Error('scene request failed'), { code: result.error });
+      if (!response.ok || result.error) throw Object.assign(new Error('scene request failed'), { code: result.error, limit: result.limit });
       return result;
     } finally { clearTimeout(timer); }
   }
   function bgError(error){
     return error?.code === 'no_material' ? L('还没有可用于公开背景的资料，请先添加公开链接。', 'Add public material before generating a background.')
-      : error?.code === 'rate_limited' ? L('本小时生成次数已用完，请稍后再试。', 'Hourly generation limit reached. Try again later.')
+      : error?.code === 'rate_limited' ? (error.limit === 'attempts' ? L('生成尝试过于频繁，请稍后再试。', 'Too many generation attempts. Try again later.') : L('本小时的预览生成次数已用完，请稍后再试。', 'Hourly preview limit reached. Try again later.'))
       : error?.code === 'scene_changed' ? L('背景或公开资料已更新，请重新生成后再使用。', 'Your background or public material changed. Generate a new preview before using it.')
+      : error?.code === 'generation_failed' ? L('背景未能生成，当前背景未改变。可以重试或换一个模板。', 'Could not generate this background. Your current background is unchanged; retry or choose another template.')
+      : error?.code === 'not_pending' ? L('这份预览已被更新，请重新打开查看。', 'This preview was replaced. Reopen to see the latest one.')
       : L('未能确认结果，请重试或重新打开查看。', 'Could not confirm the result. Retry or reopen to check.');
   }
   async function bgOpen(){
@@ -774,25 +779,37 @@ a.copy{display:inline-block;text-decoration:none}
       }
     } catch (error) { if (seq === BG.request) bgStatus(bgError(error), true); }
   }
-  function bgPoll(template, id, seq, started){
+  function bgPoll(template, id, seq, started, failures){
     if (seq !== BG.request) return;
     bgFetch('/api/scene-pick?template=' + encodeURIComponent(template) + '&id=' + encodeURIComponent(id)).then(function(result){
       if (seq !== BG.request) return;
       if (result.state === 'ready' && result.look) {
-        BG.draft = result.look; bgMinis(result.look, 'ready'); bgStatus(L('预览已生成，点击“使用”保存。', 'Preview ready. Choose Use to save it.'));
+        BG.retryPoll = false; BG.draft = result.look; bgMinis(result.look, 'ready');
+        bgStatus(result.notice === 'unverified_text_omitted'
+          ? L('预览已生成，无法核实的短句已省略。点击“使用”保存。', 'Preview ready; unverified phrases were omitted. Choose Use to save it.')
+          : L('预览已生成，点击“使用”保存。', 'Preview ready. Choose Use to save it.'));
         bgSheet().querySelector('[data-bguse]').disabled = false; return;
       }
       if (result.state === 'failed') throw { code: result.error };
       if (Date.now() - started > 240000) throw { code: 'timeout' };
       bgStatus(L('正在根据你的资料生成…', 'Generating from your material…'));
       BG.poll = setTimeout(function(){ bgPoll(template, id, seq, started); }, 2500);
-    }).catch(function(error){ if (seq === BG.request) { bgMinis(bgTry(template), 'failed'); bgStatus(bgError(error), true); } });
+    }).catch(function(error){
+      if (seq !== BG.request) return;
+      BG.retryPoll = !error?.code || error.code === 'unavailable' || error.code === 'timeout';
+      if (BG.retryPoll && (failures || 0) < 3 && Date.now() - started < 240000) {
+        bgStatus(L('暂时未取到结果，正在继续查询…', 'The result is temporarily unavailable; checking again…'));
+        BG.poll = setTimeout(function(){ bgPoll(template, id, seq, started, (failures || 0) + 1); }, 2500); return;
+      }
+      if (!BG.retryPoll) bgMinis(bgTry(template), 'failed');
+      bgStatus(BG.retryPoll ? L('暂时无法读取结果。点击“重试”继续查询，不会重新生成。', 'Cannot read the result yet. Retry checks this preview without generating again.') : bgError(error), true);
+    });
   }
   var bgStarts = Promise.resolve();
   function bgPick(template){
     if (BG.saving) return;
     var seq = ++BG.request, sh = bgSheet(); clearTimeout(BG.poll);
-    BG.tpl = template; BG.draft = null; BG.id = null;
+    BG.tpl = template; BG.draft = null; BG.id = null; BG.retryPoll = false;
     sh.querySelector('[data-bguse]').disabled = true; sh.querySelector('.acts').hidden = false;
     bgPress(template); bgMinis(bgTry(template), 'working'); bgStatus(L('正在根据你的资料生成…', 'Generating from your material…'));
     sh.querySelector('.bgbody').scrollTo({ top: 0, behavior: 'smooth' });

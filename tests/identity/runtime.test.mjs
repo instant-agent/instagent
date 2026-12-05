@@ -194,7 +194,9 @@ test('personal scene picker generates through a real alarm without a people data
   const f = await fixture(t, { bindings: { SCENE_PAGES: 'on', OPENROUTER_API_KEY: 'fixture', TEXT_MODEL: 'fixture-model', INTERCONTEXT_NETWORK: 'off' },
     modelAnswer(messages) {
       prompts.push(messages.map(m => m.content).join('\n'));
-      return JSON.stringify({ template: 'tide', palette: ['#14122b', '#00bbf9', '#fee440'], props: ['graph', 'braces'], words: [{ text: 'spectral graphs', quote }, { text: 'open tools', quote }], seed: 7 });
+      return JSON.stringify({ template: 'tide', palette: ['#14122b', '#00bbf9', '#fee440'], props: ['graph', 'braces'],
+        words: [{ text: 'spectral graphs', quote }, { text: 'open tools', quote }, { text: 'invented', quote: 'Not in the source' }],
+        asks: [{ label: 'This unsolicited label is much too long and caused background generation to fail', quote: 'invented question' }], seed: 7 });
     } });
   const handle = 'scene-owner', call = (op, ...args) => f.person(handle, op, ...args);
   await call('loadAll', { kv: { profile: { handle, name: 'Example', sourceIndex: [{ id: 'S1', url: 'https://example.invalid/work' }, { id: 'S2', url: 'file://private' }] } },
@@ -208,6 +210,10 @@ test('personal scene picker generates through a real alarm without a people data
     await new Promise(r => setTimeout(r, 100));
   }
   assert.equal(status.state, 'ready'); assert.equal((await call('profile')).look, undefined);
+  assert.equal(status.notice, 'unverified_text_omitted');
+  assert.deepEqual(status.look.words.map(w => w.text), ['spectral graphs', 'open tools']);
+  assert.equal(status.look.asks, undefined);
+  assert.equal(prompts.length, 1, 'optional text does not trigger repeated model calls');
   assert.ok(prompts.length); assert.match(prompts[0], /owner chose tide/);
   assert.doesNotMatch(prompts.join('\n'), /PRIVATE_NOTE_MUST_NOT_APPEAR/);
   await f.restart();

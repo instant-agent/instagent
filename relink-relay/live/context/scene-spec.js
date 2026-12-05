@@ -216,3 +216,48 @@ export function itemSpec(old, template, w, text) {
   sp.colour_source = "index";
   return sp;
 }
+
+// Changing a background is a visual edit, not a rewrite of the owner's biography.
+// Use the upstream picture writer with local public chunks instead of the people index.
+export function personalPickMessages({ name, template, colour }, material) {
+  const t = TEMPLATES.find(x => x.id === template);
+  return [{ role: "system", content: `${WRITE_SYS}
+The owner chose ${template}; use exactly this template. Its scenery is a visual style, not evidence about the owner: never invent a hobby, place or biography to fit it.
+MATERIAL contains only this person's public sources. Copy a word's quote exactly from MATERIAL and use its source URL. Use 0-${Math.min(4, t?.words?.max ?? 4)} short phrases; omit words when unsure. Put a faithful translation's original phrase under t.zh (or its language code) when needed.
+Their existing page text is kept separately. Do not write affiliation, tags, asks, name or line.
+${colour ? `Their own colour is ${colour}; use it where it contrasts with the ground.` : ""}
+Answer JSON only: {"words":[{"text":"short phrase","quote":"exact source sentence","url":"source URL"}],"props":["prop id"],"palette":["#rrggbb","#rrggbb","#rrggbb"],"bg":"#rrggbb","seed":1}. bg2 is optional; omit unused fields.` },
+  { role: "user", content: JSON.stringify({ name, template: t, prop_ids: PROPS.map(p => p.id).filter(id => !ONE_SCENE_PROPS.has(id)), material }) }];
+}
+
+export function personalPickCheck(old, template, raw, handle, corpus) {
+  const t = TEMPLATES.find(x => x.id === template), limits = t?.words || {};
+  const visual = itemSpec(null, template, raw, false);
+  // Validate the drawing independently. Invalid colours/props still require a model retry.
+  const drawing = specCheck({ ...visual, words: [] }, handle, corpus);
+  if (drawing.errs) return drawing;
+  const supplied = visual.words, words = [];
+  let chars = 0;
+  for (const word of supplied) {
+    if (!quoteOk(word?.quote, corpus) || /\p{Script=Han}/u.test(String(word?.text || ""))) continue;
+    const cleaned = cleanLook({ ...visual, words: [word] }, handle).look?.words?.[0];
+    if (!cleaned || (limits.maxChars && cleaned.text.length > limits.maxChars)) continue;
+    if (words.length >= Math.min(6, limits.max ?? 4) || (limits.totalChars && chars + cleaned.text.length > limits.totalChars)) continue;
+    words.push(cleaned); chars += cleaned.text.length;
+  }
+  if (words.length < (limits.min ?? 0)) words.length = 0;
+  let spec = { ...visual, words };
+  // Old public text must still be grounded in today's shareable material. New model
+  // fields outside the drawing are ignored, even if the model disobeys the prompt.
+  for (const key of ['affiliation', 'tags', 'asks']) {
+    const value = old && !old.default ? old[key] : null;
+    if (!value) continue;
+    if (Array.isArray(value)) {
+      const kept = value.filter(item => !specCheck({ ...spec, [key]: [item] }, handle, corpus).errs);
+      if (kept.length) spec[key] = kept;
+    } else if (!specCheck({ ...spec, [key]: value }, handle, corpus).errs) spec[key] = value;
+  }
+  if (old?.line && quoteOk(old.line, corpus) && !/\p{Script=Han}/u.test(old.line)) spec.line = old.line;
+  const result = specCheck(spec, handle, corpus);
+  return { ...result, omitted: supplied.length - words.length };
+}

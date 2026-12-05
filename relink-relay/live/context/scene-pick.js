@@ -8,8 +8,10 @@ import { logEvent } from "../observability.js";
 
 const PICK_IDS = ["orbit", "bloom", "line", "script", "stars", "form", "thread", "tide", "spiro", "print", "mobile", "ripple", "dots", "bands", "poster", "boil", "horizon", "radar", "branch", "metro", "fiesta", "arcs", "grid", "reach", "prism", "surface", "traces", "align", "cells", "roots", "flight", "campus", "rail", "skyline", "postcard", "canvas", "running", "summit", "water", "racket", "teamball", "gym", "ride", "dance", "stage", "studio", "reading", "screen", "puzzle", "arcade", "code", "maker", "writing", "lingo", "food", "pets", "people", "sky", "summitflat", "petsflat", "stageflat"];
 export const pickTemplates = () => PICK_IDS.filter(id => TEMPLATES.some(t => t.id === id) && pickable(id));
-export const PICK_HOUR = 6, PICK_STALE = 15 * 60e3;
-const KEY = "scenePick", STARTS = "scenePick:starts";
+export const PICK_HOUR = 6, PICK_ATTEMPTS = 18, PICK_STALE = 15 * 60e3;
+// Legacy starts include failed attempts. Keep them for the hard model-attempt cap;
+// successful previews have their own counter so failed writes do not spend that quota.
+const KEY = "scenePick", STARTS = "scenePick:starts", READY = "scenePick:ready";
 const stateOf = p => p.state === "working" && Date.now() - p.at > PICK_STALE ? "failed" : p.state;
 const liveLook = p => cleanLook(p.look, p.handle).look || defaultLook(p.handle);
 
@@ -27,7 +29,9 @@ export async function pickStart(agent, template) {
     const st = agent.ctx.storage, p = await st.get("profile");
     if (!p?.name || !p.handle) return { error: "no_bot" };
     const now = Date.now(), starts = ((await st.get(STARTS)) || []).filter(t => now - t < 36e5);
-    if (starts.length >= PICK_HOUR) return { error: "rate_limited", retry_after: Math.ceil((starts[0] + 36e5 - now) / 1000) };
+    const ready = ((await st.get(READY)) || []).filter(t => now - t < 36e5);
+    const limited = ready.length >= PICK_HOUR ? ready : starts.length >= PICK_ATTEMPTS ? starts : null;
+    if (limited) return { error: "rate_limited", limit: limited === ready ? "previews" : "attempts", retry_after: Math.ceil((limited[0] + 36e5 - now) / 1000) };
     const pending = { id: crypto.randomUUID(), template, state: "working", expected: sceneVersion(p), material: await agent.sceneMaterialVersion(), at: now };
     await st.put({ [STARTS]: [...starts, now], [KEY]: pending });
     const due = await st.getAlarm();
@@ -56,7 +60,9 @@ export async function pickRun(agent) {
       const current = await st.get(KEY);
       if (current?.id !== pending.id) return true;
       const ok = sceneOn(agent.env) && stateOf(current) === "working" && draft?.look?.template === pending.template;
-      await st.put(KEY, ok ? { ...current, state: "ready", look: draft.look } : { ...current, state: "failed", why: draft?.empty ? "no_material" : "generation_failed" });
+      const update = { [KEY]: ok ? { ...current, state: "ready", look: draft.look, notice: draft.omitted ? "unverified_text_omitted" : null } : { ...current, state: "failed", why: draft?.empty ? "no_material" : "generation_failed" } };
+      if (ok) { const now = Date.now(); update[READY] = [...((await st.get(READY)) || []).filter(t => now - t < 36e5), now]; }
+      await st.put(update);
       logEvent("scene.pick.generated", { job_id: pending.id, step: pending.template, outcome: ok ? "ready" : "failed" });
       return false;
     });
@@ -70,7 +76,7 @@ export async function pickStatus(agent, template, id) {
   const p = await agent.ctx.storage.get(KEY);
   if (!p || p.template !== template || (id && id !== p.id)) return { state: "failed", error: "not_pending" };
   const state = stateOf(p);
-  return { id: p.id, template, state, ...(state === "ready" ? { look: p.look } : {}), ...(state === "failed" ? { error: p.why || "timeout" } : {}) };
+  return { id: p.id, template, state, ...(state === "ready" ? { look: p.look, notice: p.notice || null } : {}), ...(state === "failed" ? { error: p.why || "timeout" } : {}) };
 }
 
 export async function pickUse(agent, template, id) {

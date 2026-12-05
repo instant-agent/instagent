@@ -6,8 +6,8 @@ import { registerHooks } from 'node:module';
 const hooks = registerHooks({ resolve(specifier, context, next) {
   return specifier === 'cloudflare:workers' ? { url: 'data:text/javascript,export class DurableObject {}', shortCircuit: true } : next(specifier, context);
 } });
-const { pickOptions, pickStart, pickRun, pickStatus, pickUse, pickTemplates, scenePickRequest, PICK_HOUR } = await import('../../relink-relay/live/context/scene-pick.js');
-const { specMessages } = await import('../../relink-relay/live/context/scene-spec.js');
+const { pickOptions, pickStart, pickRun, pickStatus, pickUse, pickTemplates, scenePickRequest, PICK_HOUR, PICK_ATTEMPTS } = await import('../../relink-relay/live/context/scene-pick.js');
+const { specMessages, personalPickMessages, personalPickCheck } = await import('../../relink-relay/live/context/scene-spec.js');
 import { TEMPLATES } from '../../relink-relay/live/context/scene-manifest.js';
 const { SCENE_TEMPLATES } = await import('../../relink-relay/live/context/scene-page.js');
 hooks.deregister();
@@ -53,6 +53,44 @@ test('only Use commits a ready draft; failed writes roll back and can retry', as
   assert.equal((await pickOptions(a)).pending, null);
 });
 
+test('background changes isolate optional text failures while retaining grounded existing page text', () => {
+  const quote = 'I build open tools for reliable graph analysis.', corpus = quote.toLowerCase();
+  const old = { ...look('orbit'), affiliation: { institution: 'Invented Institute', quote: 'Not in the public material' },
+    tags: [{ dim: 'skills', text: 'graph analysis', quote }, { dim: 'skills', text: 'withdrawn', quote: 'Withdrawn source' }],
+    asks: [{ label: 'Open tools', q: 'What tools do you build?', quote },
+      { label: 'A grounded but excessively long question label', q: 'What do you build?', quote },
+      { label: '中文', q: 'What do you build?', quote },
+      { label: 'Withdrawn', q: 'What do you build?', quote: 'Withdrawn source' }], line: 'Withdrawn line' };
+  const raw = { ...look('grid'), words: [{ text: 'open tools', quote }, { text: '中文', quote }, { text: 'invented', quote: 'Invented biography' }],
+    asks: [{ label: 'an unnecessarily long question label that is not about the background', quote: 'PRIVATE_FILE_CONTENT' }],
+    tags: [{ dim: 'skills', text: 'invented', quote: 'invented' }], affiliation: { institution: 'invented' } };
+  const checked = personalPickCheck(old, 'grid', raw, 'example', corpus);
+  assert.ok(checked.look, JSON.stringify(checked.errs));
+  assert.deepEqual(checked.look.words.map(w => w.text), ['open tools']);
+  assert.deepEqual(checked.look.tags.map(t => t.text), ['graph analysis']);
+  assert.equal(checked.look.asks[0].label, 'Open tools');
+  assert.equal(checked.look.asks.length, 1, 'invalid old text is omitted without blocking the drawing');
+  assert.equal(checked.look.affiliation, undefined); assert.equal(checked.look.line, undefined);
+  assert.equal(checked.omitted, 2);
+  assert.doesNotMatch(JSON.stringify(checked.look), /PRIVATE_FILE|invented|Withdrawn|中文/);
+  assert.equal(old.tags.length, 2, 'validation does not mutate the saved scene');
+  const prompts = personalPickMessages({ name: 'Example', template: 'grid' }, quote);
+  assert.match(prompts[0].content, /Do not write affiliation, tags, asks/);
+});
+
+test('every offered template can render without unverifiable text; invalid drawing fields still fail', () => {
+  for (const template of pickTemplates()) {
+    const t = TEMPLATES.find(t => t.id === template);
+    const raw = { ...look(template), props: Array(Math.max(1, t.props?.min || 0)).fill('graph'),
+      words: [{ text: 'fabricated', quote: 'This is not in the material.' }] };
+    const r = personalPickCheck(null, template, raw, 'example', 'Public source says something else.');
+    assert.ok(r.look, template + ': ' + JSON.stringify(r.errs));
+    assert.deepEqual(r.look.words, []); assert.equal(r.omitted, 1);
+  }
+  assert.ok(personalPickCheck(null, 'grid', { ...look('grid'), props: ['unknown-prop'] }, 'example', '').errs);
+  assert.ok(personalPickCheck(null, 'grid', { ...look('grid'), palette: ['red'] }, 'example', '').errs);
+});
+
 test('a newer same-template pick cannot be committed by an older preview; stale model results are discarded', async () => {
   const a = agent(); let resolve, entered;
   const ready = new Promise(r => { entered = r; });
@@ -72,10 +110,25 @@ test('generation failures and a disabled feature retain the live scene; simultan
   const first = await pickStart(a, 'tide'); await pickRun(a);
   assert.equal((await pickStatus(a, 'tide', first.id)).state, 'failed');
   assert.equal((await a.ctx.storage.get('profile')).look.template, 'orbit');
-  const starts = await Promise.all(Array.from({ length: 8 }, () => pickStart(a, 'tide')));
-  assert.equal(starts.filter(x => x.state === 'working').length, PICK_HOUR - 1);
+  const starts = await Promise.all(Array.from({ length: PICK_ATTEMPTS + 3 }, () => pickStart(a, 'tide')));
+  assert.equal(starts.filter(x => x.state === 'working').length, PICK_ATTEMPTS - 1);
+  assert.ok(starts.filter(x => x.error).every(x => x.limit === 'attempts'));
   a.env.SCENE_PAGES = 'off';
   assert.equal((await pickUse(a, 'tide', first.id)).error, 'not_enabled');
+});
+
+test('legacy failed attempts do not exhaust the successful-preview quota; ready previews count only once', async () => {
+  const a = agent();
+  await a.ctx.storage.put('scenePick:starts', Array(PICK_HOUR).fill(Date.now()));
+  a.sceneSpecDraft = async () => { throw Error('generation failed'); };
+  assert.equal((await pickStart(a, 'grid')).state, 'working'); await pickRun(a);
+  assert.equal(await a.ctx.storage.get('scenePick:ready'), undefined);
+  a.sceneSpecDraft = async ({ template }) => ({ look: look(template) });
+  for (let i = 0; i < PICK_HOUR; i++) {
+    assert.equal((await pickStart(a, 'grid')).state, 'working'); await pickRun(a); await pickRun(a);
+  }
+  assert.equal((await a.ctx.storage.get('scenePick:ready')).length, PICK_HOUR);
+  assert.equal((await pickStart(a, 'grid')).limit, 'previews');
 });
 
 test('material withdrawn while a preview is generating cannot be published', async () => {
