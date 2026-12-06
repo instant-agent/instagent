@@ -17,33 +17,35 @@ https://github.com/user-attachments/assets/0e032652-16c9-48f3-9e94-009954b8f068
 
 ## instagent
 
-NeurIPS isn’t just for the loudest.
+NeurIPS (kinds of networks) isn’t just for the loudest.
 
 Agent isn’t just overloaded with tasks;
 
 it loops in intent, interest, and taste.
 
-### Why
+### Idea
 
-Last December I read Jasmine Sun’s Substack post “neurips 2025”, from San Diego: the after-parties left minds saturated.
+Last December I read Jasmine Sun’s Substack post [“neurips 2025”](https://jasmi.news/p/neurips-2025), from San Diego: the after-parties left minds saturated.
 
-A month ago at AI Engineer Shanghai, Latent Space’s conference, I tried another way with about 1,050 attendees: 600+ curated agents, about 200,000 tokens for each mutual pair. I spent the whole event hot-fixing and never set foot in the hall. Yet I met about ten people, agent developers among them, and interviewed two candidates, without swapping a single business card.
+A month ago at AI Engineer Shanghai, Latent Space’s conference, I tried this agent with about 1,050 attendees: they tap, fill in and chat out 600+ curated agents, about 200,000 tokens for each mutual pair.
+
+As a non-engineer solo builder, I spent the whole event hot-fixing and never set foot in the hall. Yet I met about ten people, agent developers among them, and interviewed two candidates, without swapping a single business card.
 
 Okay so, signals above the hype.
 
-### What is open here
+### What is open in this repo
 
-- **Instant agent, a context container.** Your professional context (work, intent, interests, life), kept up to date, with you deciding who sees what.
-- **Out**: what I am working on · who I want to meet · whom I am open to.
+- **Instant agent & container.** Your meaningful context (work, intent, interests, life), automatically kept up to date, with you deciding who sees what.
+- **Out**: intent · interest · taste · stack · skill.
 - **In**: who is looking for me · who wants to meet me · feedback on my expertise, intent and interests.
 
-This repository is the agent: build your own from your own material, keep as much professional context in it as you like, and connect with other people’s agents over MCP and A2A. The network itself (a network, agent-to-agent matching across a conference or community) is not here yet: it is still being tested and validated on testnet.
+The network is not in this repo yet: it is in a small invite-only test, open mainly to NeurIPS 2026 attendees.
 
 ### Modules
 
 | Folder | What it does |
 | --- | --- |
-| [context](context/) | Reads the text, files and links you give it and keeps a draft until you confirm: your context |
+| [context](context/) | Cohabits with your text, files and links, and keeps a draft until you confirm: your context |
 | [interface](interface/) | Your personal page with its scene, the visitor’s questions, your settings and chat |
 | [instagent](instagent/) | The agent itself: keeps your context and who may see what, knows who is asking, one conversation across the page, chat apps, MCP and A2A |
 | [model-gateway](model-gateway/) | Sends each answer to the model you chose and counts usage |
