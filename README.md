@@ -1,4 +1,4 @@
-https://github.com/user-attachments/assets/fffba895-e754-42c5-96ae-f0fb15e1fc8c
+https://github.com/user-attachments/assets/4991cef7-85c9-4ebd-9f4d-eea92dbf3694
 
 <img src="docs/home/neurips-2026-by-area.png" width="100%" alt="NeurIPS 2026, by area">
 
@@ -12,9 +12,6 @@ https://github.com/user-attachments/assets/fffba895-e754-42c5-96ae-f0fb15e1fc8c
 
 <img src="docs/home/whats-next.gif" width="100%" alt="What’s Next">
 
-<details>
-<summary>Text version</summary>
-
 ## instagent
 
 NeurIPS (kinds of networks) isn’t just for the loudest
@@ -25,7 +22,7 @@ it loops in intent, interest, and taste
 
 ### Idea
 
-Last December I read Jasmine Sun’s Substack post [“neurips 2025”](https://jasmi.news/p/neurips-2025), from San Diego: the after-parties left minds saturated.
+Last December I read Jasmine Sun’s Substack post [“🌻 how to party like an AI researcher”](https://jasmi.news/p/neurips-2025), from San Diego: the after-parties left minds saturated.
 
 A month ago at AI Engineer Shanghai, Latent Space’s conference, I tried this agent with about 1,050 attendees: they tap, fill in and chat out 600+ curated agents, about 200,000 tokens for each mutual pair.
 
@@ -33,7 +30,7 @@ As a non-engineer solo builder, I spent the whole event hot-fixing and never set
 
 Okay so, signals above the hype
 
-### What is open in this repo
+### Kits
 
 - **Instant agent & container.** Your meaningful context (work, intent, interests, life), automatically kept up to date, with you deciding who sees what.
 - **Out**: intent · interest · taste · stack · skill.
@@ -41,7 +38,7 @@ Okay so, signals above the hype
 
 The network is not in this repo yet: it is in a small invite-only test, open mainly to NeurIPS 2026 attendees.
 
-### Modules
+### Patterns
 
 | Folder | What it does |
 | --- | --- |
@@ -58,13 +55,12 @@ Setup, channels and publishing: [AGENTS.md](AGENTS.md).
 
 @101Peng · @QiShaoXuan · @tomqiaozc · @sakuralFA · @w4ter0
 
-</details>
 
-## Thanks
+## Refs & Kudos
 
 We drew on recent research in agent networks, agent orchestration and multi-agent systems. Thanks to all of these authors, and especially to those who gave us great feedback at NeurIPS 2026.
 
-- Jasmine Sun ([X @jasminewsun](https://x.com/jasminewsun)), [“neurips 2025”](https://jasmi.news/p/neurips-2025)
+- Jasmine Sun ([X @jasminewsun](https://x.com/jasminewsun)), [“🌻 how to party like an AI researcher”](https://jasmi.news/p/neurips-2025)
 - [Agent2World: Learning to Generate Symbolic World Models via Adaptive Multi-Agent Feedback](https://openreview.net/forum?id=5YAV5SEvXG): Mengkang Hu, Bowei Xia, Yuran Wu, Ailing Yu, Yude Zou, Qiguang Chen, Shijian Wang, Jiarui Jin, Kexin Li, Wenxiang Jiao, Yuan Lu, Ping Luo
 - [AgentGrad: Intervention-guided Prompt Optimization for Multi Agent Systems](https://openreview.net/forum?id=JxLeRbqs0Y): Jaewon Chu, jinwoo seo, Jaewon Cho, Jeehye Na, Yunyang Xiong, Youngdae Kim, Hyunwoo J. Kim ([X @hyunwoojkim](https://x.com/hyunwoojkim))
 - [Bayes-Sufficient Compression Is Not Enough: How Communication Helps in Multi-Agent Systems?](https://openreview.net/forum?id=4MClMQl04u): Yi Xie, Zhanke Zhou, Yi Fan, Yong Ge, Bo Han ([GitHub @bhanml](https://github.com/bhanml)), Bo Liu
