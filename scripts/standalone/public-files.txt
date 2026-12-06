@@ -128,10 +128,11 @@ context/test/support/worker-vm.mjs
 context/test/support/wrangler.local.jsonc
 context/vision.js
 context/worker.js
-docs/home/flow.gif
-docs/home/modules.svg
-docs/home/network.gif
-docs/home/research.svg
+docs/home/how-many-people-can-you-meet.gif
+docs/home/neurips-2026-by-research-area.png
+docs/home/one-message-through-the-agent.gif
+docs/home/what-the-research-is-built-on.png
+docs/home/what-you-run.png
 docs/home/whats-next.gif
 docs/images/local-setup.png
 instagent/admin-http-routes.js
