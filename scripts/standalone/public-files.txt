@@ -132,6 +132,7 @@ docs/home/flow.gif
 docs/home/modules.svg
 docs/home/network.gif
 docs/home/research.svg
+docs/home/whats-next.gif
 docs/images/local-setup.png
 instagent/admin-http-routes.js
 instagent/admin-media-http-routes.js
