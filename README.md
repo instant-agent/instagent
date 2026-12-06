@@ -1,4 +1,4 @@
-https://github.com/user-attachments/assets/37900a6e-243b-4775-b815-fb5080d7edda
+https://github.com/user-attachments/assets/0e032652-16c9-48f3-9e94-009954b8f068
 
 <img src="docs/home/neurips-2026-by-area.png" width="100%" alt="NeurIPS 2026, by area">
 
