@@ -60,7 +60,7 @@ Setup, channels and publishing: [AGENTS.md](AGENTS.md).
 
 </details>
 
-## Thanks
+## Ref & Kudos
 
 We drew on recent research in agent networks, agent orchestration and multi-agent systems. Thanks to all of these authors, and especially to those who gave us great feedback at NeurIPS 2026.
 
