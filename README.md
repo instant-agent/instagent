@@ -19,7 +19,9 @@ https://github.com/user-attachments/assets/0e032652-16c9-48f3-9e94-009954b8f068
 
 NeurIPS isn’t just for the loudest.
 
-Agent isn’t just overloaded with tasks; it loops in intent, interest, and taste.
+Agent isn’t just overloaded with tasks;
+
+it loops in intent, interest, and taste.
 
 ### Why
 
