@@ -11,14 +11,14 @@
 
 | Area | Starting point |
 | --- | --- |
-| Owner and visitor pages | `relink-onepager/neurips-site/worker.js` and its `site/` assets |
-| Creating and confirming a draft | `andbot-join/worker.js`, `draft-state.js` and `identity-proof.js` |
-| Request dispatch and conversation orchestration | `relink-relay/live/index.js` exports the Worker and Durable Object classes used by Wrangler. `relay-runtime.js` dispatches requests and `contact-thread.js` runs conversations. The upstream `relink-relay/src/contact.ts` and `src/index.ts` implement an earlier event relay. They are not the TypeScript sources of this entry point. Edit and test `live/` when changing standalone behavior. |
-| Model turn instructions and response parsing | `relink-relay/live/harness-turn.js` |
-| Access grants and searchable material | `relink-relay/live/context/` |
-| Identity and account linking | `relink-relay/live/identity-web.js` and `identity-store.mjs` |
-| External clients | `agent-http-routes.js` serves A2A (agent-to-agent messaging). `mcp-http-routes.js` serves MCP (assistant tools). Both live under `relink-relay/live/`. |
-| Text model selection and provider calls | `relink-relay/live/model-client.js` and `bio/worker/src/model-gateway.ts` |
+| Owner and visitor pages | `interface/neurips-site/worker.js` and its `site/` assets |
+| Creating and confirming a draft | `context/worker.js`, `draft-state.js` and `identity-proof.js` |
+| Request dispatch and conversation orchestration | `instagent/index.js` exports the Worker and Durable Object classes used by Wrangler. `relay-runtime.js` dispatches requests and `contact-thread.js` runs conversations. The upstream `relink-relay/src/contact.ts` and `src/index.ts` implement an earlier event relay. They are not the TypeScript sources of this entry point. Edit and test `live/` when changing standalone behavior. |
+| Model turn instructions and response parsing | `instagent/harness-turn.js` |
+| Access grants and searchable material | `instagent/context/` |
+| Identity and account linking | `instagent/identity-web.js` and `identity-store.mjs` |
+| External clients | `agent-http-routes.js` serves A2A (agent-to-agent messaging). `mcp-http-routes.js` serves MCP (assistant tools). Both live under `instagent/`. |
+| Text model selection and provider calls | `instagent/model-client.js` and `model-gateway/worker/src/model-gateway.ts` |
 
 ## Reading the configuration
 

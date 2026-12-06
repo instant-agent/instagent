@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
+import { IdentityStore } from "../../instagent/identity-store.mjs";
 
 // Claim from a new entry, code delivered to the bot's existing entries, typed back on the new entry.
 class MemoryStorage {

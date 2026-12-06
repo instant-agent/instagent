@@ -14,7 +14,7 @@ const converter = spawnSync(python, ["-c", "import sys, pypdf, docx, pptx, openp
 check(converter.status === 0, "Python document reader", "create the Python 3.10+ environment and install requirements in README step 1");
 check(spawnSync("llama-server", ["--version"]).status === 0, "llama-server", "install llama.cpp (macOS: brew install llama.cpp)");
 check(existsSync(resolve(process.env.EMBED_MODEL_PATH || ".artifacts/models/Qwen3-Embedding-0.6B-Q8_0.gguf")), "Embedding model", "download and verify the GGUF file in README step 2");
-for (const file of ["node_modules/marked/package.json", "bio/worker/node_modules/wrangler/bin/wrangler.js", "andbot-join/node_modules", "card-render/node_modules"]) {
+for (const file of ["node_modules/marked/package.json", "model-gateway/worker/node_modules/wrangler/bin/wrangler.js", "context/node_modules", "card/node_modules"]) {
   check(existsSync(file), file, "run the npm ci commands in README step 1");
 }
 const bio = existsSync(".env.bio") ? parseEnv(readFileSync(".env.bio", "utf8")) : {};

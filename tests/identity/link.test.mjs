@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
+import { IdentityStore } from "../../instagent/identity-store.mjs";
 
 // From the web to an IM: a web chat shows a code (offer, asked by the relay inside the bot's own web thread),
 // and the IM entry that sends it is bound to the same bot (accept).

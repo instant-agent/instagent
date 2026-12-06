@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { chatSaid, createReviewController, mountReview, reviewLinks, reviewError, reviewMarkdown, parseReviewMarkdown, pageLanguage, wordmark, readerNote } from '../../andbot-join/site/join/review.mjs';
+import { chatSaid, createReviewController, mountReview, reviewLinks, reviewError, reviewMarkdown, parseReviewMarkdown, pageLanguage, wordmark, readerNote } from '../../context/site/join/review.mjs';
 
 const draft = { id: '1234567890abcdef', token: 'a'.repeat(32) };
 const hash = '#' + draft.id + '.' + draft.token;
@@ -411,8 +411,8 @@ test('same-document credential changes clear the prior view and reload the revie
 });
 
 test('review page uses app-native Beautiful UI tokens, local assets and responsive accessible controls', async () => {
-  const html = await readFile(new URL('../../andbot-join/site/join/review.html', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../../context/site/join/review.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../../context/site/join/review.css', import.meta.url), 'utf8');
   assert.match(html, /src="\/join\/review.mjs"/); assert.match(html, /href="\/join\/review.css"/);
   assert.doesNotMatch(html, /fonts.googleapis|fonts.gstatic|<style>|<script>/);
   assert.match(css, /max-width:720px/); assert.match(css, /border-radius:10px/); assert.doesNotMatch(css, /#2767d9/i);
@@ -550,7 +550,7 @@ test('the language is a globe that opens a menu; picking one switches and closes
 
 // a site's address is shown and only the ID is typed after it; a whole link pasted keeps what it carries
 test('context rows take an ID after the site address, or the whole link, and order the sites by the page language', async () => {
-  const { PROFILES, profileLink, profileOrder } = await import('../../andbot-join/site/join/review.mjs');
+  const { PROFILES, profileLink, profileOrder } = await import('../../context/site/join/review.mjs');
   const p = k => PROFILES.find(x => x.k === k);
   assert.equal(profileLink(p('linkedin'), 'alice-lin'), 'https://linkedin.com/in/alice-lin');
   assert.equal(profileLink(p('linkedin'), 'https://www.linkedin.com/in/alice-lin/'), 'https://www.linkedin.com/in/alice-lin/');
@@ -613,8 +613,8 @@ test('the terms of use start ticked; unticked, the first confirm waits, and the 
 });
 
 test('typing redraws only the dock, a chip in focus only its words, and a step rises in only when entered', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../../context/site/join/review.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../../context/site/join/review.css', import.meta.url), 'utf8');
   // the review page must not sway while typing or change shape when a field is left
   assert.match(src, /if \(oldDock\) \{ oldDock\.outerHTML = dock; return; \}/);
   assert.match(src, /quoteAt = Number\(aim\); showQuote\(\);/);
@@ -624,7 +624,7 @@ test('typing redraws only the dock, a chip in focus only its words, and a step r
 });
 
 test('Context: a site keeps its row and its state there, refreshes leave the field in use alone, and reading is looked at until done', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../../context/site/join/review.mjs', import.meta.url), 'utf8');
   // on a phone the Context step must not move under the finger or wipe what is being typed, and a link must not stay
   // "reading" for good
   assert.match(src, /const got = docs\.filter\(x => !onRow\.has\(x\.id\)\)/);
@@ -637,8 +637,8 @@ test('Context: a site keeps its row and its state there, refreshes leave the fie
 });
 
 test('a prepared speaker\'s draft shows the prepared bot\'s handle fixed and does not check or ask for another', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  const w = await readFile(new URL('../../andbot-join/worker.js', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../../context/site/join/review.mjs', import.meta.url), 'utf8');
+  const w = await readFile(new URL('../../context/worker.js', import.meta.url), 'utf8');
   // a prepared handle offered to its own owner is not reported as taken
   assert.match(src, /built = !!d\.build && d\.build\.state !== 'failed' \|\| !!d\.claimed;/);
   assert.match(src, /&& !s\.data\?\.claimed\) \{/);
@@ -647,8 +647,8 @@ test('a prepared speaker\'s draft shows the prepared bot\'s handle fixed and doe
 });
 
 test('Context: what was entered says Get at once, and leaving Context while reading shows a passing toast, not a question', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
-  const css = await readFile(new URL('../../andbot-join/site/join/review.css', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../../context/site/join/review.mjs', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../../context/site/join/review.css', import.meta.url), 'utf8');
   // the read and reading tags both say "get"; confirming shows a toast
   assert.doesNotMatch(src, /t\('读取中', 'Reading'\)/);
   assert.doesNotMatch(src, /t\('已读', 'Read'\)/);
@@ -658,7 +658,7 @@ test('Context: what was entered says Get at once, and leaving Context while read
 });
 
 test('edit.md whose texts do not load tries again by itself and never says it failed', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../../context/site/join/review.mjs', import.meta.url), 'utf8');
   // a document that did not load is not explained with failure details the owner cannot act on
   assert.doesNotMatch(src, /did not load|资料原文没取到|data-mdretry/);
   assert.match(src, /docsTimer = setTimeout\(\(\) => void loadDocs\(true\), Math\.min\(2000 \* 2 \*\* docsTry\+\+, 15000\)\)/);

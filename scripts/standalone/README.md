@@ -11,9 +11,9 @@ You need Node.js 22.15 or later (24 recommended), Chrome, and llama.cpp for `lla
 ```sh
 brew install llama.cpp
 npm ci
-npm ci --prefix bio/worker
-npm ci --prefix andbot-join
-npm ci --prefix card-render
+npm ci --prefix model-gateway/worker
+npm ci --prefix context
+npm ci --prefix card
 python3 -m venv .artifacts/standalone/converter-env
 .artifacts/standalone/converter-env/bin/pip install -r scripts/standalone/converter-requirements.txt
 mkdir -p .artifacts/models
@@ -126,10 +126,10 @@ From the repository root, install the dependencies, sign in and confirm the acco
 
 ```sh
 npm ci
-npm ci --prefix bio/worker
-npm ci --prefix andbot-join
-npm ci --prefix card-render
-wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+npm ci --prefix model-gateway/worker
+npm ci --prefix context
+npm ci --prefix card
+wrangler="$PWD/model-gateway/worker/node_modules/.bin/wrangler"
 "$wrangler" login
 "$wrangler" whoami
 export CLOUDFLARE_ACCOUNT_ID='your-32-character-account-id'
@@ -139,7 +139,7 @@ mkdir -p .artifacts/model-worker
 Replace the account placeholder with the 32-character ID before running the export. Create `.artifacts/model-worker/entry.mjs` with these contents:
 
 ```js
-export { LLM } from "../../bio/worker/src/model-gateway.ts";
+export { LLM } from "../../model-gateway/worker/src/model-gateway.ts";
 export default { fetch() { return new Response(null, { status: 404 }); } };
 ```
 
@@ -164,7 +164,7 @@ Beside it, create `wrangler.json`. Choose an unused Worker name and fill in the 
 Set `CLOUDFLARE_ACCOUNT_ID` to your account ID. Deploy the gateway, then enter your model API key at Wrangler’s secret prompt:
 
 ```sh
-wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+wrangler="$PWD/model-gateway/worker/node_modules/.bin/wrangler"
 gateway_config=.artifacts/model-worker/wrangler.json
 "$wrangler" deploy --config "$gateway_config"
 "$wrangler" secret put MODEL_API_KEY --config "$gateway_config"
@@ -194,7 +194,7 @@ Generate configs and check the bundles before publishing:
 
 ```sh
 config_root=$(node scripts/standalone/cloudflare.mjs)
-wrangler="$PWD/bio/worker/node_modules/.bin/wrangler"
+wrangler="$PWD/model-gateway/worker/node_modules/.bin/wrangler"
 for config in "$config_root"/*/*/wrangler.json; do
   "$wrangler" deploy --dry-run --config "$config" || exit 1
 done
@@ -240,7 +240,7 @@ Standalone CI runs the checks below. Operators publish their own installations u
 ## Checks
 
 - After installing the npm dependencies, run `npm test`. The channel test starts its own local runtime, sends fictional iMessage, WhatsApp, Feishu, DingTalk, WeChat Customer Service and email messages through the handlers, and checks replies and stored conversations. Use the private-chat checks above to verify the credentials and provider delivery on your own installation.
-- `node --test instagent-connect/test/standalone-calendar.test.mjs` checks ICS import, free/busy sharing and revocation. `node scripts/standalone/verify-card.mjs` renders a fictional card with the running services and Chrome (the first run downloads Chromium).
+- `node --test connector/test/standalone-calendar.test.mjs` checks ICS import, free/busy sharing and revocation. `node scripts/standalone/verify-card.mjs` renders a fictional card with the running services and Chrome (the first run downloads Chromium).
 - `node tests/frontend/standalone-onboarding.mjs` creates a fictional account in a new Chrome session. It needs Playwright Core (`PLAYWRIGHT_MODULE` sets where it is installed). With an owner account and a reader account ready, `node tests/frontend/standalone-material-access.mjs` checks a named reader, file bytes and A2A revocation.
 - `npm run test:security` checks material permissions, external fetches and connector boundaries.
 - `npm run check:build` builds every Worker from the launcher's configuration without a model file or deploy credentials.

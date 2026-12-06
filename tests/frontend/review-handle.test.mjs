@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { reviewMarkdown, parseReviewMarkdown } from '../../andbot-join/site/join/review.mjs';
+import { reviewMarkdown, parseReviewMarkdown } from '../../context/site/join/review.mjs';
 
 // the handle on the review page is theirs: the
 // Markdown view's stand-in for a handle not picked yet is read back as no handle and leaves the name alone, and the
@@ -27,7 +27,7 @@ test('a handle typed into the heading is theirs', () => {
 });
 
 test('the handle field is an input before the build, and nothing is put in it but what the draft holds', async () => {
-  const src = await readFile(new URL('../../andbot-join/site/join/review.mjs', import.meta.url), 'utf8');
+  const src = await readFile(new URL('../../context/site/join/review.mjs', import.meta.url), 'utf8');
   assert.match(src, /state\.handle = data\.handle \|\| data\.build\?\.handle \|\| '';/);
   assert.match(src, /const handleOpen = \(\) => !state\.data\?\.build \|\| state\.data\.build\.state === 'failed';/);
   assert.match(src, /<input id="review-handle" class="handle-input" maxlength="24" value="\$\{attr\(view\.handle\)\}"/);

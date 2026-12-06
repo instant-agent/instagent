@@ -1,5 +1,5 @@
 // Local-only test entrypoint. Never deploy.
-import { PersonAgent } from '../../relink-relay/live/index.js';
+import { PersonAgent } from '../../instagent/index.js';
 
 // the embedding model, with one switch: a piece that says "missing-vector" gets none
 export class IndexedPerson extends PersonAgent {

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { deckPage, deckAccent, docPage } from '../../relink-relay/live/instant/card-pages.js';
+import { deckPage, deckAccent, docPage } from '../../instagent/instant/card-pages.js';
 const DECK_BASE = [["#e2e8db", "#6b8a5e"], ["#dee5ed", "#5b7a99"], ["#ede5d4", "#a07f4c"], ["#e6e0ed", "#7d6b9c"], ["#efdfd7", "#ad6a55"], ["#dbe8e5", "#4f8a85"], ["#eedfe4", "#a35d72"], ["#e5e3dc", "#7c776b"]];
 const deck = {
   handle: 'alice', cards: [

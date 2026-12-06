@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createIdentityRestorer } from '../../andbot-join/site/join/identity.mjs';
-import { handleIdentityRequest, webPrincipal, validIdentityWrite } from '../../relink-relay/live/identity-web.js';
+import { createIdentityRestorer } from '../../context/site/join/identity.mjs';
+import { handleIdentityRequest, webPrincipal, validIdentityWrite } from '../../instagent/identity-web.js';
 
 const TOKEN = 'a'.repeat(64), NEW_TOKEN = 'b'.repeat(64);
 const PRINCIPAL = { id: 'web:trusted-session', provider: 'web', contact: 'web-s123456789abc', label: '当前浏览器', handle: 'alice', userId: 'user-alice', expiresAt: Date.now() + 3600000 };
@@ -192,7 +192,7 @@ test('a previously exchanged draft proof returns a conflict without rotating or 
 });
 
 test('join page stops automatic proof requests after proof_used, including after a reload', async () => {
-  const html = await readFile(new URL('../../andbot-join/site/join/index.html', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../../context/site/join/index.html', import.meta.url), 'utf8');
   assert.match(html, /href="\/bind\/" id="binding-link"/);
   const values = new Map(), calls = [], indicator = { textContent: '' };
   const draft = { id: '1234567890abcdef', token: '1'.repeat(32) };

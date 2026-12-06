@@ -30,9 +30,9 @@ On macOS with Homebrew, run `brew install llama.cpp`. Then install the JavaScrip
 
 ```sh
 npm ci
-npm ci --prefix bio/worker
-npm ci --prefix andbot-join
-npm ci --prefix card-render
+npm ci --prefix model-gateway/worker
+npm ci --prefix context
+npm ci --prefix card
 python3 -m venv .artifacts/standalone/converter-env
 .artifacts/standalone/converter-env/bin/python -m pip install -r scripts/standalone/converter-requirements.txt
 ```
@@ -113,7 +113,7 @@ After setting up an IM channel, [bind it and check your bot’s handle](scripts/
 
 ## Publish on your domain
 
-The Cloudflare deployment runs under your account. Choose domains you control for `SITE_DOMAIN` (home and visitor pages) and `SERVICE_DOMAIN` (service endpoints). If `SITE_DOMAIN` is a subdomain, set `SITE_ZONE` to its parent Cloudflare zone. Configure wildcard DNS and a certificate covering `*.<SITE_DOMAIN>` for visitor pages. Set `LLM_SERVICE` to your own model Worker. The included deployment generator connects to an existing Worker exposing the [LLM entrypoint](bio/worker/src/model-gateway.ts). The local launcher sets this up on your machine automatically.
+The Cloudflare deployment runs under your account. Choose domains you control for `SITE_DOMAIN` (home and visitor pages) and `SERVICE_DOMAIN` (service endpoints). If `SITE_DOMAIN` is a subdomain, set `SITE_ZONE` to its parent Cloudflare zone. Configure wildcard DNS and a certificate covering `*.<SITE_DOMAIN>` for visitor pages. Set `LLM_SERVICE` to your own model Worker. The included deployment generator connects to an existing Worker exposing the [LLM entrypoint](model-gateway/worker/src/model-gateway.ts). The local launcher sets this up on your machine automatically.
 
 Follow the [Cloudflare deployment guide](scripts/standalone/README.md#deploy-on-cloudflare) to prepare storage, configure secrets and attach the domains. On your new site, create a bot with a sample bio, check owner and visitor chat in separate browser sessions, then try the connectors you enabled.
 
@@ -125,12 +125,12 @@ The launcher runs seven Cloudflare Workers (small services) on your machine. Whe
 
 | Component | Role |
 | --- | --- |
-| [Personal site](relink-onepager/neurips-site/) and [chat site](relink-onepager/chat-site/) | Two web front ends for visitor pages, animated scenes, owner settings and chat. The personal site includes the [scene engine, templates and props](relink-onepager/neurips-site/site/scenes/). |
-| [Join](andbot-join/) | Reads submitted text, files and links, keeps a draft and sends the confirmed agent to Relay. |
-| [Relay](relink-relay/live/) | Stores each agent’s material and sharing rules, identifies callers and keeps a conversation per contact. It serves the web front ends, messaging channels and external agent clients. |
-| [Bio](bio/worker/) | Sends text-generation requests to the configured model provider and tracks usage. |
-| [Connect](instagent-connect/) | Connects an owner’s calendar and email when configured. |
-| [Card renderer](card-render/) | Turns personal profiles and answers into shareable images. |
+| [Personal site](interface/neurips-site/) and [chat site](interface/chat-site/) | Two web front ends for visitor pages, animated scenes, owner settings and chat. The personal site includes the [scene engine, templates and props](interface/neurips-site/site/scenes/). |
+| [Join](context/) | Reads submitted text, files and links, keeps a draft and sends the confirmed agent to Relay. |
+| [Relay](instagent/) | Stores each agent’s material and sharing rules, identifies callers and keeps a conversation per contact. It serves the web front ends, messaging channels and external agent clients. |
+| [Bio](model-gateway/worker/) | Sends text-generation requests to the configured model provider and tracks usage. |
+| [Connect](connector/) | Connects an owner’s calendar and email when configured. |
+| [Card renderer](card/) | Turns personal profiles and answers into shareable images. |
 
 The [local launcher](scripts/standalone/start.mjs) connects the Workers to local storage, a document reader and the `llama-server` search model. The [setup guide](scripts/standalone/README.md) also covers chat-app credentials, calendar providers and external clients.
 

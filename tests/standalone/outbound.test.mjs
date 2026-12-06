@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
 import test from "node:test";
-import { agentRoutes, fetchAgentUrl } from "../../relink-relay/live/agent-api.js";
-import { runRoute } from "../../relink-relay/live/http-routing.js";
-import { instantRouteGuards, matchInstantRoute } from "../../relink-relay/live/instant/http-routes.js";
-import { fetchPublic, readPublicText } from "../../relink-relay/live/public-fetch.js";
+import { agentRoutes, fetchAgentUrl } from "../../instagent/agent-api.js";
+import { runRoute } from "../../instagent/http-routing.js";
+import { instantRouteGuards, matchInstantRoute } from "../../instagent/instant/http-routes.js";
+import { fetchPublic, readPublicText } from "../../instagent/public-fetch.js";
 import { startPublicFetch } from "../../scripts/standalone/public-fetch.mjs";
 
 const first = "https://public.example/start";

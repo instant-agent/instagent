@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { existsSync } from 'node:fs';
-import { NODE_DEFAULT, nodeMembersEditNow, ownBotIn } from '../../relink-relay/live/context/scope.js';
+import { NODE_DEFAULT, nodeMembersEditNow, ownBotIn } from '../../instagent/context/scope.js';
 
 test('old registration settings cannot enable network routes or tools', async () => {
-  const { matchAdminHttpRoute } = await import('../../relink-relay/live/admin-http-routes.js');
-  const { matchRootHttpRoute } = await import('../../relink-relay/live/root-http-routes.js');
-  const { personalTools, personalPrompt } = await import('../../relink-relay/live/instant/personal-capabilities.js');
+  const { matchAdminHttpRoute } = await import('../../instagent/admin-http-routes.js');
+  const { matchRootHttpRoute } = await import('../../instagent/root-http-routes.js');
+  const { personalTools, personalPrompt } = await import('../../instagent/instant/personal-capabilities.js');
   const env = { NETWORK_JOIN_CODE: 'legacy-code', NETWORK_ORIGIN: 'https://network.invalid' };
   for (const [path, resolve] of [['/admin/network/join', matchAdminHttpRoute], ['/network/verify/orchid', matchRootHttpRoute]]) {
     const req = new Request('https://relay.example' + path, { method: 'POST' });
@@ -18,10 +18,10 @@ test('old registration settings cannot enable network routes or tools', async ()
 
 test('the public tree excludes real profile data and private corpus', () => {
   for (const path of [
-    'bio/worker/src/fallback-kb.ts',
-    'relink-onepager/neurips-site/data/person_draft.sql',
-    'relink-onepager/neurips-site/site/icons/wechat-qr.png',
-    'relink-onepager/neurips-site/site/official/phone-scroll.mp4',
+    'model-gateway/worker/src/fallback-kb.ts',
+    'interface/neurips-site/data/person_draft.sql',
+    'interface/neurips-site/site/icons/wechat-qr.png',
+    'interface/neurips-site/site/official/phone-scroll.mp4',
   ]) {
     assert.equal(existsSync(new URL('../../' + path, import.meta.url)), false, path);
   }

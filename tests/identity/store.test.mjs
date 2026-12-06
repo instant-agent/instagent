@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IdentityStore } from "../../relink-relay/live/identity-store.mjs";
+import { IdentityStore } from "../../instagent/identity-store.mjs";
 
 // Models storage transactions, including isolated object values, rollback, and
 // serialization. Real workerd/SQLite integration is tested separately.

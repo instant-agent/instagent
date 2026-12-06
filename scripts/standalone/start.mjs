@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { parseEnv } from "node:util";
 import { localDocuments } from "./documents.mjs";
 import { startPublicFetch } from "./public-fetch.mjs";
-import { DEFAULT_JOIN_ORIGIN } from "../../relink-relay/live/hosts.js";
+import { DEFAULT_JOIN_ORIGIN } from "../../instagent/hosts.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const { MODEL_BASE_URL, MODEL_NAME, MODEL_API_KEY } = process.env;
@@ -26,7 +26,7 @@ if (customModel) {
 const check = process.argv.includes("--check");
 if (!check && !customModel && !process.env.DEEPSEEK_API_KEY?.trim() && !existsSync(join(root, ".env.bio"))) console.warn("Set DEEPSEEK_API_KEY in .env before building an agent (README, step 3).");
 const state = check ? mkdtempSync(join(tmpdir(), "standalone-build-")) : join(root, ".artifacts/standalone");
-const wrangler = join(root, "bio/worker/node_modules/wrangler/bin/wrangler.js");
+const wrangler = join(root, "model-gateway/worker/node_modules/wrangler/bin/wrangler.js");
 const port = Number(process.env.PORT || 8884);
 const origin = `http://localhost:${port}`;
 const connectOrigin = `http://connect.localhost:${port}`;
@@ -88,14 +88,14 @@ function worker(name, main, config, vars = {}, secrets = {}) {
   const bindings = { ...(name === "relay" ? { JOIN_ORIGIN: DEFAULT_JOIN_ORIGIN } : {}), ...secrets, ...supplied };
   writeFileSync(join(dirname(path), ".dev.vars"), Object.entries(bindings).map(([k,v]) => k + "=" + JSON.stringify(v)).join("\n") + "\n", { mode: 0o600 });
 }
-worker("site", "relink-onepager/neurips-site/worker.js", {
-  assets: assets("relink-onepager/neurips-site/site"),
+worker("site", "interface/neurips-site/worker.js", {
+  assets: assets("interface/neurips-site/site"),
   services: [relay, joinSvc, service("LOCAL_CHAT_SITE","lab"), service("CONNECT_HTTP","connect")]
 }, { PERSONAL_ORIGIN: origin }, { OPS_KEY: ops });
-worker("lab", "relink-onepager/chat-site/worker.js", {
-  assets: assets("relink-onepager/chat-site/site"), services: [relay, joinSvc]
+worker("lab", "interface/chat-site/worker.js", {
+  assets: assets("interface/chat-site/site"), services: [relay, joinSvc]
 });
-worker("relay", "relink-relay/live/index.js", {
+worker("relay", "instagent/index.js", {
   ...durable({ CONTACT: "ContactThread", PERSON: "PersonAgent", IDENTITY: "IdentityRegistry", RATE: "RateCount" }),
   kv_namespaces: rl, services: [joinSvc, llm, service("CONNECT","connect","Connect"), service("RENDER","cards","Render")]
 }, { LOCAL_EMBEDDINGS_URL: `http://127.0.0.1:${embedPort}/v1/embeddings`, RELAY_PUBLIC_URL: origin, SELF_ORIGIN: origin,
@@ -103,13 +103,13 @@ worker("relay", "relink-relay/live/index.js", {
   TEXT_MODEL: "deepseek/deepseek-v4.1-flash", PERSON_MODEL: "deepseek/deepseek-v4.1-flash",
   HARNESS: "on", A2A_CONTEXT: "on", PERSON_LOG: process.env.PERSON_LOG === "on" ? "on" : "off", CARDS_DATA: "on", SCENE_PAGES: "on", SESSION_REC: process.env.SESSION_REC === "on" ? "on" : "off",
   RECORD_FULL: process.env.RECORD_FULL === "on" ? "on" : "off", DIR_SEED_EMPTY: "on" }, { OPS_KEY: ops, JOIN_CLAIM_KEY: claim, LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
-worker("join", "andbot-join/worker.js", {
-  ...durable({ DRAFT: "Draft" }), assets: assets("andbot-join/site"), services: [relay, llm],
+worker("join", "context/worker.js", {
+  ...durable({ DRAFT: "Draft" }), assets: assets("context/site"), services: [relay, llm],
   kv_namespaces: rl, r2_buckets: files("FILES"), browser: { binding: "BROWSER", remote: false }
 }, { CONFIRM_LIVE: "1", REVIEW_URL: origin + "/join/review",
   LOCAL_DOCUMENTS_URL: `http://127.0.0.1:${documentPort}`, LOCAL_PUBLIC_FETCH_URL: publicFetch.origin },
 { OPS_KEY: ops, CLAIM_KEY: claim, ADOPT_KEY: adopt, OPERATOR_KEY: key("operator"), LOCAL_DOCUMENTS_KEY: key("documents"), LOCAL_PUBLIC_FETCH_KEY: publicFetchKey });
-worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
+worker("bio", "model-gateway/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_GATE: "RepGate" }),
   d1_databases: [{ binding: "DB", database_name: "personal-bio", database_id: "00000000-0000-0000-0000-000000000001" }]
 }, {
   LOCAL_PUBLIC_FETCH_URL: publicFetch.origin,
@@ -118,11 +118,11 @@ worker("bio", "bio/worker/src/index.ts", { ...durable({ RATE: "RateCount", REP_G
   LOCAL_PUBLIC_FETCH_KEY: publicFetchKey,
   ...(customModel ? { MODEL_API_KEY } : { DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || "" })
 });
-worker("connect", "instagent-connect/worker.js", { ...durable({ VAULT: "Vault" }), r2_buckets: files("JOIN_FILES"),
+worker("connect", "connector/worker.js", { ...durable({ VAULT: "Vault" }), r2_buckets: files("JOIN_FILES"),
   services: [service("HOOK","relay","AgendaHook")] }, { ORIGIN: connectOrigin, PUBLIC_ORIGIN: origin }, { VAULT_KEY: key("vault", "base64") });
-worker("cards", "card-render/index.js", { kv_namespaces: rl, browser: { binding: "BROWSER", remote: false } }, { PUBLIC_ORIGIN: origin });
+worker("cards", "card/index.js", { kv_namespaces: rl, browser: { binding: "BROWSER", remote: false } }, { PUBLIC_ORIGIN: origin });
 
-const generated = spawnSync(process.execPath, ["bio/worker/scripts/file-texts.mjs", "generate"], { cwd: root, stdio: "inherit" });
+const generated = spawnSync(process.execPath, ["model-gateway/worker/scripts/file-texts.mjs", "generate"], { cwd: root, stdio: "inherit" });
 if (check) {
   let result = generated.status ?? 1;
   try {

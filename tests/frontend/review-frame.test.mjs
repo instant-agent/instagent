@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mountReview } from '../../andbot-join/site/join/review.mjs';
+import { mountReview } from '../../context/site/join/review.mjs';
 
 const draft = { id: '1234567890abcdef', token: 'a'.repeat(32) };
 const hash = '#' + draft.id + '.' + draft.token;

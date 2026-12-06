@@ -7,12 +7,12 @@
     "personal:start": "node --env-file-if-exists=.env scripts/standalone/start.mjs",
     "cloudflare:prepare": "node scripts/standalone/cloudflare.mjs",
     "check:build": "node scripts/standalone/start.mjs --check",
-    "test": "node --test instagent-connect/test/standalone-calendar.test.mjs && node --test --test-name-pattern='standalone channel' tests/identity/runtime.test.mjs",
+    "test": "node --test connector/test/standalone-calendar.test.mjs && node --test --test-name-pattern='standalone channel' tests/identity/runtime.test.mjs",
     "test:identity": "node --test tests/identity/*.test.mjs",
-    "test:security": "node --test tests/standalone/*.test.mjs instagent-connect/test/*.test.mjs bio/worker/scripts/personal-model.test.mjs",
+    "test:security": "node --test tests/standalone/*.test.mjs connector/test/*.test.mjs model-gateway/worker/scripts/personal-model.test.mjs",
     "check:distribution": "node scripts/standalone/check-distribution.mjs",
-    "typecheck:bio": "node bio/worker/node_modules/typescript/bin/tsc --project bio/worker/tsconfig.json",
-    "test:web": "node --test andbot-join/test/backend*.test.mjs andbot-join/test/frontend-*.test.mjs andbot-join/test/presentation.test.mjs andbot-join/test/reader-quality.test.mjs andbot-join/test/relate.test.mjs andbot-join/test/public-page.test.mjs tests/frontend/*.test.mjs"
+    "typecheck:bio": "node model-gateway/worker/node_modules/typescript/bin/tsc --project model-gateway/worker/tsconfig.json",
+    "test:web": "node --test context/test/backend*.test.mjs context/test/frontend-*.test.mjs context/test/presentation.test.mjs context/test/reader-quality.test.mjs context/test/relate.test.mjs context/test/public-page.test.mjs tests/frontend/*.test.mjs"
   },
   "dependencies": {
     "marked": "^17.0.3"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { handlesLoad, resolveHandle, resolveText, showText } from '../../relink-relay/live/handles.js';
+import { handlesLoad, resolveHandle, resolveText, showText } from '../../instagent/handles.js';
 
 test('renamed handles in text use the full configured domain', async () => {
   const map = { shown: { orchid: 'violet' }, byShown: { violet: 'orchid' } };

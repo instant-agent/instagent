@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { draftIdentityProof, webEnrollmentProof, exactOwnerKey, handleIdentityProof, persistOwnerBinding, secretMatches, tokenDigest } from '../../andbot-join/identity-proof.js';
+import { draftIdentityProof, webEnrollmentProof, exactOwnerKey, handleIdentityProof, persistOwnerBinding, secretMatches, tokenDigest } from '../../context/identity-proof.js';
 
 const DRAFT_ID = '1234567890abcdef';
 const TOKEN = 'a'.repeat(32);
