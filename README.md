@@ -1,14 +1,29 @@
 https://github.com/user-attachments/assets/4991cef7-85c9-4ebd-9f4d-eea92dbf3694
 
-<img src="docs/home/neurips-2026-by-area.png" width="100%" alt="NeurIPS 2026, by area">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home/neurips-2026-by-area-dark.png">
+  <img src="docs/home/neurips-2026-by-area-light.png" width="100%" alt="NeurIPS 2026, by area">
+</picture>
 
-<img src="docs/home/sampling-stacks.png" width="100%" alt="Sampling Stacks">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home/sampling-stacks-dark.png">
+  <img src="docs/home/sampling-stacks-light.png" width="100%" alt="Sampling Stacks">
+</picture>
 
-<img src="docs/home/log-clustering.gif" width="100%" alt="Log clustering">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home/log-clustering-dark.webp">
+  <img src="docs/home/log-clustering-light.webp" width="100%" alt="Log clustering">
+</picture>
 
-<img src="docs/home/design-patterns-modules.png" width="100%" alt="Design Patterns: Modules">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home/design-patterns-modules-dark.png">
+  <img src="docs/home/design-patterns-modules-light.png" width="100%" alt="Design Patterns: Modules">
+</picture>
 
-<img src="docs/home/design-patterns-one-message-through-the-agent.gif" width="100%" alt="Design Patterns: One message through the agent">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/home/design-patterns-one-message-through-the-agent-dark.webp">
+  <img src="docs/home/design-patterns-one-message-through-the-agent-light.webp" width="100%" alt="Design Patterns: One message through the agent">
+</picture>
 
 <img src="docs/home/whats-next.gif" width="100%" alt="What’s Next">
 
