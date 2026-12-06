@@ -17,9 +17,9 @@ https://github.com/user-attachments/assets/0e032652-16c9-48f3-9e94-009954b8f068
 
 ## instagent
 
-On your desktop it is a workload agent; in every network it is an instant agent: it handles instant, two-way relationships and finds the high-value signals in the noise.
+NeurIPS isn’t just for the loudest.
 
-Agent doesn’t just load tasks; it also loops in intent, interest, and taste.
+Agent isn’t just overloaded with tasks; it loops in intent, interest, and taste.
 
 ### Why
 
