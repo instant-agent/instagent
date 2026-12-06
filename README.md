@@ -1,11 +1,13 @@
-https://github.com/user-attachments/assets/13a280b3-e570-4c86-8c89-f473e0f60aa5
+https://github.com/user-attachments/assets/0e032652-16c9-48f3-9e94-009954b8f068
 
-https://github.com/user-attachments/assets/450f2af2-5821-4e82-89fe-21a0b430ab9a
+<img src="docs/home/neurips-2026-by-area.png" width="100%" alt="NeurIPS 2026, by area">
 
-<img src="docs/home/research.svg" width="100%" alt="">
+<img src="docs/home/sampling-stacks.png" width="100%" alt="Sampling Stacks">
 
-<img src="docs/home/network.gif" width="100%" alt="">
+<img src="docs/home/log-clustering.gif" width="100%" alt="Log clustering">
 
-<img src="docs/home/modules.svg" width="100%" alt="">
+<img src="docs/home/design-patterns-modules.png" width="100%" alt="Design Patterns: Modules">
 
-<img src="docs/home/flow.gif" width="100%" alt="">
+<img src="docs/home/design-patterns-one-message-through-the-agent.gif" width="100%" alt="Design Patterns: One message through the agent">
+
+<img src="docs/home/whats-next.gif" width="100%" alt="What’s Next">
