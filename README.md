@@ -46,10 +46,10 @@ The network is not in this repo yet: it is in a small invite-only test, open mai
 | Folder | What it does |
 | --- | --- |
 | [context](context/) | Cohabits with your text, files and links, and keeps a draft until you confirm: your context |
-| [interface](interface/) | Your personal page with its scene, the visitor’s questions, your settings and chat |
+| [interface](interface/) | Personal page link in bio. Now open to visitors. |
 | [instagent](instagent/) | The agent itself: keeps your context and who may see what, knows who is asking, one conversation across the page, chat apps, MCP and A2A |
-| [model-gateway](model-gateway/) | Sends each answer to the model you chose and counts usage |
-| [connector](connector/) | Your calendar and mail, only when you connect them |
+| [model-gateway](model-gateway/) | Any OpenAI-compatible API (DeepSeek, Qwen, …), OpenRouter or Amazon Bedrock, set by MODEL_PROVIDER, MODEL_BASE_URL and an API key. Coming: evals across model types, from SOTA to dense to flash, and a set of methods for less AI slop and hallucination. |
+| [connector](connector/) | Composio MCP (Gmail, Google Calendar, Outlook) · Luma MCP · ICS calendar links (Google, Outlook, Apple) |
 | [card](card/) | Your profile and answers as images to share |
 
 Setup, channels and publishing: [AGENTS.md](AGENTS.md).
