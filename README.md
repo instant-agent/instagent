@@ -33,7 +33,7 @@ As a non-engineer solo builder, I spent the whole event hot-fixing and never set
 
 Okay so, signals above the hype
 
-### What is open in this repo
+### Kits
 
 - **Instant agent & container.** Your meaningful context (work, intent, interests, life), automatically kept up to date, with you deciding who sees what.
 - **Out**: intent · interest · taste · stack · skill.
@@ -41,7 +41,7 @@ Okay so, signals above the hype
 
 The network is not in this repo yet: it is in a small invite-only test, open mainly to NeurIPS 2026 attendees.
 
-### Modules
+### Patterns
 
 | Folder | What it does |
 | --- | --- |
@@ -60,7 +60,7 @@ Setup, channels and publishing: [AGENTS.md](AGENTS.md).
 
 </details>
 
-## Ref & Kudos
+## Refs & Kudos
 
 We drew on recent research in agent networks, agent orchestration and multi-agent systems. Thanks to all of these authors, and especially to those who gave us great feedback at NeurIPS 2026.
 
