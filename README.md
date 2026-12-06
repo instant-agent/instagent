@@ -17,11 +17,11 @@ https://github.com/user-attachments/assets/0e032652-16c9-48f3-9e94-009954b8f068
 
 ## instagent
 
-NeurIPS (kinds of networks) isn’t just for the loudest.
+NeurIPS (kinds of networks) isn’t just for the loudest
 
 Agent isn’t just overloaded with tasks;
 
-it loops in intent, interest, and taste.
+it loops in intent, interest, and taste
 
 ### Idea
 
@@ -31,7 +31,7 @@ A month ago at AI Engineer Shanghai, Latent Space’s conference, I tried this a
 
 As a non-engineer solo builder, I spent the whole event hot-fixing and never set foot in the hall. Yet I met about ten people, agent developers among them, and interviewed two candidates, without swapping a single business card.
 
-Okay so, signals above the hype.
+Okay so, signals above the hype
 
 ### What is open in this repo
 
@@ -53,5 +53,9 @@ The network is not in this repo yet: it is in a small invite-only test, open mai
 | [card](card/) | Your profile and answers as images to share |
 
 Setup, channels and publishing: [AGENTS.md](AGENTS.md).
+
+### Authors
+
+@101Peng · @QiShaoXuan · @tomqiaozc · @sakuralFA · @w4ter0
 
 </details>
