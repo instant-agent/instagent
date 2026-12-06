@@ -1,5 +1,6 @@
 .github/workflows/standalone-ci.yml
 .gitignore
+AGENTS.md
 ARCHITECTURE.md
 AUTHORS
 CONTRIBUTING.md
@@ -127,6 +128,10 @@ context/test/support/worker-vm.mjs
 context/test/support/wrangler.local.jsonc
 context/vision.js
 context/worker.js
+docs/home/flow.gif
+docs/home/modules.svg
+docs/home/network.gif
+docs/home/research.svg
 docs/images/local-setup.png
 instagent/admin-http-routes.js
 instagent/admin-media-http-routes.js
