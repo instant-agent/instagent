@@ -1126,21 +1126,18 @@ var CLAIM_CODE = (t) => /^\d{6}$/.test(String(t || "").replace(/\s+/g, ""));
 var identityText = (t) => !!bindingCommand(t) || CLAIM_CODE(t) || LINK_CODE.test(String(t || ""));
 var CLAIM_NAMES = { feishu: ["飞书", "Feishu"], wxkf: ["微信", "WeChat"], wecom: ["企业微信", "WeCom"], dingtalk: ["钉钉", "DingTalk"], imessage: ["iMessage", "iMessage"], whatsapp: ["WhatsApp", "WhatsApp"] };
 async function claimWho(env, said) {
-  const s = said.trim(), tok = s.split(/\s+/)[0].replace(/^@/, "").toLowerCase();
-  // "我是 <name> 的朋友" ("I'm <name>'s friend") is not a claim
-  const rest = s.slice(s.split(/\s+/)[0].length).trim();
-  const norm = (x) => String(x || "").toLowerCase().replace(/[\s.·_-]+/g, "");
+  // the whole of what follows "我是 / I'm" is the claim: an @handle, a coded handle, or one directory name exactly, and
+  // nothing after it. A sentence that only begins like a claim ("it's agents that…", "I'm Grace, a student") is not one;
+  // saying who they are in other words is the model's to read
+  const s = said.trim().replace(/[\s。.!！]+$/, ""), norm = (x) => String(x || "").toLowerCase().replace(/[\s.·_-]+/g, "");
   const dir = await env.RL.get("dir", "json") || [];
-  const byHandle = /^[a-z][a-z0-9-]{2,29}$/.test(tok) && !/^(的|'s|’s)/i.test(rest) ? dir.find((e) => e.handle === tok) : null;
-  if (byHandle) return byHandle.handle;
-  for (let k = Math.min(3, s.split(/\s+/).length); k >= 1; k--) {
-    const words = s.split(/\s+/).slice(0, k), after = s.split(/\s+/).slice(k).join(" ");
-    if (/^(的|'s|’s)/i.test(after)) continue;
-    const hit = dir.filter((e) => norm(e.name) === norm(words.join(" ")));
-    if (hit.length === 1) return hit[0].handle;
-  }
-  return null;
+  const h = s.replace(/^@/, "").toLowerCase();
+  if (/^[a-z][a-z0-9-]{2,29}$/.test(h) && (s.startsWith("@") || /[0-9-]/.test(h))) { const e = dir.find((x) => x.handle === h); if (e) return e.handle; }
+  if (s.split(/\s+/).length > 4) return null;
+  const hit = dir.filter((e) => norm(e.name) && norm(e.name) === norm(s));
+  return hit.length === 1 ? hit[0].handle : null;
 }
+
 // the entries the bot had before the registry: KV owner:<phone digits | web- | email>; the digits carry no country
 // code, so the threads that exist tell which number it is
 async function claimLegacy(env, handle) {

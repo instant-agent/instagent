@@ -390,6 +390,7 @@ tests/frontend/standalone-onboarding.mjs
 tests/frontend/ui-collector.test.mjs
 tests/frontend/ui-map.test.mjs
 tests/identity/a2a-conversation.test.mjs
+tests/identity/agent-core.test.mjs
 tests/identity/claim.test.mjs
 tests/identity/fold.test.mjs
 tests/identity/hold.test.mjs
