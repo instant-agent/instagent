@@ -44,9 +44,9 @@ it loops in intent, interest, and taste
 
 Last December I read Jasmine Sun’s Substack post [“🌻 how to party like an AI researcher”](https://jasmi.news/p/neurips-2025), from San Diego: the after-parties left minds saturated.
 
-A month ago at AI Engineer Shanghai, Latent Space’s conference, I tried this agent with about 1,050 attendees: they tap, fill in and chat out 600+ curated agents, about 200,000 tokens for each mutual pair.
+A month ago at AI Engineer Shanghai, Latent Space’s conference, I unboxed demo with about 1,050 attendees: they tap, fill in, and chat out 600+ curated agents, about 200,000 tokens for each mutual pair.
 
-As a non-engineer solo builder, I spent the whole event hot-fixing and never set foot in the hall. Yet I met about ten people, agent developers among them, and interviewed two candidates, without swapping a single business card.
+As an intj non-stem solo builder, I spent the whole event hot-fixing and never set foot in the hall. Yet I met about ten people, agent developers among them, and interviewed two candidates, without swapping a single business card.
 
 Okay so, signals above the hype
 
