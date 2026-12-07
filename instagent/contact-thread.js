@@ -131,6 +131,8 @@ import {
 } from "./relay-runtime.js";
 
 const projectLog = createLogger("relink-relay", "instagent/contact-thread.js", { legacyLineNumbers: false });
+// the most a turn waits for the one before it on the same thread before it runs anyway
+var TURN_WAIT_MS = 90e3;
 
 export class ContactThread extends DurableObject {
   #memory;
@@ -1654,7 +1656,27 @@ Newest message: ${text}` }
   // what the asker's own card says around a message: the page sends a short ask and, apart from it, the facet it
   // came from. Kept for that very message (its text) and handed to that turn as background, never shown
   async bgFor(text, background) { this._bgNext = { text: String(text || ""), bg: String(background || "").trim().slice(0, 800) }; return true; }
+  // one turn at a time on a thread: the turn's state lives on this object (_uid, _pch, _tr…), so two overlapping turns
+  // mixed it, an answer was logged with the other turn's words and turns were kept in the order they finished. A turn
+  // waits for the one before it, at most TURN_WAIT_MS, then runs anyway; IM turns already come one by one from the queue
   async inbound(contact, text, threadRef, onPart, att = [], sender = null, onStatus, remoteLogContext = undefined) {
+    const prev = this._turnQ || Promise.resolve();
+    let release;
+    const mine = new Promise((r) => { release = r; });
+    this._turnQ = prev.then(() => mine);
+    let timer, capped = false;
+    const w0 = Date.now();
+    await Promise.race([prev, new Promise((r) => { timer = setTimeout(() => { capped = true; r(); }, TURN_WAIT_MS); })]);
+    clearTimeout(timer);
+    // how long a turn waited behind the one before it ("turn wait"; capped: it ran anyway)
+    const waited = Date.now() - w0;
+    if (waited > 1e3 || capped) projectLog.log("turn wait", JSON.stringify({ ms: waited, capped }));
+    try { return await this.inboundOne(contact, text, threadRef, onPart, att, sender, onStatus, remoteLogContext); } finally { release(); }
+  }
+  // not an RPC receiver (only inbound is called across objects, with its padded remoteLogContext): the context comes as
+  // the last of its own arguments, so rpc-log-contracts pads inbound alone
+  async inboundOne(contact, text, threadRef, onPart, att = [], sender = null, onStatus, ...inboundRest) {
+    const remoteLogContext = inboundRest[0];
     return withService("relink-relay", this.env, () => boundarySpan("rpc.inbound", {}, async () => {
     this._uid = 0; this._pch = undefined;
     this._tr = { at: new Date().toISOString(), said: String(text || "").slice(0, 80), t0: Date.now(), steps: [], held: [], judge: null, jev: null, find: null, as: this._as || null, ...this._standin ? { stand_in: true, effects: [] } : {} };

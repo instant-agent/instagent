@@ -24,6 +24,8 @@ export function hParse(raw, looseJSON) {
   const t = String(raw || "").trim();
   if (!t) return null;
   try { const o = looseJSON(t); if (o && typeof o === "object" && (Array.isArray(o.calls) || "say" in o)) return o; } catch {}
+  // calls written bare, without the object around them ([{"tool":…,"args":{…}}]): read as calls, never shown as the answer
+  if (/^\[\s*\{/.test(t)) { try { const a = JSON.parse(t); if (Array.isArray(a) && a.length && a.every((c) => c && typeof c === "object" && typeof c.tool === "string")) return { calls: a, say: "" }; } catch {} }
   if (/<invoke\s+name=/.test(t)) {
     const calls = [];
     for (const m of t.matchAll(/<invoke\s+name="([a-z_]+)"\s*>([\s\S]*?)(?:<\/invoke>|$)/g)) {
